@@ -96,7 +96,7 @@ const SALON = {
   pincode: '201309',
   latitude: 28.62,
   longitude: 77.36,
-  mapLink: 'https://maps.google.com/?q=28.62,77.36',
+  mapLink: 'https://www.google.com/maps/dir/?api=1&destination=28.62,77.36',
   hours: [1, 2, 3, 4, 5, 6].map((w) => ({ weekday: w, open: '10:00', close: '20:00' })),
   pausedUntil: null as string | null,
   photoUrl: null,
@@ -386,6 +386,8 @@ export class MockApi {
   limitSearches = { times: 0, retryAfter: 2 }
   /** Searches answered 429 (the limit), in order. */
   limitedSearches: string[] = []
+  /** Royal Cuts (s2) left the app: its page answers 404. */
+  s2Gone = false
   /** The salon was suspended: its pages answer 404 SALON_NOT_FOUND. */
   salonGone = false
   /** Paths (by suffix) answered 503 SERVICE_BUSY with Retry-After this many times. */
@@ -723,6 +725,11 @@ export class MockApi {
         )
       }
       this.salonReads.push(now)
+    }
+    // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
+    if (p === '/salons/s2' && method === 'GET') {
+      if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
+      return ok(200, { ...SALON, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
     if (p.startsWith('/salons/s1') && this.salonGone) return fail(404, 'SALON_NOT_FOUND', 'This salon is not on Apni Dukan right now.')
     if (p === '/salons/s1/offer-messages' && method === 'PUT') {

@@ -43,7 +43,7 @@ async function signInFromScreen(page: Page, lang: string) {
 test('the fake backend answers PATCH /auth/me as AuthController.updateMe does', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/profile')
-  await expect(page.getByRole('heading', { name: 'Profile' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'You' })).toBeVisible()
   const empty = await patchMe(page, api, {})
   expect([empty.status, empty.body.code, Object.keys(empty.body.details!)]).toEqual([400, 'VALIDATION_FAILED', ['name']])
   const set = await patchMe(page, api, { language: 'kn' })
