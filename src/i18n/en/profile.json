@@ -1,5 +1,5 @@
 {
-  "title": "Profile",
+  "title": "You",
   "phoneChanged": "Your mobile number is now +91 {phone}. Other devices were signed out; sign in there with the new number.",
   "signOutFailed": "{reason} Your other devices are still signed in.",
   "name": "Name",

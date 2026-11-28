@@ -50,7 +50,6 @@
   "pickServices": "Pick one or more services",
   "refreshSalonFailed": "Couldn't refresh this salon: {message}",
   "licenceCheckedUntil": "Its trade licence was checked by Clozest (valid until {date}).",
-  "openInMaps": "Open in Maps",
   "notTakingBefore": "This salon isn't taking online bookings right now. You can still visit it, or",
   "notTakingLink": "pick another salon nearby",
   "notTakingAfter": ". A booking you already have here stays.",
