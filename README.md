@@ -606,6 +606,25 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — getting there, and what happens next
+
+Works with the backend as it is (the map link is the same field); with the backend's round the link opens the route
+straight away. No new APK needed. Words in all six languages.
+
+- **Get directions** (`bookings/Directions.tsx`), the same on the salon page (outlined: Book stays the main button),
+  a booking (under the code) and Home's next booking (the whole block on the day, one link on other days): one big
+  button opening Google Maps with the route to the salon's pin, then Share location (the phone's share sheet, or
+  WhatsApp where there is none, as in the Android app) and Copy location (for a Rapido or auto driver), and the
+  address in words.
+- **What happens next**, right after booking: the 1-hour reminder (only when the booking is more than 75 minutes
+  away, as the backend sends it), come 5 minutes early with the code, move or cancel before the time.
+- **Home**: the next booking's code is big; "Notifications are off, so the 1-hour reminder won't ring this phone ·
+  Turn on" only while they are off and a reminder is still to come; with nothing ahead, "Book the same again at:"
+  chips for up to three other salons they went to (from the past page Home already reads; each shown only while its
+  salon is on the app).
+- **Profile is now "You" in English** (the tab and the screen; help answers say "the “You” tab"). The other
+  languages keep their word for Profile, since a pronoun as a tab name reads as part of the sentence there.
+
 ### Unreleased — the language first
 
 No backend change, no new APK needed (nothing native changed).
