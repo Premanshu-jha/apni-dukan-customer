@@ -7,6 +7,7 @@ import { useT } from '../../i18n'
 import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { NotificationsPrompt } from '../profile/Notifications'
+import { Directions } from './Directions'
 import { RateVisit } from '../ratings/RateVisit'
 import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
@@ -29,6 +30,8 @@ export function BookingDetail() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const justBooked = params.get('new') === '1'
+  // When the page opened: whether a reminder is still to come (a booking made more than 75 minutes ahead gets one)
+  const [openedAt] = useState(() => Date.now())
   const earlier = earlierOffer(params.get('earlier'))
   // Opened from "How was your visit?"
   const toRate = params.get('rate') === '1'
@@ -147,17 +150,26 @@ export function BookingDetail() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-lg font-semibold break-words">{b.salonName}</p>
-            <p className="text-sm text-muted">{b.salonAddress}</p>
           </div>
           <StatusPill status={b.status} />
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
-        {b.mapLink && (
-          <a href={b.mapLink} target="_blank" rel="noreferrer" className="text-sm text-link underline">
-            {t('bookings.directions')}
-          </a>
-        )}
+        {/* Done, cancelled or missed: the address only (no way there to show) */}
+        {b.status !== 'CONFIRMED' && b.status !== 'IN_SERVICE' && <p className="text-sm text-muted">{b.salonAddress}</p>}
       </Card>
+
+      {/* Just booked: what happens next, in three short lines */}
+      {justBooked && b.status === 'CONFIRMED' && (
+        <Card className="flex flex-col gap-2">
+          <p className="font-semibold">{t('bookings.nextTitle')}</p>
+          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
+            {/* The reminder is sent only for a booking made more than 75 minutes ahead (SalonNotices) */}
+            {Date.parse(b.startsAt) - openedAt > 75 * 60_000 && <li>{t('bookings.nextReminder')}</li>}
+            <li>{t('bookings.nextArrive')}</li>
+            <li>{t('bookings.nextChange')}</li>
+          </ol>
+        </Card>
+      )}
 
       {/* A first booking's page: what it is for (once per account) */}
       {b.status === 'CONFIRMED' && b.startCode && <Hint name="hint.booking">{t('guide.hintBooking')}</Hint>}
@@ -176,6 +188,12 @@ export function BookingDetail() {
             // Too late to move: what being late means here, and a person to tell
             <p className="text-sm">{t('bookings.runningLateSoon', { time: timeIst(b.heldUntil) })}</p>
           )}
+        </Card>
+      )}
+      {/* The way there, under the code (what they show when they arrive) */}
+      {(b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
+        <Card>
+          <Directions name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} />
         </Card>
       )}
       {/* Marked missed, or cancelled by the salon: "this is wrong" right here, with what happened already written */}

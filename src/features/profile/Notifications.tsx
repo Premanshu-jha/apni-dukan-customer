@@ -95,6 +95,46 @@ export function NotificationsPrompt() {
   )
 }
 
+/**
+ * On Home under the next booking, only while this phone can have notifications and they are off: one line saying
+ * the reminder won't ring, and Turn on. Nothing once they are on (the bell still has every message).
+ */
+export function RemindersLine() {
+  const t = useT()
+  const [on, setOn] = useSubscribed()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  if (!pushSupported() || on !== false) return null
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm">{t('home.remindersOff')}</p>
+        <Button
+          variant="secondary"
+          busy={busy}
+          className="min-h-11 shrink-0"
+          onClick={async () => {
+            setBusy(true)
+            setError(null)
+            try {
+              const r = await turnOnPush()
+              if (r === 'on') setOn(true)
+              else setError(resultText(r))
+            } catch (e) {
+              setError(pushErrorText(e))
+            } finally {
+              setBusy(false)
+            }
+          }}
+        >
+          {t('profile.turnOn')}
+        </Button>
+      </div>
+      {error && <PushProblem text={error} />}
+    </div>
+  )
+}
+
 /** The switch on the profile screen. */
 export function NotificationsRow() {
   const t = useT()
