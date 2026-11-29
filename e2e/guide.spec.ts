@@ -79,7 +79,7 @@ test('"Support replied": a dot on Help until the reply is opened; one read, not 
   // Moving around the app doesn't ask again (cached for 2 minutes; no polling)
   await page.getByRole('link', { name: 'Bookings' }).click()
   await expect(page.getByRole('link', { name: 'Help Support replied to you' })).toBeVisible()
-  await page.getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('link', { name: 'You', exact: true }).click()
   await expect(help(page)).toBeVisible()
   expect(ticketReads(api.calls)).toBe(1)
 

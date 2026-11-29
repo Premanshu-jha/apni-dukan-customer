@@ -36,6 +36,32 @@ export function useLastVisit({ enabled }: { enabled: boolean }) {
   })
 }
 
+/**
+ * Up to three other salons from the same first page of past bookings (the latest visit to each), for Home's "Book
+ * again" chips: no call of its own, the same query as useLastVisit.
+ */
+export function useOtherRecentSalons({ enabled }: { enabled: boolean }) {
+  return useQuery({
+    queryKey: ['bookings', 'past-latest'] as const,
+    queryFn: () => api<Booking[]>('GET', '/api/v1/me/bookings?when=past'),
+    select: (page: Booking[]) => {
+      const seen = new Set(page[0] ? [page[0].salonId] : [])
+      const out: Booking[] = []
+      for (const b of page) {
+        if (out.length === 3) break
+        // Salons they really went to (not one they only cancelled at or missed)
+        if (b.status === 'COMPLETED' && !seen.has(b.salonId)) {
+          seen.add(b.salonId)
+          out.push(b)
+        }
+      }
+      return out
+    },
+    enabled,
+    staleTime: 60_000,
+  })
+}
+
 /** Past bookings per page (BookingService.PAST_PAGE); a shorter page is the last one. */
 export const PAST_PAGE = 30
 /**

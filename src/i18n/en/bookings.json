@@ -47,7 +47,6 @@
   "seeOtherTimes": "See other times",
   "earlierFirstWins": "Whoever moves first gets it. Your booking stays at {time} if you don't.",
   "movedTo": "Moved to {when}.",
-  "directions": "Directions",
   "showCode": "Show this code at the salon when you arrive",
   "startCode": "Start code {code}",
   "arriveBy": "Arrive by {time} or the booking may be marked missed.",
@@ -81,5 +80,16 @@
   "bookAnotherTime": "Book another time",
   "salonCancelledText": "{salon} cancelled my booking {no}.",
   "tellUsWhatHappened": "Tell us what happened",
-  "runningLateSoon": "Running late? Go as soon as you can: the salon keeps it until {time}."
+  "runningLateSoon": "Running late? Go as soon as you can: the salon keeps it until {time}.",
+  "getDirections": "Get directions",
+  "shareLocation": "Share location",
+  "copyLocation": "Copy location",
+  "copyAddress": "Copy address",
+  "copied": "Copied",
+  "locationText": "{name}, {address}. Map: {link}",
+  "nextTitle": "What happens next",
+  "nextReminder": "We remind you 1 hour before.",
+  "nextArrive": "Come 5 minutes early and show your code at the salon.",
+  "nextChange": "Can't make it? Move or cancel it here, before the time.",
+  "copyFailed": "Couldn't copy here: read the address above"
 }

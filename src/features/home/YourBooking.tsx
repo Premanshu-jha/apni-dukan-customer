@@ -1,14 +1,31 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
-import { MAX_UPCOMING, useLastVisit, useUpcomingBookings } from '../../api/bookings'
+import { MAX_UPCOMING, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
-import { dateOfIst, dayLabel, timeIst } from '../../lib/ist'
+import { dateOfIst, dayLabel, timeIst, todayIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { BookingServiceIcons } from '../bookings/BookingServiceIcons'
+import { Directions } from '../bookings/Directions'
 import { StatusPill } from '../bookings/StatusPill'
+import { RemindersLine } from '../profile/Notifications'
 import { bookAgainLink } from './bookAgain'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
+
+/** One other salon to book the same services at again: shown only while that salon can be opened. */
+function BookAgainChip({ booking }: { booking: Booking }) {
+  const salon = useSalon(booking.salonId)
+  if (!salon.isSuccess) return null
+  return (
+    <Link
+      to={bookAgainLink(booking)}
+      className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line bg-surface px-4 py-1 text-sm font-medium break-words"
+    >
+      {booking.salonName}
+    </Link>
+  )
+}
 
 /** Bookings still to come or under way: the ones "Your booking" is about. */
 function isAhead(b: Booking): boolean {
@@ -27,12 +44,15 @@ const HOME_STALE_MS = 30_000
  */
 export function YourBooking() {
   const t = useT()
+  // When Home opened (the reminders line's "an hour still to go" needs no ticking clock)
+  const [openedAt] = useState(() => Date.now())
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
   const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => x.startsAt.localeCompare(y.startsAt)) : []
   const next = ahead[0] ?? null
   // The last visit only once the upcoming list says there is nothing ahead (never from a cache while it loads)
   const pastWanted = upcoming.isSuccess && next === null
   const lastVisit = useLastVisit({ enabled: pastWanted })
+  const others = useOtherRecentSalons({ enabled: pastWanted })
   const last = pastWanted ? (lastVisit.data ?? null) : null
   // Its salon may have closed or been taken off the app since: offered only while it can be opened
   const salon = useSalon(last?.salonId ?? '')
@@ -69,11 +89,18 @@ export function YourBooking() {
             {next.status === 'CONFIRMED' && next.startCode && (
               <p className="text-sm">
                 {codeBefore}
-                <span className="font-bold tracking-widest">{next.startCode}</span>
+                <span className="text-2xl font-bold tracking-widest">{next.startCode}</span>
                 {codeAfter}
               </p>
             )}
           </Link>
+          {/* The way there, outside the card's link: its own buttons */}
+          {next.status === 'CONFIRMED' && (
+            // The whole block on the day; on another day only the one button (Home stays short)
+            <Directions name={next.salonName} address={next.salonAddress} mapLink={next.mapLink} compact={dateOfIst(next.startsAt) !== todayIst()} />
+          )}
+          {/* Only where a reminder is still to come (sent 1 hour before, for a booking made more than 75 minutes ahead) */}
+          {next.status === 'CONFIRMED' && Date.parse(next.startsAt) - openedAt > 75 * 60_000 && <RemindersLine />}
           {ahead.length > 1 && (
             <Link to="/bookings" className="text-sm text-link underline">
               {t('home.seeAllBookings', { count: ahead.length })}
@@ -98,6 +125,15 @@ export function YourBooking() {
           >
             {t('home.bookNow')}
           </Link>
+        </div>
+      )}
+      {/* Other salons they went to: one tap books the same services there again */}
+      {!full && !next && (others.data?.length ?? 0) > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">{t('home.alsoBookAgain')}</span>
+          {others.data!.map((b) => (
+            <BookAgainChip key={b.salonId} booking={b} />
+          ))}
         </div>
       )}
     </section>

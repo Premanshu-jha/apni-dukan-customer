@@ -1,3 +1,4 @@
+import { Directions } from '../bookings/Directions'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
@@ -135,20 +136,13 @@ export function SalonPage() {
             )}
           </p>
         )}
-        <p className="text-muted">
-          {s.addressLine}, {s.area}, {s.city} {s.pincode}
-        </p>
         {s.licensedUntil && (
           <p className="text-sm">
             <span className="mr-2 inline-block rounded-full border border-good px-2 text-xs font-medium text-good">{t('salon.licensed')}</span>
             <span className="text-muted">{t('salon.licenceCheckedUntil', { date: licenceDay(s.licensedUntil) })}</span>
           </p>
         )}
-        {s.mapLink && (
-          <a href={s.mapLink} target="_blank" rel="noreferrer" className="text-sm text-link underline">
-            {t('salon.openInMaps')}
-          </a>
-        )}
+        <Directions name={s.name} address={`${s.addressLine}, ${s.area}, ${s.city} ${s.pincode}`} mapLink={s.mapLink} quiet />
       </div>
       {off && !paused && (
         <Banner tone="warn">

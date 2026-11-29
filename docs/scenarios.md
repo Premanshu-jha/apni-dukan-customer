@@ -761,3 +761,20 @@ kirana screens yet: on and off look the same today.
 | 741 | Language | Changing the language after sign-in | `PATCH /auth/me` language | "🌐 हिन्दी" at the top of Home, one tap to the six languages, one more to change; also in Profile. Home on a 360px phone in Hindi still shows the first salon on the first screen | — | e2e language-first "the language is one tap away on Home…", obvious-help "a returning customer on a 360×640 phone in Hindi…" | OK-tested |
 | 742 | Language | Change on sign-in opened in a new tab | — | Nothing is kept behind for later | — | (by reading LanguageLine) | OK-untested |
 
+
+## Getting there, and what happens next — 2026-11-28
+
+Tests: `DR` = `src/features/bookings/Directions.test.tsx`; e2e `DE` = `e2e/directions.spec.ts`.
+
+| # | Scenario | API answer | Screen | Test | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| G.1 | A booking coming up (or in the chair) with a pin | `mapLink` (Google Maps directions) | Under the code: Get directions opens the route; the address in words. Done, cancelled or missed: the address only | DR; DE | OK-tested |
+| G.1a | The salon's page before booking | same | Get directions outlined (Book stays the main button) | DE | OK-tested |
+| G.2 | Share location: share sheet / closed / none or failing (the Android app's web view has none) | — | the sheet with name, address and link; nothing more; WhatsApp with the same text | DR; DE | OK-tested |
+| G.3 | Copy location; copying not allowed; a salon without a pin (can't happen today: every shop has one) | `mapLink` null | "Copied" for 3 s; "Couldn't copy here: read the address above"; Copy address | DR; DE | OK-tested |
+| G.4 | Just booked, more than 75 minutes ahead / sooner | — | What happens next with the reminder line / without it; not shown when opened later | DE (ahead) | OK-tested |
+| G.5 | Home with a next booking: today / another day | — | Big code; today the whole directions block, another day one Get directions link (Home stays short) | DE | OK-tested |
+| G.6 | Notifications off and a reminder still to come / on / not possible / under 75 minutes or in the chair | — | the reminders line with Turn on / nothing | (by reading; same switch code as Profile's) | OK-untested |
+| G.7 | Nothing ahead, visits at several salons | the first past page, already asked for Book again | Book again card for the latest; "Book the same again at:" chips for up to 3 other salons they really went to (completed), names in full | DE | OK-tested |
+| G.8 | A chip's salon left the app since | its page: 404 | that chip isn't shown (each checked as the main card is) | DE | OK-tested |
+| G.9 | Profile is now You (English); Profile in the other languages (a pronoun reads as a sentence there) | — | tab, title, help answers ("the “You” tab"), language hint | language, guide e2e | OK-tested |

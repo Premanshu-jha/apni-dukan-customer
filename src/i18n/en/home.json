@@ -29,5 +29,7 @@
   "chipAdd": "Add place",
   "chipAddHome": "Add Home",
   "showingNear": "Showing salons near {place}",
-  "showingNearCurrent": "Showing salons near your current location"
+  "showingNearCurrent": "Showing salons near your current location",
+  "alsoBookAgain": "Book the same again at:",
+  "remindersOff": "Notifications are off, so the 1-hour reminder won't ring this phone."
 }

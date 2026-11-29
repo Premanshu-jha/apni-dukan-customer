@@ -47,7 +47,6 @@
   "seeOtherTimes": "दूसरे समय देखें",
   "earlierFirstWins": "जो पहले बदलेगा, उसे मिलेगा। अगर आप नहीं बदलते, तो आपकी बुकिंग {time} पर ही रहेगी।",
   "movedTo": "{when} पर कर दी गई।",
-  "directions": "रास्ता देखें",
   "showCode": "सैलून पहुँचकर यह कोड दिखाएँ",
   "startCode": "शुरू करने का कोड {code}",
   "arriveBy": "{time} तक पहुँच जाएँ, वरना बुकिंग छूटी हुई मानी जा सकती है।",
@@ -81,5 +80,16 @@
   "bookAnotherTime": "दूसरे समय बुक करें",
   "salonCancelledText": "{salon} ने मेरी बुकिंग {no} रद्द कर दी।",
   "tellUsWhatHappened": "हमें बताएँ क्या हुआ",
-  "runningLateSoon": "देर हो रही है? जितनी जल्दी हो सके जाएँ: सैलून इसे {time} तक रखता है।"
+  "runningLateSoon": "देर हो रही है? जितनी जल्दी हो सके जाएँ: सैलून इसे {time} तक रखता है।",
+  "getDirections": "रास्ता देखें",
+  "shareLocation": "लोकेशन भेजें",
+  "copyLocation": "लोकेशन कॉपी करें",
+  "copyAddress": "पता कॉपी करें",
+  "copied": "कॉपी हो गया",
+  "locationText": "{name}, {address}. मैप: {link}",
+  "nextTitle": "आगे क्या होगा",
+  "nextReminder": "हम 1 घंटा पहले याद दिलाएँगे।",
+  "nextArrive": "5 मिनट पहले आएँ और सैलून में अपना कोड दिखाएँ।",
+  "nextChange": "नहीं आ पाएँगे? समय से पहले यहीं बदलें या कैंसल करें।",
+  "copyFailed": "यहाँ कॉपी नहीं हुआ: ऊपर का पता पढ़ें"
 }

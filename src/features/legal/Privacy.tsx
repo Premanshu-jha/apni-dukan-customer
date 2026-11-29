@@ -54,7 +54,7 @@ export function Privacy() {
 
       <Section title="How long we keep it">
         <p>
-          While your account is open. When you delete your account (Profile → Delete my account), your name, number
+          While your account is open. When you delete your account (“You” → Delete my account), your name, number
           and email are removed and your past bookings are kept only without them, for the salon's records and the
           law.
         </p>
@@ -62,7 +62,7 @@ export function Privacy() {
 
       <Section title="Your rights">
         <ul>
-          <li>See and correct your details in Profile; delete your account from the app any time.</li>
+          <li>See and correct your details in “You”; delete your account from the app any time.</li>
           <li>Ask what data we hold about you, withdraw consent, or nominate someone to act for you.</li>
           <li>Complain to us first, and then to the Data Protection Board of India.</li>
         </ul>

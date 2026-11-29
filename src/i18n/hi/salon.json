@@ -50,7 +50,6 @@
   "pickServices": "एक या ज़्यादा सर्विस चुनें",
   "refreshSalonFailed": "यह सैलून ताज़ा नहीं हो पाया: {message}",
   "licenceCheckedUntil": "इसका ट्रेड लाइसेंस Clozest ने जाँचा है ({date} तक मान्य)।",
-  "openInMaps": "Maps में खोलें",
   "notTakingBefore": "यह सैलून अभी ऑनलाइन बुकिंग नहीं ले रहा। आप फिर भी वहाँ जा सकते हैं, या",
   "notTakingLink": "पास का कोई दूसरा सैलून चुनें",
   "notTakingAfter": "। यहाँ की आपकी मौजूदा बुकिंग बनी रहेगी।",
