@@ -91,6 +91,28 @@ anyone who has signed in on this browser before goes straight to sign-in.
 
 ## Flows
 
+### Agreeing to the privacy policy (DPDP)
+
+The Digital Personal Data Protection Act asks for consent, from adults, to a notice people can read in their own
+language. So:
+
+- **The sign-in screen** says Clozest is for people aged 18 or over, with the privacy policy one tap away.
+- **Right after the code**, a new account sees **Before you start** (`/welcome/agree`, `AgreeStep`): three lines on
+  what happens to their details, links to the Privacy policy and Terms, and a tick "I am 18 or older, and I agree…".
+  "Agree and continue" waits for the tick and sends `POST /auth/me/consent {version, adult: true}` with the
+  version the backend gave (`user.policyVersion`); then the name. "Not now: sign out" signs out.
+- **When the policy changes** (the backend's `app.policy.customer-version`, the same date as `BUSINESS.policiesUpdated`),
+  everyone is asked again the next time the app reads their account: "Our privacy policy changed" with the date,
+  and nothing else opens until they agree (`signUpSteps` puts `agree` first; `FinishingProfile` keeps the steps in
+  order, so a typed `/welcome/name` comes back to it). Where they were going is kept for afterwards.
+- **409 POLICY_CHANGED** (it changed while the screen was open): the app reads the account again, clears the tick
+  and says "The policy changed just now".
+- **403 CONSENT_NEEDED** on any other call (the server refuses until they agree, e.g. a policy deployed while the app
+  was open): the client marks the account `consentNeeded`, so the agree screen opens. The tick is kept only for this
+  person and this version, and forgotten on sign-out; someone under 18 is told to tap "Not now".
+- **The privacy policy is in all six languages** (`i18n/<lang>/privacy.json`); the page ends with "If a translation
+  differs, the English version applies". The Terms stay in English, as before.
+
 ### The app guides itself
 
 No customer should need anyone to explain the app:
@@ -605,6 +627,22 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — privacy (DPDP)
+
+Needs the backend's privacy round (`consentNeeded` and `policyVersion` on the user, `POST /auth/me/consent`); with
+an older backend nobody is asked (no `consentNeeded`) and everything else works as before. Words in all six languages
+(native-speaker check pending for the new lines).
+
+- **Agreeing to the privacy policy, 18 or over,** before using the app: a new account right after the code, everyone
+  again when the policy changes (see Flows). The sign-in screen says who Clozest is for, with the policy linked.
+- **The privacy policy rewritten and translated** into Hindi, Telugu, Marathi, Tamil and Kannada: Firebase added to
+  the services; the salon sees your number only until the booking is over; after deleting the account a locked,
+  encrypted copy is kept for one year as DPDP rule 8(3) requires, then erased; a one-year security log; 18 or over;
+  what happens after a data breach; withdrawing consent by deleting the account; changes asked again. Where to delete
+  the account is named with the app's own words ("You → Delete my account").
+- **Policies dated 3 December 2026**; the address corrected to G.K. Habitat Royale, Yapral, 500087.
+- The name step says "Last step." (it was "Step 2 of 2", one step more now).
 
 ### Unreleased — how busy salons are, and seeing everything
 
