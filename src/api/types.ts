@@ -11,6 +11,13 @@ export interface User {
   admin: boolean
   /** The language the account reads ("hi"; its messages come in it); null until chosen. Missing from older backends. */
   language?: string | null
+  /**
+   * True until this person agrees (18 or over) to this app's privacy policy, in its current version: the app then asks
+   * first (/welcome/agree), before anything else. Missing from older backends: nothing to ask.
+   */
+  consentNeeded?: boolean
+  /** The privacy policy's current version, its date ("2026-12-03"): what POST /auth/me/consent agrees to. */
+  policyVersion?: string | null
 }
 
 export interface Tokens {

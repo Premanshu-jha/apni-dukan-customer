@@ -20,6 +20,11 @@ export const authApi = {
   logout: (refreshToken: string) => api<void>('POST', `${A}/logout`, { body: { refreshToken }, auth: false }),
   logoutAll: () => api<void>('POST', `${A}/logout-all`),
   me: () => api<User>('GET', `${A}/me`),
+  /**
+   * Agree to the privacy policy (and confirm 18 or over), version as the backend gave it: the answer has
+   * consentNeeded false. 409 POLICY_CHANGED: the policy changed meanwhile (read /me again and ask again).
+   */
+  agree: (version: string) => api<User>('POST', `${A}/me/consent`, { body: { version, adult: true } }),
   rename: (name: string) => api<User>('PATCH', `${A}/me`, { body: { name } }),
   /** The account's language (its messages come in it); the rest of the profile stays as it is. */
   saveLanguage: (language: Lang) => api<User>('PATCH', `${A}/me`, { body: { language } }),
