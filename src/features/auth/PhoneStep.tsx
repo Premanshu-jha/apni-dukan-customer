@@ -11,7 +11,7 @@ import { formatPhone, normalizePhone } from '../../lib/phone'
 import { keepTypedPhone, rememberPhoneMove, takePhoneMove, takeTypedPhone } from '../../lib/phoneMoved'
 import { LegalLinks } from '../legal/LegalPage'
 import { Brand } from './Brand'
-import { returningToSalon } from './flow'
+import { after, returningToSalon } from './flow'
 import { HelpButton } from '../help/HelpButton'
 
 export function PhoneStep() {
@@ -97,6 +97,14 @@ export function PhoneStep() {
         <Link to="/signin/recover" className="text-link underline">
           {t('auth.phoneRecoverLink')}
         </Link>
+      </p>
+      {/* Before the account exists: who it is for, and the policy it is asked to agree to next (AgreeStep) */}
+      <p className="text-center text-sm text-muted">
+        {t('auth.phoneNoticeBefore')}{' '}
+        <Link to="/privacy" className="text-link underline">
+          {t('auth.agreePrivacyLink')}
+        </Link>
+        {after(t('auth.phoneNoticeAfter'))}
       </p>
       <div className="mt-auto pt-6">
         <LegalLinks />
