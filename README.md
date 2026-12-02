@@ -606,6 +606,37 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — how busy salons are, and seeing everything
+
+Needs the backend's round (`load` on each salon card, `days` in the free-times answer); with an older backend the
+cards have no label and the day buttons no colours, and everything else works as before. Words in all six languages
+(native-speaker check pending for the new lines).
+
+- **Busy labels on salon cards** (`salon/busy.tsx`, `lib/busy.ts`), as BookMyShow shows showtimes: "● Many free
+  times · Next free: 11:30 AM" (green), "● Filling fast · Next free: 5:30 PM" (amber), "● Full today · Next free:
+  Tomorrow 10:00 AM" (red); after closing or on a closed day, about the next day ("Tomorrow: Many free times").
+  Never "no bookings": an empty salon reads "Many free times".
+- **Coloured day buttons** in Pick a time and Move: a dot under each day for the chosen services, "Today, Full" for
+  a screen reader, a line saying what the colours mean. They come in the same free-times answer as the times
+  (`useDayLoads`, no extra request) and stay while another day loads (never another set of services' colours, and
+  none when this day's answer failed). Today full: Pick a time opens on the first day with free times and says so;
+  "Try {day}" skips days that are full too.
+- **Nothing on screen is lost to a weak signal:** a booking's failed refresh keeps its start code, directions, Move
+  and Cancel with a note (it used to become an error page); the same for the upcoming list, and for Messages when
+  "Show older" or a refresh fails.
+- **No dead ends:** a booking that isn't there any more offers "Back to My bookings" (not a Try again that can't
+  help); a booking cancelled meanwhile says so on its next refresh; no past bookings offers Find a salon; no barber
+  doing all the chosen services offers Change services (on a move: Back to your booking); a
+  salon with no services offers Find another salon; lists that stop at their newest 300 (or 30 requests) offer
+  "Need an older one? Write to us".
+- **Shown in full:** long salon names on the cards (two lines, no longer cut to one) and once on the salon's page when
+  longer than its header's two lines; every rating tag with its count ("Clean (9), On time (4)"); the
+  current-location address on Home in one line (the first salon stays on the first screen), the whole of it a tap away.
+- **Mark all read** marks every message up to the newest one shown (`{upTo}`), so one that arrives meanwhile stays
+  unread; a failed mark says so.
+- `docs/scenarios.md`: rows checked against `main` before the round and corrected (56, 335, 418, 437, 438, 730);
+  rows B.1–B.30 for this round.
+
 ### Unreleased — getting there, and what happens next
 
 Works with the backend as it is (the map link is the same field); with the backend's round the link opens the route
