@@ -253,6 +253,13 @@ export async function api<T>(method: string, path: string, opts: Options = {}): 
       if (await refreshSession()) return send<T>(method, path, opts)
       throw e
     }
+    // The privacy policy changed since this person agreed, and the app hasn't heard yet (its next refresh would say
+    // so): the server refuses until they agree, so the agree screen opens now (the guards read consentNeeded)
+    if (auth && e.code === 'CONSENT_NEEDED') {
+      const { user, setUser } = useSession.getState()
+      if (user && !user.consentNeeded) setUser({ ...user, consentNeeded: true })
+      throw e
+    }
     const repeatable = method === 'GET' || Boolean(opts.headers?.['Idempotency-Key'])
     if (e.code === 'SERVICE_BUSY' && repeatable) {
       await sleep(Math.min(e.retryAfterSeconds ?? 2, 5) * 1000)
