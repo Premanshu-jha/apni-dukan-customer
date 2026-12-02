@@ -62,8 +62,12 @@ export function useUnreadCount() {
 export function useMarkRead() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (ids: string[]) =>
-      api<void>('POST', `/api/v1/me/notifications/read?app=${APP}`, { body: ids.length ? { ids } : {} }),
+    // ids: these; { upTo }: every message sent up to then (Mark all read: older pages too; one that came after the
+    // list was read stays unread)
+    mutationFn: (what: string[] | { upTo: string }) =>
+      api<void>('POST', `/api/v1/me/notifications/read?app=${APP}`, {
+        body: Array.isArray(what) ? (what.length ? { ids: what } : {}) : { upTo: what.upTo },
+      }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: inboxKeys.all }),
   })
 }
