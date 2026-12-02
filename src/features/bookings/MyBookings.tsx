@@ -4,7 +4,7 @@ import { PAST_MAX_PAGES, PAST_PAGE, useMorePastAfterCap, usePastBookings, useUpc
 import { isApiError, messageOf } from '../../api/errors'
 import { uniqueById } from '../../api/pages'
 import type { Booking } from '../../api/types'
-import { Button, Chip, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
+import { Banner, Button, Chip, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
@@ -12,6 +12,7 @@ import { canRate } from '../../lib/ratings'
 import { BookingServiceIcons } from './BookingServiceIcons'
 import { StatusPill } from './StatusPill'
 import { serviceName } from '../../lib/serviceName'
+import { NeedOlder } from '../help/NeedOlder'
 
 export function MyBookings() {
   const t = useT()
@@ -36,9 +37,13 @@ function Upcoming() {
   const t = useT()
   const list = useUpcomingBookings()
   if (list.isPending) return <Loading />
-  if (list.isError) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
+  // Only when nothing is on screen yet: a failed refresh keeps the bookings (and their start codes) and says so
+  if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
+  const stale = list.isError && <Banner tone="warn">{t('bookings.refreshFailed')}</Banner>
   if (list.data.length === 0) {
     return (
+      <>
+      {stale}
       <EmptyState
         title={t('bookings.noUpcoming')}
         body={t('bookings.noUpcomingBody')}
@@ -48,16 +53,20 @@ function Upcoming() {
           </Link>
         }
       />
+      </>
     )
   }
   return (
-    <ul className="flex flex-col gap-3">
-      {list.data.map((b, i) => (
-        <li key={b.id}>
-          <BookingCard b={b} index={i} />
-        </li>
-      ))}
-    </ul>
+    <>
+      {stale}
+      <ul className="flex flex-col gap-3">
+        {list.data.map((b, i) => (
+          <li key={b.id}>
+            <BookingCard b={b} index={i} />
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }
 
@@ -96,7 +105,18 @@ function Past() {
   if (list.isPending) return <Loading />
   // Only when nothing is on screen yet: a failed "Show more" (or refresh) keeps the list and says so
   if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
-  if (loaded === 0) return <EmptyState title={t('bookings.noPast')} />
+  if (loaded === 0) {
+    return (
+      <EmptyState
+        title={t('bookings.noPast')}
+        action={
+          <Link to="/" className="text-link underline">
+            {t('bookings.findSalon')}
+          </Link>
+        }
+      />
+    )
+  }
   const capped = full && afterCap.data === true
   const moreFailed = list.isFetchNextPageError
   const refreshFailed = list.isRefetchError
@@ -119,7 +139,7 @@ function Past() {
           </li>
         ))}
       </ul>
-      {capped && <p className="text-center text-sm text-muted">{t('bookings.showingLatest', { count: loaded })}</p>}
+      {capped && <NeedOlder note={t('bookings.showingLatest', { count: loaded })} about={t('bookings.pastBookings')} />}
       {(moreFailed || offlineTap || refreshFailed) && (
         <p role="alert" className="text-sm text-bad">
           {offlineTap

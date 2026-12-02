@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBooking, useCancelBooking, useEarlierAlert, useMoveBooking } from '../../api/bookings'
-import { isApiError, messageOf } from '../../api/errors'
+import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
@@ -71,15 +71,26 @@ export function BookingDetail() {
       </Page>
     )
   }
-  if (booking.isError) {
+  // A failed refresh keeps the booking (its start code, directions, Move, Cancel) on screen with a note: a weak
+  // signal inside the salon is exactly when it happens. Only no booking at all is an error page; a booking that
+  // isn't there (404) can't come back by trying again, so it leads back to My bookings instead
+  if (booking.isError && !booking.data) {
+    const gone = booking.error instanceof ApiError && booking.error.status === 404
     return (
       <Page back="/bookings" title={t('bookings.bookingTitle')}>
-        <ErrorState message={messageOf(booking.error)} onRetry={() => booking.refetch()} />
+        <ErrorState
+          message={messageOf(booking.error)}
+          onRetry={gone ? undefined : () => booking.refetch()}
+          action={gone ? <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link> : undefined}
+        />
       </Page>
     )
   }
 
-  const b = booking.data
+  // Gone meanwhile (404 on a refresh): what was read stays for reference, but its start code and its Move and Cancel
+  // aren't offered as if they still worked
+  const gone = booking.isError && booking.error instanceof ApiError && booking.error.status === 404
+  const b = gone ? { ...booking.data, startCode: null, canMove: false, canChange: false } : booking.data
   const minutes = b.services.reduce((sum, s) => sum + s.durationMinutes, 0)
   const withinHour = minutesUntil(b.startsAt) < NO_MOVE_MIN
   // From the booking's own lateCancelFrom: a booking made for soon is free to cancel for its first 10 minutes
@@ -87,6 +98,13 @@ export function BookingDetail() {
 
   return (
     <Page back="/bookings" title={t('bookings.bookingNo', { no: b.bookingNo })} help={{ about: t('bookings.helpAbout', { no: b.bookingNo }) }}>
+      {/* Gone meanwhile (404 on a refresh): say so, and lead back, rather than keep an old start code as if valid */}
+      {gone ? (
+        <Banner tone="bad">
+          {t('bookings.goneNow')}{' '}
+          <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link>
+        </Banner>
+      ) : booking.isError && <Banner tone="warn">{t('bookings.refreshOneFailed')}</Banner>}
       {justBooked && b.status === 'CONFIRMED' && <Banner tone="good">{t('bookings.justBooked', { time: timeIst(b.startsAt) })}</Banner>}
       {note && (
         <div ref={noteRef} tabIndex={-1} role="status" className="outline-none">

@@ -116,6 +116,8 @@ function card(over: Record<string, unknown>) {
     openNow: null,
     closedToday: false,
     registered: true,
+    // SalonLoads: null for a salon with no barber doing a service (a test sets a label with load: {...})
+    load: null,
     ...over,
   }
 }
@@ -407,8 +409,19 @@ export class MockApi {
   bookError: { status: number; code: string; message: string } | null = null
   /** Days with no free times at all (every start taken). */
   noTimesOn = new Set<string>()
+  /**
+   * BookingResponses.Slots.days (SalonLoads.days): each day's level for the day buttons, by date. A day not listed is
+   * FULL when it has no times (noTimesOn) and MANY otherwise; null: can't be booked that day.
+   */
+  dayLevels: Record<string, 'MANY' | 'FILLING' | 'FULL' | null> = {}
   /** The next free-times read answers 429 (a refresh that fails: the 60-a-minute limit). */
   failSlotsOnce = false
+  /** GET services answers an empty list (the salon has no services yet). */
+  noServices = false
+  /** GET availability answers 409 NO_BARBER_FOR_SERVICES (no single barber does the chosen services together). */
+  noBarberForAll = false
+  /** GETs that answer 503 (a weak signal), by path and query: `times` more times, or -1 for as long as listed. */
+  failReads: { path: RegExp; times: number }[] = []
 
   /** A signed-in, complete user, saved as the app saves it. */
   static completeUser(): MockUser {
@@ -472,6 +485,12 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
+    // A test's failing reads (a weak signal): GET answers 503 while the path matches, `times` times (-1: until removed)
+    const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined
+    if (failing) {
+      if (failing.times > 0) failing.times -= 1
+      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json' }, body: JSON.stringify({ code: 'SERVICE_UNAVAILABLE', message: 'The server is busy. Try again in a moment.', details: {} }) })
+    }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
       const text = json === undefined ? '' : JSON.stringify(json)
@@ -741,12 +760,13 @@ export class MockApi {
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
-      return ok(200, SERVICES.map((s) => {
+      return ok(200, (this.noServices ? [] : SERVICES).map((s) => {
         const best = this.offers.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
         return { ...s, offerPricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : null }
       }))
     }
     if (p === '/salons/s1/availability') {
+      if (this.noBarberForAll) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No barber here does all of these services together. Try booking them separately.')
       if (this.failSlotsOnce) {
         this.failSlotsOnce = false
         return fail(429, 'TOO_MANY_REQUESTS', 'Too many salon pages at once. Wait a few seconds and try again.')
@@ -781,7 +801,16 @@ export class MockApi {
             listPricePaise: offer ? lines.reduce((t, l) => t + (l.listPricePaise ?? l.pricePaise), 0) : null,
           }
         })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts })
+      // Every day from today to the end of the booking window (today plus maxDaysAhead), at most 14 days ahead
+      // (SalonLoads.DAYS_COLOURED), as the backend sends them
+      const today = todayIst()
+      const days = Array.from({ length: Math.min(this.maxDaysAhead ?? 7, 14) + 1 }, (_, i) => {
+        const d = addDays(today, i)
+        // SalonLoads.days: a closed day has no bookable time (null); a day without times is full
+        const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
+        return { date: d, level }
+      })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -1012,9 +1041,13 @@ export class MockApi {
     }
     if (p.startsWith('/tiles/')) return route.fulfill({ status: 404, body: '' })
     if (p === '/me/notifications/read') {
+      // InboxService.markRead: these ids (at most 100); none: all, or (upTo) all sent up to then; both: 400
       const ids: string[] = body?.ids ?? []
+      const upTo: string | undefined = body?.upTo
+      if (ids.length && upTo) return fail(400, 'VALIDATION_FAILED', 'Send ids or upTo, not both')
+      if (ids.length > 100) return fail(400, 'TOO_MANY', 'Mark at most 100 messages at once')
       this.inbox.forEach((i) => {
-        if (!ids.length || ids.includes(i.id)) i.read = true
+        if (ids.length ? ids.includes(i.id) : !upTo || Date.parse(i.sentAt) <= Date.parse(upTo)) i.read = true
       })
       return ok(204)
     }

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import { useSalon, useSalonServices } from '../../api/salons'
 import { Banner, Button, Page } from '../../components/ui'
-import { todayIst, timeIst } from '../../lib/ist'
+import { dayLabel, todayIst, timeIst } from '../../lib/ist'
 import { duration } from '../../lib/money'
 import { useDraft } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from './SlotGrid'
+import { useDayLoads } from './useDayLoads'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
 import { serviceName } from '../../lib/serviceName'
@@ -26,10 +27,27 @@ export function BookTime() {
     pickSlot(null)
     setTaken(true)
   }, [pickSlot])
-
+  const dayLoads = useDayLoads(id, ready ? draft.serviceIds : [], date)
+  // A fresh draft starts on today. Declared before the jump below: effects run in order, so on a first render with the
+  // colours already read the jump's day is the one that stays (not today again)
   useEffect(() => {
     if (ready && !draft.date) pickDate(todayIst())
   }, [ready, draft?.date, pickDate])
+
+  // Opened on today but today is full (or closed): once, before the person picks a day themselves, the first day with
+  // free times is shown instead (the card already said "Next free: …"), and it says so
+  const [chose, setChose] = useState(false)
+  const [jumpedFrom, setJumpedFrom] = useState<string | null>(null)
+  useEffect(() => {
+    if (!ready || chose || jumpedFrom !== null || !dayLoads || date !== todayIst()) return
+    const today = dayLoads.find((d) => d.date === date)
+    if (today && (today.level === 'MANY' || today.level === 'FILLING')) return
+    const first = dayLoads.find((d) => d.date > date && (d.level === 'MANY' || d.level === 'FILLING'))
+    if (!first) return
+    setJumpedFrom(date)
+    pickDate(first.date)
+  }, [ready, chose, jumpedFrom, dayLoads, date, pickDate])
+
 
   if (!ready) return <Navigate to={`/salons/${id}`} replace />
 
@@ -60,13 +78,18 @@ export function BookTime() {
         <Banner tone="warn">{t('salon.slotTaken')}</Banner>
       )}
       {taken && !draft.startAt && <Banner tone="warn">{t('salon.timeNotFree')}</Banner>}
+      {jumpedFrom !== null && !chose && (
+        <Banner tone="info">{t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}</Banner>
+      )}
       <DateChips
         value={date}
         onChange={(d) => {
           setTaken(false)
+          setChose(true)
           pickDate(d)
         }}
         maxDaysAhead={salon.data?.maxDaysAhead}
+        days={dayLoads}
       />
       <SlotGrid
         salonId={id}
@@ -82,6 +105,7 @@ export function BookTime() {
         closedDates={salon.data?.closedDates}
         onDate={(d) => {
           setTaken(false)
+          setChose(true)
           pickDate(d)
         }}
       />

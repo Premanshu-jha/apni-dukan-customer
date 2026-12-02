@@ -113,5 +113,19 @@
   "writeToUsAbout": "దీని గురించి మాకు రాయండి",
   "lookNearAnotherPlace": "వేరే చోటు దగ్గర చూడండి",
   "tryDay": "{day} చూడండి",
-  "findAnotherSalon": "వేరే సెలూన్ వెతకండి"
+  "findAnotherSalon": "వేరే సెలూన్ వెతకండి",
+  "busyMany": "చాలా సమయాలు ఖాళీగా ఉన్నాయి",
+  "busyFilling": "త్వరగా నిండుతోంది",
+  "busyFull": "నిండిపోయింది",
+  "busyFullToday": "ఈరోజు నిండిపోయింది",
+  "busyOnDay": "{day}: {level}",
+  "busyNextFree": "తదుపరి ఖాళీ: {when}",
+  "busyNoneThisWeek": "ఈ వారం ఖాళీ సమయం లేదు",
+  "busyCantBook": "బుక్ చేయలేరు",
+  "busyDayLabel": "{day}, {level}",
+  "busyLegend": "ప్రతి రోజు ఎంత ఖాళీగా ఉందో రంగులు చూపిస్తాయి",
+  "changeServices": "సేవలను మార్చండి",
+  "noBarberMoveBody": "మీరు మార్చగల రోజుల్లో ఇవన్నీ కలిపి చేసే బార్బర్ ఇక్కడ ఎవరూ లేరు. మీ బుకింగ్‌ను అలాగే ఉంచండి, లేదా దాన్ని క్యాన్సిల్ చేసి సర్వీస్‌లను వేరుగా బుక్ చేయండి.",
+  "backToBooking": "మీ బుకింగ్‌కు తిరిగి వెళ్ళండి",
+  "firstFreeDay": "{today} నిండిపోయింది: ఖాళీ సమయాలు ఉన్న మొదటి రోజు {day} చూపిస్తున్నాం."
 }

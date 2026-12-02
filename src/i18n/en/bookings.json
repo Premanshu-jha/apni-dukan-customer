@@ -91,5 +91,8 @@
   "nextReminder": "We remind you 1 hour before.",
   "nextArrive": "Come 5 minutes early and show your code at the salon.",
   "nextChange": "Can't make it? Move or cancel it here, before the time.",
-  "copyFailed": "Couldn't copy here: read the address above"
+  "copyFailed": "Couldn't copy here: read the address above",
+  "refreshOneFailed": "Couldn't refresh this booking. What you see may be a little out of date.",
+  "backToMyBookings": "Back to My bookings",
+  "goneNow": "This booking isn't there any more."
 }

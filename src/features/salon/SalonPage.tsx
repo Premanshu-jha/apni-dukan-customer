@@ -15,6 +15,9 @@ import { serviceName } from '../../lib/serviceName'
 import { tagText } from '../../lib/ratings'
 import { Hint } from '../guide/Hint'
 
+/** From this many characters a name may not fit the header's two lines on a 360 px phone. */
+const LONG_NAME = 40
+
 export function SalonPage() {
   const t = useT()
   const { id = '' } = useParams()
@@ -128,11 +131,13 @@ export function SalonPage() {
       {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
       <SalonPhoto url={s.photoUrl} name={s.name} large />
       <div className="flex flex-col gap-1">
+        {/* A long name in full, once: the header keeps two lines of it (a short one fits there, so not repeated) */}
+        {s.name.length > LONG_NAME && <p className="break-words text-lg font-semibold">{s.name}</p>}
         {s.rating && (
           <p className={s.rating.average !== null ? 'font-semibold text-accent' : 'text-sm text-muted'}>
             {ratingText(s.rating)}
             {s.rating.tags.length > 0 && (
-              <span className="font-normal text-muted"> · {s.rating.tags.slice(0, 3).map((tag) => tagText(tag.tag, tag.label)).join(', ')}</span>
+              <span className="font-normal text-muted"> · {s.rating.tags.map((tag) => `${tagText(tag.tag, tag.label)} (${tag.count})`).join(', ')}</span>
             )}
           </p>
         )}
@@ -187,7 +192,12 @@ export function SalonPage() {
           {t('salon.services')}
         </h2>
         {services.data.length === 0 ? (
-          <p className="text-muted">{t('salon.noServices')}</p>
+          <div className="flex flex-col gap-2">
+            <p className="text-muted">{t('salon.noServices')}</p>
+            <Link to="/" className="font-semibold text-link underline">
+              {t('salon.findAnotherSalon')}
+            </Link>
+          </div>
         ) : (
           <ul className="flex flex-col gap-2">
             {services.data.map((x) => {

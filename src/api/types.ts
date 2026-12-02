@@ -73,8 +73,35 @@ export interface SalonSummary {
   registered: boolean
   /** Its offer running now or coming next (the card's badge); null if none. Missing from older backends. */
   offer?: OfferBadge | null
+  /**
+   * How busy the salon is (the card's label); null when it has no barber doing a service, missing from older
+   * backends.
+   */
+  load?: SalonLoad | null
   /** When this app read it (ms; not from the backend): openNow is as of then. */
   readAt?: number
+}
+
+/**
+ * MANY: less than half of the day's bookable time taken. FILLING: half or more, a time still free. FULL: no time free
+ * for even the shortest service. Customers are never told how few bookings a salon has.
+ */
+export type BusyLevel = 'MANY' | 'FILLING' | 'FULL'
+
+export interface SalonLoad {
+  /** The day the level is about: today while it still has bookable time, else the next day the salon works. */
+  date: string
+  level: BusyLevel
+  /** The first free start from now on (within 7 days and the salon's booking window); null if none. */
+  nextFree: string | null
+  /** nextFree as "HH:mm" in India time. */
+  nextFreeTime: string | null
+}
+
+/** A day button's colour for the chosen services; level null: can't be booked that day at all. */
+export interface DayLoad {
+  date: string
+  level: BusyLevel | null
 }
 
 /** A card's offer badge: "20% off · till 16 Nov" (or "from 14 Nov" while still to come). */
@@ -169,6 +196,8 @@ export interface Slots {
   /** A booking can be cancelled without a strike for this long after it is made (10), whatever its start. */
   freeCancelMinutes?: number
   starts: Slot[]
+  /** Every day from today to the end of the booking window, with how busy it is (missing from older backends). */
+  days?: DayLoad[]
 }
 
 export type BookingStatus =

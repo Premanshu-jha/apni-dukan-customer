@@ -9,6 +9,7 @@ import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, searchQuery, tidySearch } from '../..
 import { useSalonSearch } from '../../store/salonSearch'
 import { useT } from '../../i18n'
 import { SalonSearchBox } from './SalonSearchBox'
+import { BusyLabel } from './busy'
 
 
 /** A moment as India time "HH:mm", for "Opens at …" on the cards. */
@@ -187,7 +188,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
               <SalonPhoto url={s.photoUrl} name={s.name} />
               <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="truncate font-semibold">{s.name}</p>
+                  <p className="line-clamp-2 break-words font-semibold">{s.name}</p>
                   <span className={`shrink-0 text-sm ${s.rating && s.rating.average !== null ? 'font-semibold text-accent' : 'text-muted'}`}>
                     {s.rating ? ratingText(s.rating) : ''}
                   </span>
@@ -196,6 +197,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
                   {s.addressLine ? `${s.addressLine}, ` : ''}
                   {s.area}
                 </p>
+                {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
                 {s.offer && (
                   <p>
                     <span className="inline-block rounded-full bg-accent/15 px-2 text-xs font-semibold text-accent">

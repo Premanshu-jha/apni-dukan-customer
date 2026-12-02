@@ -25,5 +25,8 @@
   "typeBOOKING_RATE_VISIT": "आपकी विज़िट कैसी रही?",
   "typeBOOKING_COME_BACK": "अगली विज़िट का समय हो गया?",
   "typeBOOKING_OFFER": "एक सैलून में ऑफ़र",
-  "typeCUSTOMERHELP_REPLIED": "सपोर्ट ने जवाब दिया"
+  "typeCUSTOMERHELP_REPLIED": "सपोर्ट ने जवाब दिया",
+  "olderFailed": "पुराने संदेश लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "refreshFailed": "आपके संदेश ताज़ा नहीं हो सके। जो दिख रहा है वह थोड़ा पुराना हो सकता है।",
+  "markFailed": "पढ़ा हुआ नहीं किया जा सका। फिर से कोशिश करें।"
 }

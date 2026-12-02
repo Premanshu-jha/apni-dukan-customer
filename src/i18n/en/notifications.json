@@ -25,5 +25,8 @@
   "typeBOOKING_RATE_VISIT": "How was your visit?",
   "typeBOOKING_COME_BACK": "Time for your next visit?",
   "typeBOOKING_OFFER": "An offer at a salon",
-  "typeCUSTOMERHELP_REPLIED": "Support replied"
+  "typeCUSTOMERHELP_REPLIED": "Support replied",
+  "olderFailed": "Couldn't load older messages. Check your connection and try again.",
+  "refreshFailed": "Couldn't refresh your messages. What you see may be a little out of date.",
+  "markFailed": "Couldn't mark them read. Try again."
 }

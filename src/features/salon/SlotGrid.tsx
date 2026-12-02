@@ -1,15 +1,29 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
 import { isApiError, salonReadMessage } from '../../api/errors'
 import { useUpcomingBookings } from '../../api/bookings'
 import { daysShown, useSlots } from '../../api/salons'
-import type { Slot } from '../../api/types'
+import type { DayLoad, Slot } from '../../api/types'
+import { BusyLegend, DayDot } from './busy'
+import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { clock12, dayLabel, endTimeIst, nextDates } from '../../lib/ist'
 import type { CancelTerms, SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
 
-export function DateChips({ value, onChange, maxDaysAhead }: { value: string; onChange: (d: string) => void; maxDaysAhead?: number }) {
+export function DateChips({
+  value,
+  onChange,
+  maxDaysAhead,
+  days,
+}: {
+  value: string
+  onChange: (d: string) => void
+  maxDaysAhead?: number
+  /** How busy each day is (a coloured dot under each day, and a line saying what the colours mean). */
+  days?: DayLoad[]
+}) {
   const t = useT()
   // The picked day is kept in sight (a day picked by "Try Wed 3 Dec" can be past the edge of a small phone)
   const row = useRef<HTMLDivElement>(null)
@@ -23,12 +37,16 @@ export function DateChips({ value, onChange, maxDaysAhead }: { value: string; on
     picked.current = true
   }, [value])
   return (
-    <div ref={row} role="group" aria-label={t('salon.dayLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-      {nextDates(daysShown(maxDaysAhead)).map((d) => (
-        <Chip key={d} selected={d === value} onClick={() => onChange(d)}>
-          {dayLabel(d)}
-        </Chip>
-      ))}
+    <div className="flex flex-col gap-1">
+      <div ref={row} role="group" aria-label={t('salon.dayLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+        {nextDates(daysShown(maxDaysAhead)).map((d) => (
+          <Chip key={d} selected={d === value} onClick={() => onChange(d)} label={dayWords(dayLabel(d), days?.find((x) => x.date === d))}>
+            <span className="block">{dayLabel(d)}</span>
+            <DayDot day={days?.find((x) => x.date === d)} />
+          </Chip>
+        ))}
+      </div>
+      {days && days.some((d) => d.level !== null) && <BusyLegend />}
     </div>
   )
 }
@@ -101,7 +119,17 @@ export function SlotGrid({
       return (
         <EmptyState
           title={t('salon.noBarberTitle')}
-          body={t('salon.noBarberBody')}
+          body={t(moving ? 'salon.noBarberMoveBody' : 'salon.noBarberBody')}
+          action={moving ? (
+            // Services can't change on a move: the way out is the booking itself (keep it, or cancel it there)
+            <Link to={`/bookings/${moving}`} className="font-semibold text-link underline">
+              {t('salon.backToBooking')}
+            </Link>
+          ) : (
+            <Link to={`/salons/${salonId}`} className="font-semibold text-link underline">
+              {t('salon.changeServices')}
+            </Link>
+          )}
         />
       )
     }
@@ -119,7 +147,13 @@ export function SlotGrid({
   ) : null
   // Only once the salon's own window is known (else a day it doesn't take could be offered); its closed days skipped
   const days = maxDaysAhead === undefined ? [] : nextDates(daysShown(maxDaysAhead))
-  const next = days.slice(days.indexOf(date) + 1).find((d) => !closedDates?.includes(d))
+  // "Try" a later day: the first one with free times (from the day colours this answer carries), else the next open one
+  const later = days.slice(days.indexOf(date) + 1).filter((d) => !closedDates?.includes(d))
+  const level = (d: string) => slots.data.days?.find((x) => x.date === d)?.level
+  // Past the coloured days (the backend colours up to 14 ahead) a day has no colour: the first of those is still worth a try
+  const next =
+    later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING') ??
+    (slots.data.days ? later.find((d) => level(d) === undefined) : later[0])
   if (starts.length === 0) {
     return (
       <>

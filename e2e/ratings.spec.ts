@@ -31,7 +31,7 @@ test('the salon page shows the rating, what customers liked and the holidays', a
   await signedIn(context, api)
   await page.goto('/salons/s1')
   await expect(page.getByText('★ 4.6 (12)')).toBeVisible()
-  await expect(page.getByText('· Clean, On time')).toBeVisible()
+  await expect(page.getByText('· Clean (9), On time (4)')).toBeVisible()
 })
 
 test('a done visit is rated from the message, then changed; the comment goes to the salon only', async ({ page, context, api }) => {
