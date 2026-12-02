@@ -3,85 +3,88 @@ import { BUSINESS } from '../../lib/business'
 import { useT } from '../../i18n'
 import { LegalPage, Section } from './LegalPage'
 
-/** The privacy policy (Digital Personal Data Protection Act, 2023). */
+/**
+ * The privacy policy (Digital Personal Data Protection Act, 2023, and the DPDP Rules, 2025), in the reader's language
+ * (privacy.json): the Act asks for a notice people can read in their own language. The English text is the one that
+ * applies, and the page says so at the bottom. Its date (BUSINESS.policiesUpdated) is the version people agree to
+ * (AgreeStep): change it with the text, and the backend's app.policy.customer-version with it.
+ */
 export function Privacy() {
   const t = useT()
+  const who = { brand: BUSINESS.brand, operator: BUSINESS.operator }
+  // Where to find it, in the words the app itself shows
+  const where = { tab: t('app.tabProfile'), delete: t('profile.deleteAccount') }
   return (
-    <LegalPage path="/privacy" title={t('legal.privacyTitle')} updated={BUSINESS.policiesUpdated} englishOnly>
-      <p className="text-sm text-muted">
-        This policy explains what personal data {BUSINESS.brand} collects from customers, why, who it is shared with, and your rights
-        under the Digital Personal Data Protection Act, 2023. {BUSINESS.operator} is the data fiduciary.
-      </p>
+    <LegalPage path="/privacy" title={t('legal.privacyTitle')} updated={BUSINESS.policiesUpdated}>
+      <p className="text-sm text-muted">{t('privacy.intro', who)}</p>
 
-      <Section title="What we collect">
+      <Section title={t('privacy.collectTitle')}>
         <ul>
-          <li>
-            <strong>Account:</strong> your mobile number, your name, and your email if you add one.
-          </li>
-          <li>
-            <strong>Location:</strong> your phone's location when you look for salons near you, and the addresses you
-            save (Home, Work and others).
-          </li>
-          <li>
-            <strong>Bookings:</strong> the salons, services and times you book, move or cancel, your ratings, and your
-            messages to support with any files you attach.
-          </li>
-          <li>
-            <strong>Technical:</strong> sign-in sessions, notification settings, and the network address of requests
-            (to stop abuse).
-          </li>
+          <li>{t('privacy.collectAccount')}</li>
+          <li>{t('privacy.collectLocation')}</li>
+          <li>{t('privacy.collectBookings')}</li>
+          <li>{t('privacy.collectTechnical')}</li>
         </ul>
       </Section>
 
-      <Section title="Why we use it">
+      <Section title={t('privacy.whyTitle')}>
         <ul>
-          <li>To sign you in, show salons near you, make and manage bookings, and send booking messages.</li>
-          <li>To let the salon you booked see your name and booking (and nothing else about you).</li>
-          <li>To answer support requests, prevent fraud and abuse, and meet legal duties.</li>
+          <li>{t('privacy.why1')}</li>
+          <li>{t('privacy.why2')}</li>
+          <li>{t('privacy.why3')}</li>
         </ul>
-        <p>We do not sell your data and do not use it for third-party advertising.</p>
+        <p>{t('privacy.noSell')}</p>
       </Section>
 
-      <Section title="Who we share it with">
-        <p>Only with services that run Clozest for us, each only for its own job:</p>
+      <Section title={t('privacy.shareTitle')}>
+        <p>{t('privacy.shareIntro')}</p>
         <ul>
-          <li>SMS (MSG91) and email (Resend) for codes and messages</li>
-          <li>Hosting and storage (Railway, Neon, Redis Cloud, Cloudflare R2), and Cloudflare's robot check</li>
-          <li>Maps and address lookup (Google)</li>
+          <li>{t('privacy.shareSms')}</li>
+          <li>{t('privacy.shareHosting')}</li>
+          <li>{t('privacy.shareGoogle')}</li>
+          <li>{t('privacy.shareSalon')}</li>
         </ul>
-        <p>And with authorities when the law requires it.</p>
+        <p>{t('privacy.shareLaw')}</p>
       </Section>
 
-      <Section title="How long we keep it">
-        <p>
-          While your account is open. When you delete your account (“You” → Delete my account), your name, number
-          and email are removed and your past bookings are kept only without them, for the salon's records and the
-          law.
-        </p>
+      <Section title={t('privacy.keepTitle')}>
+        <p>{t('privacy.keepOpen')}</p>
+        <p>{t('privacy.keepDelete', where)}</p>
+        <p>{t('privacy.keepLog')}</p>
       </Section>
 
-      <Section title="Your rights">
+      <Section title={t('privacy.rightsTitle')}>
         <ul>
-          <li>See and correct your details in “You”; delete your account from the app any time.</li>
-          <li>Ask what data we hold about you, withdraw consent, or nominate someone to act for you.</li>
-          <li>Complain to us first, and then to the Data Protection Board of India.</li>
+          <li>{t('privacy.rights1', where)}</li>
+          <li>{t('privacy.rights2')}</li>
+          <li>{t('privacy.rights3')}</li>
+          <li>{t('privacy.rights4')}</li>
         </ul>
         <p>
-          Write to {BUSINESS.operator} at <span className="[overflow-wrap:anywhere]">{BUSINESS.email}</span> (see{' '}
+          {t('privacy.rightsWriteBefore', who)} <span className="[overflow-wrap:anywhere]">{BUSINESS.email}</span>{' '}
+          {t('privacy.rightsWriteSee')}{' '}
           <Link to="/contact" className="text-link underline">
-            Contact
+            {t('privacy.rightsWriteContact')}
           </Link>
-          ).
+          {t('privacy.rightsWriteAfter')}
         </p>
       </Section>
 
-      <Section title="Children">
-        <p>Clozest is meant for people aged 18 and over. Someone younger should book with a parent or guardian.</p>
+      <Section title={t('privacy.childrenTitle')}>
+        <p>{t('privacy.children')}</p>
       </Section>
 
-      <Section title="Changes">
-        <p>When this policy changes, the date at the top changes, and important changes are told in the app.</p>
+      <Section title={t('privacy.breachTitle')}>
+        <p>{t('privacy.breach')}</p>
       </Section>
+
+      <Section title={t('privacy.changesTitle')}>
+        <p>{t('privacy.changes')}</p>
+      </Section>
+
+      <p role="note" className="text-xs text-muted">
+        {t('privacy.languageNote')}
+      </p>
     </LegalPage>
   )
 }

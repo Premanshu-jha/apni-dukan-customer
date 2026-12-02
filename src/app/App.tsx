@@ -3,6 +3,7 @@ import { CodeStep } from '../features/auth/CodeStep'
 import { EmailStep } from '../features/auth/EmailStep'
 import { NeedHelp } from '../features/help/NeedHelp'
 import { MyRequests, RequestDetail } from '../features/help/MyRequests'
+import { AgreeStep } from '../features/auth/AgreeStep'
 import { NameStep } from '../features/auth/NameStep'
 import { PhoneStep } from '../features/auth/PhoneStep'
 import { RecoverStep } from '../features/auth/RecoverStep'
@@ -57,6 +58,7 @@ export function App() {
           />
         </Route>
         <Route element={<FinishingProfile />}>
+          <Route path="/welcome/agree" element={<AgreeStep />} />
           <Route path="/welcome/name" element={<NameStep />} />
         </Route>
         {/* Public pages: open to everyone, signed in or not (Razorpay's website check, and anyone opening a link) */}

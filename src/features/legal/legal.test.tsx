@@ -62,7 +62,7 @@ describe('public pages', () => {
     expect(screen.getByRole('link', { name: BUSINESS.phone })).toHaveAttribute('href', 'tel:+919381251613')
     expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
     // The full registered (Udyam) address, with its PIN code: Razorpay's website check wants a full address
-    expect(BUSINESS.address).toMatch(/G-10, A Block, G\.K\. Habitat Royal, Yapral, Secunderabad, Hyderabad, Telangana 500094/)
+    expect(BUSINESS.address).toMatch(/G-10, A Block, G\.K\. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087/)
   })
 
   it('About: signed out "Sign in or sign up"; signed in "Find a salon"; while the session is starting, no button', () => {
@@ -98,7 +98,7 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 15 November 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 3 December 2026')).toBeInTheDocument()
   })
 
   it('About in Hindi: picked on the page (under the logo, kept as the phone\'s choice), every text in Hindi, the figures unchanged', async () => {
@@ -146,7 +146,6 @@ describe('public pages', () => {
 
   it.each([
     ['/terms', <Terms key="t" />, 'termsTitle', 'Bookings (customers)'],
-    ['/privacy', <Privacy key="p" />, 'privacyTitle', 'What we collect'],
   ])('%s: the policy stays in English; in another language its title and links are translated and a line says the English applies', async (path, page, title, english) => {
     const en = words('en', 'legal')
     const { unmount } = render(<MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>)
@@ -166,5 +165,38 @@ describe('public pages', () => {
     expect(screen.getByText(OPERATED_BY)).toHaveAttribute('lang', 'en')
     const nav = screen.getByRole('navigation', { name: ta.linksLabel })
     expect(nav).toHaveTextContent(ta.contact)
+  })
+
+  it('the privacy policy is in the reader\'s language (DPDP notice), and says the English version applies', async () => {
+    const te = words('te', 'privacy')
+    const app = words('te', 'app')
+    const profile = words('te', 'profile')
+    await act(async () => {
+      await setLanguage('te')
+    })
+    at('/privacy', <Privacy />)
+    expect(screen.getByRole('heading', { level: 1, name: words('te', 'legal').privacyTitle })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: te.collectTitle })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: te.breachTitle })).toBeInTheDocument()
+    // Where to delete the account: the very words the app shows
+    expect(screen.getByText(te.keepDelete.replace('{tab}', app.tabProfile).replace('{delete}', profile.deleteAccount)))
+      .toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent(te.languageNote)
+    expect(document.body.textContent).not.toMatch(/What we collect|Who we share it with/)
+    expect(screen.getByText(OPERATED_BY)).toHaveAttribute('lang', 'en')
+  })
+
+  it('the privacy policy names every service that gets personal data, the one-year locked copy, 18+ and breaches', () => {
+    at('/privacy', <Privacy />)
+    const text = document.body.textContent ?? ''
+    for (const name of ['MSG91', 'Resend', 'Railway', 'Neon', 'Redis Cloud', 'Cloudflare R2', 'Google', 'Firebase']) {
+      expect(text).toContain(name)
+    }
+    expect(text).toMatch(/your mobile number until the booking is over/)
+    expect(text).toMatch(/locked, encrypted copy is kept for one year/)
+    expect(text).toMatch(/only for people aged 18 or over/)
+    expect(text).toMatch(/Data Protection Board of India as soon as we can/)
+    expect(text).toMatch(/You → Delete my account/)
+    expect(text).toContain('Premanshu Jha is the data fiduciary')
   })
 })

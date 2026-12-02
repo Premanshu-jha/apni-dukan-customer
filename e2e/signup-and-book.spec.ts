@@ -19,9 +19,17 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page.getByText('That code is not right')).toBeVisible()
   await page.getByLabel('Code').fill('123456')
 
+  // A new account agrees to the privacy policy first (18 or over): the button waits for the tick
+  await expect(page).toHaveURL(/\/welcome\/agree$/)
+  await expect(page.getByRole('heading', { name: 'Before you start' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agree and continue' })).toBeDisabled()
+  await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
+  await page.getByRole('button', { name: 'Agree and continue' }).click()
+  expect(api.calls.find((c) => c.path.endsWith('/auth/me/consent'))?.body).toEqual({ version: '2026-12-03', adult: true })
+
   // No email step in sign-up any more: the name, then Home
   await expect(page).toHaveURL(/\/welcome\/name$/)
-  await expect(page.getByText('Step 2 of 2.')).toBeVisible()
+  await expect(page.getByText('Last step.')).toBeVisible()
   await page.getByLabel('Your name').fill('Riya Sharma')
   await page.getByRole('button', { name: 'Done' }).click()
 

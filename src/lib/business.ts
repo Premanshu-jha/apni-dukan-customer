@@ -13,13 +13,16 @@ export const BUSINESS = {
   email: SUPPORT_EMAIL,
   phone: '+91 93812 51613',
   /** Shown on the Contact page and in the policies */
-  address: 'G-10, A Block, G.K. Habitat Royal, Yapral, Secunderabad, Hyderabad, Telangana 500094, India',
+  address: 'G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India',
   website: 'https://clozest.in',
   /** The partner app, for salon owners (their sign-up, the subscription and its policies) */
   partnerSite: 'https://partner.clozest.in',
-  /** The date the policies were last changed (shown at the top of each) */
-  /** When the policies last changed (shown as a date in the reader's language; English: "15 November 2026"). */
-  policiesUpdated: '2026-11-15',
+  /**
+   * When the policies last changed (shown as a date in the reader's language; English: "3 December 2026"). The
+   * backend's app.policy.customer-version is the same date: changing the privacy policy changes both, and everyone is
+   * asked to agree again.
+   */
+  policiesUpdated: '2026-12-03',
 } as const
 
 /** "Clozest is operated by Premanshu Jha, a sole proprietor" — the line every public page carries. */

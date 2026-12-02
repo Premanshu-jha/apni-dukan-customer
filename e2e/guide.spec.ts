@@ -368,13 +368,16 @@ test("a salon's shared link opened signed out: sign-in says why, then the salon 
   await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
-test('a new customer from a shared link: name first, then the salon', async ({ page, api, context }) => {
+test('a new customer from a shared link: the policy and the name first, then the salon', async ({ page, api, context }) => {
   await languageKept(context)
   expect(api.user.name).toBeNull()
   await page.goto('/salons/s1')
   await page.getByLabel('Mobile number').fill('+91 98480 12345')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('123456')
+  await expect(page).toHaveURL(/\/welcome\/agree$/)
+  await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
+  await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).toHaveURL(/\/welcome\/name$/)
   // Help while giving the name goes to Contact (Need help needs a finished account)
   await expect(help(page)).toHaveAttribute('href', '/contact')

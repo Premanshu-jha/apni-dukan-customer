@@ -63,6 +63,12 @@ describe('api client', () => {
     expect(useSession.getState().status).toBe('signedOut')
   })
 
+  it('403 CONSENT_NEEDED (the policy changed since): the account is marked, so the agree screen opens', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(403, { code: 'CONSENT_NEEDED', message: 'Agree to the privacy policy first.', details: {} }))
+    await expect(api('GET', '/api/v1/me/notifications/unread-count')).rejects.toMatchObject({ code: 'CONSENT_NEEDED' })
+    expect(useSession.getState().user?.consentNeeded).toBe(true)
+  })
+
   it('keeps the backend error code and message', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       json(409, { code: 'SLOT_TAKEN', message: 'That time was just booked', details: {} }),
