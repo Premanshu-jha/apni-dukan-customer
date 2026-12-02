@@ -107,7 +107,7 @@ export function Banner({ tone = 'info', children, live = true }: { tone?: Tone; 
   )
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({ message, onRetry, action }: { message: string; onRetry?: () => void; action?: ReactNode }) {
   const t = useT()
   const { pathname } = useLocation()
   // Still failing after Try again: a way to tell us, with what went wrong already written in (signed out: Contact)
@@ -120,6 +120,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
           {t('common.retry')}
         </Button>
       )}
+      {action}
       {!isHelpScreen(pathname) && (
         <p className="text-sm text-muted">
           {t('ui.errorStillBefore')}{' '}
@@ -327,7 +328,10 @@ export function Chip({
   onClick,
   disabled,
   compact = false,
+  label,
 }: {
+  /** What a screen reader says for it, when that is more than its text (a day button: "Today, Full") */
+  label?: string
   selected: boolean
   children: ReactNode
   onClick: () => void
@@ -339,6 +343,7 @@ export function Chip({
     <button
       type="button"
       aria-pressed={selected}
+      aria-label={label}
       disabled={disabled}
       onClick={onClick}
       className={`min-h-11 shrink-0 rounded-xl border ${compact ? 'px-1.5' : 'px-4'} text-sm transition disabled:opacity-40 ${selected ? 'border-brand bg-brand text-brand-ink font-semibold' : 'border-line bg-surface text-ink hover:bg-raised'}`}
