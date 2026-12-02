@@ -15,6 +15,23 @@ describe('missingSteps', () => {
   })
 })
 
+describe('agreeing to the privacy policy', () => {
+  beforeEach(() => localStorage.clear())
+  it('comes first, before the name, for a new account', () => {
+    const user = { ...base, name: null, email: null, emailVerified: false, consentNeeded: true, policyVersion: '2026-12-03' }
+    expect(signUpSteps(user)).toEqual(['agree', 'name'])
+    expect(nextAfterSignIn(user)).toBe('/welcome/agree')
+  })
+  it('is asked again of someone with a name when the policy changed, and never again once agreed', () => {
+    const user = { ...base, name: 'Riya', email: 'r@x.in', emailVerified: true, consentNeeded: true, policyVersion: '2026-12-03' }
+    expect(signUpSteps(user)).toEqual(['agree'])
+    expect(nextAfterSignIn(user)).toBe('/welcome/agree')
+    expect(signUpSteps({ ...user, consentNeeded: false })).toEqual([])
+    // An older backend (no consentNeeded): nothing to ask
+    expect(signUpSteps({ ...base, name: 'Riya', email: null, emailVerified: false })).toEqual([])
+  })
+})
+
 describe('the email after sign-up', () => {
   beforeEach(() => {
     localStorage.clear()

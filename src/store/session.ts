@@ -124,20 +124,23 @@ export function followOtherTabs(personGone: () => void = () => {}) {
 }
 
 /** What the backend still needs before booking or asking for help (403 PROFILE_INCOMPLETE): a verified email and a name. */
-export function missingSteps(user: User | null): Array<'email' | 'name'> {
+export function missingSteps(user: User | null): Array<'agree' | 'email' | 'name'> {
   if (!user) return []
-  const missing: Array<'email' | 'name'> = []
+  const missing: Array<'agree' | 'email' | 'name'> = []
+  if (user.consentNeeded) missing.push('agree')
   if (needsEmail(user)) missing.push('email')
   if (!user.name || user.name.trim().length < 2) missing.push('name')
   return missing
 }
 
 /**
- * The sign-up steps after the phone code: only the name. The email is asked later, from Home's banner or the first
- * time the person does something (book, save a place, change their profile, ask for help): see EmailVerifiedOnly.
+ * The sign-up steps after the phone code: agreeing to the privacy policy (18 or over) when this person hasn't agreed to
+ * its current version yet (a new account, or the policy changed since), then the name. The email is asked later, from
+ * Home's banner or the first time the person does something (book, save a place, change their profile, ask for help):
+ * see EmailVerifiedOnly.
  */
-export function signUpSteps(user: User | null): Array<'name'> {
-  return missingSteps(user).filter((s): s is 'name' => s === 'name')
+export function signUpSteps(user: User | null): Array<'agree' | 'name'> {
+  return missingSteps(user).filter((s): s is 'agree' | 'name' => s !== 'email')
 }
 
 /** True while the person's email isn't verified yet. */

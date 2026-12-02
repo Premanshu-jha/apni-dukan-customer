@@ -147,10 +147,18 @@ export function emailReason(userId: string | undefined): 'booking' | 'help' | 'n
   }
 }
 
-/** Where to go after a sign-in step: the name if it's missing, else back to where they started (or Home). */
+/**
+ * Where to go after a sign-in step: agreeing to the privacy policy if still needed, then the name if it's missing, else
+ * back to where they started (or Home).
+ */
 export function nextAfterSignIn(user: User): string {
   const missing = signUpSteps(user)
-  if (missing[0] === 'name') return '/welcome/name'
+  if (missing.length) return `/welcome/${missing[0]}`
   const back = savedReturn()
   return back && back.startsWith('/') && !back.startsWith('//') ? back : '/'
+}
+
+/** Words after a link: a full stop sits right after it, a word ("पढ़ें।") after a space. */
+export function after(text: string): string {
+  return /^[.।]/.test(text) ? text : ` ${text}`
 }

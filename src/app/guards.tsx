@@ -15,13 +15,19 @@ export function SignedOutOnly() {
   return <Outlet />
 }
 
-/** The sign-up steps after the phone code: signed in, profile not finished yet. */
+/**
+ * The sign-up steps after the phone code: signed in, profile not finished yet. One step at a time, in order: the
+ * privacy policy is agreed to before anything else (a typed /welcome/name goes back to it).
+ */
 export function FinishingProfile() {
   const status = useSession((s) => s.status)
   const user = useSession((s) => s.user)
+  const { pathname } = useLocation()
   if (status === 'starting') return <Loading />
   if (status !== 'signedIn' || !user) return <Navigate to="/signin" replace />
-  if (signUpSteps(user).length === 0) return <Navigate to={nextAfterSignIn(user)} replace />
+  const missing = signUpSteps(user)
+  if (missing.length === 0) return <Navigate to={nextAfterSignIn(user)} replace />
+  if (pathname !== `/welcome/${missing[0]}`) return <Navigate to={`/welcome/${missing[0]}`} replace />
   return <Outlet />
 }
 
