@@ -104,5 +104,19 @@
   "writeToUsAbout": "इसके बारे में हमें लिखें",
   "lookNearAnotherPlace": "किसी दूसरी जगह के पास देखें",
   "tryDay": "{day} देखें",
-  "findAnotherSalon": "दूसरा सैलून ढूँढें"
+  "findAnotherSalon": "दूसरा सैलून ढूँढें",
+  "busyMany": "कई समय खाली",
+  "busyFilling": "जल्दी भर रहा है",
+  "busyFull": "भरा हुआ",
+  "busyFullToday": "आज भरा हुआ",
+  "busyOnDay": "{day}: {level}",
+  "busyNextFree": "अगला खाली: {when}",
+  "busyNoneThisWeek": "इस हफ़्ते कोई समय खाली नहीं",
+  "busyCantBook": "बुकिंग नहीं हो सकती",
+  "busyDayLabel": "{day}, {level}",
+  "busyLegend": "रंग बताते हैं कि हर दिन कितना खाली है",
+  "changeServices": "सेवाएँ बदलें",
+  "noBarberMoveBody": "जिन दिनों पर आप बुकिंग बदल सकते हैं, उन दिनों कोई एक बार्बर ये सारी सर्विस साथ में नहीं करता। अपनी बुकिंग वैसी ही रखें, या उसे कैंसल करके सर्विस अलग से बुक करें।",
+  "backToBooking": "अपनी बुकिंग पर वापस जाएँ",
+  "firstFreeDay": "{today} भरा हुआ है: {day} दिखा रहे हैं, जिस दिन पहले खाली समय है।"
 }

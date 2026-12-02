@@ -104,5 +104,19 @@
   "writeToUsAbout": "ಇದರ ಬಗ್ಗೆ ನಮಗೆ ಬರೆಯಿರಿ",
   "lookNearAnotherPlace": "ಬೇರೆ ಜಾಗದ ಹತ್ತಿರ ನೋಡಿ",
   "tryDay": "{day} ನೋಡಿ",
-  "findAnotherSalon": "ಬೇರೆ ಸಲೂನ್ ಹುಡುಕಿ"
+  "findAnotherSalon": "ಬೇರೆ ಸಲೂನ್ ಹುಡುಕಿ",
+  "busyMany": "ಹಲವು ಸಮಯಗಳು ಖಾಲಿ ಇವೆ",
+  "busyFilling": "ಬೇಗ ತುಂಬುತ್ತಿದೆ",
+  "busyFull": "ತುಂಬಿದೆ",
+  "busyFullToday": "ಇಂದು ತುಂಬಿದೆ",
+  "busyOnDay": "{day}: {level}",
+  "busyNextFree": "ಮುಂದಿನ ಖಾಲಿ: {when}",
+  "busyNoneThisWeek": "ಈ ವಾರ ಖಾಲಿ ಸಮಯವಿಲ್ಲ",
+  "busyCantBook": "ಬುಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ",
+  "busyDayLabel": "{day}, {level}",
+  "busyLegend": "ಪ್ರತಿ ದಿನ ಎಷ್ಟು ಖಾಲಿ ಇದೆ ಎಂದು ಬಣ್ಣಗಳು ತೋರಿಸುತ್ತವೆ",
+  "changeServices": "ಸೇವೆಗಳನ್ನು ಬದಲಿಸಿ",
+  "noBarberMoveBody": "ನೀವು ಬದಲಾಯಿಸಬಹುದಾದ ದಿನಗಳಲ್ಲಿ ಇವೆಲ್ಲವನ್ನೂ ಒಟ್ಟಿಗೆ ಮಾಡುವ ಬಾರ್ಬರ್ ಇಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ. ನಿಮ್ಮ ಬುಕಿಂಗ್ ಹಾಗೆಯೇ ಇಡಿ, ಅಥವಾ ಅದನ್ನು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ ಸೇವೆಗಳನ್ನು ಬೇರೆಯಾಗಿ ಬುಕ್ ಮಾಡಿ.",
+  "backToBooking": "ನಿಮ್ಮ ಬುಕಿಂಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
+  "firstFreeDay": "{today} ಭರ್ತಿಯಾಗಿದೆ: ಖಾಲಿ ಸಮಯವಿರುವ ಮೊದಲ ದಿನ {day} ತೋರಿಸುತ್ತಿದ್ದೇವೆ."
 }

@@ -104,5 +104,19 @@
   "writeToUsAbout": "Write to us about it",
   "lookNearAnotherPlace": "Look near another place",
   "tryDay": "Try {day}",
-  "findAnotherSalon": "Find another salon"
+  "findAnotherSalon": "Find another salon",
+  "busyMany": "Many free times",
+  "busyFilling": "Filling fast",
+  "busyFull": "Full",
+  "busyFullToday": "Full today",
+  "busyOnDay": "{day}: {level}",
+  "busyNextFree": "Next free: {when}",
+  "busyNoneThisWeek": "No free time this week",
+  "busyCantBook": "Can't be booked",
+  "busyDayLabel": "{day}, {level}",
+  "busyLegend": "Colours show how free each day is",
+  "changeServices": "Change services",
+  "noBarberMoveBody": "No barber here does all of these together on the days you can move to. Keep your booking as it is, or cancel it and book the services separately.",
+  "backToBooking": "Back to your booking",
+  "firstFreeDay": "{today} is full: showing {day}, the first day with free times."
 }

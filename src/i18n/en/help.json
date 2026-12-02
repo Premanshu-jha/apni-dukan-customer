@@ -127,5 +127,7 @@
   "emailNeededOr": "Can't do that now? Call us or WhatsApp us: no email needed.",
   "ratherTalk": "Rather talk to someone?",
   "replyShowsHere": "Our reply also shows in My requests and under the bell on Home.",
-  "callHours": "Calls 10 AM–7 PM · WhatsApp anytime"
+  "callHours": "Calls 10 AM–7 PM · WhatsApp anytime",
+  "needOlder": "Need an older one?",
+  "needOlderText": "I'm looking for an older one: "
 }
