@@ -52,6 +52,9 @@ export interface MockUser {
   language?: string | null
 }
 
+/** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
+export const POLICY_VERSION = '2026-12-03'
+
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
 
@@ -236,6 +239,14 @@ function myTicket(t: MockTicket) {
 
 export class MockApi {
   user: MockUser = { id: 'u1', phone: '9848012345', name: null, email: null, emailVerified: false, admin: false, language: null }
+  /**
+   * The policy version this account agreed to (policy_consents). undefined: an account from a saved session, set up by
+   * the test (agreed already); at the code sign-in an account without a name is a new one: it has agreed to nothing.
+   * null: nothing agreed (consentNeeded true).
+   */
+  agreedVersion: string | null | undefined = undefined
+  /** The policy in force; a test changes it to change the policy while someone is agreeing (409 POLICY_CHANGED). */
+  policyVersion = POLICY_VERSION
   /** "Need help" tickets sent, in order. */
   tickets: MockTicket[] = []
   /** Support files (TicketFileService): photos and PDFs, videos to the fake R2. */
@@ -423,6 +434,11 @@ export class MockApi {
   /** GETs that answer 503 (a weak signal), by path and query: `times` more times, or -1 for as long as listed. */
   failReads: { path: RegExp; times: number }[] = []
 
+  /** The user as AuthResponses.UserResponse answers it: with consentNeeded and policyVersion (X-Clozest-Client: customer). */
+  me(): MockUser & { consentNeeded: boolean; policyVersion: string } {
+    return { ...this.user, consentNeeded: this.agreedVersion !== undefined && this.agreedVersion !== this.policyVersion, policyVersion: this.policyVersion }
+  }
+
   /** A signed-in, complete user, saved as the app saves it. */
   static completeUser(): MockUser {
     return { id: 'u1', phone: '9848012345', name: 'Riya Sharma', email: 'riya@example.com', emailVerified: true, admin: false }
@@ -439,7 +455,7 @@ export class MockApi {
       accessExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
       refreshToken: refresh,
       refreshExpiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(),
-      user: this.user,
+      user: this.me(),
       newUser: this.user.name === null,
     }
   }
@@ -515,7 +531,10 @@ export class MockApi {
     if (p === '/auth/otp/verify') {
       if (body.code === '999999') return fail(400, 'CODE_EXPIRED', 'This code has expired. Ask for a new one.')
       if (body.code === '555555') return fail(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong tries. Ask for a new code.')
-      return body.code === '123456' ? ok(200, this.tokens()) : fail(400, 'WRONG_CODE', 'That code is not right. 4 tries left.')
+      if (body.code !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right. 4 tries left.')
+      // A new account (no name yet) has agreed to nothing; one set up by the test before has
+      if (this.agreedVersion === undefined) this.agreedVersion = this.user.name === null ? null : this.policyVersion
+      return ok(200, this.tokens())
     }
     if (p === '/auth/refresh') {
       const state = this.refreshTokens.get(body.refreshToken)
@@ -554,6 +573,10 @@ export class MockApi {
     // ---------- everything else needs a valid access token ----------
     const token = auth?.replace('Bearer ', '') ?? ''
     if (!this.accessValid.has(token)) return fail(401, 'TOKEN_EXPIRED', 'Your session has expired. Refresh it.')
+    // ConsentRequiredFilter: until the person agrees to the policy in force, only /auth and turning notifications off
+    if (!p.startsWith('/auth/') && !p.startsWith('/me/push-') && this.me().consentNeeded) {
+      return fail(403, 'CONSENT_NEEDED', 'Agree to the privacy policy first.')
+    }
 
     // 503 SERVICE_BUSY with Retry-After, as GlobalExceptionHandler answers a statement past its time limit
     for (const [suffix, b] of this.busy) {
@@ -613,7 +636,19 @@ export class MockApi {
       }
       return ok(200, tokens)
     }
-    if (p === '/auth/me' && method === 'GET') return ok(200, this.user)
+    // PolicyConsents.accept: 400 VALIDATION_FAILED (details.adult) without the 18+ confirmation, 409 POLICY_CHANGED
+    // (details.version: the one in force) for another version; agreeing again changes nothing
+    if (p === '/auth/me/consent' && method === 'POST') {
+      if (body?.adult !== true) {
+        return fail(400, 'VALIDATION_FAILED', 'Clozest is for people aged 18 or over.', { adult: 'Confirm you are 18 or older' })
+      }
+      if (typeof body.version !== 'string' || body.version.trim() !== this.policyVersion) {
+        return fail(409, 'POLICY_CHANGED', 'Our privacy policy has changed. Read the new one, then agree.', { version: this.policyVersion })
+      }
+      this.agreedVersion = this.policyVersion
+      return ok(200, this.me())
+    }
+    if (p === '/auth/me' && method === 'GET') return ok(200, this.me())
     // AuthController.updateMe: name and language both optional, at least one sent ({} → 400 on `name`). The name's
     // size is checked first (@Valid: a bad name and a bad language report only the name); then a language outside the
     // six is VALIDATION_FAILED on `language`; "language": null clears it. All or nothing: nothing saved on a 400.
@@ -632,13 +667,13 @@ export class MockApi {
         ...(nameSent ? { name: String(body.name).trim() } : {}),
         ...(languageSent ? { language: body.language ?? null } : {}),
       }
-      return ok(200, this.user)
+      return ok(200, this.me())
     }
     if (p === '/auth/email/send-code') return ok(202)
     if (p === '/auth/email/verify') {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
       this.user = { ...this.user, email: body.email, emailVerified: true }
-      return ok(200, this.user)
+      return ok(200, this.me())
     }
     // "Need help" (TicketService.ask): needs a verified email and a name; a message of 10 to 5,000 characters
     if (p === '/helpdesk/tickets' && method === 'POST') {
