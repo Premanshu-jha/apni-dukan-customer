@@ -12,6 +12,7 @@ import { AttachmentPicker, MessageFiles, useAttachments } from './Attach'
 import { markReplySeen } from './replied'
 import { cleanedLength, sendError } from './text'
 import { useT } from '../../i18n'
+import { NeedOlder } from './NeedOlder'
 
 /** The backend's limits for adding to a request (TicketService.addToMine). */
 const ADD_MIN = 2
@@ -76,7 +77,7 @@ export function MyRequests() {
               </li>
             ))}
           </ul>
-          {list.data!.length >= 30 && <p className="text-center text-sm text-muted">{t('help.latest30')}</p>}
+          {list.data!.length >= 30 && <NeedOlder note={t('help.latest30')} about={t('help.myRequestsTitle')} />}
           <Link to="/help" className="text-center text-link underline">
             {t('help.askNew')}
           </Link>

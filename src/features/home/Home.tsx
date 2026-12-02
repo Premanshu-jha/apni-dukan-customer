@@ -233,6 +233,7 @@ function LocationBar() {
   const [now] = useState(() => Date.now())
   // Where that is, in words (only for a point close enough to mean something: a laptop's guess isn't)
   const near = useAddressNear(place?.lat ?? 0, place?.lng ?? 0, place !== null && place.accuracy <= ROUGH_METRES)
+  const [wholeAddress, setWholeAddress] = useState(false)
   if (!place) return null
   const minutes = Math.round((now - place.at) / 60_000)
   return (
@@ -249,9 +250,15 @@ function LocationBar() {
       <span className="min-w-0 flex-1 text-sm">
         <span aria-hidden>⌖ </span>{t('home.nearCurrentLocation')}
         {near.data && (
-          <span className="block truncate text-muted" title={near.data}>
+          // One line, so the first salon stays on the first screen; a tap shows the whole address (and hides it again)
+          <button
+            type="button"
+            aria-expanded={wholeAddress}
+            onClick={() => setWholeAddress((w) => !w)}
+            className={`block w-full text-left text-muted ${wholeAddress ? 'break-words' : 'truncate'}`}
+          >
             {near.data}
-          </span>
+          </button>
         )}
         <span className="block text-muted">
           {/* Accurate GPS (most phones outdoors) needs no number */}

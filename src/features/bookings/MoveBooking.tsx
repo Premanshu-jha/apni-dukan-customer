@@ -1,14 +1,15 @@
 import { useCallback, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useBooking, useMoveBooking } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
-import { isApiError, messageOf } from '../../api/errors'
+import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import type { SlotPrice } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from '../salon/SlotGrid'
+import { useDayLoads } from '../salon/useDayLoads'
 
 export function MoveBooking() {
   const t = useT()
@@ -27,6 +28,10 @@ export function MoveBooking() {
     setStartAt(null)
     setTaken(true)
   }, [])
+  // The day buttons' colours, from the same free-times answer the times come from (hooks before any early return)
+  const loaded = booking.data
+  const dayLoads = useDayLoads(loaded?.salonId ?? '', loaded?.services.map((s) => s.serviceId) ?? [],
+    date ?? (loaded ? dateOfIst(loaded.startsAt) : ''), loaded?.id)
 
   if (booking.isPending) {
     return (
@@ -35,10 +40,18 @@ export function MoveBooking() {
       </Page>
     )
   }
-  if (booking.isError) {
+  // A failed refresh keeps the booking on screen (a weak signal mustn't take the times away); only no booking at all
+  // is an error page
+  if (booking.isError && !booking.data) {
     return (
       <Page back={`/bookings/${id}`} title={t('bookings.moveTitle')}>
-        <ErrorState message={messageOf(booking.error)} onRetry={() => booking.refetch()} />
+        <ErrorState
+          message={messageOf(booking.error)}
+          onRetry={booking.error instanceof ApiError && booking.error.status === 404 ? undefined : () => booking.refetch()}
+          action={booking.error instanceof ApiError && booking.error.status === 404
+            ? <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link>
+            : undefined}
+        />
       </Page>
     )
   }
@@ -98,6 +111,7 @@ export function MoveBooking() {
         </Banner>
       )}
       <DateChips
+        days={dayLoads}
         maxDaysAhead={salon.data?.maxDaysAhead}
         value={day}
         onChange={(d) => {
