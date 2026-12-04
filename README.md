@@ -487,9 +487,11 @@ The android job (`.github/workflows/ci.yml`) decides kirana for each build with 
 
 The same app is also an Android app for the Play Store ("Clozest", `com.clozest.customer`), made with
 [Capacitor](https://capacitorjs.com): the website's build runs inside an Android web view from the app's own files,
-under the website's own address (`https://clozest.in`, `capacitor.config.ts` › `server.hostname`), so the backend's
-CORS list and Turnstile see the same site. The Android project is in `android/`. The website is built and served
-exactly as before. It works as the partner app's does (see its README, "The Play Store app"); in short:
+under an address of the app's own (`https://app.clozest.in`, `capacitor.config.ts` › `server.hostname`), which is never
+loaded from the internet (no DNS record, on purpose). The backend's CORS list (`CORS_ALLOWED_ORIGINS`), the Turnstile
+widget's hostnames and the R2 bucket's CORS policy list it. clozest.in itself is now a static website on Cloudflare
+Pages that never calls the API: the web build of this app is no longer served publicly (the app is the only way in).
+The Android project is in `android/`. It works as the partner app's does (see its README, "The Play Store app"); in short:
 
 | | Website | Play Store app |
 | --- | --- | --- |
@@ -505,8 +507,9 @@ exactly as before. It works as the partner app's does (see its README, "The Play
 `viewport-fit=cover`, no web manifest, the Content-Security-Policy as a meta tag) and copies it into `android/`; CI's
 `android` job builds the test APK (`app-debug.apk`) on every run and the signed Play Store bundle (`app-release.aab`)
 once the upload key is set. CI's variables and secrets are the partner app's, with this app's own
-`GOOGLE_SERVICES_JSON` (Firebase's file for `com.clozest.customer`) and upload key. Links open in the app once the
-website's build has `ANDROID_CERT_SHA256` (Railway; it writes `/.well-known/assetlinks.json`). Permissions, each asked
+`GOOGLE_SERVICES_JSON` (Firebase's file for `com.clozest.customer`) and upload key. Links to clozest.in open in the
+app once the static website serves `/.well-known/assetlinks.json` with this app's signing fingerprints (the upload
+key's, and Google Play's app signing key once on the Play Store). Permissions, each asked
 when first needed: location (salons near you) and notifications; `allowBackup="false"`. Icons and start screens:
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
 (Profile › Delete account), the data safety form (phone, name, email, location, bookings).
@@ -627,6 +630,29 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — the app's own address
+
+A native change (native level 2): reaches phones only as a new app (a new test APK, later the Play Store), never as a
+screen update. Before installing it: add `https://app.clozest.in` to the backend's `CORS_ALLOWED_ORIGINS` and to the
+R2 bucket's CORS policy (support files upload straight to R2), and check the Turnstile widget's hostnames (the
+backend's README, "Cloudflare in front of the API", step 2). Testers: send any unsent help message first (drafts are
+kept only on the phone), then uninstall the old test APK and install the new one; an app updated over one from before
+this change starts signed out with its saved data gone.
+
+- **The Play Store app has its own address, `app.clozest.in`,** instead of sharing clozest.in with the website, which
+  is now a separate static page. Only the app's screens use it; nobody types or sees it.
+- **In the app, a first-time visitor goes from the language straight to Sign in** (they chose to install the app).
+- **A salon's link tapped while signed out comes back after sign-in,** even after the last session ended on that phone,
+  or when the session that was open ends right after the tap (the app always starts at its first screen, so the link
+  is remembered when it arrives); no extra screens for Back.
+- **Privacy policy dated 4 December 2026:** Cloudflare's network protection is named among the services (every request
+  to our servers passes through it), and a line that some services process data outside India (our servers are in
+  Singapore), in all six languages (native-speaker check pending); everyone agrees again once.
+  Deploy the backend (which asks for this version) together with the new test APKs, so nobody agrees to the new version
+  while an old APK still shows the 3 December text.
+- Links to clozest.in (a salon's page shared on WhatsApp) open in the app once the static site serves
+  `assetlinks.json` with the app's signing fingerprints (the test APK's debug key too).
 
 ### Unreleased — privacy (DPDP)
 
