@@ -822,7 +822,7 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 
 | # | Journey | Scenario | API behaviour | App behaviour | Backend test | App test | Verdict |
 |---|---|---|---|---|---|---|---|
-| P.1 | Sign-up | A new phone signs in with the code | Tokens' user: `consentNeeded: true`, `policyVersion "2026-12-03"` (X-Clozest-Client customer-*) | "Before you start" first, then the name | PrivacyIntegrationTest (consent) | e2e:signup-and-book; unit:session.test "comes first" | OK-tested |
+| P.1 | Sign-up | A new phone signs in with the code | Tokens' user: `consentNeeded: true`, `policyVersion "2026-12-04"` (X-Clozest-Client customer-*) | "Before you start" first, then the name | PrivacyIntegrationTest (consent) | e2e:signup-and-book; unit:session.test "comes first" | OK-tested |
 | P.2 | Sign-up | "Agree and continue" without the tick | — | The button is disabled until "I am 18 or older…" is ticked | — | unit:AgreeStep "needs the 18+ tick"; e2e:signup-and-book | OK-tested |
 | P.3 | Sign-up | Agreeing | `POST /auth/me/consent {version, adult: true}` → 200 user, `consentNeeded: false`; CONSENT_GIVEN in the security log | Goes on to the name (or where they were going) | PrivacyIntegrationTest (consent, security log) | unit:AgreeStep; e2e:consent | OK-tested |
 | P.4 | Sign-up | `adult` false or missing (a broken app, a script) | 400 VALIDATION_FAILED, details.adult | Not reachable from the app (always sends true after the tick) | PrivacyIntegrationTest (consent) | mockApi mirrors it | OK-tested (backend) |
@@ -838,7 +838,7 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 | P.14 | Privacy policy | What it says | — | Every service with personal data (MSG91, Resend, Railway, Neon, Redis Cloud, Cloudflare R2, Google, Firebase), the number shown to the salon only until the booking is over, the one-year locked copy, the security log, 18+, breaches, consent withdrawn by deleting the account | — | unit:legal.test "names every service…" | OK-tested |
 | P.15 | Privacy policy | The salon sees the number only until the booking is over | Backend hides `customerPhone` once a booking is no longer CONFIRMED or IN_SERVICE (partner app) | The policy and the agree screen say so | SalonBookingIntegrationTest.onceABookingIsOver… | — | OK-tested (backend) |
 | P.16 | Contact | The address | — | "G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India" | — | unit:legal.test "Contact gives…" | OK-tested |
-| P.17 | Policies | Date | — | "Last updated: 3 December 2026" on Terms and Privacy; the same date the backend asks consent to | — | unit:legal.test "the policies show when…" | OK-tested |
+| P.17 | Policies | Date | — | "Last updated: 4 December 2026" on Terms and Privacy; the same date the backend asks consent to | — | unit:legal.test "the policies show when…" | OK-tested |
 | P.18 | Many at once | Many people agreeing at the same moment, or one person tapping twice | One row per person, side and version (primary key; ON CONFLICT DO NOTHING), the user's row locked | One request per tap (the button is busy while sending) | PrivacyIntegrationTest (agreeing again) | — | OK-tested (backend) |
 | P.19 | Server refusal | The policy changed while the app was open; a screen's request is refused | 403 CONSENT_NEEDED (`ConsentRequiredFilter`) | The account is marked `consentNeeded`, the guard opens the agree screen, where they were going is kept | PrivacyIntegrationTest (refused) | unit:client.test "403 CONSENT_NEEDED…" | OK-tested |
 | P.20 | Sign-up | The tick on a shared phone, another tab, or a new version | — | Ticked only for this person and this version, forgotten on sign-out | — | unit:AgreeStep "a tick is never carried…" | GAP fixed (OK-tested) |
@@ -846,3 +846,24 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 | P.22 | Sign-up | Someone under 18 | — | The tick's line says "Under 18? Tap “Not now”"; nothing is agreed. Their phone number stays on an account that never agreed (see the open question) | — | — | OK-untested |
 | P.23 | Words | "Account" in the policy and the agree screen | — | The app's own word (अकाउंट, అకౌంట్, ಅಕೌಂಟ್, अकाउंट, அக்கவுண்ட்), never the Khata tab's name; Hindi "लॉक की हुई कॉपी" | — | i18n parity test | GAP fixed (OK-untested wording) |
 
+
+## The app's own address — 2026-12-04
+
+The Play Store app's screens run under `https://app.clozest.in` (`capacitor.config.ts`), no longer the website's
+clozest.in (now a static page). Backend rows: its `docs/scenarios.md` §15.
+
+| # | Journey | Scenario | API behaviour | App behaviour | Backend test | App test | Verdict |
+|---|---|---|---|---|---|---|---|
+| A1 | Any call | The new app calls the API (PATCH/PUT/DELETE included) | Preflight from `https://app.clozest.in` allowed once it is in `CORS_ALLOWED_ORIGINS` | Works as before | EdgeSecretIntegrationTest `bothAppsPreflightsAreAllowedWithTheHeader` | appAddress.test "is app.clozest.in…" (the address only) | OK-tested |
+| A2 | Any call | The new app before `CORS_ALLOWED_ORIGINS` has the new address | Preflight refused (no CORS headers) | Every call fails: the release order in the changelog avoids it | — | — | OK-untested (procedure) |
+| A3 | Sign-in | Robot check in the new app | Turnstile accepts the token once `app.clozest.in` is in the widget's hostnames | Sign-in as before | — | — | OK-untested (procedure, manual check) |
+| A4 | Update | A tester's phone with an old test APK | — | Uninstall it first (an update over it starts signed out, its saved data gone); no real customer has the app before this | — | — | N/A-v1 (procedure in the changelog) |
+| A5 | Links | A salon's link (`https://clozest.in/salons/<id>`) tapped in WhatsApp with the app installed | — | Opens that salon in the app (manifest claims clozest.in; `linkTarget` against `BUSINESS.website`) once the static site serves `assetlinks.json` | — | appAddress.test "leaves shared links…" (`linkTarget` only) | OK-untested (assetlinks and the manifest: manual) |
+| A6 | Update | Old app versions still on phones | Old address stays allowed until removed from `CORS_ALLOWED_ORIGINS` | Keep working | — | — | OK-untested (procedure) |
+| A8 | First visit | A new phone opens the Play Store app | — | Language, then Sign in (not About) | — | firstVisit.test "is Sign in in the Play Store app" (the choice; the route itself read in guards.tsx) | OK-tested |
+| A10 | Links | A salon's link tapped while signed out, also after a session ended on this phone, or when the open session ends right after the tap | — | The link is remembered (or counts as fresh); after sign-in the salon opens; signed out, it replaces the screen, so Back shows no extra language/sign-in screens | — | NativeBridge.test "is remembered…", "counts as fresh if the session that was open ends right after the tap" (the Back part read in the code) | OK-tested |
+| A11 | Help | A support photo or video from the new app | R2 signed PUT from `https://app.clozest.in`: the bucket's CORS must list it (README step 2) | Upload as before once listed | — | — | OK-untested (manual check) |
+| A12 | Privacy | The policy changed to 4 December 2026 (Cloudflare named; data processed outside India said) | `consentNeeded: true` with `policyVersion "2026-12-04"` | "Before you start" again once | PrivacyIntegrationTest | e2e:consent | OK-tested |
+| A13 | Edge refusal | The backend's edge check refuses a call (a mistyped Cloudflare rule) | 503 SERVICE_BUSY with CORS headers; preflights pass | "We're having a short problem", tries again; never signed out | EdgeSecretIntegrationTest `theAppReadsTheRefusalAsBusy` | client.test "stays signed in when the refresh is answered busy…" | OK-tested |
+| A9 | First visit | A visitor on the web build in a browser (local development and e2e only: no longer served publicly) | — | Language, then About, as before | — | firstVisit.test "is About on the website"; e2e:public-pages | OK-tested |
+| A7 | Screen update | A screen update reaches a phone with the old native part | Not offered: native level 2 | Keeps its screens until the Play Store update | — | check-native-level in CI | OK-tested |

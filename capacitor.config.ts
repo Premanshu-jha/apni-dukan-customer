@@ -14,10 +14,13 @@ const config: CapacitorConfig = {
   // the website
   appendUserAgent: 'ClozestAndroidApp',
   server: {
-    // The app's pages load from its own files under the website's own address, so the backend's CORS list and the
-    // Turnstile widget see clozest.in, as on the website (the backend refuses "localhost" in production). A link to
-    // clozest.in (a salon's page) inside the app stays in the app.
-    hostname: 'clozest.in',
+    // The app's pages load from its own files under an address of the app's own, never loaded from the internet
+    // (no DNS record exists for it, so nobody can serve a page there). The backend's CORS list and the Turnstile
+    // widget see app.clozest.in; the website clozest.in is a separate static page that never calls the API. Links to
+    // clozest.in (a salon's page shared on WhatsApp) still open in the app: the AndroidManifest claims them, and
+    // main.tsx turns them into a screen (linkTarget). Changing this address is a native change, and the app's saved
+    // data (sign-in, saved places, language) belongs to it: everyone signs in again once after the update.
+    hostname: 'app.clozest.in',
     androidScheme: 'https',
   },
   android: {

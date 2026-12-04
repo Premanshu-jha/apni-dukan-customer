@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { isFreshSalonLink, returningToSalon } from '../features/auth/flow'
 import { openInApp } from '../lib/appEvents'
+import { useSession } from '../store/session'
 import { NativeBridge } from './NativeBridge'
 
 const bridge = vi.hoisted(() => ({
@@ -39,6 +41,37 @@ beforeEach(() => {
   bridge.app = true
   bridge.back = null
   bridge.minimize.mockClear()
+})
+
+describe('a salon link tapped while signed out', () => {
+  it('is remembered for after sign-in, even after a session ended here', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedOut', endedHere: true } as never)
+    openInApp('/salons/s1')
+    show('/')
+    expect(await screen.findByText('/salons/s1')).toBeInTheDocument()
+    expect(returningToSalon()).toBe(true)
+  })
+
+  it('counts as fresh if the session that was open ends right after the tap', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedIn' } as never)
+    openInApp('/salons/s3')
+    show('/')
+    expect(await screen.findByText('/salons/s3')).toBeInTheDocument()
+    // The guard, once the session ended, keeps it for after sign-in
+    expect(isFreshSalonLink('/salons/s3')).toBe(true)
+    expect(isFreshSalonLink('/salons/other')).toBe(false)
+  })
+
+  it('is not remembered when someone is signed in (the page just opens)', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedIn' } as never)
+    openInApp('/salons/s2')
+    show('/')
+    expect(await screen.findByText('/salons/s2')).toBeInTheDocument()
+    expect(returningToSalon()).toBe(false)
+  })
 })
 
 describe('the Play Store app’s bridge to the router', () => {
