@@ -63,7 +63,20 @@ useSession.subscribe((s) => {
  * the backend ending it): the next person starts at Home (see SignedIn in app/guards).
  */
 export function isFreshSalonLink(path: string): boolean {
-  return isSalonLink(path) && path.replace(/\/$/, '') === FIRST_PATH.replace(/\/$/, '') && !signedInHere
+  if (!isSalonLink(path)) return false
+  const bare = path.replace(/\/$/, '')
+  // In the Play Store app every link arrives after start-up (the app opens at /): the salon link Android handed over
+  // last is what this person wants, even if a session that was open then ended
+  if (openedLink !== null && bare === openedLink) return true
+  return bare === FIRST_PATH.replace(/\/$/, '') && !signedInHere
+}
+
+/** The salon link Android last handed to the Play Store app (NativeBridge), in memory only. */
+let openedLink: string | null = null
+
+/** NativeBridge: a salon's link was just opened from outside the app (WhatsApp, a QR code). */
+export function noteOpenedLink(path: string) {
+  openedLink = path.replace(/\/$/, '')
 }
 
 /** Forget the saved place once the person has arrived in the app. */

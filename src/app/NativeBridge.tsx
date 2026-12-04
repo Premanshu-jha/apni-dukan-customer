@@ -1,8 +1,10 @@
 import { App as CapApp } from '@capacitor/app'
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
+import { isSalonLink, noteOpenedLink, rememberReturn } from '../features/auth/flow'
 import { onOpenRequest, takePendingOpen } from '../lib/appEvents'
 import { isApp } from '../lib/platform'
+import { useSession } from '../store/session'
 
 /**
  * The Play Store app's parts that need the router (nothing on the website): the screen a tapped notification or an
@@ -16,7 +18,17 @@ export function NativeBridge() {
     if (!isApp()) return
     const open = () => {
       const path = takePendingOpen()
-      if (path) navigate(path)
+      if (!path) return
+      const signedIn = useSession.getState().status === 'signedIn'
+      // A salon's link tapped is what this person wants: sign-in comes back to it, even when the last session ended
+      // on this phone, or ends right after (a session that had expired while the app was in the background). The app
+      // always starts at /, so the guard can't tell a fresh link by itself.
+      if (isSalonLink(path)) {
+        noteOpenedLink(path)
+        if (!signedIn) rememberReturn(path)
+      }
+      // Signed out, the screen is about to become sign-in (or the language): no extra screens for Back to show again
+      navigate(path, { replace: !signedIn })
     }
     open()
     return onOpenRequest(open)
