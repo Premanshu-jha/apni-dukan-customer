@@ -158,18 +158,32 @@ jobs:
           CAPGO_PUBLIC_KEY: ${{ steps.kirana.outputs.test_build != 'true' && vars.CAPGO_PUBLIC_KEY || '' }}
         run: npm run android
       # Gradle signs a test APK with ~/.android/debug.keystore and makes a new one when it is missing: on a fresh runner
-      # every APK would get a different key, and Android refuses to install one over the other. Kept in GitHub's cache:
-      # only main saves it (its first run), every other build only reads main's, so no branch ever keeps a key of its
-      # own and a newer test APK installs over the last, kirana or not. Never in the repo. Unused for 7 days, GitHub
-      # drops it and main's next run makes a new one (one uninstall then).
-      - name: The same debug key for every test APK (main keeps it)
-        if: github.ref == 'refs/heads/main'
+      # every APK would get a different key, and Android refuses to install one over the other, and the static site's
+      # assetlinks.json (which lets Android open clozest.in links in the app) names the key's fingerprint. So the key is
+      # the ANDROID_DEBUG_KEYSTORE_BASE64 secret (the same in both app repos), never in the repo. Until that secret is
+      # set, GitHub's cache keeps it as before: only main saves it, every other build reads main's; unused for 7 days,
+      # GitHub drops it and main's next run makes a new one (one uninstall then).
+      - name: The debug key from the secrets (the same for every test APK, when it is set)
+        id: debugkey
+        env:
+          DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$DEBUG_KEYSTORE" ]; then
+            echo "::notice title=Android::No ANDROID_DEBUG_KEYSTORE_BASE64 secret: the test APK's key comes from the cache"
+            echo "from_secret=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir -p ~/.android
+          printf '%s' "$DEBUG_KEYSTORE" | base64 -d > ~/.android/debug.keystore
+          echo "from_secret=true" >> "$GITHUB_OUTPUT"
+      - name: The same debug key for every test APK (main keeps it, until the secret is set)
+        if: github.ref == 'refs/heads/main' && steps.debugkey.outputs.from_secret != 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.android/debug.keystore
           key: android-debug-keystore-v1
-      - name: The same debug key for every test APK (other builds read main's)
-        if: github.ref != 'refs/heads/main'
+      - name: The same debug key for every test APK (other builds read main's, until the secret is set)
+        if: github.ref != 'refs/heads/main' && steps.debugkey.outputs.from_secret != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ~/.android/debug.keystore
@@ -177,6 +191,9 @@ jobs:
       - name: Build the test APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
+      # The fingerprint is public (assetlinks.json lists it): printed so it can be checked against the site's file
+      - name: The test APK's key fingerprint (for assetlinks.json)
+        run: keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep 'SHA256:'
       - name: The upload key, when it is set (never for a kirana test build)
         if: steps.kirana.outputs.test_build != 'true'
         env:
