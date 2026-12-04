@@ -63,6 +63,16 @@ describe('api client', () => {
     expect(useSession.getState().status).toBe('signedOut')
   })
 
+  it("stays signed in when the refresh is answered busy (the backend's edge check, a mistyped Cloudflare rule)", async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      String(url).endsWith('/auth/refresh')
+        ? json(503, { code: 'SERVICE_BUSY', message: "We're having a short problem. Try again in a few seconds." }, { 'Retry-After': '30' })
+        : json(401, { code: 'TOKEN_EXPIRED', message: 'x' }),
+    )
+    await expect(api('GET', '/a')).rejects.toBeInstanceOf(ApiError)
+    expect(useSession.getState().status).toBe('signedIn')
+  })
+
   it('403 CONSENT_NEEDED (the policy changed since): the account is marked, so the agree screen opens', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(json(403, { code: 'CONSENT_NEEDED', message: 'Agree to the privacy policy first.', details: {} }))
     await expect(api('GET', '/api/v1/me/notifications/unread-count')).rejects.toMatchObject({ code: 'CONSENT_NEEDED' })
