@@ -98,7 +98,8 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 3 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 4 December 2026')).toBeInTheDocument()
+    expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
   it('About in Hindi: picked on the page (under the logo, kept as the phone\'s choice), every text in Hindi, the figures unchanged', async () => {
