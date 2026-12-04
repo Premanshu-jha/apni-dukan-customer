@@ -23,8 +23,9 @@
             </intent-filter>
 
             <!-- Links to the website (a salon's page shared on WhatsApp) open in the app when it is installed.
-                 Android checks https://clozest.in/.well-known/assetlinks.json (made by the website's build
-                 from ANDROID_CERT_SHA256) before it does; until then they open in the browser as before. -->
+                 Android checks https://clozest.in/.well-known/assetlinks.json (served by the static website on
+                 Cloudflare Pages, with this app's signing fingerprints) before it does; until then they open in the
+                 browser. The app's own address (capacitor.config.ts, app.clozest.in) is a different one. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
