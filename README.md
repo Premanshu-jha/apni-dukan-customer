@@ -461,10 +461,12 @@ The android job (`.github/workflows/ci.yml`) decides kirana for each build with 
   `KIRANA_ENABLED=true`.
 - **Which app is on the phone:** a kirana test build shows a small "Kirana test build" label at the bottom left
   (`components/TestBuildMark.tsx`; taps go through it). Nothing else shows it.
-- **Installing over another app:** every test APK, kirana or not, is signed with the same debug key (main's, kept in
-  GitHub's cache `android-debug-keystore-v1`; other builds only read it), so a newer one installs over the last and you stay signed in. Android refuses
+- **Installing over another app:** every test APK built in this repo (main or a branch's PR), kirana or not, is signed with the same debug key
+  (the `ANDROID_DEBUG_KEYSTORE_BASE64` secret, the same in both app repos; a fork's or Dependabot's PR gets no
+  secrets and uses GitHub's cache `android-debug-keystore-v1`, the old key), so a newer one installs over the last and you stay signed in. Android refuses
   one installed over the Play Store's Clozest (another key), over an APK from before this change, over a newer
-  run's APK (an older one is a downgrade), or after GitHub dropped the key (unused for 7 days): then uninstall the
+  run's APK (an older one is a downgrade), or over one signed with the cache's key (from before the secret, or a fork's or Dependabot's PR; that cache key
+  is also dropped after 7 days unused): then uninstall the
   app first (Settings › Apps › Clozest › Uninstall) and sign in again.
 - **Back to the normal app:** uninstall the test APK, then install Clozest from the Play Store (or the latest
   APK from a run of `main`).
@@ -630,6 +632,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — the test APK's debug key from a secret
+
+- **The test APK's key is the `ANDROID_DEBUG_KEYSTORE_BASE64` secret** (CI writes it to `~/.android/debug.keystore`;
+  the same key in both app repos), no longer only GitHub's cache, which drops it after 7 days unused. The key no
+  longer changes by itself, so the static sites' `assetlinks.json` can name its fingerprint (CI prints it: "The test
+  APK's key fingerprint"). Without the secret, CI uses the cache as before.
+- **One uninstall, once:** the first test APK with this key doesn't install over one signed with the cache's key.
+  Uninstall Clozest first (testers do this anyway for the app's own address).
 
 ### Unreleased — the app's own address
 
