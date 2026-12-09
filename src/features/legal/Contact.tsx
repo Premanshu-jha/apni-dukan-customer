@@ -43,6 +43,14 @@ export function Contact() {
               {BUSINESS.operator} ({BUSINESS.brand}), {BUSINESS.address}
             </dd>
           </div>
+          <div>
+            <dt>{t('legal.contactCin')}</dt>
+            <dd className="text-ink">{BUSINESS.cin}</dd>
+          </div>
+          <div>
+            <dt>{t('legal.contactRegisteredOffice')}</dt>
+            <dd className="text-ink">{BUSINESS.registeredOffice}</dd>
+          </div>
         </dl>
       </Section>
 
@@ -68,6 +76,7 @@ export function Contact() {
           {spaceBefore(t('legal.contactGrievanceAfter'))}
           {t('legal.contactGrievanceAfter')}
         </p>
+        <p className="mt-2">{t('legal.contactGrievanceTimes')}</p>
       </Section>
     </LegalPage>
   )

@@ -137,3 +137,21 @@ test('signed in and opened from a link, Back from a public page goes Home', asyn
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page).toHaveURL(/\/$/)
 })
+
+test('Contact and Privacy say who runs Clozest: the company, its CIN and registered office, and the grievance officer by name', async ({ page, context }) => {
+  await languageKept(context)
+  await page.goto('/contact')
+  await expect(page.getByRole('heading', { name: 'Contact us' })).toBeVisible()
+  await expect(page.getByText('Clozest is operated by Clozest Network Private Limited.')).toBeVisible()
+  await expect(page.getByText('U62099TS2026PTC226997')).toBeVisible()
+  await expect(page.getByText(/^10-3-1 3 13, Flat No 303, Nirmal Towers, East Maredpally, Nehrunagar, Secunderabad, Hyderabad 500026, Telangana$/)).toBeVisible()
+  await expect(page.getByText('Contact address')).toBeVisible()
+  await expect(page.getByText(/^Clozest Network Private Limited \(Clozest\), G-10, A Block, G\.K\. Habitat Royale, Yapral/)).toBeVisible()
+  await expect(page.getByText(/write to Premanshu Jha, Director, at/)).toBeVisible()
+  await expect(page.getByText('We acknowledge a complaint within 24 hours and resolve it within 15 days.')).toBeVisible()
+
+  await page.goto('/privacy')
+  await expect(page.getByText(/Clozest Network Private Limited is the data fiduciary/)).toBeVisible()
+  await expect(page.getByText(/Clozest Network Private Limited is a private limited company \(CIN U62099TS2026PTC226997\), with its registered office at 10-3-1 3 13, Flat No 303/)).toBeVisible()
+  await expect(page.getByText(/when Clozest was run by Premanshu Jha as a sole proprietor, is now held by Clozest Network Private Limited, under this same policy/)).toBeVisible()
+})

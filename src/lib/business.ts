@@ -14,9 +14,23 @@ export const BUSINESS = {
    * Director of the company; the role is in the contactGrievanceMiddle text, in the reader's language.
    */
   grievanceOfficer: 'Premanshu Jha',
+  /**
+   * Who ran Clozest before the company, as a sole proprietor: the privacy policy says the data collected then is now
+   * held by the company, under the same policy.
+   */
+  earlierOperator: 'Premanshu Jha',
+  /** The company's Corporate Identity Number and incorporation date, from its Certificate of Incorporation */
+  cin: 'U62099TS2026PTC226997',
+  incorporated: '2026-12-02',
+  /**
+   * The registered office, as printed on the Certificate of Incorporation (shown on Contact and in the policies). The
+   * contact address below is where to reach us; this is the company's legal address. Fix it here only.
+   */
+  registeredOffice:
+    '10-3-1 3 13, Flat No 303, Nirmal Towers, East Maredpally, Nehrunagar, Secunderabad, Hyderabad 500026, Telangana',
   email: SUPPORT_EMAIL,
   phone: '+91 93812 51613',
-  /** Shown on the Contact page and in the policies */
+  /** The contact address (not the registered office), shown on the Contact page */
   address: 'G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India',
   website: 'https://clozest.in',
   /** The partner app, for salon owners (their sign-up, the subscription and its policies) */

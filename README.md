@@ -637,13 +637,23 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 - **The operator is now the company:** every public page says "Clozest is operated by Clozest Network Private
   Limited." (was "Premanshu Jha, a sole proprietor"). The Terms are an agreement with Clozest Network Private Limited,
-  which runs Clozest; the privacy policy names it as the data fiduciary; Contact shows it in the address. In all six
-  languages the company name stays in Latin script, and sentences that spoke of a person now speak of a company.
+  which runs Clozest; the privacy policy names it as the data fiduciary. In all six languages the company name stays
+  in Latin script and never takes a case ending: the word for "company" (कंपनी, సంస్థ, நிறுவனம், ಸಂಸ್ಥೆ) carries it.
+- **Who we are, from the Certificate of Incorporation:** CIN U62099TS2026PTC226997 (incorporated 2 December 2026) and
+  the registered office, on Contact, in the Terms and in the privacy policy (`BUSINESS.cin`,
+  `BUSINESS.registeredOffice`: fix the address there only). Contact keeps the Yapral address, now labelled
+  "Contact address".
+- **The privacy policy says** that data collected earlier, when Clozest was run by Premanshu Jha as a sole
+  proprietor, is now held by the company under the same policy.
 - **The grievance officer stays a named person** (the IT Rules ask for one): Contact says "write to Premanshu Jha,
-  Director, at ...", with the role in the reader's language (`BUSINESS.grievanceOfficer`).
+  Director, at ...", with the role in the reader's language (`BUSINESS.grievanceOfficer`), and that a complaint is
+  acknowledged within 24 hours and resolved within 15 days.
 - **Privacy policy dated 9 December 2026:** the data fiduciary changed, so `BUSINESS.policiesUpdated` and the
-  backend's `app.policy.customer-version` are 2026-12-09, and everyone agrees again once. Deploy the backend
-  together with the apps.
+  backend's `app.policy.customer-version` are 2026-12-09, and everyone agrees again once.
+- **Deploy order:**
+  1. the apps and the static websites first;
+  2. wait until most phones run the new screens (admin, App versions);
+  3. the backend last, off-peak (it then asks everyone to agree to the 9 December policy).
 
 ### Unreleased — the test APK's debug key from a secret
 
