@@ -1,5 +1,7 @@
 {
   "intro": "This policy explains what personal data {brand} collects from customers, why, who sees it, how long it is kept, and your rights under the Digital Personal Data Protection Act, 2023. {operator} is the data fiduciary (responsible for your data).",
+  "whoWeAre": "{operator} is a private limited company (CIN {cin}), with its registered office at {office}.",
+  "earlierData": "Data collected earlier, when {brand} was run by {earlierOperator} as a sole proprietor, is now held by {operator}, under this same policy.",
   "collectTitle": "What we collect",
   "collectAccount": "Account: your mobile number, your name, and your email if you add one.",
   "collectLocation": "Location: your phone's location when you look for salons near you, and the addresses you save (Home, Work and others).",

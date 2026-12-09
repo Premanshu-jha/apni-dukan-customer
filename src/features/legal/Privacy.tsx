@@ -11,12 +11,20 @@ import { LegalPage, Section } from './LegalPage'
  */
 export function Privacy() {
   const t = useT()
-  const who = { brand: BUSINESS.brand, operator: BUSINESS.operator }
+  const who = {
+    brand: BUSINESS.brand,
+    operator: BUSINESS.operator,
+    earlierOperator: BUSINESS.earlierOperator,
+    cin: BUSINESS.cin,
+    office: BUSINESS.registeredOffice,
+  }
   // Where to find it, in the words the app itself shows
   const where = { tab: t('app.tabProfile'), delete: t('profile.deleteAccount') }
   return (
     <LegalPage path="/privacy" title={t('legal.privacyTitle')} updated={BUSINESS.policiesUpdated}>
       <p className="text-sm text-muted">{t('privacy.intro', who)}</p>
+      <p className="text-sm text-muted">{t('privacy.whoWeAre', who)}</p>
+      <p className="text-sm text-muted">{t('privacy.earlierData', who)}</p>
 
       <Section title={t('privacy.collectTitle')}>
         <ul>
