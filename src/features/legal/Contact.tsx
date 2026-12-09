@@ -62,8 +62,8 @@ export function Contact() {
           <Link to="/privacy" className="text-link underline">
             {t('legal.contactGrievanceLink')}
           </Link>
-          {spaceBefore(t('legal.contactGrievanceMiddle', { operator: BUSINESS.operator }))}
-          {t('legal.contactGrievanceMiddle', { operator: BUSINESS.operator })}{' '}
+          {spaceBefore(t('legal.contactGrievanceMiddle', { officer: BUSINESS.grievanceOfficer }))}
+          {t('legal.contactGrievanceMiddle', { officer: BUSINESS.grievanceOfficer })}{' '}
           <span className="[overflow-wrap:anywhere]">{BUSINESS.email}</span>
           {spaceBefore(t('legal.contactGrievanceAfter'))}
           {t('legal.contactGrievanceAfter')}

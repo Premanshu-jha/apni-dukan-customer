@@ -9,7 +9,7 @@ export function Terms() {
   return (
     <LegalPage path="/terms" title={t('legal.termsTitle')} updated={BUSINESS.policiesUpdated} englishOnly>
       <p className="text-sm text-muted">
-        These terms are an agreement between you and {BUSINESS.operator}, who runs {BUSINESS.brand} (
+        These terms are an agreement between you and {BUSINESS.operator}, which runs {BUSINESS.brand} (
         {BUSINESS.website}). By using {BUSINESS.brand} to find and book salons you accept them. Salon owners have their
         own terms (see "Own a salon?" on the About page).
       </p>

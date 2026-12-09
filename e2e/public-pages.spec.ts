@@ -10,7 +10,7 @@ test('a visitor opening the site chooses the language first, then sees About, wi
   await page.getByRole('button', { name: 'English' }).click()
   await expect(page).toHaveURL(/\/about$/)
   await expect(page.getByRole('heading', { name: 'About Clozest' })).toBeVisible()
-  await expect(page.getByText('Clozest is operated by Premanshu Jha, a sole proprietor.')).toBeVisible()
+  await expect(page.getByText('Clozest is operated by Clozest Network Private Limited.')).toBeVisible()
   await expect(page.getByText(/Booking is free for customers/)).toBeVisible()
   // Nothing about paying Clozest; salon owners are pointed to the partner app
   await expect(page.getByText(/₹/)).toHaveCount(0)
