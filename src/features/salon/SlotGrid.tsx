@@ -42,7 +42,7 @@ export function DateChips({
         {nextDates(daysShown(maxDaysAhead)).map((d) => (
           <Chip key={d} selected={d === value} onClick={() => onChange(d)} label={dayWords(dayLabel(d), days?.find((x) => x.date === d))}>
             <span className="block">{dayLabel(d)}</span>
-            <DayDot day={days?.find((x) => x.date === d)} />
+            <DayDot day={days?.find((x) => x.date === d)} selected={d === value} />
           </Chip>
         ))}
       </div>

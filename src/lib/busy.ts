@@ -15,6 +15,15 @@ export const DOT_TONE: Record<BusyLevel, string> = {
   FULL: 'bg-bad',
 }
 
+/**
+ * A level's dot: full is a hollow ring, so it differs by shape, not only by colour. On the selected day (deep blue) it
+ * keeps its colour inside a white ring, so all three stay visible.
+ */
+export function dotClass(level: keyof typeof DOT_TONE, selected = false): string {
+  const dot = level === 'FULL' ? 'border-[1.5px] border-bad' : DOT_TONE[level]
+  return selected ? `${dot} ring-[1.5px] ring-brand-deep-ink` : dot
+}
+
 /** "Many free times" / "Filling fast" / "Full" (for a day button: "Full", not "Full today"). */
 export function levelText(level: BusyLevel): string {
   return level === 'MANY' ? t('salon.busyMany') : level === 'FILLING' ? t('salon.busyFilling') : t('salon.busyFull')

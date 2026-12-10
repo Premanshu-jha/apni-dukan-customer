@@ -49,7 +49,7 @@ export function LanguagePicker({
             lang={l.code}
             onClick={() => busy === null && void choose(l.code)}
             className={`min-h-11 border text-sm font-medium ${compact ? 'rounded-full px-3 py-1' : 'rounded-xl px-2 py-2'} ${
-              current === l.code ? 'border-brand bg-brand/10 text-link' : 'border-line bg-surface text-ink'
+              current === l.code ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-ink'
             } ${busy === l.code ? 'opacity-60' : ''}`}
           >
             {l.name}

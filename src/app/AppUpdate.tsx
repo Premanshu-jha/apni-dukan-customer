@@ -50,7 +50,7 @@ function UpdateRequired() {
       <p className="text-muted">{t('app.updateRequiredBody')}</p>
       <button
         type="button"
-        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-semibold text-brand-ink"
+        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-5 font-semibold text-action-ink"
         onClick={() => void updateFromPlay()}
       >
         {t('app.updateRequiredButton')}
@@ -93,7 +93,7 @@ function FixReadyBanner() {
           </button>
           <button
             type="button"
-            className="min-h-10 rounded-xl bg-brand px-4 font-semibold text-brand-ink disabled:opacity-60"
+            className="min-h-10 rounded-xl bg-action active:bg-action-deep px-4 font-semibold text-action-ink disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line"
             disabled={restarting}
             onClick={() => {
               setRestarting(true)
@@ -131,7 +131,7 @@ function PlayUpdateBanner() {
           {play === 'available' && (
             <button
               type="button"
-              className="min-h-10 rounded-xl bg-brand px-4 font-semibold text-brand-ink"
+              className="min-h-10 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
               onClick={() => void startPlayUpdate()}
             >
               {t('app.playUpdateButton')}
@@ -140,7 +140,7 @@ function PlayUpdateBanner() {
           {play === 'ready' && (
             <button
               type="button"
-              className="min-h-10 rounded-xl bg-brand px-4 font-semibold text-brand-ink"
+              className="min-h-10 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
               onClick={() => void finishPlayUpdate()}
             >
               {t('app.playUpdateRestart')}

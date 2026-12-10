@@ -29,7 +29,7 @@ export function About() {
       {status !== 'starting' && (
         <Link
           to={start.to}
-          className="flex min-h-12 items-center justify-center rounded-xl py-2 text-center bg-brand bg-linear-to-br from-brand to-brand-deep px-4 font-semibold text-brand-ink shadow-lg shadow-brand/25 hover:brightness-110"
+          className="flex min-h-12 items-center justify-center rounded-xl py-2 text-center bg-action px-4 font-semibold text-action-ink active:bg-action-deep"
         >
           {start.label}
         </Link>

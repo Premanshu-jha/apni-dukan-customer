@@ -29,7 +29,7 @@ function Failed() {
       <p className="text-muted">{t('ui.errorBody')}</p>
       <button
         type="button"
-        className="min-h-12 rounded-xl bg-brand px-5 font-semibold text-brand-ink"
+        className="min-h-12 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-5 font-semibold text-action-ink"
         onClick={() => window.location.assign('/')}
       >
         {t('ui.errorStartAgain')}

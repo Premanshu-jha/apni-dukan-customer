@@ -224,7 +224,7 @@ export function RequestDetail() {
           }}
           aria-invalid={tooLong ? true : undefined}
           aria-describedby="request-add-hint"
-          className={`rounded-xl border bg-surface px-4 py-3 text-base text-ink focus:border-brand focus:outline-none ${tooLong ? 'border-bad' : 'border-line'}`}
+          className={`rounded-xl border bg-surface px-4 py-3 text-base text-ink focus:border-brand focus:outline-none ${tooLong ? 'border-bad' : 'border-edge'}`}
         />
         <p id="request-add-hint" className={`text-sm ${tooLong ? 'text-bad' : 'text-muted'}`}>
           {tooLong

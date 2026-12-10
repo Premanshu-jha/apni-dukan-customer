@@ -7,9 +7,11 @@ import { useT } from '../i18n'
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand bg-linear-to-br from-brand to-brand-deep text-brand-ink font-semibold shadow-lg shadow-brand/25 hover:brightness-110',
+  // Disabled: grey, not a faded orange (navy on half-faded orange reads as brown); busy stays orange (see Button)
+  primary:
+    'bg-action text-action-ink font-semibold active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line',
   secondary: 'bg-raised text-ink border border-line hover:bg-line',
-  danger: 'bg-bad/15 text-bad border border-bad/40 hover:bg-bad/25',
+  danger: 'bg-bad/15 text-bad border border-bad/40 hover:bg-bad/20',
   ghost: 'text-ink hover:bg-raised',
 }
 
@@ -25,8 +27,13 @@ export function Button({
     <button
       type="button"
       {...rest}
-      disabled={disabled || busy}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      // The main button stays orange while busy (with the spinner): the tap, and Enter in a form (it clicks the default
+      // button), are only blocked. Other buttons are disabled while busy, as before.
+      disabled={disabled || (busy && variant !== 'primary')}
+      aria-busy={busy || rest['aria-busy'] || undefined}
+      aria-disabled={(busy && variant === 'primary') || rest['aria-disabled'] || undefined}
+      onClick={busy && variant === 'primary' ? (e) => e.preventDefault() : rest.onClick}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base transition disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
     >
       {busy && <Spinner small />}
       {children}
@@ -51,7 +58,7 @@ export function Field({
         {...rest}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-        className={`min-h-12 rounded-xl border bg-surface px-4 text-base text-ink placeholder:text-muted/60 focus:border-brand focus:outline-none ${error ? 'border-bad' : 'border-line'}`}
+        className={`min-h-12 rounded-xl border bg-surface px-4 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none ${error ? 'border-bad' : 'border-edge'}`}
       />
       {error ? (
         <p id={`${id}-error`} className="text-sm text-bad">
@@ -314,9 +321,9 @@ export function Switch({
         onClick={() => {
           if (!busy) onChange(!on)
         }}
-        className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? 'bg-brand' : 'bg-line'} disabled:opacity-50 aria-disabled:opacity-50`}
+        className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? 'border border-brand bg-brand' : 'border border-edge bg-raised'} disabled:opacity-50 aria-disabled:opacity-50`}
       >
-        <span className={`absolute top-1 h-6 w-6 rounded-full bg-ink transition ${on ? 'left-7' : 'left-1'}`} />
+        <span className={`absolute top-1 h-6 w-6 rounded-full transition ${on ? 'left-7 bg-brand-ink' : 'left-1 bg-ink'}`} />
       </button>
     </div>
   )

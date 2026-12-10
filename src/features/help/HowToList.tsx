@@ -46,7 +46,7 @@ export function HowToList({ onWrite }: { onWrite: (subject?: string) => void }) 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('howto.searchPlaceholder')}
-          className="min-h-12 rounded-xl border border-line bg-surface px-4 text-base text-ink placeholder:text-muted/60 focus:border-brand focus:outline-none"
+          className="min-h-12 rounded-xl border border-edge bg-surface px-4 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none"
         />
       </div>
       {shown.length === 0 ? (

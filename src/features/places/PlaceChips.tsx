@@ -9,7 +9,7 @@ const ICON: Record<SavedPlace['kind'], string> = { HOME: '⌂', WORK: '▣', OTH
 
 const chip = (on: boolean) =>
   `inline-flex min-h-11 max-w-[11rem] shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${
-    on ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-surface text-ink hover:bg-raised'
+    on ? 'border-brand bg-brand-deep text-brand-deep-ink' : 'border-line bg-surface text-ink hover:bg-raised'
   }`
 
 /**

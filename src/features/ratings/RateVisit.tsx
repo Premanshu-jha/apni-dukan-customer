@@ -117,7 +117,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
               setStars(next)
               ;(e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus()
             }}
-            className={`min-h-12 min-w-12 text-4xl ${n <= stars ? 'text-accent' : 'text-line'}`}
+            className={`min-h-12 min-w-12 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
           >
             ★
           </button>
@@ -144,7 +144,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
           onChange={(e) => setComment(e.target.value)}
           aria-invalid={commentError ? true : undefined}
           aria-describedby={commentError ? 'rate-comment-error' : undefined}
-          className="rounded-xl border border-line bg-surface p-3 text-base text-ink focus:border-brand focus:outline-none"
+          className="rounded-xl border border-edge bg-surface p-3 text-base text-ink focus:border-brand focus:outline-none"
         />
         {commentError && (
           <span id="rate-comment-error" className="text-sm text-bad">

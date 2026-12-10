@@ -222,7 +222,7 @@ export function SaveHomeOffer() {
         <Link
           to="/places/new"
           state={{ kind: 'HOME', useGps: true }}
-          className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-brand-ink"
+          className="inline-flex min-h-11 items-center rounded-xl border border-edge bg-transparent px-4 text-sm font-semibold text-link hover:bg-raised"
         >
           {t('guide.saveHomeButton')}
         </Link>

@@ -121,7 +121,7 @@ export function YourBooking() {
           </div>
           <Link
             to={bookAgainLink(again)}
-            className="flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-4 font-semibold text-brand-ink hover:brightness-110"
+            className="flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-action px-4 font-semibold text-action-ink active:bg-action-deep"
           >
             {t('home.bookNow')}
           </Link>

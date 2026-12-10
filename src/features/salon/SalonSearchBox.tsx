@@ -78,7 +78,7 @@ export function SalonSearchBox({
           placeholder={t('salon.searchPlaceholder')}
           value={text}
           onChange={(e) => onText(e.target.value)}
-          className="min-h-12 w-full rounded-xl border border-line bg-surface pr-12 pl-10 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-12 w-full rounded-xl border border-edge bg-surface pr-12 pl-10 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {text !== '' && (
           <button
@@ -108,7 +108,7 @@ export function SalonSearchBox({
             type="button"
             aria-pressed={active === i}
             onClick={() => (active === i ? onClear() : onText(labels[i], c.q))}
-            className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition ${active === i ? 'border-brand bg-brand/10 text-ink' : 'border-line bg-surface text-muted hover:text-ink'}`}
+            className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition ${active === i ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-muted hover:text-ink'}`}
           >
             <ServiceIcon icon={c.icon} size={18} />
             {labels[i]}

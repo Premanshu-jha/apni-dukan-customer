@@ -587,7 +587,8 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
             </Button>
           </>
         ) : (
-          <Button id="use-current-location" variant={pin ? 'secondary' : 'primary'} busy={locating} disabled={searching} onClick={locate}>
+          // Secondary: "Save address" is the one main button here
+          <Button id="use-current-location" variant="secondary" busy={locating} disabled={searching} onClick={locate}>
             {pin?.gps ? t('places.takeLocationAgain') : t('places.useCurrentLocation')}
           </Button>
         )}

@@ -27,7 +27,7 @@ function tint(fg: string, bg: string, alpha: number) {
 const SURFACES = ['bg', 'surface', 'raised'] as const
 
 test('the theme defines every role colour', () => {
-  for (const name of ['bg', 'surface', 'raised', 'line', 'ink', 'muted', 'brand', 'brand-deep', 'brand-ink', 'link', 'accent', 'good', 'warn', 'bad', 'scrim'])
+  for (const name of ['bg', 'surface', 'raised', 'line', 'edge', 'ink', 'muted', 'brand', 'brand-ink', 'brand-deep', 'brand-deep-ink', 'action', 'action-ink', 'action-deep', 'link', 'accent', 'good', 'warn', 'bad', 'scrim'])
     expect(vars[name], name).toMatch(/^#[0-9a-f]{6}$/i)
 })
 
@@ -39,11 +39,56 @@ test.each(['ink', 'muted', 'link', 'accent', 'good', 'warn', 'bad'])('%s text is
   }
 })
 
-test('buttons: brand-ink on brand and brand-deep is AA, and the brand blue (focus ring, borders) shows 3:1 on every surface', () => {
+test('buttons: the main button (navy on orange) is AA, pressed too; selected chips (navy on blue) are AA; the brand blue (focus ring, borders) shows 3:1 on every surface', () => {
+  expect(contrast(vars['action-ink'], vars.action)).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(vars['action-ink'], vars['action-deep'])).toBeGreaterThanOrEqual(4.5)
   expect(contrast(vars['brand-ink'], vars.brand)).toBeGreaterThanOrEqual(4.5)
-  // The main button fades from brand to brand-deep: its text must be readable over the whole fade
-  expect(contrast(vars['brand-ink'], vars['brand-deep'])).toBeGreaterThanOrEqual(4.5)
   for (const s of SURFACES) expect(contrast(vars.brand, vars[s]), `brand on ${s}`).toBeGreaterThanOrEqual(3)
+})
+
+test('input borders (edge) show 3:1 on every surface, and a switch knob 3:1 on its track (ink off, brand-ink on)', () => {
+  for (const s of SURFACES) expect(contrast(vars.edge, vars[s]), `edge on ${s}`).toBeGreaterThanOrEqual(3)
+  expect(contrast(vars.ink, vars.line)).toBeGreaterThanOrEqual(3)
+  expect(contrast(vars['brand-ink'], vars.brand)).toBeGreaterThanOrEqual(3)
+})
+
+test('placeholders (muted at 75%) are AA on an input (surface), and the empty rating stars (text-edge) 3:1 on every surface', () => {
+  expect(contrast(tint(vars.muted, vars.surface, 0.75), vars.surface)).toBeGreaterThanOrEqual(4.5)
+  for (const s of SURFACES) expect(contrast(vars.edge, vars[s]), `edge on ${s}`).toBeGreaterThanOrEqual(3)
+})
+
+test('placeholders are never faded below 75% of the muted colour (muted/60 was 3.6:1), and empty stars never use line (1.6:1)', () => {
+  const offenders: string[] = []
+  for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))
+    if (/\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)) {
+      const source = readFileSync(`${process.cwd()}/src/${file}`, 'utf8')
+      const faded = [...source.matchAll(/placeholder:text-muted\/(\d+)/g)].some((m) => Number(m[1]) < 75)
+      if (faded || /'text-line'/.test(source)) offenders.push(file)
+    }
+  expect(offenders).toEqual([])
+})
+
+test('a switch that is off shows its track: the edge border is 3:1 on a surface, its knob on the track too', () => {
+  expect(contrast(vars.edge, vars.surface)).toBeGreaterThanOrEqual(3)
+  expect(contrast(vars.ink, vars.raised)).toBeGreaterThanOrEqual(3)
+})
+
+test('a selected chip (deep blue) has white text at AA; navy is never put on it', () => {
+  expect(contrast(vars['brand-deep-ink'], vars['brand-deep'])).toBeGreaterThanOrEqual(4.5)
+  // Why it is white: navy on the deep blue would be under AA
+  expect(contrast(vars['brand-ink'], vars['brand-deep'])).toBeLessThan(4.5)
+})
+
+test('the deep blue only fills a selected item: never text, an icon, a line or a bar, and always with white text and a brand edge', () => {
+  const offenders: string[] = []
+  for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))
+    if (/\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)) {
+      const source = readFileSync(`${process.cwd()}/src/${file}`, 'utf8')
+      if (/\b(text|border|fill|stroke|ring|from|to|divide|outline)-brand-deep\b(?!-ink)/.test(source)) offenders.push(`${file}: deep blue not as a fill`)
+      for (const m of source.matchAll(/'[^']*\bbg-brand-deep\b[^']*'/g))
+        if (!/\btext-brand-deep-ink\b/.test(m[0]) || !/\bborder-brand\b/.test(m[0])) offenders.push(`${file}: ${m[0]}`)
+    }
+  expect(offenders).toEqual([])
 })
 
 test('orange (accent) highlights: the unread badge (navy on orange) and text on an orange-tinted card are AA', () => {
@@ -66,10 +111,15 @@ test('brand blue is never used as text (it is under 4.5:1 on the navy surfaces; 
   expect(offenders).toEqual([])
 })
 
+test('a danger button (bad on bad/15, bad/20 on hover) is AA on the page and on a surface', () => {
+  for (const under of ['bg', 'surface'] as const)
+    for (const alpha of [0.15, 0.2]) expect(contrast(vars.bad, tint(vars.bad, vars[under], alpha)), `bad on bad/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
+})
+
 test('banners with navy text on a status colour are AA', () => {
   for (const c of ['good', 'warn', 'bad']) expect(contrast(vars.bg, vars[c]), c).toBeGreaterThanOrEqual(4.5)
 })
 
 test('the offline page uses the same colours', () => {
-  for (const name of ['bg', 'ink', 'muted', 'brand']) expect(offline.toLowerCase()).toContain(vars[name].toLowerCase())
+  for (const name of ['bg', 'ink', 'muted', 'action', 'action-ink']) expect(offline.toLowerCase()).toContain(vars[name].toLowerCase())
 })
