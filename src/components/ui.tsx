@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
 import { useT } from '../i18n'
+import { InTabShell } from './tabShell'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 
@@ -176,11 +177,27 @@ export function Page({
   const navigate = useNavigate()
   const t = useT()
   const { pathname } = useLocation()
+  const inTabShell = useContext(InTabShell)
   const withHelp = help !== false && !isHelpScreen(pathname)
+  if (inTabShell && !back)
+    return (
+      <div className="flex flex-1 flex-col">
+        {/* Tighter than inner screens: the top bar takes 56 px, and the first salon must still show on a 360×640 phone */}
+        <main className="flex flex-1 flex-col gap-3 px-4 pt-2 pb-4">
+          {title && <h1 className="font-display text-xl font-bold">{title}</h1>}
+          {children}
+        </main>
+        {footer && (
+          <div className="sticky bottom-0 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+            {footer}
+          </div>
+        )}
+      </div>
+    )
   return (
     <div className="flex flex-1 flex-col">
       {(title || back) && (
-        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 border-b border-line bg-bg/95 px-2 backdrop-blur">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 shadow-bar">
           {back && (
             <button
               type="button"
@@ -353,7 +370,7 @@ export function Chip({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-11 shrink-0 rounded-xl border ${compact ? 'px-1.5' : 'px-4'} text-sm transition disabled:opacity-40 ${selected ? 'border-brand bg-brand text-brand-ink font-semibold' : 'border-line bg-surface text-ink hover:bg-raised'}`}
+      className={`min-h-11 shrink-0 rounded-xl border ${compact ? 'px-1.5' : 'px-4'} text-sm transition disabled:opacity-40 ${selected ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-ink hover:bg-raised'}`}
     >
       {children}
     </button>

@@ -54,7 +54,9 @@ export function useUnreadCount() {
     queryKey: inboxKeys.unread,
     queryFn: () => api<{ unread: number }>('GET', `/api/v1/me/notifications/unread-count?app=${APP}`),
     select: (r) => r.unread,
+    // Every minute while the app is in view; never while it is hidden (the bell is in the top bar of every tab)
     refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
   })
 }
 

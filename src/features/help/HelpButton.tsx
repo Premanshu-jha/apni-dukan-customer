@@ -18,9 +18,21 @@ function HelpIcon() {
 /**
  * The Help button at the top right of every screen ("?" and the word, so it is found without reading English): to
  * Need help, or signed out to Contact. A dot on it while support has replied to one of my requests and I haven't
- * opened the reply yet.
+ * opened the reply yet. `compact` for the tab screens' top bar: a round "?", the word read out but not shown.
  */
-export function HelpButton({ about, text }: { about?: string; text?: string }) {
+export function HelpButton({
+  about,
+  text,
+  compact = false,
+  wordFrom390 = false,
+}: {
+  about?: string
+  text?: string
+  /** The tab screens' top bar: no border, a round "?" (the word read out) */
+  compact?: boolean
+  /** With `compact`: the word shows beside the "?" from 390 px wide */
+  wordFrom390?: boolean
+}) {
   const t = useT()
   const { pathname } = useLocation()
   const to = useHelpLink(about ?? screenSubject(pathname, t), text)
@@ -30,10 +42,14 @@ export function HelpButton({ about, text }: { about?: string; text?: string }) {
   return (
     <Link
       to={to}
-      className="relative inline-flex h-11 shrink-0 items-center gap-1 rounded-full border border-line bg-surface px-3 text-sm font-medium text-link hover:bg-raised"
+      className={`relative inline-flex h-11 shrink-0 items-center rounded-full text-sm font-medium text-link hover:bg-raised ${
+        compact
+          ? `min-w-11 justify-center gap-1 ${wordFrom390 ? 'min-[390px]:px-2' : ''}`
+          : 'gap-1 border border-line bg-surface px-3'
+      }`}
     >
       <HelpIcon />
-      <span>{t('ui.help')}</span>
+      <span className={compact ? (wordFrom390 ? 'sr-only min-[390px]:not-sr-only' : 'sr-only') : undefined}>{t('ui.help')}</span>
       {mayHaveRequests && <RepliedDot userId={user.id} />}
     </Link>
   )

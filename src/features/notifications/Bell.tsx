@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
 import { useUnreadCount } from '../../api/notifications'
+import { LineIcon } from '../../components/LineIcon'
 import { useT } from '../../i18n'
 
-/** The bell at the top of Home, with the number of unread messages. */
+/** The bell in the top bar of the tab screens, with the number of unread messages. */
 export function Bell() {
   const t = useT()
   const unread = useUnreadCount().data ?? 0
@@ -16,9 +17,9 @@ export function Bell() {
     <Link
       to="/notifications"
       aria-label={label}
-      className="relative flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-xl hover:bg-raised"
+      className="relative flex h-11 w-11 items-center justify-center rounded-full text-link hover:bg-raised"
     >
-      <span aria-hidden>🔔</span>
+      <LineIcon name="bell" />
       {unread > 0 && (
         <span
           aria-hidden

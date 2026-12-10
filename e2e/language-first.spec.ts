@@ -75,7 +75,7 @@ test('the recover link opened on a new phone asks the language first', async ({ 
   await expect(page).toHaveURL(/\/signin\/recover$/)
 })
 
-test('the language is one tap away on Home (not only in Profile), and fits a 360px phone', async ({ page, context, api }) => {
+test('the language is one tap away on Home (in the top bar, not only in Profile), and fits a 360px phone', async ({ page, context, api }) => {
   await context.addInitScript(() => {
     if (!localStorage.getItem('language')) localStorage.setItem('language', 'en')
   })

@@ -4,11 +4,15 @@ import { Sheet } from '../components/ui'
 import { LANGUAGES, useLanguage, useT } from './index'
 import { GlobeIcon, LanguagePicker } from './LanguagePicker'
 
+/** The short name in the top bar: a letter or two in the language's own script */
+const SHORT: Record<string, string> = { en: 'EN', hi: 'हि', te: 'తె', mr: 'म', ta: 'த', kn: 'ಕ' }
+
 /**
- * "🌐 हिन्दी" at the top of Home: the languages one tap away from where people start (not only in Profile). One more
- * tap changes the app, and for a signed-in account its messages too.
+ * "🌐 हिन्दी": the languages one tap away from where people start (not only in Profile). One more tap changes the app,
+ * and for a signed-in account its messages too. `compact` for the top bar: a round button with the globe and a short
+ * name (the full name is in its label).
  */
-export function LanguageButton() {
+export function LanguageButton({ compact = false }: { compact?: boolean }) {
   const t = useT()
   const lang = useLanguage()
   const [open, setOpen] = useState(false)
@@ -19,10 +23,16 @@ export function LanguageButton() {
         type="button"
         aria-label={t('language.button', { name })}
         onClick={() => setOpen(true)}
-        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link hover:bg-raised"
+        className={
+          compact
+            ? 'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-line px-2.5 text-link hover:bg-raised'
+            : 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link hover:bg-raised'
+        }
       >
-        <GlobeIcon />
-        <span lang={lang}>{name}</span>
+        <GlobeIcon size={compact ? 14 : 16} />
+        <span lang={lang} className={compact ? 'text-xs font-semibold' : undefined}>
+          {compact ? (SHORT[lang] ?? lang) : name}
+        </span>
       </button>
       {open &&
         createPortal(

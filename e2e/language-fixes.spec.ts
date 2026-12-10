@@ -105,11 +105,12 @@ test.describe('a phone set to Tamil', () => {
 test('Profile has a language button at the top; a choice is confirmed in the new language, saying where to change it', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/profile')
-  await page.getByRole('button', { name: 'Language: English' }).click()
+  // Profile's own button (the top bar has the same one)
+  await page.getByRole('main').getByRole('button', { name: 'Language: English' }).click()
   await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused()
   await page.getByRole('button', { name: 'ಕನ್ನಡ' }).click()
   await expect(page.getByRole('status').filter({ hasText: text('kn', 'language.changedToast') })).toBeVisible()
-  await expect(page.getByRole('button', { name: text('kn', 'language.button').replace('{name}', 'ಕನ್ನಡ') })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('button', { name: text('kn', 'language.button').replace('{name}', 'ಕನ್ನಡ') })).toBeVisible()
 })
 
 test('booking cards show the services\' pictures; an old English message title shows in the reader\'s language', async ({ page, context, api }) => {

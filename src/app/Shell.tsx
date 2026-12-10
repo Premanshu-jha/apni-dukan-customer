@@ -1,25 +1,31 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
+import { AppHeader } from '../components/AppHeader'
 import { ErrorBoundary } from '../components/ErrorBoundary'
+import { LineIcon, type LineIconName } from '../components/LineIcon'
+import { InTabShell } from '../components/tabShell'
 import { useT } from '../i18n'
 
 /** Each tab's label is the key of its words (translated when drawn, so it follows the language). */
-const tabs = [
-  { to: '/', label: 'app.tabHome', icon: '⌂', end: true },
-  { to: '/bookings', label: 'app.tabBookings', icon: '▤', end: false },
-  { to: '/profile', label: 'app.tabProfile', icon: '◉', end: false },
+const tabs: { to: string; label: string; icon: LineIconName; end: boolean }[] = [
+  { to: '/', label: 'app.tabHome', icon: 'home', end: true },
+  { to: '/bookings', label: 'app.tabBookings', icon: 'bookings', end: false },
+  { to: '/profile', label: 'app.tabProfile', icon: 'you', end: false },
 ]
 
-/** The signed-in app: the screen, with the bottom bar. */
+/** The signed-in app: the top bar, the screen, and the bottom bar (the active tab underlined). */
 export function Shell() {
   const t = useT()
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
+      <AppHeader />
       <div className="flex flex-1 flex-col">
-        <Screen />
+        <InTabShell value={true}>
+          <Screen />
+        </InTabShell>
       </div>
       <nav
         aria-label={t('app.navMain')}
-        className="sticky bottom-0 z-20 grid grid-cols-3 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
+        className="sticky bottom-0 z-20 grid grid-cols-3 bg-surface pb-[env(safe-area-inset-bottom)] shadow-bar-up"
       >
         {tabs.map((tab) => (
           <NavLink
@@ -27,13 +33,18 @@ export function Shell() {
             to={tab.to}
             end={tab.end}
             className={({ isActive }) =>
-              `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'text-link' : 'text-muted'}`
+              `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'font-semibold text-link' : 'text-muted'}`
             }
           >
-            <span aria-hidden className="text-lg leading-none">
-              {tab.icon}
-            </span>
-            {t(tab.label)}
+            {({ isActive }) => (
+              <>
+                <LineIcon name={tab.icon} />
+                <span className="flex flex-col items-center gap-0.5">
+                  {t(tab.label)}
+                  <span aria-hidden className={`h-[3px] w-full rounded-full ${isActive ? 'bg-link' : 'bg-transparent'}`} />
+                </span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

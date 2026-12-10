@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
@@ -44,18 +45,22 @@ describe('ErrorBoundary', () => {
   })
 
   it('around each screen: the bottom bar stays, and opening another screen clears it', async () => {
+    // The top bar's bell asks for the unread count: never answered here
+    vi.spyOn(globalThis, 'fetch').mockReturnValue(new Promise(() => {}))
     render(
-      <MemoryRouter initialEntries={['/bookings']}>
-        <Routes>
-          <Route element={<Shell />}>
-            <Route index element={<p>Home screen</p>} />
-            <Route path="/bookings" element={<Broken />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/bookings']}>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route index element={<p>Home screen</p>} />
+              <Route path="/bookings" element={<Broken />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
     expect(screen.getByText('Something went wrong on this screen')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: /Home/ }))
+    await userEvent.click(screen.getByRole('link', { name: 'Home' }))
     expect(screen.getByText('Home screen')).toBeInTheDocument()
     expect(screen.queryByText('Something went wrong on this screen')).not.toBeInTheDocument()
   })
