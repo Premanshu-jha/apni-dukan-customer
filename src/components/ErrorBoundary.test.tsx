@@ -36,9 +36,9 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     )
     expect(screen.getByText('Still stuck? Talk to us:')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', 'tel:+919381251613')
+    expect(screen.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', 'tel:+916301647629')
     const whatsApp = screen.getByRole('link', { name: 'WhatsApp us' })
-    expect(decodeURIComponent(whatsApp.getAttribute('href')!)).toBe('https://wa.me/919381251613?text=Hi Clozest, I need help with: Something went wrong on this screen')
+    expect(decodeURIComponent(whatsApp.getAttribute('href')!)).toBe('https://wa.me/916301647629?text=Hi Clozest, I need help with: Something went wrong on this screen')
     // On the website a new tab keeps the app open
     expect(whatsApp).toHaveAttribute('target', '_blank')
   })

@@ -47,8 +47,8 @@ test('Need help with the email pending: it says why on the page, Call and WhatsA
   // Not sent away to the email screen: Need help says what writing needs, with a person one tap away
   await expect(page).toHaveURL(/\/help\?write=1$/)
   await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+919381251613')
-  await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/919381251613\?text=/)
+  await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+916301647629')
+  await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/916301647629\?text=/)
   await page.getByRole('button', { name: 'Verify my email' }).click()
   await expect(page).toHaveURL(/\/verify-email$/)
   await expect(page.getByText('One step before you write to us.')).toBeVisible()

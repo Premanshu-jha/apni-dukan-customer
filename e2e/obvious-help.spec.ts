@@ -6,8 +6,8 @@ import { expect, signedIn, test, languageKept } from './helpers'
  * every help surface, with or without an email; nobody sent round in a loop; every dead end offers the next step.
  */
 
-const CALL = 'tel:+919381251613'
-const WHATSAPP = /^https:\/\/wa\.me\/919381251613\?text=/
+const CALL = 'tel:+916301647629'
+const WHATSAPP = /^https:\/\/wa\.me\/916301647629\?text=/
 
 /** Signed in with a name but no verified email (a brand-new customer). */
 async function emailPending(context: import('@playwright/test').BrowserContext, api: import('./mockApi').MockApi) {
