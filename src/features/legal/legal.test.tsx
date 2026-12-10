@@ -65,7 +65,8 @@ describe('public pages', () => {
   it('Contact gives an email, a phone to tap and the address', () => {
     at('/contact', <Contact />)
     expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
-    expect(screen.getByRole('link', { name: BUSINESS.phone })).toHaveAttribute('href', 'tel:+919381251613')
+    // Twice: the phone line and the grievance officer's line
+    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
     expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
     // The full contact address, with its PIN code: Razorpay's website check wants a full address
     expect(BUSINESS.address).toMatch(/G-10, A Block, G\.K\. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087/)
@@ -111,9 +112,16 @@ describe('public pages', () => {
     }
   })
 
+  it('the grievance officer can be written to or called: the support number, as a phone link', () => {
+    at('/contact', <Contact />)
+    const officer = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes(`write to ${BUSINESS.grievanceOfficer}, Director`))
+    expect(officer).toHaveTextContent(`at ${BUSINESS.email} or call ${BUSINESS.phone}.`)
+    expect(officer.querySelector('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+916301647629')
+  })
+
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 9 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 10 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
@@ -153,7 +161,8 @@ describe('public pages', () => {
     at('/contact', <Contact />)
     expect(screen.getByRole('heading', { level: 1, name: te.contactTitle })).toBeInTheDocument()
     expect(screen.getByText(te.contactPhone)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: BUSINESS.phone })).toHaveAttribute('href', 'tel:+919381251613')
+    // Twice: the phone line and the grievance officer's line
+    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
     expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
     expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
     expect(screen.getByText(`${words('te', 'app').tabProfile} → ${words('te', 'help').writeToSupport}`)).toBeInTheDocument()
@@ -206,6 +215,8 @@ describe('public pages', () => {
   it('the privacy policy names every service that gets personal data, the one-year locked copy, 18+ and breaches', () => {
     at('/privacy', <Privacy />)
     const text = document.body.textContent ?? ''
+    // OpenStreetMap draws the map pictures: the map area looked at goes to it
+    expect(text).toContain('OpenStreetMap, for map pictures: the map area you look at')
     for (const name of ['MSG91', 'Resend', 'Railway', 'Neon', 'Redis Cloud', 'Cloudflare R2', 'Google', 'Firebase']) {
       expect(text).toContain(name)
     }

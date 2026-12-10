@@ -8,7 +8,7 @@ test('the policy changed since this customer agreed: asked again on opening the 
   await page.goto('/bookings')
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await expect(page.getByRole('heading', { name: 'Our privacy policy changed' })).toBeVisible()
-  await expect(page.getByText(/It changed on 9 December 2026/)).toBeVisible()
+  await expect(page.getByText(/It changed on 10 December 2026/)).toBeVisible()
 
   // Read it first: the policy opens, Back comes back with nothing lost
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
@@ -22,7 +22,7 @@ test('the policy changed since this customer agreed: asked again on opening the 
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   // Back where they were going
   await expect(page).toHaveURL(/\/bookings$/)
-  expect(api.agreedVersion).toBe('2026-12-09')
+  expect(api.agreedVersion).toBe('2026-12-10')
 })
 
 test('the policy changes while someone is agreeing: told so, the tick cleared, agreeing again takes the new one', async ({ page, context, api }) => {
@@ -31,7 +31,7 @@ test('the policy changes while someone is agreeing: told so, the tick cleared, a
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
-  api.policyVersion = '2026-12-10'
+  api.policyVersion = '2026-12-11'
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page.getByText('The policy changed just now. Please read it again, then agree.')).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /I am 18 or older/ })).not.toBeChecked()
@@ -40,7 +40,7 @@ test('the policy changes while someone is agreeing: told so, the tick cleared, a
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).toHaveURL(/\/$/)
   const agreed = api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => c.body)
-  expect(agreed).toEqual([{ version: '2026-12-09', adult: true }, { version: '2026-12-10', adult: true }])
+  expect(agreed).toEqual([{ version: '2026-12-10', adult: true }, { version: '2026-12-11', adult: true }])
 })
 
 test('nothing else opens before agreeing; "Not now" signs out', async ({ page, context, api }) => {
@@ -81,7 +81,7 @@ test('the agree screen on a 360px phone in Telugu: every line readable, the butt
   expect(wide).toBeLessThanOrEqual(360)
   await agree.click()
   await expect(page).toHaveURL(/\/welcome\/name$/)
-  expect(api.agreedVersion).toBe('2026-12-09')
+  expect(api.agreedVersion).toBe('2026-12-10')
 })
 
 test('a new policy deployed while the app was open: reopening asks for the new version, which is what gets agreed to', async ({ page, context, api }) => {
@@ -89,12 +89,12 @@ test('a new policy deployed while the app was open: reopening asks for the new v
   await page.goto('/bookings')
   await expect(page).toHaveURL(/\/bookings$/)
   // Deployed meanwhile: the account's next read says consentNeeded (and the server refuses the rest until then)
-  api.policyVersion = '2026-12-10'
-  api.agreedVersion = '2026-12-09'
+  api.policyVersion = '2026-12-11'
+  api.agreedVersion = '2026-12-10'
   await page.goto('/profile')
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).not.toHaveURL(/\/welcome\//)
-  expect(api.agreedVersion).toBe('2026-12-10')
+  expect(api.agreedVersion).toBe('2026-12-11')
 })

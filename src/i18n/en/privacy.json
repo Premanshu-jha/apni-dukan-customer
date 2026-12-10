@@ -17,6 +17,7 @@
   "shareSms": "SMS (MSG91) and email (Resend), for codes and messages",
   "shareHosting": "Hosting, database and storage (Railway, Neon, Redis Cloud, Cloudflare R2), Cloudflare's network protection (every request to our servers passes through it) and Cloudflare's robot check",
   "shareGoogle": "Google, for maps and address search, and Firebase, for notifications in the app",
+  "shareOsm": "OpenStreetMap, for map pictures: the map area you look at",
   "shareSalon": "The salon you book, as above",
   "shareAbroad": "Some of these services process data outside India (for example, our servers are in Singapore).",
   "shareLaw": "And with authorities when the law requires it.",
