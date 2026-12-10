@@ -137,3 +137,23 @@ for (const l of Object.keys(ALL)) {
     if (l !== 'en') await expect(page.locator('#offline-retry')).not.toHaveText('Try again')
   })
 }
+
+// ——— No word broken over two lines at 360 px: Call us / WhatsApp us on You, and Book again on Home
+for (const l of Object.keys(ALL)) {
+  test(`${l} at 360 px: Call us and WhatsApp us each on one line (side by side, or stacked when they don't fit)`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await signedIn(context, api)
+    api.completedVisit('b9')
+    await context.addInitScript((x) => localStorage.setItem('language', x), l)
+    await page.goto('/profile')
+    for (const key of ['help.callUs', 'help.whatsAppUs']) {
+      const link = page.getByRole('main').getByRole('link', { name: text(l, key) }).first()
+      expect((await link.boundingBox())!.height, key).toBeLessThanOrEqual(50)
+    }
+    await page.goto('/')
+    const book = page.getByRole('link', { name: text(l, 'home.bookNow'), exact: true })
+    await expect(book).toBeVisible()
+    expect((await book.boundingBox())!.height).toBeLessThanOrEqual(46)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}
