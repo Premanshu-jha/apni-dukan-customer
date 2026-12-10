@@ -1,47 +1,55 @@
-// Makes the Play Store app's icons and start screens from public/icon.svg (as scripts/icons.mjs does the website's):
-// the launcher icon in every density (square, round, and the adaptive icon's foreground on the dark background colour
-// in res/values/ic_launcher_background.xml), and the start screen (splash) for older phones. Run
-// `npm run android-icons` after changing the SVG, and commit the PNGs.
+// Makes the Play Store app's icons and start screens from the brand artwork (as scripts/icons.mjs does the website's):
+// the launcher icon in every density (public/icon.svg as it is, and scripts/brand/icon-square.svg cut round), the
+// adaptive icon's foreground (scripts/brand/icon-foreground.svg: the mark inside the middle 66% that every launcher
+// shape keeps, on the background colour in res/values/ic_launcher_background.xml), and the start screen (splash) for
+// older phones (scripts/brand/mark-on-dark.svg). Run `npm run android-icons` after changing the artwork, and commit
+// the PNGs.
 import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
 
-const pub = new URL('../public/', import.meta.url)
+const brand = (name) => readFile(new URL(`brand/${name}`, import.meta.url), 'utf8')
 const res = new URL('../android/app/src/main/res/', import.meta.url)
-const svg = await readFile(new URL('icon.svg', pub), 'utf8')
+const icon = await readFile(new URL('../public/icon.svg', import.meta.url))
+const square = Buffer.from(await brand('icon-square.svg'))
+const foreground = Buffer.from(await brand('icon-foreground.svg'))
+// The mark alone, its viewBox cropped to the drawing
+const markSvg = await brand('mark-on-dark.svg')
+if (!markSvg.includes('viewBox="0 0 1440 1440"')) throw new Error('mark-on-dark.svg: its viewBox was not found')
+const mark = Buffer.from(markSvg.replace('viewBox="0 0 1440 1440"', 'viewBox="40 60 1336 1340"'))
 // The app's background colour (the manifest's background_color)
-const BG = '#0b0f26'
-// The drawing alone, without its dark rounded square: the adaptive icon and the splash put it on their own background
-const art = Buffer.from(svg.replace(/<rect width="512" height="512" rx="112" fill="#0b0f26"\/>/, ''))
-if (art.length === Buffer.byteLength(svg)) throw new Error('icon.svg: its background square was not found')
+const BG = '#0a1f44'
+
+/**
+ * 48 px and smaller: the globe (the mark's second path) lighter and a little thicker, so it doesn't vanish on a small
+ * launcher icon.
+ */
+function small(svg) {
+  const text = svg.toString()
+  const tags = [...text.matchAll(/<path [^>]*?\/>/g)]
+  const globe = tags[1]
+  const lighter = globe[0].replace(/ fill="url\(#[^)]*\)"/, ' fill="#6db8ff" stroke="#6db8ff" stroke-width="24" stroke-linejoin="round"')
+  if (lighter === globe[0]) throw new Error('the globe path was not found')
+  return Buffer.from(text.slice(0, globe.index) + lighter + text.slice(globe.index + globe[0].length))
+}
 
 const DENSITIES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
-const draw = (input, size) => sharp(input, { density: 288 }).resize(size, size).png().toBuffer()
+const draw = (input, w, h = w) => sharp(input, { density: 288 }).resize(w, h).png().toBuffer()
 const out = (dir, name) => new URL(`${dir}/${name}`, res).pathname
-
-/** The drawing at `scale` of a `size` square, centred on `background` (transparent if null). */
-async function centred(size, scale, background, file, round = false) {
-  const inner = await draw(art, Math.round(size * scale))
-  let img = sharp({ create: { width: size, height: size, channels: 4, background: background ?? { r: 0, g: 0, b: 0, alpha: 0 } } })
-    .composite([{ input: inner, gravity: 'centre' }])
-  if (round) {
-    const mask = Buffer.from(`<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/></svg>`)
-    img = sharp(await img.png().toBuffer()).composite([{ input: mask, blend: 'dest-in' }])
-  }
-  await img.png().toFile(file)
-}
 
 for (const [d, x] of Object.entries(DENSITIES)) {
   const dir = `mipmap-${d}`
+  const size = 48 * x
   // Launchers before Android 8: the icon as drawn (its own rounded square), and a round one
-  await sharp(await draw(Buffer.from(svg), 48 * x)).toFile(out(dir, 'ic_launcher.png'))
-  await centred(48 * x, 0.72, BG, out(dir, 'ic_launcher_round.png'), true)
-  // Android 8+: the foreground on a 108 dp square, the drawing inside the middle 66% that every launcher shape keeps
-  await centred(108 * x, 0.6, null, out(dir, 'ic_launcher_foreground.png'))
+  await sharp(await draw(size <= 48 ? small(icon) : icon, size)).toFile(out(dir, 'ic_launcher.png'))
+  const circle = Buffer.from(`<svg width="${size}" height="${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/></svg>`)
+  await sharp(await draw(size <= 48 ? small(square) : square, size)).composite([{ input: circle, blend: 'dest-in' }]).png().toFile(out(dir, 'ic_launcher_round.png'))
+  // Android 8+: the foreground on a 108 dp square
+  await sharp(await draw(foreground, 108 * x)).toFile(out(dir, 'ic_launcher_foreground.png'))
   console.log(dir)
 }
 
 // The start screen on phones before Android 12 (Android 12+ draws the icon on windowSplashScreenBackground itself):
-// the same sizes Capacitor's template has
+// the same sizes Capacitor's template has, the mark a quarter of the screen's width (of the short side when lying down)
 const SPLASH = {
   drawable: [480, 320],
   'drawable-port-mdpi': [320, 480], 'drawable-port-hdpi': [480, 800], 'drawable-port-xhdpi': [720, 1280],
@@ -50,7 +58,8 @@ const SPLASH = {
   'drawable-land-xxhdpi': [1600, 960], 'drawable-land-xxxhdpi': [1920, 1280],
 }
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const logo = await draw(art, Math.round(Math.min(w, h) * 0.4))
+  const mw = Math.round(Math.min(w, h) * 0.25)
+  const logo = await draw(mark, mw, Math.round((mw * 1340) / 1336))
   await sharp({ create: { width: w, height: h, channels: 4, background: BG } })
     .composite([{ input: logo, gravity: 'centre' }])
     .flatten({ background: BG })

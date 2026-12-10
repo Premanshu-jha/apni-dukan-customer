@@ -25,7 +25,7 @@ const config: CapacitorConfig = {
   },
   android: {
     // The app's dark background behind the system bars and while it starts
-    backgroundColor: '#0b0f26',
+    backgroundColor: '#0a1f44',
   },
   plugins: {
     SystemBars: {
