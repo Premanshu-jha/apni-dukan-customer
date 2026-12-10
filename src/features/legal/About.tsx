@@ -21,7 +21,7 @@ export function About() {
     : { to: '/signin', label: t('legal.signInOrUp') }
   return (
     <LegalPage path="/about" title={t('legal.aboutTitle')}>
-      <Brand subtitle="Near You. For You." />
+      <Brand />
       {/* A first-time visitor picks a language here: a real choice, kept on this phone and by the sign-in screen */}
       {status === 'signedOut' && <LanguagePicker heading compact />}
       <p className="text-ink">{t('legal.aboutIntro')}</p>

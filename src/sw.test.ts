@@ -24,7 +24,7 @@ function loadWorker() {
         for (const r of requests) stored.set(new URL(r.url).pathname, new Response(`kept ${new URL(r.url).pathname}`))
       },
     })),
-    keys: async () => ['offline-v1', 'offline-v2', 'offline-v3'],
+    keys: async () => ['offline-v1', 'offline-v2', 'offline-v3', 'offline-v4'],
     delete: vi.fn(async () => true),
     match: async (path: string) => stored.get(path)?.clone(),
   }
@@ -70,11 +70,11 @@ describe('service worker', () => {
     expect(self.skipWaiting).toHaveBeenCalledOnce()
   })
 
-  it('installing stores the offline page, its CSS, its script (its lines in the chosen language) and the icon in the new offline-v3 store', async () => {
+  it('installing stores the offline page, its CSS, its script (its lines in the chosen language), the icon and the logo in the new offline-v4 store', async () => {
     const { caches, fire } = loadWorker()
     await fire('install')
-    expect(caches.open).toHaveBeenCalledWith('offline-v3')
-    for (const file of ['/offline.html', '/offline.css', '/offline.js', '/icon.svg']) expect(await caches.match(file), file).toBeDefined()
+    expect(caches.open).toHaveBeenCalledWith('offline-v4')
+    for (const file of ['/offline.html', '/offline.css', '/offline.js', '/icon.svg', '/brand/logo-on-dark.svg']) expect(await caches.match(file), file).toBeDefined()
   })
 
   it('on activating, drops older offline copies and takes control', async () => {
@@ -82,7 +82,8 @@ describe('service worker', () => {
     await fire('activate')
     expect(caches.delete).toHaveBeenCalledWith('offline-v1')
     expect(caches.delete).toHaveBeenCalledWith('offline-v2')
-    expect(caches.delete).not.toHaveBeenCalledWith('offline-v3')
+    expect(caches.delete).toHaveBeenCalledWith('offline-v3')
+    expect(caches.delete).not.toHaveBeenCalledWith('offline-v4')
     expect(self.clients.claim).toHaveBeenCalled()
   })
 
