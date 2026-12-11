@@ -37,4 +37,6 @@ test('one pending banner: no "more" row; none: nothing at all', () => {
   unmount()
   render(<BannerStack items={[{ key: 'visit', node: <Nothing /> }]} />)
   expect(screen.queryByRole('button')).toBeNull()
+  // Hidden, so Home's gap above the salons isn't spent on an empty box
+  expect(screen.getByTestId('home-banners')).not.toBeVisible()
 })

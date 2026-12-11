@@ -494,7 +494,7 @@ async function newCustomer(context: import('@playwright/test').BrowserContext, a
 }
 
 for (const lang of ['en', 'hi'] as const) {
-  test(`a new customer's first screen at 360×640 (${lang}): the search box and the first salon, under the greeting, banner and How booking works`, async ({ page, context, api }) => {
+  test(`a new customer's first screen at 360×640 (${lang}): the search box and the first salon, under the greeting and ONE banner (How booking works behind "1 more thing")`, async ({ page, context, api }) => {
     // Afternoon: "Good afternoon, Riya" is the longest greeting, so the screen is checked at its fullest
     await page.clock.setFixedTime(new Date(istInstant(todayIst(), '14:00')))
     await newCustomer(context, api)
@@ -503,7 +503,9 @@ for (const lang of ['en', 'hi'] as const) {
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.getByRole('link', { name: lang === 'hi' ? 'अभी वेरिफ़ाई करें' : 'Verify now' })).toBeVisible()
-    await expect(page.locator('#how-it-works')).toBeVisible()
+    // One banner above the salons (the email, the most important); How booking works waits behind "1 more thing"
+    await expect(page.locator('#how-it-works')).toBeHidden()
+    await expect(page.getByRole('button', { name: lang === 'hi' ? '1 और बात' : '1 more thing' })).toBeVisible()
     const search = page.getByRole('searchbox')
     await expect(search).toBeInViewport({ ratio: 1 })
     // The first salon's card starts above the tab bar, with its name and rating showing (at least 40 px of it)

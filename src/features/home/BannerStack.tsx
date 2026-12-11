@@ -42,7 +42,8 @@ export function BannerStack({ items, children }: { items: Array<{ key: string; n
   const more = pending.length - 1
   return (
     <Slots.Provider value={slots}>
-      <div ref={box} className="flex flex-col gap-3 empty:hidden" data-testid="home-banners">
+      <div ref={box} hidden={pending.length === 0} className="flex flex-col gap-3" data-testid="home-banners">
+        {/* Hidden while nothing is pending, so the page's gap above the salons isn't spent on an empty box */}
         {items.map(({ key, node, slot }) => (
           <div
             key={key}
