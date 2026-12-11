@@ -701,6 +701,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   us read "{count} file(s) you emailed us (we have it/them)". server.json has the backend's new 429
   `TOO_MANY_TICKETS` text; "…by replying to our email." and "Not signed by the support inbox." are gone. Six
   languages; a native speaker checks them. `i18n.test` fails if an English text asks to reply to an email.
+- **A time never runs into the next word:** in Telugu a space now follows "4:30 PM" before కి / కే / తో (8 texts:
+  booking, moving a booking, prices, opening hours); a unit test checks every language.
 - **The bell's count** is read every minute only while the app is in view (one query for the whole app).
 
 ### Unreleased — run by Clozest Network Private Limited
