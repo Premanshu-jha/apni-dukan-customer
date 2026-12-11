@@ -10,7 +10,7 @@ export function BookingServiceIcons({ services }: { services: ServiceLine[] }) {
   const kinds = [...new Set(services.map((s) => iconOf({ name: s.name })))].slice(0, 3)
   if (kinds.length === 0) return null
   return (
-    <span className="flex items-center gap-1.5 text-link" data-testid="booking-service-icons">
+    <span className="flex h-5 shrink-0 items-center gap-1.5 text-link" data-testid="booking-service-icons">
       {kinds.map((icon) => (
         <ServiceIcon key={icon} icon={icon} size={18} />
       ))}
