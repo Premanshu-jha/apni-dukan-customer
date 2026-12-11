@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { AppHeader } from '../components/AppHeader'
 import { ErrorBoundary } from '../components/ErrorBoundary'
@@ -69,12 +70,28 @@ function Screen() {
   const t = useT()
   return (
     <ErrorBoundary key={pathname}>
-      {verified && (
-        <p role="status" className="mx-4 mt-3 rounded-xl border border-good/40 bg-good/10 px-3 py-2 text-sm text-good">
-          {t('app.emailVerified')}
-        </p>
-      )}
+      {verified && <VerifiedToast text={t('app.emailVerified')} />}
       <Outlet />
     </ErrorBoundary>
+  )
+}
+
+/**
+ * "Email verified": a toast over the screen, above the tabs, that goes after 6 seconds. It never pushes the screen's
+ * top bar or content down.
+ */
+function VerifiedToast({ text }: { text: string }) {
+  const [shown, setShown] = useState(true)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShown(false), 6000)
+    return () => window.clearTimeout(timer)
+  }, [])
+  if (!shown) return null
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4">
+      <p role="status" className="max-w-md rounded-xl border border-good/60 bg-surface px-4 py-2 text-sm text-good shadow-lg">
+        {text}
+      </p>
+    </div>
   )
 }

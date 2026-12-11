@@ -35,7 +35,10 @@ test('the banner opens the email screen; Back leaves it for later; verifying say
   await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('654321')
-  await expect(page.getByText('Email verified. Your account is secured.')).toBeVisible()
+  const toast = page.getByText('Email verified. Your account is secured.')
+  await expect(toast).toBeVisible()
+  // A toast over the screen: the top bar and the page don't move for it
+  expect(await toast.evaluate((el) => getComputedStyle(el.parentElement!).position)).toBe('fixed')
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
 })
 
