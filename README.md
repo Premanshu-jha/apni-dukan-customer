@@ -686,6 +686,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   `scripts/brand/` carry it (the same as svgo of the changed source; renders checked at 32 and 64 px), and the
   PWA, launcher, adaptive and start-screen PNGs are made again by `npm run icons` and `npm run android-icons`.
   The service worker's store is `offline-v5`, so installed apps keep the new logo; `offline-v4` is dropped.
+- **Design review fixes:** Home shows at most one note above the salons (the most important pending one), the
+  rest behind "N more things"; "Email verified" is a toast over the screen that doesn't move the top bar; on a
+  booking "Turn on" reminders is secondary (Get directions stays the one orange button); icons in buttons and
+  links never shrink; a disabled button is grey at 60% with a not-allowed cursor (label ≥ 3:1); the service
+  pictures sit inline before the services; the map never draws over a sheet; `color-scheme: dark`.
 - **Icons:** the adaptive foreground at 56% (inside the safe zone), and at 48 px the globe lighter and a little
   thicker. The logo and `public/icon.svg` are rounded to whole numbers by svgo (renders checked the same at 32, 64 and
   256 px).
