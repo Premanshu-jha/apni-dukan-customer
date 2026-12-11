@@ -269,4 +269,27 @@ describe('public pages', () => {
       expect(fill(contact.contactGrievanceMiddle, { officer: BUSINESS.grievanceOfficer })).not.toMatch(/Premanshu Jha[^\s.,)]/)
     },
   )
+
+  it.each(['en', 'hi', 'mr', 'te', 'ta', 'kn'] as Lang[])(
+    'in %s, the policy names WhatsApp: who gets the chats (Meta, 360dialog), messages collected, kept without details after deleting',
+    async (lang) => {
+      const privacy = words(lang, 'privacy')
+      expect(privacy.shareWhatsApp).toBeTruthy()
+      for (const name of ['Meta (WhatsApp)', '360dialog', 'WhatsApp Business']) expect(privacy.shareWhatsApp).toContain(name)
+      expect(privacy.collectBookings).toContain('WhatsApp')
+      // Latin brand names never take a case ending glued to them
+      for (const s of [privacy.shareWhatsApp, privacy.collectBookings]) expect(s).not.toMatch(/(Meta|WhatsApp|360dialog|Business)[^\s.,:;)]/)
+      await act(async () => {
+        await setLanguage(lang)
+      })
+      at('/privacy', <Privacy />)
+      // In the list of who gets data, right after OpenStreetMap
+      const item = screen.getByText(privacy.shareWhatsApp)
+      expect(item.tagName).toBe('LI')
+      expect(item.previousElementSibling).toHaveTextContent(privacy.shareOsm)
+      expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
+      const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
+      expect(keep.textContent).toMatch(/ticket|టికెట్|टिकट|டிக்கெட்|ಟಿಕೆಟ್|टिकिट/)
+    },
+  )
 })
