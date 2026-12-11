@@ -62,7 +62,9 @@ export function NotificationsPrompt() {
       <p className="text-sm text-muted">{t('profile.remindersBody')}</p>
       {error && <PushProblem text={error} />}
       <div className="flex gap-2">
+        {/* Secondary: next to a booking, Get directions is the screen's one orange button */}
         <Button
+          variant="secondary"
           busy={busy}
           className="flex-1"
           onClick={async () => {
