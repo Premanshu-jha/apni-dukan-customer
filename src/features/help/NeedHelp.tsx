@@ -26,8 +26,7 @@ const draftKey = (userId: string) => `ad.helpDraft.${userId}`
 
 /**
  * /help: "Need help" — first "Write to us" (the customer writes to support; it becomes a ticket (CLZ-1042) and our
- * reply shows in My requests, with a copy by email), then My requests with what is new there, then short answers to
- * look up ("How do I…?").
+ * reply comes by email), then My requests with what is new there, then short answers to look up ("How do I…?").
  * Opened from every screen's Help button, from Profile and from "Let us know" when no salon is near (`?about=` fills
  * the subject, `?text=` the message). `keep=1` (the Help buttons, an error's "Write to us"): they only fill what is
  * still empty, so a draft typed earlier is never replaced. The answers are open to everyone signed in; writing needs

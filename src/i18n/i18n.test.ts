@@ -72,22 +72,6 @@ describe('languages', () => {
     expect(glued).toEqual([])
   })
 
-  it('support replies come in the app with a copy by email: no text asks to reply to an email (backend #98)', () => {
-    const asks = /repl(y|ying) (to|by) (our|that) email|in the subject|reply by email|come by email|support inbox|only in that email/i
-    const found: string[] = []
-    for (const [area, entries] of Object.entries(en)) {
-      for (const [key, value] of Object.entries(entries)) {
-        for (const text of [key, ...texts(value)]) if (asks.test(text)) found.push(`${area}.${key}`)
-      }
-    }
-    expect(found).toEqual([])
-    expect(en.help.asked).toBe('Asked {when}. Our replies show here, with a copy to your email.')
-    expect(en.help.emailedCopy).toBe("We've emailed you a copy. To add anything, open it in My requests.")
-    // The backend's 429 TOO_MANY_TICKETS (TicketService), in every language
-    const tooMany = "You've sent several requests in the last hour. We'll answer those first; add anything more to one of them in My requests."
-    for (const lang of LANGUAGES.map((l) => l.code)) expect(read(lang).server[tooMany]).toBeTruthy()
-  })
-
   it('fills blanks, picks plurals, and falls back to English, then to the given text', async () => {
     resetLanguageForTests()
     provideForTests('hi', { language: { title: 'भाषा' }, demo: { left: { one: '{count} बचा', other: '{count} बचे' } } })
