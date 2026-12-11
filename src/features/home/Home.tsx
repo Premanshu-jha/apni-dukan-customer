@@ -7,6 +7,7 @@ import { useSession } from '../../store/session'
 import { LocationGate } from '../location/LocationGate'
 import { SalonList } from '../salon/SalonList'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
+import { BannerStack, IntoBannerSlot } from './BannerStack'
 import { type CategoryId, shownCategories } from './categories'
 import { greeting } from '../../lib/ist'
 import { YourBooking } from './YourBooking'
@@ -37,11 +38,17 @@ export function Home() {
         <h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
         <p className="text-muted">{t('home.subtitle')}</p>
       </div>
-      <VerifyEmailBanner compact />
+      <BannerStack
+        items={[
+          { key: 'email', node: <VerifyEmailBanner compact /> },
+          { key: 'rough', slot: true },
+          // First-time guide: how booking works (never booked), or the salon messages after a first visit
+          { key: 'how', node: <HowItWorks /> },
+          { key: 'visit', node: <HomeVisitTip /> },
+          { key: 'saveHome', slot: true },
+        ]}
+      >
       <YourBooking />
-      {/* First-time guide: how booking works (never booked), or the salon messages after a first visit */}
-      <HowItWorks />
-      <HomeVisitTip />
       {/* Tabs only once a second category is open */}
       {shown.length > 1 && (
       <div role="tablist" aria-label={t('home.categoriesLabel')} className="grid grid-cols-3 gap-2">
@@ -80,17 +87,25 @@ export function Home() {
             <>
               <LocationBar />
               {/* Only for a fix close enough to be "home" (the pin's own bar, not the list's) */}
-              {place.accuracy <= ROUGH_PIN_METRES && <SaveHomeOffer />}
+              {/* Both go into the one banner above the salons (BannerStack) */}
+              {place.accuracy <= ROUGH_PIN_METRES && (
+                <IntoBannerSlot name="saveHome">
+                  <SaveHomeOffer />
+                </IntoBannerSlot>
+              )}
               {place.accuracy > ROUGH_METRES && (
-                <Banner tone="warn">
-                  {t('home.roughLocation', { km: Math.round(place.accuracy / 1000) })}
-                </Banner>
+                <IntoBannerSlot name="rough">
+                  <Banner tone="warn">
+                    {t('home.roughLocation', { km: Math.round(place.accuracy / 1000) })}
+                  </Banner>
+                </IntoBannerSlot>
               )}
               <SalonList lat={place.lat} lng={place.lng} />
             </>
           )}
         </LocationGate>
       ) : null}
+      </BannerStack>
     </Page>
   )
 }

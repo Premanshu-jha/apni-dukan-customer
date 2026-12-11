@@ -19,7 +19,10 @@
   "yourBooking": "Your booking",
   "bookingWhen": "{day}, {start} to {end}",
   "startCode": "Code to show at the salon: {code}",
-  "seeAllBookings": { "one": "See all {count} bookings", "other": "See all {count} bookings" },
+  "seeAllBookings": {
+    "one": "See all {count} bookings",
+    "other": "See all {count} bookings"
+  },
   "bookAgainTitle": "Want to book again?",
   "anotherTime": "another time",
   "bookNow": "Book now",
@@ -31,5 +34,10 @@
   "showingNear": "Showing salons near {place}",
   "showingNearCurrent": "Showing salons near your current location",
   "alsoBookAgain": "Book the same again at:",
-  "remindersOff": "Notifications are off, so the 1-hour reminder won't ring this phone."
+  "remindersOff": "Notifications are off, so the 1-hour reminder won't ring this phone.",
+  "moreThings": {
+    "one": "{count} more thing",
+    "other": "{count} more things"
+  },
+  "fewerThings": "Show fewer"
 }

@@ -19,7 +19,10 @@
   "yourBooking": "आपकी बुकिंग",
   "bookingWhen": "{day}, {start} से {end}",
   "startCode": "सैलून पर दिखाने का कोड: {code}",
-  "seeAllBookings": { "one": "सभी {count} बुकिंग देखें", "other": "सभी {count} बुकिंग देखें" },
+  "seeAllBookings": {
+    "one": "सभी {count} बुकिंग देखें",
+    "other": "सभी {count} बुकिंग देखें"
+  },
   "bookAgainTitle": "फिर से बुक करना है?",
   "anotherTime": "कोई और समय",
   "bookNow": "अभी बुक करें",
@@ -31,5 +34,10 @@
   "showingNear": "{place} के पास के सैलून दिख रहे हैं",
   "showingNearCurrent": "आपकी अभी की लोकेशन के पास के सैलून दिख रहे हैं",
   "alsoBookAgain": "यही फिर से बुक करें:",
-  "remindersOff": "नोटिफ़िकेशन बंद हैं, इसलिए 1 घंटे पहले वाला रिमाइंडर इस फ़ोन पर नहीं बजेगा।"
+  "remindersOff": "नोटिफ़िकेशन बंद हैं, इसलिए 1 घंटे पहले वाला रिमाइंडर इस फ़ोन पर नहीं बजेगा।",
+  "moreThings": {
+    "one": "{count} और बात",
+    "other": "{count} और बातें"
+  },
+  "fewerThings": "कम दिखाएँ"
 }
