@@ -50,6 +50,16 @@ describe('languages', () => {
     expect(problems).toEqual([])
   })
 
+  it.each(others)('%s: a time ("4:30 PM") is never glued to the word after it', (lang) => {
+    const glued: string[] = []
+    for (const [area, entries] of Object.entries(read(lang))) {
+      for (const [key, value] of Object.entries(entries)) {
+        for (const text of texts(value)) if (/\{time\}[\p{L}\p{M}]/u.test(text)) glued.push(`${lang}/${area}.${key}`)
+      }
+    }
+    expect(glued).toEqual([])
+  })
+
   it('support replies come in the app with a copy by email: no text asks to reply to an email (backend #98)', () => {
     const asks = /repl(y|ying) (to|by) (our|that) email|in the subject|reply by email|come by email|support inbox|only in that email/i
     const found: string[] = []
