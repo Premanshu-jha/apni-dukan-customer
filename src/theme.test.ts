@@ -123,3 +123,14 @@ test('banners with navy text on a status colour are AA', () => {
 test('the offline page uses the same colours', () => {
   for (const name of ['bg', 'ink', 'muted', 'action', 'action-ink']) expect(offline.toLowerCase()).toContain(vars[name].toLowerCase())
 })
+
+test('a disabled button (60% opacity, grey) keeps its label at 3:1 or more on every surface', () => {
+  for (const s of SURFACES) {
+    // The main button off: muted on raised; a secondary off: ink on raised; both at 60% over the surface
+    for (const text of ['muted', 'ink'] as const) {
+      const label = tint(vars[text], vars[s], 0.6)
+      const fill = tint(vars.raised, vars[s], 0.6)
+      expect(contrast(label, fill), `${text} on a disabled button over ${s}`).toBeGreaterThanOrEqual(3)
+    }
+  }
+})

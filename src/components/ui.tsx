@@ -10,7 +10,7 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 const variants: Record<Variant, string> = {
   // Disabled: grey, not a faded orange (navy on half-faded orange reads as brown); busy stays orange (see Button)
   primary:
-    'bg-action text-action-ink font-semibold active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line',
+    'bg-action text-action-ink font-semibold active:bg-action-deep disabled:opacity-60 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line',
   secondary: 'bg-raised text-ink border border-line hover:bg-line',
   danger: 'bg-bad/15 text-bad border border-bad/40 hover:bg-bad/20',
   ghost: 'text-ink hover:bg-raised',
@@ -34,7 +34,7 @@ export function Button({
       aria-busy={busy || rest['aria-busy'] || undefined}
       aria-disabled={(busy && variant === 'primary') || rest['aria-disabled'] || undefined}
       onClick={busy && variant === 'primary' ? (e) => e.preventDefault() : rest.onClick}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base transition disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base transition disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
     >
       {busy && <Spinner small />}
       {children}
