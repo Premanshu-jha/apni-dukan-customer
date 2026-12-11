@@ -688,7 +688,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
   - Finding salons: "Clozest needs your location to show salons within {km} km. We use it only to find salons and
     addresses near you, and never sell it. See the privacy policy." (linked).
   - Contact: the grievance officer can be written to or called (the support number, as a phone link).
-  - The privacy policy lists OpenStreetMap, for map pictures (the map area you look at). It is dated 10 December 2026
+  - The privacy policy lists OpenStreetMap, for map pictures (the map area you look at), and Meta (WhatsApp)
+    (`shareWhatsApp`): chats with support on WhatsApp pass through Meta and our WhatsApp provider (360dialog), are kept
+    in the WhatsApp Business app on the support phone, and Meta may process them outside India. What we collect
+    (`collectBookings`) now says messages to support come "in the app or on WhatsApp", and the account-deletion text
+    (`keepDelete`) says support messages stay on the ticket without the name, number or email. Brand names stay in Latin
+    script with no case ending (the word for "company" carries it). It is dated 11 December 2026
     (`BUSINESS.policiesUpdated`; the backend's version too, in its own PR): everyone agrees again once.
 - **The bell's count** is read every minute only while the app is in view (one query for the whole app).
 
