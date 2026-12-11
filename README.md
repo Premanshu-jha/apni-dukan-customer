@@ -695,6 +695,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
     (`keepDelete`) says support messages stay on the ticket without the name, number or email. Brand names stay in Latin
     script with no case ending (the word for "company" carries it). It is dated 11 December 2026
     (`BUSINESS.policiesUpdated`; the backend's version too, in its own PR): everyone agrees again once.
+- **Support replies come in the app, with a copy by email** (automatic email tickets are removed, backend #98): the
+  sent screen, My requests, the form's intro and sheets, Contact and You's Need help no longer ask anyone to reply to
+  an email or keep the number in the subject ("Can't add it here? Email … and mention {number}."); files emailed to
+  us read "{count} file(s) you emailed us (we have it/them)". server.json has the backend's new 429
+  `TOO_MANY_TICKETS` text; "…by replying to our email." and "Not signed by the support inbox." are gone. Six
+  languages; a native speaker checks them. `i18n.test` fails if an English text asks to reply to an email.
 - **The bell's count** is read every minute only while the app is in view (one query for the whole app).
 
 ### Unreleased — run by Clozest Network Private Limited
