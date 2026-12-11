@@ -60,6 +60,18 @@ describe('languages', () => {
     expect(glued).toEqual([])
   })
 
+  it('a filled-in value ("Ravi", "4:30 PM", +91 …) is never glued to a Hindi, Marathi, Telugu, Tamil or Kannada word after it', () => {
+    // Names, numbers and times are often Latin: "Raviతో" reads as one broken word, "Ravi తో" doesn't
+    const glued: string[] = []
+    for (const lang of readdirSync(root).filter((d) => !d.includes('.'))) {
+      for (const f of readdirSync(join(root, lang)).filter((f) => f.endsWith('.json'))) {
+        const text = readFileSync(join(root, lang, f), 'utf8')
+        for (const m of text.matchAll(/\{\w+\}\u200c?(?=[\p{L}\p{M}])(?=[\u0900-\u0cff])/gu)) glued.push(`${lang}/${f}: ${m[0]}`)
+      }
+    }
+    expect(glued).toEqual([])
+  })
+
   it('support replies come in the app with a copy by email: no text asks to reply to an email (backend #98)', () => {
     const asks = /repl(y|ying) (to|by) (our|that) email|in the subject|reply by email|come by email|support inbox|only in that email/i
     const found: string[] = []
