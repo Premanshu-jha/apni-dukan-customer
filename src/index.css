@@ -48,6 +48,16 @@ body,
   height: 100%;
 }
 
+/* Native controls (time pickers' clock, the date picker, scrollbars) drawn for a dark page, not black on navy */
+html {
+  color-scheme: dark;
+}
+
+/* An icon in a button or link keeps its size when the words need the room (it shrank to a dot at 360 px) */
+:where(button, a, [role='button']) :where(svg, img) {
+  flex-shrink: 0;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);

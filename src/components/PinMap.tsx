@@ -112,7 +112,7 @@ export function PinMap({
         ref={box}
         role="application"
         aria-label={t('ui.mapAria')}
-        className="h-56 w-full overflow-hidden rounded-xl border border-line"
+        className="isolate h-56 w-full overflow-hidden rounded-xl border border-line"
       />
       <span ref={said} aria-live="polite" className="sr-only" />
     </>
