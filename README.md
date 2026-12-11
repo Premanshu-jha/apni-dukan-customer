@@ -433,7 +433,7 @@ Railway) and checks every header on the app, a deep link, `sw.js`, the manifest 
 iPhone, all made from `public/icon.svg` and `scripts/brand/icon-square.svg` by `npm run icons` (sharp); commit the PNGs
 after changing them.
 `public/sw.js` keeps a small offline page (`offline.html`, its CSS, `offline.js`, the icon and the logo; store
-`offline-v4`):
+`offline-v5`):
 opening the app without a connection shows "You're offline" with "Try again" instead of the browser's error, in the
 language saved in the app (`offline.js` reads `localStorage.language`; English with none). Nothing else is cached. A new
 version of `sw.js` waits after installing; the app shows "New version available — Reload" and only that button
@@ -681,6 +681,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   the selected search chip is solid blue with navy text; on the selected day the busy dot is navy, and "Full" is a
   hollow ring.
 - **Offline page:** the logo (kept by the service worker) and a full-width Try again (up to 320 px, 48 px high).
+- **A brighter blue at the end of the C's gradient (the owner's decision):** `cz-b` now runs #3d9bff to #2b7be0
+  (was #1c63c4); nothing else in the artwork changes. `public/brand/logo-on-dark.svg`, `public/icon.svg` and
+  `scripts/brand/` carry it (the same as svgo of the changed source; renders checked at 32 and 64 px), and the
+  PWA, launcher, adaptive and start-screen PNGs are made again by `npm run icons` and `npm run android-icons`.
+  The service worker's store is `offline-v5`, so installed apps keep the new logo; `offline-v4` is dropped.
 - **Icons:** the adaptive foreground at 56% (inside the safe zone), and at 48 px the globe lighter and a little
   thicker. The logo and `public/icon.svg` are rounded to whole numbers by svgo (renders checked the same at 32, 64 and
   256 px).
