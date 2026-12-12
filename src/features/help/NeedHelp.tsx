@@ -15,12 +15,16 @@ import { SUPPORT_EMAIL } from '../../lib/config'
 import { storage } from '../../lib/storage'
 import { rememberAfterEmail } from '../auth/flow'
 import { CallUs } from './CallUs'
+import { OpenRequestPicker } from './OpenRequestPicker'
+import { addedText, modeOf, openRequests, targetFrom, type Target } from './openRequests'
 import { useT } from '../../i18n'
 
 /** The backend's limits (TicketService): a message of 10 to 5,000 characters, a subject of at most 100. */
 const MESSAGE_MIN = 10
 const MESSAGE_MAX = 5000
 const SUBJECT_MAX = 100
+/** Adding to an open request (TicketService.addToMine): 2 to 5,000 characters, or none with a file. */
+const ADD_MIN = 2
 /** What this person typed, kept until it's sent, so leaving or a failed send never loses it (never shown to another). */
 const draftKey = (userId: string) => `ad.helpDraft.${userId}`
 
@@ -50,7 +54,8 @@ export function NeedHelp() {
   const files = useAttachments()
   // A link that says what it's about ("Let us know", a booking) wins over an older, different draft (the same one,
   // back from a detour, stays)
-  const draft = storage.getJson<{ subject: string; message: string }>(DRAFT_KEY)
+  // `to`: the open request it goes into, or 'new' ("It's about something else"), as they last chose
+  const draft = storage.getJson<{ subject: string; message: string; to?: unknown }>(DRAFT_KEY)
   // keep=1 (a Help button): a draft with a message always stays, the link only fills what it left empty (a subject
   // alone, with nothing written under it, is most likely the last Help button's and gives way to this one's)
   const keep = params.get('keep') === '1'
@@ -83,6 +88,15 @@ export function NeedHelp() {
     return null
   })
   const [done, setDone] = useState<HelpTicket | null>(null)
+  /** Added to an open request: which one (the confirmation names it). */
+  const [added, setAdded] = useState<{ id: string; number: string } | null>(null)
+  const [to, setTo] = useState<Target | undefined>(() => targetFrom(saved?.to))
+  // Offline the first read waits (paused) rather than fails: the normal form then too, never stuck on "Checking"
+  const mode = modeOf(to, requests.data, requests.isError || requests.fetchStatus === 'paused')
+  const adding = mode.kind === 'add' ? mode.request : null
+  // The one open request, chosen for them, is kept as their choice: if our team closes it while they write, the form
+  // says so (and becomes a new request) instead of quietly changing under them
+  if (to === undefined && adding) setTo({ id: adding.id, number: adding.number })
   const sending = useRef(false)
   // Opened by tapping Write to us (not on arrival): the form's first box gets the focus
   const focusForm = useRef(false)
@@ -110,26 +124,72 @@ export function NeedHelp() {
   }
 
   useEffect(() => {
-    if (done) return
-    if (subject.trim() || message.trim()) storage.setJson(DRAFT_KEY, { subject, message })
+    if (done || added) return
+    if (subject.trim() || message.trim()) storage.setJson(DRAFT_KEY, { subject, message, to })
     else storage.remove(DRAFT_KEY)
-  }, [subject, message, done, DRAFT_KEY])
+  }, [subject, message, to, done, added, DRAFT_KEY])
 
   useEffect(() => {
-    if (done) heading.current?.focus()   // the form is gone: screen readers hear the ticket number
-  }, [done])
+    if (done || added) heading.current?.focus()   // the form is gone: screen readers hear the ticket number
+  }, [done, added])
 
   const length = cleanedLength(message)
-  const problem =
-    length > 0 && length < MESSAGE_MIN
+  // Into an open request: its own limits, the subject (if any) going as the first line (see addedText)
+  const addLength = adding ? cleanedLength(addedText(subject, message)) : 0
+  const withFiles = files.fileIds.length > 0
+  const problem = adding
+    ? addLength > MESSAGE_MAX
+      ? t('help.tooLong', { max: String(MESSAGE_MAX), length: String(addLength) })
+      : null
+    : length > 0 && length < MESSAGE_MIN
       ? t('help.tooShort', { min: String(MESSAGE_MIN) })
       : length > MESSAGE_MAX
         ? t('help.tooLong', { max: String(MESSAGE_MAX), length: String(length) })
         : null
+  const ready =
+    !files.sending &&
+    !files.failed &&
+    (adding
+      ? addLength <= MESSAGE_MAX && (withFiles || length >= ADD_MIN)
+      : mode.kind === 'new' && length >= MESSAGE_MIN && length <= MESSAGE_MAX)
+
+  /** Into the open request: read the list once more first, so one closed meanwhile becomes a new request instead. */
+  async function addToOpen(request: { id: string; number: string }) {
+    const fresh = await qc.fetchQuery({ queryKey: helpKeys.mine, queryFn: helpApi.mine, staleTime: 0 }).catch(() => null)
+    if (fresh && !openRequests(fresh).some((r) => r.id === request.id)) return   // the form now says it's closed
+    try {
+      const detail = await helpApi.add(request.id, addedText(subject, message), files.fileIds)
+      storage.remove(DRAFT_KEY)
+      files.clear()
+      qc.setQueryData(helpKeys.one(request.id), detail)
+      void qc.invalidateQueries({ queryKey: helpKeys.mine })
+      setAdded({ id: request.id, number: request.number })
+    } catch (err) {
+      if (isApiError(err, 'NOT_FOUND')) {
+        // Not theirs to see any more: off the list, so the form says so and sends a new request instead
+        qc.setQueryData<MyRequest[]>(helpKeys.mine, (l) => l?.filter((r) => r.id !== request.id))
+        return
+      }
+      // The banner adds "What you wrote is kept"; a file's answer says which file, and to add it again
+      setError(isApiError(err, 'VALIDATION_FAILED') ? sendError(err.details, messageOf(err)) : messageOf(err))
+    }
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
-    if (sending.current || length < MESSAGE_MIN || length > MESSAGE_MAX || files.sending || files.failed) return
+    if (sending.current || !ready) return
+    if (adding) {
+      sending.current = true
+      setBusy(true)
+      setError(null)
+      try {
+        await addToOpen(adding)
+      } finally {
+        sending.current = false
+        setBusy(false)
+      }
+      return
+    }
     sending.current = true
     setBusy(true)
     setError(null)
@@ -180,6 +240,29 @@ export function NeedHelp() {
       }
     }
     navigate('/verify-email')
+  }
+
+  if (added) {
+    return (
+      <Page title={t('help.needHelpTitle')} back="/">
+        <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+          {t('help.addedTitle', { number: added.number })}
+        </h2>
+        <Banner tone="good">{t('help.addSent')}</Banner>
+        <p className="text-sm text-muted">{t('help.replyShowsHere')}</p>
+        <Button
+          onClick={() => {
+            navigate('/help/requests', { replace: true })
+            navigate(`/help/requests/${added.id}`, { state: { fromList: true } })
+          }}
+        >
+          {t('help.seeInMyRequests')}
+        </Button>
+        <Button variant="secondary" onClick={() => navigate('/', { replace: true })}>
+          {t('help.backToHome')}
+        </Button>
+      </Page>
+    )
   }
 
   if (done) {
@@ -238,15 +321,23 @@ export function NeedHelp() {
       <p className="text-muted">
         {t('help.intro')}
       </p>
+      {mode.kind === 'checking' ? (
+        <p className="text-sm text-muted" role="status">{t('help.openChecking')}</p>
+      ) : (
+        requests.data && <OpenRequestPicker list={requests.data} mode={mode} onChoose={setTo} />
+      )}
       <form onSubmit={send} className="flex flex-col gap-4" noValidate>
-        <Field
-          id="help-subject"
-          label={t('help.subjectLabel')}
-          maxLength={SUBJECT_MAX}
-          value={subject}
-          onChange={(e) => setSubject(e.target.value)}
-          placeholder={t('help.subjectPlaceholder')}
-        />
+        {/* An open request has its subject already: the box comes back (with what was typed) for a new one */}
+        {!adding && (
+          <Field
+            id="help-subject"
+            label={t('help.subjectLabel')}
+            maxLength={SUBJECT_MAX}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder={t('help.subjectPlaceholder')}
+          />
+        )}
         <div className="flex flex-col gap-2">
           <label htmlFor="help-message" className="text-sm font-medium text-muted">
             {t('help.messageLabel')}
@@ -261,15 +352,25 @@ export function NeedHelp() {
             className={`rounded-xl border bg-surface px-4 py-3 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none ${problem ? 'border-bad' : 'border-edge'}`}
           />
           <p id="help-message-hint" className={`text-sm ${problem ? 'text-bad' : 'text-muted'}`}>
-            {problem ?? (length === 0 ? t(files.items.length > 0 ? 'help.atLeastWithFile' : 'help.atLeast', { min: String(MESSAGE_MIN) }) : t('help.counter', { length: String(length), max: String(MESSAGE_MAX) }))}
+            {problem ??
+              (adding
+                ? length > 1
+                  ? t('help.counter', { length: String(addLength), max: String(MESSAGE_MAX) })
+                  : withFiles
+                    ? t('help.wordsOptional')
+                    : t('help.atLeastOrFile', { min: String(ADD_MIN) })
+                : length === 0
+                  ? t(files.items.length > 0 ? 'help.atLeastWithFile' : 'help.atLeast', { min: String(MESSAGE_MIN) })
+                  : t('help.counter', { length: String(length), max: String(MESSAGE_MAX) }))}
           </p>
         </div>
         <AttachmentPicker a={files} id="help-files" disabled={busy} />
         {files.sending && <p className="text-sm text-muted">{t('help.filesUploading')}</p>}
         {files.failed && <p className="text-sm text-bad">{t('help.fileFailed')}</p>}
         {error && <Banner tone="bad">{t('help.errorKept', { reason: error })}</Banner>}
-        <Button type="submit" busy={busy} disabled={length < MESSAGE_MIN || length > MESSAGE_MAX || files.sending || files.failed}>
-          {t('help.sendToSupport')}
+        {mode.kind === 'choose' && <p className="text-sm text-muted">{t('help.pickFirst')}</p>}
+        <Button type="submit" busy={busy} disabled={!ready}>
+          {adding ? t('help.addToNumber', { number: adding.number }) : t('help.sendToSupport')}
         </Button>
       </form>
       <p className="text-sm text-muted">{t('help.ratherTalk')}</p>
