@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import type { MyRequest } from '../../api/types'
-import { addedText, modeOf, openRequests, targetFrom } from './openRequests'
+import { aboutClosed, choosable, modeOf, openRequests, screenKey, targetFrom, type Context } from './openRequests'
 
-function req(id: string, status: MyRequest['status'], createdAt: string, lastMessageAt = createdAt): MyRequest {
-  return { id, number: `CLZ-${id}`, subject: `About ${id}`, status, createdAt, lastMessageAt, lastReplyAt: null }
+const NOW = Date.parse('2026-12-12T10:00:00Z')
+const DAY = 86_400_000
+
+function req(id: string, status: MyRequest['status'], createdAt: string, over: Partial<MyRequest> = {}): MyRequest {
+  return { id, number: `CLZ-${id}`, subject: `About ${id}`, status, createdAt, lastMessageAt: createdAt, lastReplyAt: null, source: 'CUSTOMER', dueBy: null, ...over }
 }
 
-const a = req('1001', 'OPEN', '2026-12-01T10:00:00Z', '2026-12-10T10:00:00Z')
-const b = req('1002', 'WAITING', '2026-12-05T10:00:00Z')
-const c = req('1003', 'RESOLVED', '2026-12-08T10:00:00Z')
+const ctx = (over: Partial<Context> = {}): Context => ({ app: 'CUSTOMER', linkFilled: false, linkText: false, late: false, why: {}, now: NOW, ...over })
+
+const a = req('1001', 'OPEN', '2026-12-10T10:00:00Z')
+const b = req('1002', 'WAITING', '2026-12-11T10:00:00Z')
+const c = req('1003', 'RESOLVED', '2026-12-11T12:00:00Z')
 
 describe('open requests', () => {
   it('are the ones not resolved (with our team, or we replied), newest sent first', () => {
@@ -17,62 +22,90 @@ describe('open requests', () => {
   })
 })
 
+describe('which may be chosen for them', () => {
+  it('only this app\'s, not past due, written on in the last 7 days', () => {
+    expect(choosable(a, { app: 'CUSTOMER', now: NOW })).toBe(true)
+    expect(choosable({ ...a, source: 'PARTNER' }, { app: 'CUSTOMER', now: NOW })).toBe(false)
+    expect(choosable({ ...a, source: 'WHATSAPP' }, { app: 'CUSTOMER', now: NOW })).toBe(false)
+    expect(choosable({ ...a, dueBy: new Date(NOW - 1).toISOString() }, { app: 'CUSTOMER', now: NOW })).toBe(false)
+    expect(choosable({ ...a, lastMessageAt: new Date(NOW - 8 * DAY).toISOString() }, { app: 'CUSTOMER', now: NOW })).toBe(false)
+    expect(choosable({ ...a, source: undefined }, { app: 'CUSTOMER', now: NOW })).toBe(true)   // an older backend
+  })
+})
+
 describe('where the message goes', () => {
   it('none open: a new request, as before', () => {
-    expect(modeOf(undefined, [c], false)).toEqual({ kind: 'new' })
-    expect(modeOf(undefined, [], false)).toEqual({ kind: 'new' })
+    expect(modeOf(undefined, [c], false, ctx())).toEqual({ kind: 'new' })
+    expect(modeOf(undefined, [], false, ctx())).toEqual({ kind: 'new' })
   })
 
-  it('one open: into it, without a tap', () => {
-    expect(modeOf(undefined, [a, c], false)).toEqual({ kind: 'add', request: a })
+  it('one open from this app, recent: into it, without a tap', () => {
+    expect(modeOf(undefined, [a, c], false, ctx())).toEqual({ kind: 'add', request: a })
   })
 
-  it('several open: they choose; then into the one chosen', () => {
-    expect(modeOf(undefined, [a, b, c], false)).toEqual({ kind: 'choose' })
-    expect(modeOf({ id: a.id, number: a.number }, [a, b, c], false)).toEqual({ kind: 'add', request: a })
+  it('one open but from another app, quiet, past due, or after a slow list: nothing chosen', () => {
+    expect(modeOf(undefined, [{ ...a, source: 'PARTNER' }], false, ctx())).toEqual({ kind: 'choose' })
+    expect(modeOf(undefined, [{ ...a, lastMessageAt: new Date(NOW - 8 * DAY).toISOString() }], false, ctx())).toEqual({ kind: 'choose' })
+    expect(modeOf(undefined, [a], false, ctx({ late: true }))).toEqual({ kind: 'choose' })
+  })
+
+  it('a link that filled the subject in (a screen, a booking): nothing chosen; with words for the message: new', () => {
+    expect(modeOf(undefined, [a], false, ctx({ linkFilled: true }))).toEqual({ kind: 'choose' })
+    expect(modeOf(undefined, [a], false, ctx({ linkFilled: true, linkText: true }))).toEqual({ kind: 'new' })
+  })
+
+  it('several open: they choose; then into the one chosen (from any source)', () => {
+    expect(modeOf(undefined, [a, b, c], false, ctx())).toEqual({ kind: 'choose' })
+    const w = { ...b, source: 'WHATSAPP' as const }
+    expect(modeOf({ id: w.id, number: w.number }, [a, w], false, ctx())).toEqual({ kind: 'add', request: w })
   })
 
   it('"It\'s about something else": a new request, whatever is open', () => {
-    expect(modeOf('new', [a, b], false)).toEqual({ kind: 'new' })
-    expect(modeOf('new', undefined, false)).toEqual({ kind: 'new' })
+    expect(modeOf('new', [a, b], false, ctx())).toEqual({ kind: 'new' })
+    expect(modeOf('new', undefined, false, ctx())).toEqual({ kind: 'new' })
   })
 
-  it('the chosen one resolved meanwhile: a new request, saying which one closed', () => {
-    const resolved = { ...a, status: 'RESOLVED' as const }
-    expect(modeOf({ id: a.id, number: a.number }, [resolved, b], false)).toEqual({
-      kind: 'new',
-      fellBack: { number: 'CLZ-1001', why: 'closed' },
-    })
+  it('the chosen one is no longer open: a new request, saying it closed (or that it is not theirs)', () => {
+    const chosen = { id: a.id, number: a.number, subject: a.subject }
+    expect(modeOf(chosen, [b], false, ctx())).toEqual({ kind: 'new', fellBack: { number: 'CLZ-1001', subject: 'About 1001', why: 'closed' } })
+    expect(modeOf(chosen, [b], false, ctx({ why: { [a.id]: 'gone' } }))).toEqual({ kind: 'new', fellBack: { number: 'CLZ-1001', subject: 'About 1001', why: 'gone' } })
+    // Refused by the backend (409 TICKET_CLOSED) though the list still had it
+    expect(modeOf(chosen, [a, b], false, ctx({ why: { [a.id]: 'closed' } }))).toMatchObject({ kind: 'new', fellBack: { why: 'closed' } })
   })
 
-  it('the chosen one no longer in their list (another account on this phone, or gone): a new request', () => {
-    expect(modeOf({ id: 'someone-elses', number: 'CLZ-9' }, [b], false)).toEqual({
-      kind: 'new',
-      fellBack: { number: 'CLZ-9', why: 'gone' },
-    })
-  })
-
-  it('list not read yet: waits; list failed (offline, 503): the normal new-request form', () => {
-    expect(modeOf(undefined, undefined, false)).toEqual({ kind: 'checking' })
-    expect(modeOf(undefined, undefined, true)).toEqual({ kind: 'new' })
-    expect(modeOf({ id: a.id, number: a.number }, undefined, true)).toEqual({ kind: 'new' })
+  it('list not read yet: waits; failed or too slow (offline, 503): the normal new-request form', () => {
+    expect(modeOf(undefined, undefined, false, ctx())).toEqual({ kind: 'checking' })
+    expect(modeOf(undefined, undefined, true, ctx())).toEqual({ kind: 'new' })
+    expect(modeOf({ id: a.id, number: a.number }, undefined, true, ctx())).toEqual({ kind: 'new' })
   })
 })
 
 describe('the draft', () => {
   it('keeps a choice; anything else read back is no choice', () => {
     expect(targetFrom('new')).toBe('new')
-    expect(targetFrom({ id: 't1', number: 'CLZ-1' })).toEqual({ id: 't1', number: 'CLZ-1' })
+    expect(targetFrom({ id: 't1', number: 'CLZ-1', subject: 'Refund' })).toEqual({ id: 't1', number: 'CLZ-1', subject: 'Refund' })
+    expect(targetFrom({ id: 't1', number: 'CLZ-1' })).toEqual({ id: 't1', number: 'CLZ-1', subject: null })
     expect(targetFrom(undefined)).toBeUndefined()
     expect(targetFrom({ id: 5 })).toBeUndefined()
     expect(targetFrom('t1')).toBeUndefined()
   })
 })
 
-describe('the words added', () => {
-  it('a subject goes as the first line; none, just the message', () => {
-    expect(addedText(' Booking SB12 ', ' It happened again. ')).toBe('Booking SB12\nIt happened again.')
-    expect(addedText('', 'It happened again.')).toBe('It happened again.')
-    expect(addedText('Booking SB12', '  ')).toBe('Booking SB12')
+describe('the screen key', () => {
+  it('is the path as a key, ids as :id, never the help pages', () => {
+    expect(screenKey('/bookings')).toBe('bookings')
+    expect(screenKey('/bookings/0b5f2c9e-1111-2222-3333-444455556666')).toBe('bookings/:id')
+    expect(screenKey('/salon/day?date=2026-12-12')).toBe('salon/day')
+    expect(screenKey('/')).toBeNull()
+    expect(screenKey('/help/requests')).toBeNull()
+    expect(screenKey(null)).toBeNull()
+  })
+})
+
+describe('the subject after a closed one', () => {
+  it('names it, at most 100 characters', () => {
+    expect(aboutClosed('CLZ-1001', 'Refund', 'About {number}:')).toBe('About CLZ-1001: Refund')
+    expect(aboutClosed('CLZ-1001', null, 'About {number}:')).toBe('About CLZ-1001:')
+    expect(aboutClosed('CLZ-1001', 'x'.repeat(200), 'About {number}:')).toHaveLength(100)
   })
 })
