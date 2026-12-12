@@ -232,7 +232,7 @@ export function BookingDetail() {
       {/* Cancelled by the salon (not the salon taking back a missed mark: that is good news, nothing to do) */}
       {b.status === 'CANCELLED_BY_SALON' && b.cancelReason !== NO_SHOW_UNDONE && (
         <div className="flex flex-col gap-2">
-          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-semibold text-brand-ink">
+          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
             {t('bookings.bookAnotherTime')}
           </Link>
           <Link

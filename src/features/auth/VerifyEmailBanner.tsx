@@ -20,7 +20,7 @@ export function VerifyEmailBanner({ compact = false }: { compact?: boolean }) {
         <Link
           to="/verify-email"
           onClick={forgetAfterEmail}
-          className="flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-3 text-sm font-semibold text-brand-ink hover:brightness-110"
+          className="flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-edge bg-transparent px-3 text-sm font-semibold text-link hover:bg-raised"
         >
           {t('auth.bannerVerifyNow')}
         </Link>
@@ -37,7 +37,7 @@ export function VerifyEmailBanner({ compact = false }: { compact?: boolean }) {
       <Link
         to="/verify-email"
         onClick={forgetAfterEmail}
-        className="flex min-h-11 items-center justify-center rounded-xl bg-brand px-4 font-semibold text-brand-ink hover:brightness-110"
+        className="flex min-h-11 items-center justify-center rounded-xl border border-edge bg-transparent px-4 font-semibold text-link hover:bg-raised"
       >
         {t('auth.bannerVerifyNow')}
       </Link>

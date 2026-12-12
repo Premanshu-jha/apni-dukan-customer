@@ -53,7 +53,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-09'
+export const POLICY_VERSION = '2026-12-11'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
@@ -93,10 +93,10 @@ export function addDays(date: string, n: number): string {
 const SALON = {
   id: 's1',
   name: 'Shine Unisex Salon',
-  addressLine: 'Shop 12, Ithum Tower',
-  area: 'Sector 62',
-  city: 'Noida',
-  pincode: '201309',
+  addressLine: 'Shop 12, Kondapur Main Road',
+  area: 'Kondapur',
+  city: 'Hyderabad',
+  pincode: '500084',
   latitude: 28.62,
   longitude: 77.36,
   mapLink: 'https://www.google.com/maps/dir/?api=1&destination=28.62,77.36',
@@ -111,7 +111,7 @@ const SALON = {
 /** BookingResponses.SalonSummary: what a card shows (s1 open now, s2 new and closed today). */
 function card(over: Record<string, unknown>) {
   return {
-    addressLine: 'Shop 12, Ithum Tower',
+    addressLine: 'Shop 12, Kondapur Main Road',
     rating: { count: 0, average: null, tags: [] },
     topServices: [],
     serviceCount: 0,
@@ -328,7 +328,7 @@ export class MockApi {
       today: { weekday: 2, open: '00:00', close: '24:00' },
       openNow: true,
     }),
-    card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4', area: 'Sector 63', city: 'Noida', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
+    card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
   /** s1's closed days (holidays) in its booking window, yyyy-MM-dd */
   closedDates: string[] = []
@@ -384,6 +384,8 @@ export class MockApi {
   failSalonPages = 0
   /** The salon's name on its page (a long one, to check the title bar on a small phone). */
   salonName = SALON.name
+  /** The salon's photo link (none by default: the scissors placeholder) */
+  salonPhoto: string | null = null
   /** Each q the salon list was asked with, in order (tidied, as the backend reads it). */
   salonSearches: string[] = []
   /** How many searches (requests with a q) fail with a 500. */
@@ -791,7 +793,7 @@ export class MockApi {
       return ok(200, { on: body.on })
     }
     if (p === '/salons/s1') {
-      return ok(200, { ...SALON, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)

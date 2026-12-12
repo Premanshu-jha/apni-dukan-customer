@@ -78,7 +78,7 @@ export function ChoosePlace() {
           {full ? (
             <p className="text-sm text-muted">{t('places.placesFull', { max: MAX_PLACES })}</p>
           ) : (
-            <Link to="/places/new" state={{ from: 'places' }} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-semibold text-brand-ink">
+            <Link to="/places/new" state={{ from: 'places' }} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
               {t('places.addAddress')}
             </Link>
           )}

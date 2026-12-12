@@ -188,11 +188,14 @@ function BookingCard({ b, index }: { b: Booking; index: number }) {
         <StatusPill status={b.status} />
       </div>
       <p className="text-link">{dateTimeIst(b.startsAt)}</p>
-      <BookingServiceIcons services={b.services} />
-      {/* Two lines at most, so the price at the end still shows with several services in a long language */}
-      <p className="line-clamp-2 text-sm break-words text-muted">
-        {b.services.map((s) => serviceName(s.name)).join(', ')} · {rupees(b.totalPricePaise, b.priceIsFrom)}
-      </p>
+      {/* The pictures inline before the services (not alone on their own line); two lines at most, so the price at
+          the end still shows with several services in a long language */}
+      <div className="flex items-start gap-2">
+        <BookingServiceIcons services={b.services} />
+        <p className="line-clamp-2 min-w-0 text-sm break-words text-muted">
+          {b.services.map((s) => serviceName(s.name)).join(', ')} · {rupees(b.totalPricePaise, b.priceIsFrom)}
+        </p>
+      </div>
       {!b.rating && canRate(b.rateUntil, now) && <p className="text-sm font-semibold text-accent">{t('bookings.rateYourVisit')}</p>}
     </Link>
   )

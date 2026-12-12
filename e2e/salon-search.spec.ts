@@ -170,7 +170,7 @@ test('in Hindi: the box and chips speak Hindi, and the Beard chip searches the E
   await expect(hiBox).toHaveValue('दाढ़ी')
   await expect.poll(() => api.salonSearches).toEqual(['beard'])
   await expect(cards(page)).toHaveCount(1)
-  await expect(cards(page).first()).toContainText('Ithum')
+  await expect(cards(page).first()).toContainText('Kondapur Main Road')
 })
 
 test('a chip tapped in Hindi, then the app switched to English: it still searches "beard" and shows Beard pressed', async ({ page, context, api }) => {
@@ -213,7 +213,7 @@ test('Hindi words that are no chip label are searched as the English word salons
   await hiBox.fill('बियर्ड')
   await expect(hiBox).toHaveValue('बियर्ड')
   await expect(cards(page)).toHaveCount(1)
-  await expect(cards(page).first()).toContainText('Ithum')
+  await expect(cards(page).first()).toContainText('Kondapur Main Road')
 })
 
 test('too many searches: says so plainly, tries once more by itself after Retry-After, the words stay', async ({ page, context, api }) => {

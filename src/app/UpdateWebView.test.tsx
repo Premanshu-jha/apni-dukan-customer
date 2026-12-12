@@ -30,7 +30,7 @@ describe('the app on a too-old Android System WebView', () => {
     )
     // Stuck anyway (no Play Store update yet): a person, one tap away
     expect(screen.getByText("Can't update? Talk to us:")).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', 'tel:+919381251613')
+    expect(screen.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', 'tel:+916301647629')
   })
 
   it('in the app, WhatsApp opens as a plain link (the app hands it to WhatsApp; a new tab would do nothing)', () => {

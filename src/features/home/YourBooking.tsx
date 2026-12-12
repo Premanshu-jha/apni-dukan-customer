@@ -109,8 +109,9 @@ export function YourBooking() {
         </>
       )}
       {!full && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
-          <div className="min-w-0">
+        // The words take the row and the button drops under them when both don't fit (Telugu on a 360px phone)
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
+          <div className="min-w-0 flex-1 basis-40">
             <h2 id={next ? undefined : 'your-booking'} className="font-semibold">
               {t('home.bookAgainTitle')}
             </h2>
@@ -121,7 +122,7 @@ export function YourBooking() {
           </div>
           <Link
             to={bookAgainLink(again)}
-            className="flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-brand px-4 font-semibold text-brand-ink hover:brightness-110"
+            className="ml-auto flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-action px-4 font-semibold text-action-ink active:bg-action-deep"
           >
             {t('home.bookNow')}
           </Link>

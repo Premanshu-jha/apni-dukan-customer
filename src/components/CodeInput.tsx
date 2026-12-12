@@ -38,7 +38,7 @@ export function CodeInput({
         onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, length))}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`min-h-14 rounded-xl border bg-surface px-4 text-center text-2xl tracking-[0.5em] text-ink focus:border-brand focus:outline-none ${error ? 'border-bad' : 'border-line'}`}
+        className={`min-h-14 rounded-xl border bg-surface px-4 text-center text-2xl tracking-[0.5em] text-ink focus:border-brand focus:outline-none ${error ? 'border-bad' : 'border-edge'}`}
       />
       {error && (
         <p id={`${id}-error`} className="text-sm text-bad">

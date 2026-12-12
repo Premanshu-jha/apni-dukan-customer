@@ -29,24 +29,24 @@ export const BUSINESS = {
   registeredOffice:
     '10-3-1 3 13, Flat No 303, Nirmal Towers, East Maredpally, Nehrunagar, Secunderabad, Hyderabad 500026, Telangana',
   email: SUPPORT_EMAIL,
-  phone: '+91 93812 51613',
+  phone: '+91 63016 47629',
   /** The contact address (not the registered office), shown on the Contact page */
   address: 'G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India',
   website: 'https://clozest.in',
   /** The partner app, for salon owners (their sign-up, the subscription and its policies) */
   partnerSite: 'https://partner.clozest.in',
   /**
-   * When the policies last changed (shown as a date in the reader's language; English: "9 December 2026"). The
+   * When the policies last changed (shown as a date in the reader's language; English: "11 December 2026"). The
    * backend's app.policy.customer-version is the same date: changing the privacy policy changes both, and everyone is
    * asked to agree again.
    */
-  policiesUpdated: '2026-12-09',
+  policiesUpdated: '2026-12-11',
 } as const
 
 /** "Clozest is operated by Clozest Network Private Limited." — the line every public page carries. */
 export const OPERATED_BY = `${BUSINESS.brand} is operated by ${BUSINESS.operator}.`
 
-/** The support number as a phone link ("tel:+919381251613"): works on any screen, inside the router or not. */
+/** The support number as a phone link ("tel:+916301647629"): works on any screen, inside the router or not. */
 export const CALL_LINK = `tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}`
 
 /**

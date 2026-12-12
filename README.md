@@ -38,7 +38,7 @@ The backend must allow this app's address in `CORS_ALLOWED_ORIGINS` (it already 
 | `npm test` | Unit tests (Vitest) |
 | `npm run e2e` | End-to-end tests (Playwright): a real browser drives the app against a fake backend |
 | `npm run build` | Type-check and production build into `dist/` |
-| `npm run icons` | Make the PNG icons from `public/icon.svg` (commit them) |
+| `npm run icons` | Make the PNG icons from `public/icon.svg` and `scripts/brand/` (commit them) |
 
 CI runs type-check, lint, unit tests, build, the end-to-end tests, the security-headers check (Caddy), `npm audit`
 (high and critical) and a gitleaks secret scan on every pull request. Dependabot proposes npm and GitHub Actions
@@ -430,8 +430,10 @@ Railway) and checks every header on the app, a deep link, `sw.js`, the manifest 
 ### Installing and offline
 
 `public/manifest.webmanifest` lists the SVG icon and PNGs (192, 512, maskable 512) plus `apple-touch-icon.png` for
-iPhone, all made from `public/icon.svg` by `npm run icons` (sharp); commit the PNGs after changing the SVG.
-`public/sw.js` keeps a small offline page (`offline.html`, its CSS, `offline.js` and the icon; store `offline-v3`):
+iPhone, all made from `public/icon.svg` and `scripts/brand/icon-square.svg` by `npm run icons` (sharp); commit the PNGs
+after changing them.
+`public/sw.js` keeps a small offline page (`offline.html`, its CSS, `offline.js`, the icon and the logo; store
+`offline-v5`):
 opening the app without a connection shows "You're offline" with "Try again" instead of the browser's error, in the
 language saved in the app (`offline.js` reads `localStorage.language`; English with none). Nothing else is cached. A new
 version of `sw.js` waits after installing; the app shows "New version available — Reload" and only that button
@@ -632,6 +634,83 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — the new Clozest brand
+
+- **The owner's new logo:** `src/components/Logo.tsx` draws `public/brand/logo-on-dark.svg` (the approved artwork
+  through svgo, its viewBox cropped to the drawing, whole numbers; 5 KB gzipped, cached once and kept by the service
+  worker), read as its name by screen readers. Sign-in, Language-first, About show it 56 px tall (64 px from 390 px
+  wide) with "Near You. For You." under it as live text.
+- **Navy and orange** (`src/index.css`, from the design spec): navy surfaces (#0a1f44, #0f2752, #15305f, line
+  #24467e), `brand` blue #3d9bff for selection, focus, switches and progress, a new `action` orange #f58a07 with navy
+  text for the one main button per screen (flat, no gradient; pressed #e36a00), `accent` orange #ff9a1a for offers,
+  stars and unread, `bad` #ff8a8a (#ff7b7b failed on its pill), a new `edge` #5a7bb5 for input borders, and
+  `shadow-bar`/`shadow-bar-up`. the old gradient's `brand-deep` is gone; `brand-deep` is now a deep blue #1c63c4 with
+  white `brand-deep-ink` (5.8:1), only to fill a selected chip, segment or option, always with a `border-brand` edge
+  (owner-approved: two blues, two oranges). `src/theme.test.ts` checks every pair (table in the PR).
+- **Contrast fixed from before:** placeholders use 75% of `text-muted` (4.8:1; muted/60 was 3.6:1), the empty rating
+  stars `text-edge` (text-line was 1.6:1), a switch's knob is navy when on (white on blue was 2.6:1), and a danger
+  button's hover is bad/20 (bad/25 was 4.2:1 on a surface).
+- **A top bar on the tab screens** (Home, My bookings and You; `src/components/AppHeader.tsx`): the logo with "Near
+  You. For You." under it (tapping it opens Home), and the language (globe and a short name), Help (a round "?", the
+  word read out), the bell and the person's initial (a shortcut to You). They moved there from Home's greeting row.
+  The bottom bar is solid with the active tab bold and underlined; inner screens keep `Page`'s back + title + Help
+  bar, now solid with a shadow. On the tab screens `Page` shows its title as a heading (`InTabShell`), with a little
+  less space (8 px at the top, 12 px between blocks) so the first salon still shows on a 360×640 phone.
+- **App icon and start screen:** `public/icon.svg` and the PNGs, the Android launcher icons (round, square and the
+  adaptive foreground on #0a1f44), the start screens (the mark a quarter of the width on navy) and the notification
+  icon, all from the brand artwork (`scripts/brand/`, `npm run icons` and `npm run android-icons`). The manifest,
+  `theme-color`, Capacitor's background and the Android colours are #0a1f44. `android/native-level` is 3: the new
+  icons come with the new APK. Screen updates built at level 3 reach only apps at level 3 (the backend's AppUpdates),
+  so a phone on an older APK keeps the old screens until it installs the new one from the Play Store. There are no
+  public installs yet, so that is fine for this round.
+- **The support number is +91 63016 47629** (`BUSINESS.phone`): every call and WhatsApp link and the offline page.
+- **Offline page:** the new colours, an orange "Try again"; the service worker's store is `offline-v4` (with the
+  logo), and `offline-v3` is dropped when the new version takes over.
+- **Under load:** no new requests. The logo is one static file the browser and the service worker cache.
+- **One orange button per screen** (the panel's review): the email banner's Verify now and Save as Home are outlined
+  (`border-edge text-link`), Add an address's Use current location is secondary; Save address stays the main one.
+- **The main button disabled is grey** (`bg-raised text-muted border-line`, not a faded orange); while busy it stays
+  orange with its spinner (`aria-busy`), and a tap or Enter is ignored. Other buttons are disabled while busy, as
+  before.
+- **The top bar, lighter:** Help and the bell without borders (the bell an outline icon, no emoji), the language as
+  the globe with its short name beside it, Help's word shown from 390 px, the initial in a solid blue circle (ringed
+  on its own screen; an emoji or any script kept whole). The logo link is 44 px high. The bottom bar's tabs have
+  outline icons.
+- **Placeholders** at 75% of the muted colour (4.8:1); a switch that is off has a raised track with the edge border;
+  the selected search chip is solid blue with navy text; on the selected day the busy dot is navy, and "Full" is a
+  hollow ring.
+- **Offline page:** the logo (kept by the service worker) and a full-width Try again (up to 320 px, 48 px high).
+- **A brighter blue at the end of the C's gradient (the owner's decision):** `cz-b` now runs #3d9bff to #2b7be0
+  (was #1c63c4); nothing else in the artwork changes. `public/brand/logo-on-dark.svg`, `public/icon.svg` and
+  `scripts/brand/` carry it (the same as svgo of the changed source; renders checked at 32 and 64 px), and the
+  PWA, launcher, adaptive and start-screen PNGs are made again by `npm run icons` and `npm run android-icons`.
+  The service worker's store is `offline-v5`, so installed apps keep the new logo; `offline-v4` is dropped.
+- **Design review fixes:** Home shows at most one note above the salons (the most important pending one), the
+  rest behind "N more things"; "Email verified" is a toast over the screen that doesn't move the top bar; on a
+  booking "Turn on" reminders is secondary (Get directions stays the one orange button); icons in buttons and
+  links never shrink; a disabled button is grey at 60% with a not-allowed cursor (label ≥ 3:1); the service
+  pictures sit inline before the services; the map never draws over a sheet; `color-scheme: dark`.
+- **Icons:** the adaptive foreground at 56% (inside the safe zone), and at 48 px the globe lighter and a little
+  thicker. The logo and `public/icon.svg` are rounded to whole numbers by svgo (renders checked the same at 32, 64 and
+  256 px).
+- **Words (the owner's decisions, in all six languages; a native speaker checks them later):**
+  - Finding salons: "Clozest needs your location to show salons within {km} km. We use it only to find salons and
+    addresses near you, and never sell it. See the privacy policy." (linked).
+  - Contact: the grievance officer can be written to or called (the support number, as a phone link).
+  - The privacy policy lists OpenStreetMap, for map pictures (the map area you look at), and Meta (WhatsApp)
+    (`shareWhatsApp`): chats with support on WhatsApp pass through Meta and our WhatsApp provider (360dialog), are kept
+    in the WhatsApp Business app on the support phone, and Meta may process them outside India. What we collect
+    (`collectBookings`) now says messages to support come "in the app or on WhatsApp", and the account-deletion text
+    (`keepDelete`) says support messages stay on the ticket without the name, number or email. Brand names stay in Latin
+    script with no case ending (the word for "company" carries it). It is dated 11 December 2026
+    (`BUSINESS.policiesUpdated`; the backend's version too, in its own PR): everyone agrees again once.
+- **A filled-in value never runs into the next word:** names, phone numbers, dates and other values are followed
+  by a space before a Telugu, Kannada, Hindi or Marathi word ("Ravi తో", not "Raviతో"); a unit test scans every
+  i18n file.
+- **A time never runs into the next word:** in Telugu a space now follows "4:30 PM" before కి / కే / తో (8 texts:
+  booking, moving a booking, prices, opening hours); a unit test checks every language.
+- **The bell's count** is read every minute only while the app is in view (one query for the whole app).
 
 ### Unreleased — run by Clozest Network Private Limited
 
@@ -1076,7 +1155,7 @@ Fixes from a salon customer trying the app:
 ### 0.13.0 — 2026-11-11
 
 - **New look from the Clozest logo.** The theme's colours (`src/index.css`) now come from the dark logo: background
-  `#0b0f26`, surfaces `#121736`/`#1a2048`, the logo's blue `#3d5bff` on buttons, borders and focus rings (the main
+  `#0b0f26` (today `#0a1f44`: see the new Clozest brand), surfaces `#121736`/`#1a2048`, the logo's blue `#3d5bff` on buttons, borders and focus rings (the main
   button fades into the pin's violet `#5b21e6`, with a soft blue glow), links `#8c9cff`, and `#ff8a1f`, a lighter cut
   of the logo's orange `#ff7a00`, as the highlight colour (it was sky blue). `src/theme.test.ts` checks the theme's
   text and button pairs are WCAG AA, now including white on the violet end of the button, and that brand blue is

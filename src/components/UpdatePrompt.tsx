@@ -12,7 +12,7 @@ export function UpdatePrompt() {
         <p className="text-sm">{t('ui.updateAvailable')}</p>
         <button
           type="button"
-          className="min-h-10 rounded-xl bg-brand px-4 font-semibold text-brand-ink"
+          className="min-h-10 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
           onClick={reloadToUpdate}
         >
           {t('ui.updateReload')}

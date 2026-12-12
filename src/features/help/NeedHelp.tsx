@@ -258,7 +258,7 @@ export function NeedHelp() {
             onChange={(e) => setMessage(e.target.value)}
             aria-invalid={problem ? true : undefined}
             aria-describedby="help-message-hint"
-            className={`rounded-xl border bg-surface px-4 py-3 text-base text-ink placeholder:text-muted/60 focus:border-brand focus:outline-none ${problem ? 'border-bad' : 'border-line'}`}
+            className={`rounded-xl border bg-surface px-4 py-3 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none ${problem ? 'border-bad' : 'border-edge'}`}
           />
           <p id="help-message-hint" className={`text-sm ${problem ? 'text-bad' : 'text-muted'}`}>
             {problem ?? (length === 0 ? t(files.items.length > 0 ? 'help.atLeastWithFile' : 'help.atLeast', { min: String(MESSAGE_MIN) }) : t('help.counter', { length: String(length), max: String(MESSAGE_MAX) }))}

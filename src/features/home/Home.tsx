@@ -5,16 +5,14 @@ import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from 
 import { Banner, Page } from '../../components/ui'
 import { useSession } from '../../store/session'
 import { LocationGate } from '../location/LocationGate'
-import { Bell } from '../notifications/Bell'
 import { SalonList } from '../salon/SalonList'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
+import { BannerStack, IntoBannerSlot } from './BannerStack'
 import { type CategoryId, shownCategories } from './categories'
 import { greeting } from '../../lib/ist'
 import { YourBooking } from './YourBooking'
 import { HomeVisitTip, HowItWorks, SaveHomeOffer } from '../guide/HomeGuide'
 import { PlaceChips } from '../places/PlaceChips'
-import { HelpButton } from '../help/HelpButton'
-import { LanguageButton } from '../../i18n/LanguageButton'
 import { useT } from '../../i18n'
 import { isApp } from '../../lib/platform'
 import { ROUGH_PIN_METRES } from '../../lib/addressPin'
@@ -35,29 +33,22 @@ export function Home() {
 
   return (
     <Page>
+      {/* Help, the bell and the language are in the top bar (AppHeader) */}
       <div className="flex flex-col gap-1">
-        <div className="flex items-start justify-between gap-3">
-          <h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
-          {/* Help beside the bell (Home has no title bar to carry it) */}
-          <div className="flex shrink-0 items-center gap-2">
-            <HelpButton />
-            <Bell />
-          </div>
-        </div>
-        {/* The language one tap away, on its own line beside the question (the greeting keeps its room) */}
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-muted">{t('home.subtitle')}</p>
-          {/* A full-size tap target that takes little more room than the line of text */}
-          <div className="-my-1.5">
-            <LanguageButton />
-          </div>
-        </div>
+        <h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
+        <p className="text-muted">{t('home.subtitle')}</p>
       </div>
-      <VerifyEmailBanner compact />
+      <BannerStack
+        items={[
+          { key: 'email', node: <VerifyEmailBanner compact /> },
+          { key: 'rough', slot: true },
+          // First-time guide: how booking works (never booked), or the salon messages after a first visit
+          { key: 'how', node: <HowItWorks /> },
+          { key: 'visit', node: <HomeVisitTip /> },
+          { key: 'saveHome', slot: true },
+        ]}
+      >
       <YourBooking />
-      {/* First-time guide: how booking works (never booked), or the salon messages after a first visit */}
-      <HowItWorks />
-      <HomeVisitTip />
       {/* Tabs only once a second category is open */}
       {shown.length > 1 && (
       <div role="tablist" aria-label={t('home.categoriesLabel')} className="grid grid-cols-3 gap-2">
@@ -68,7 +59,7 @@ export function Home() {
             type="button"
             aria-selected={tab === c.id}
             onClick={() => setTab(c.id)}
-            className={`relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border text-sm transition ${tab === c.id ? 'border-brand bg-brand/10 text-ink' : 'border-line bg-surface text-muted'}`}
+            className={`relative flex min-h-20 flex-col items-center justify-center gap-1 rounded-2xl border text-sm transition ${tab === c.id ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-muted'}`}
           >
             <span aria-hidden className="text-2xl">
               {c.icon}
@@ -96,17 +87,25 @@ export function Home() {
             <>
               <LocationBar />
               {/* Only for a fix close enough to be "home" (the pin's own bar, not the list's) */}
-              {place.accuracy <= ROUGH_PIN_METRES && <SaveHomeOffer />}
+              {/* Both go into the one banner above the salons (BannerStack) */}
+              {place.accuracy <= ROUGH_PIN_METRES && (
+                <IntoBannerSlot name="saveHome">
+                  <SaveHomeOffer />
+                </IntoBannerSlot>
+              )}
               {place.accuracy > ROUGH_METRES && (
-                <Banner tone="warn">
-                  {t('home.roughLocation', { km: Math.round(place.accuracy / 1000) })}
-                </Banner>
+                <IntoBannerSlot name="rough">
+                  <Banner tone="warn">
+                    {t('home.roughLocation', { km: Math.round(place.accuracy / 1000) })}
+                  </Banner>
+                </IntoBannerSlot>
               )}
               <SalonList lat={place.lat} lng={place.lng} />
             </>
           )}
         </LocationGate>
       ) : null}
+      </BannerStack>
     </Page>
   )
 }

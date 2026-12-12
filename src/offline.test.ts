@@ -29,7 +29,7 @@ describe('the offline page', () => {
   it('offers a phone call, which works without the internet', () => {
     openOfflinePage()
     const call = document.getElementById('offline-call') as HTMLAnchorElement
-    expect(call.getAttribute('href')).toBe('tel:+919381251613')
+    expect(call.getAttribute('href')).toBe('tel:+916301647629')
     expect(call.textContent).toBe('Call us')
   })
 

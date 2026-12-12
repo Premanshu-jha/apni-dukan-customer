@@ -35,7 +35,10 @@ test('the banner opens the email screen; Back leaves it for later; verifying say
   await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('654321')
-  await expect(page.getByText('Email verified. Your account is secured.')).toBeVisible()
+  const toast = page.getByText('Email verified. Your account is secured.')
+  await expect(toast).toBeVisible()
+  // A toast over the screen: the top bar and the page don't move for it
+  expect(await toast.evaluate((el) => getComputedStyle(el.parentElement!).position)).toBe('fixed')
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
 })
 
@@ -47,8 +50,8 @@ test('Need help with the email pending: it says why on the page, Call and WhatsA
   // Not sent away to the email screen: Need help says what writing needs, with a person one tap away
   await expect(page).toHaveURL(/\/help\?write=1$/)
   await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+919381251613')
-  await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/919381251613\?text=/)
+  await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+916301647629')
+  await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/916301647629\?text=/)
   await page.getByRole('button', { name: 'Verify my email' }).click()
   await expect(page).toHaveURL(/\/verify-email$/)
   await expect(page.getByText('One step before you write to us.')).toBeVisible()

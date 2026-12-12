@@ -11,7 +11,7 @@ export function UpdateWebView() {
       {/* A plain link: the app hands play.google.com to the Play Store app */}
       <a
         href="https://play.google.com/store/apps/details?id=com.google.android.webview"
-        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 font-semibold text-brand-ink"
+        className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink"
       >
         {t('app.webViewOldButton')}
       </a>

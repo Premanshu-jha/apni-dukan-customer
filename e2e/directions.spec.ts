@@ -9,7 +9,7 @@ test('a booking: Get directions opens Google Maps to the salon, Copy location co
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), 1), '10:00')))
   await page.goto('/bookings/b1')
   await expect(page.getByRole('link', { name: 'Get directions' })).toHaveAttribute('href', DIRECTIONS)
-  await expect(page.getByText('Shop 12, Ithum Tower', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText('Shop 12, Kondapur Main Road', { exact: false }).first()).toBeVisible()
   await page.getByRole('button', { name: 'Copy location' }).click()
   await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible()
   const copied = await page.evaluate(() => navigator.clipboard.readText())

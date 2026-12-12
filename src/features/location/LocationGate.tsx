@@ -5,7 +5,7 @@ import { Banner, Button, Loading } from '../../components/ui'
 import { platform } from '../../lib/device'
 import { isApp } from '../../lib/platform'
 import { permissionState, STALE_MS, useLocation, type Place } from '../../store/location'
-import { useT } from '../../i18n'
+import { spaceBefore, useT } from '../../i18n'
 
 /**
  * Salons near the phone's location. Before the browser asks, we say why; if location is off or blocked we show how to
@@ -51,7 +51,12 @@ export function LocationGate({ children }: { children: (place: Place) => ReactNo
         <p className="text-xl font-semibold">{t('places.findSalonsNearYou')}</p>
         <p className="max-w-xs text-muted">
           {/* The same radius as the list and the backend (BookingService.RADIUS_METRES) */}
-          {t('places.locationWhy', { km: SALONS_RADIUS_KM })}
+          {t('places.locationWhy', { km: SALONS_RADIUS_KM })}{' '}
+          <Link to="/privacy" className="text-link underline">
+            {t('places.locationWhyLink')}
+          </Link>
+          {spaceBefore(t('places.locationWhyAfter'))}
+          {t('places.locationWhyAfter')}
         </p>
       </div>
       {error === 'timeout' && <Banner tone="warn">{t('places.gateTimeout')}</Banner>}

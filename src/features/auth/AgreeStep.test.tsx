@@ -72,9 +72,9 @@ describe('AgreeStep', () => {
 
   it('409 POLICY_CHANGED: reads the new version, clears the tick and asks again', async () => {
     const agree = vi.spyOn(authApi, 'agree')
-      .mockRejectedValueOnce(new ApiError(409, { code: 'POLICY_CHANGED', message: 'The privacy policy changed.', details: { version: '2026-12-10' } }))
+      .mockRejectedValueOnce(new ApiError(409, { code: 'POLICY_CHANGED', message: 'The privacy policy changed.', details: { version: '2026-12-11' } }))
       .mockResolvedValueOnce({ ...user, consentNeeded: false })
-    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, policyVersion: '2026-12-10' })
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, policyVersion: '2026-12-11' })
     open()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
@@ -82,7 +82,7 @@ describe('AgreeStep', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
-    expect(agree).toHaveBeenLastCalledWith('2026-12-10')
+    expect(agree).toHaveBeenLastCalledWith('2026-12-11')
     expect(await screen.findByText('name screen')).toBeInTheDocument()
   })
 
@@ -99,12 +99,12 @@ describe('AgreeStep', () => {
     open()
     await userEvent.click(screen.getByRole('checkbox'))
     cleanup()
-    open({ ...user, policyVersion: '2026-12-10' })
+    open({ ...user, policyVersion: '2026-12-11' })
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox'))
     cleanup()
     useSession.setState({ status: 'signedOut', user: null })
-    open({ ...user, policyVersion: '2026-12-10' })
+    open({ ...user, policyVersion: '2026-12-11' })
     expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 

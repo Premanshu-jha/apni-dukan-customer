@@ -1,7 +1,9 @@
 {
   "findingYou": "Finding where you are…",
   "findSalonsNearYou": "Find salons near you",
-  "locationWhy": "Clozest needs your location to show salons within {km} km. It is used only to find salons and is never shared.",
+  "locationWhy": "Clozest needs your location to show salons within {km} km. We use it only to find salons and addresses near you, and never sell it. See the",
+  "locationWhyLink": "privacy policy",
+  "locationWhyAfter": ".",
   "gateTimeout": "That took too long. Move near a window or turn on GPS, then try again.",
   "gateUnavailable": "Your phone couldn't find your location. Check that location is on, then try again.",
   "gateUnsupported": "This browser can't share a location. Open Clozest in Chrome or Safari.",
