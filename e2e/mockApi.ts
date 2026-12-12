@@ -229,7 +229,13 @@ export interface MockTicket {
   lastMessageAt: string
   /** When support last wrote on it (null: not yet), as TicketService.MyTicket's lastReplyAt. */
   lastReplyAt: string | null
-  messages: Array<{ seq: number; fromSupport: boolean; supportName: string | null; body: string; attachments: number; at: string; files?: ShownFile[] }>
+  /** When it was resolved (tickets.resolved_at); null while open. */
+  resolvedAt?: string | null
+  /** When it was last opened again after a resolve (tickets.reopened_at): its dueBy counts from here. */
+  reopenedAt?: string | null
+  /** Every time the app opened it again (ticket_events REOPENED): 3 in a day, then 429 TOO_MANY_REOPENS. */
+  reopens?: string[]
+  messages: Array<{ seq: number; fromSupport: boolean; supportName: string | null; body: string; attachments: number; at: string; files?: ShownFile[]; about?: string | null }>
 }
 
 /** MessageText.subjectFrom: the message's first words, at most `max` characters (cut at a space, with "…"). */
@@ -240,10 +246,18 @@ function subjectFrom(message: string, max = 100): string {
   return `${first.slice(0, cut > max / 2 ? cut : max - 1)}…`
 }
 
-/** TicketService.MyTicket */
+/** TicketService.MyTicket (source and dueBy since V114; the app is the ticket's source) */
 function myTicket(t: MockTicket) {
-  return { id: t.id, number: t.number, subject: t.subject, status: t.status, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, lastReplyAt: t.lastReplyAt }
+  return {
+    id: t.id, number: t.number, subject: t.subject, status: t.status, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, lastReplyAt: t.lastReplyAt,
+    source: t.app,
+    dueBy: t.status === 'RESOLVED' ? null : new Date(new Date(t.reopenedAt ?? t.createdAt).getTime() + 15 * 86_400_000).toISOString(),
+  }
 }
+
+/** TicketService.about: a screen key ("bookings/:id"), or 400 VALIDATION_FAILED. */
+const ABOUT = /^[a-z0-9][a-z0-9/:_.-]{0,59}$/
+const badAbout = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== '' && !ABOUT.test(String(v).trim())
 
 export class MockApi {
   user: MockUser = { id: 'u1', phone: '9848012345', name: null, email: null, emailVerified: false, admin: false, language: null }
@@ -263,11 +277,16 @@ export class MockApi {
   addedThisHour = 0
   /** The next N reads of My requests (GET /helpdesk/tickets) answer 503 SERVICE_BUSY, as the edge does when busy. */
   failMyRequests = 0
+  /** Write to us's open list (GET /helpdesk/tickets?open=true) answers only after this long (a slow network). */
+  openDelayMs = 0
+  /** The next add to a request is saved, then its answer is lost on the way (the connection drops). */
+  loseNextAddAnswer = false
   /** A support reply on a ticket, as the admin website would add it (it then waits on the customer). */
   supportReplies(ticket: MockTicket, body: string, name = 'Neha', status: 'WAITING' | 'RESOLVED' = 'WAITING') {
     const at = new Date().toISOString()
     ticket.messages.push({ seq: ticket.messages.length + 1, fromSupport: true, supportName: name, body, attachments: 0, at })
     ticket.status = status
+    ticket.resolvedAt = status === 'RESOLVED' ? at : null
     ticket.lastMessageAt = at
     ticket.lastReplyAt = at
     // TicketService.notifyReplied: "Support replied" in this app's list (never the reply's words)
@@ -687,53 +706,97 @@ export class MockApi {
       this.user = { ...this.user, email: body.email, emailVerified: true }
       return ok(200, this.me())
     }
-    // "Need help" (TicketService.ask): needs a verified email and a name; a message of 10 to 5,000 characters
+    // "Need help" (TicketService.ask), in its order: the files and words (400), the screen key (400), a verified email
+    // and a name (403), the same question with its files again (kept once), then 5 new ones an hour (429)
     if (p === '/helpdesk/tickets' && method === 'POST') {
+      const text = String(body.message ?? '').trim()
+      if (text.length < 10 || text.length > 5000) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { message: 'write 10 to 5000 characters' })
+      if (badAbout(body.about)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { about: 'a screen key: lowercase letters, digits and / : _ . - (at most 60)' })
       if (!this.user.emailVerified || !this.user.name) {
         return fail(403, 'PROFILE_INCOMPLETE', 'Verify your email and tell us your name first.', {
           missing: [...(this.user.emailVerified ? [] : ['email']), ...(this.user.name ? [] : ['name'])],
         })
       }
-      const text = String(body.message ?? '').trim()
-      if (text.length < 10 || text.length > 5000) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { message: 'write 10 to 5000 characters' })
+      const hourAgo = new Date(Date.now() - 3600_000).toISOString()
+      if (this.tickets.filter((t) => t.owner === this.user.id && t.createdAt >= hourAgo).length >= 5) {
+        return fail(429, 'TOO_MANY_TICKETS', "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.")
+      }
       const taken = this.ticketFiles.take(body.fileIds, this.user.id)
       if (!Array.isArray(taken)) return fail(taken.status, taken.code, taken.message)
       // TicketService.ask: the subject typed (2 letters or more), else the message's first words (at most 100)
       const typed = String(body.subject ?? '').trim().replace(/\s+/g, ' ')
       const t = this.newTicket(body.app, typed.length >= 2 ? typed : subjectFrom(text), text)
       t.messages[0].files = taken
+      t.messages[0].about = body.about ? String(body.about).trim() : null
       return ok(201, { id: t.id, number: t.number, sentTo: this.user.email })
     }
-    // "My requests" (TicketService.mine / myTicket / addToMine): only this person's, newest activity first
+    // "My requests" (TicketService.mine / myTicket / addToMine): only this person's, newest activity first. With
+    // open=true (TicketService.mineOpen): every one not resolved, newest sent first, at most 100
     if (p === '/helpdesk/tickets' && method === 'GET') {
+      if (url.searchParams.get('open') === 'true' && this.openDelayMs) await new Promise((r) => setTimeout(r, this.openDelayMs))
       if (this.failMyRequests > 0) {
         this.failMyRequests -= 1
         return fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.")
+      }
+      if (url.searchParams.get('open') === 'true') {
+        const open = this.tickets.filter((t) => t.owner === this.user.id && t.status !== 'RESOLVED')
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).slice(0, 100)
+        return ok(200, open.map(myTicket))
       }
       const mine = this.tickets.filter((t) => t.owner === this.user.id)
         .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt)).slice(0, 30)
       return ok(200, mine.map(myTicket))
     }
     const help = p.match(/^\/helpdesk\/tickets\/([^/]+)(\/messages)?$/)
+    if (help && help[2] && method === 'POST') {
+      // TicketService.addToMine, in its order: the words and files (400), the screen key (400), whose it is (404),
+      // resolved over 7 days ago (409 TICKET_CLOSED), the same send again (kept once: same words and files, the
+      // newest and theirs, within 2 minutes, not resolved), 20 an hour (429), 3 reopens a day (429), then the files
+      const text = String(body.message ?? '').trim()
+      const ids = Array.isArray(body.fileIds) ? (body.fileIds as string[]) : []
+      if ((ids.length === 0 && text.length < 2) || text.length > 5000) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { message: 'write 2 to 5000 characters' })
+      if (ids.length > 5 || new Set(ids).size !== ids.length) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { fileIds: 'at most 5 files, each once' })
+      if (badAbout(body.about)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { about: 'a screen key: lowercase letters, digits and / : _ . - (at most 60)' })
+      const t = this.tickets.find((x) => x.id === help[1] && x.owner === this.user.id)
+      if (!t) return fail(404, 'NOT_FOUND', 'Ticket not found')
+      const now = Date.now()
+      if (t.status === 'RESOLVED' && t.resolvedAt && now - Date.parse(t.resolvedAt) > 7 * 86_400_000) {
+        return fail(409, 'TICKET_CLOSED', 'This request was closed a while ago. Send it as a new request.')
+      }
+      const last = t.messages[t.messages.length - 1]
+      const sameFiles = (f: ShownFile[] | undefined) => {
+        const had = new Set((f ?? []).map((x) => x.id))
+        return had.size === ids.length && ids.every((id) => had.has(id))
+      }
+      if (t.status !== 'RESOLVED' && last && !last.fromSupport && last.body === text && now - Date.parse(last.at) < 2 * 60_000 && sameFiles(last.files)) {
+        return ok(200, { ticket: myTicket(t), messages: t.messages })
+      }
+      if (this.addedThisHour >= 20) return fail(429, 'TOO_MANY_MESSAGES', "You've written a lot in the last hour. We'll read those first.")
+      const dayAgo = now - 86_400_000
+      if (t.status === 'RESOLVED' && (t.reopens ?? []).filter((at) => Date.parse(at) >= dayAgo).length >= 3) {
+        return fail(429, 'TOO_MANY_REOPENS', 'This request was opened again several times today. Send it as a new request.')
+      }
+      const taken = this.ticketFiles.take(body.fileIds, this.user.id)
+      if (!Array.isArray(taken)) return fail(taken.status, taken.code, taken.message)
+      this.addedThisHour++
+      const at = new Date().toISOString()
+      t.messages.push({ seq: t.messages.length + 1, fromSupport: false, supportName: null, body: text, attachments: 0, at, files: taken, about: body.about ? String(body.about).trim() : null })
+      if (t.status === 'RESOLVED') {
+        t.reopenedAt = at
+        t.reopens = [...(t.reopens ?? []), at]
+        t.resolvedAt = null
+      }
+      t.status = 'OPEN'
+      t.lastMessageAt = at
+      if (this.loseNextAddAnswer) {
+        this.loseNextAddAnswer = false
+        return route.abort('connectionreset')
+      }
+      return ok(200, { ticket: myTicket(t), messages: t.messages })
+    }
     if (help) {
       const t = this.tickets.find((x) => x.id === help[1] && x.owner === this.user.id)
       if (!t) return fail(404, 'NOT_FOUND', 'Ticket not found')
-      if (help[2] && method === 'POST') {
-        const text = String(body.message ?? '').trim()
-        const withFiles = Array.isArray(body.fileIds) && body.fileIds.length > 0
-        if ((!withFiles && text.length < 2) || text.length > 5000) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { message: 'write 2 to 5000 characters' })
-        // TicketService.addToMine: the same words, still the newest message and not resolved since: a repeat, kept once
-        const last = t.messages[t.messages.length - 1]
-        if (!withFiles && t.status !== 'RESOLVED' && last && !last.fromSupport && last.body === text) return ok(200, { ticket: myTicket(t), messages: t.messages })
-        if (this.addedThisHour >= 20) return fail(429, 'TOO_MANY_MESSAGES', "You've written a lot in the last hour. We'll read those first.")
-        const taken = this.ticketFiles.take(body.fileIds, this.user.id)
-        if (!Array.isArray(taken)) return fail(taken.status, taken.code, taken.message)
-        this.addedThisHour++
-        const at = new Date().toISOString()
-        t.messages.push({ seq: t.messages.length + 1, fromSupport: false, supportName: null, body: text, attachments: 0, at, files: taken })
-        t.status = 'OPEN'
-        t.lastMessageAt = at
-      }
       return ok(200, { ticket: myTicket(t), messages: t.messages })
     }
     if (p === '/auth/logout-all') return this.failLogoutAll ? fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.") : ok(204)
