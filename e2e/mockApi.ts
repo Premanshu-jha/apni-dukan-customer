@@ -232,6 +232,14 @@ export interface MockTicket {
   messages: Array<{ seq: number; fromSupport: boolean; supportName: string | null; body: string; attachments: number; at: string; files?: ShownFile[] }>
 }
 
+/** MessageText.subjectFrom: the message's first words, at most `max` characters (cut at a space, with "…"). */
+function subjectFrom(message: string, max = 100): string {
+  const first = message.replace(/\s+/g, ' ').trim()
+  if (first.length <= max) return first
+  const cut = first.lastIndexOf(' ', max - 1)
+  return `${first.slice(0, cut > max / 2 ? cut : max - 1)}…`
+}
+
 /** TicketService.MyTicket */
 function myTicket(t: MockTicket) {
   return { id: t.id, number: t.number, subject: t.subject, status: t.status, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, lastReplyAt: t.lastReplyAt }
@@ -253,6 +261,8 @@ export class MockApi {
   ticketFiles = new TicketFilesMock(API, API)
   /** Messages of theirs in the last hour, new questions included (TicketService: 429 TOO_MANY_MESSAGES past 20). */
   addedThisHour = 0
+  /** The next N reads of My requests (GET /helpdesk/tickets) answer 503 SERVICE_BUSY, as the edge does when busy. */
+  failMyRequests = 0
   /** A support reply on a ticket, as the admin website would add it (it then waits on the customer). */
   supportReplies(ticket: MockTicket, body: string, name = 'Neha', status: 'WAITING' | 'RESOLVED' = 'WAITING') {
     const at = new Date().toISOString()
@@ -688,12 +698,18 @@ export class MockApi {
       if (text.length < 10 || text.length > 5000) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { message: 'write 10 to 5000 characters' })
       const taken = this.ticketFiles.take(body.fileIds, this.user.id)
       if (!Array.isArray(taken)) return fail(taken.status, taken.code, taken.message)
-      const t = this.newTicket(body.app, body.subject ?? null, text)
+      // TicketService.ask: the subject typed (2 letters or more), else the message's first words (at most 100)
+      const typed = String(body.subject ?? '').trim().replace(/\s+/g, ' ')
+      const t = this.newTicket(body.app, typed.length >= 2 ? typed : subjectFrom(text), text)
       t.messages[0].files = taken
       return ok(201, { id: t.id, number: t.number, sentTo: this.user.email })
     }
     // "My requests" (TicketService.mine / myTicket / addToMine): only this person's, newest activity first
     if (p === '/helpdesk/tickets' && method === 'GET') {
+      if (this.failMyRequests > 0) {
+        this.failMyRequests -= 1
+        return fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.")
+      }
       const mine = this.tickets.filter((t) => t.owner === this.user.id)
         .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt)).slice(0, 30)
       return ok(200, mine.map(myTicket))
