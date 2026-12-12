@@ -6,7 +6,7 @@ import { HowToList } from './HowToList'
 import { hasUnreadReply, repliedCount } from './replied'
 import { AttachmentPicker, useAttachments } from './Attach'
 import { cleanedLength, sendError } from './text'
-import { helpApi, helpKeys, useMyRequestsGlance } from '../../api/help'
+import { helpApi, helpKeys, useMyRequestsGlance, useOpenRequests } from '../../api/help'
 import { useQueryClient } from '@tanstack/react-query'
 import { isApiError, messageOf } from '../../api/errors'
 import type { HelpTicket, MyRequest } from '../../api/types'
@@ -16,7 +16,8 @@ import { storage } from '../../lib/storage'
 import { rememberAfterEmail } from '../auth/flow'
 import { CallUs } from './CallUs'
 import { OpenRequestPicker } from './OpenRequestPicker'
-import { addedText, modeOf, openRequests, targetFrom, type Target } from './openRequests'
+import { aboutClosed, CHECKING_MS, modeOf, targetFrom, type Target, type Why } from './openRequests'
+import { addToOpen } from './addToOpen'
 import { useT } from '../../i18n'
 
 /** The backend's limits (TicketService): a message of 10 to 5,000 characters, a subject of at most 100. */
@@ -91,23 +92,68 @@ export function NeedHelp() {
   /** Added to an open request: which one (the confirmation names it). */
   const [added, setAdded] = useState<{ id: string; number: string } | null>(null)
   const [to, setTo] = useState<Target | undefined>(() => targetFrom(saved?.to))
+  // The link filled something in (a screen's subject, a booking, an error's words): never chosen for them, and the
+  // link's words never go into someone's open request untouched. With words for the message: a new request first.
+  const linkAbout = params.get('about')
+  const linkText = params.has('text')
+  /** The screen Help was opened from (a key, `from`): sent as `about`, never as words in the message. */
+  const screen = params.get('from')
+  /** "About: …" taken off (the link's subject): then neither it nor the screen goes with an added message. */
+  const [aboutRemoved, setAboutRemoved] = useState(false)
+  // Read only once the form is open (the answers below need no list)
+  const open = useOpenRequests(writing && !emailPending)
+  /** The list took longer than a moment: the new-request form meanwhile, and nothing chosen for them if it comes. */
+  const [slow, setSlow] = useState(false)
+  /** Why requests they chose dropped out (closed, or not theirs): the form says so. */
+  const [why, setWhy] = useState<Record<string, Why>>({})
+  const [now] = useState(() => Date.now())
   // Offline the first read waits (paused) rather than fails: the normal form then too, never stuck on "Checking"
-  const mode = modeOf(to, requests.data, requests.isError || requests.fetchStatus === 'paused')
+  const mode = modeOf(to, open.data, open.isError || open.fetchStatus === 'paused' || slow, {
+    app: 'CUSTOMER',
+    linkFilled: linkAbout !== null || linkText,
+    linkText,
+    late: slow,
+    why,
+    now,
+  })
   const adding = mode.kind === 'add' ? mode.request : null
   // The one open request, chosen for them, is kept as their choice: if our team closes it while they write, the form
   // says so (and becomes a new request) instead of quietly changing under them
-  if (to === undefined && adding) setTo({ id: adding.id, number: adding.number })
+  if (to === undefined && adding) setTo({ id: adding.id, number: adding.number, subject: adding.subject })
+  // It closed (or isn't theirs) while they wrote: once, the new request's subject says which it was about
+  const fellBack = mode.kind === 'new' ? mode.fellBack : undefined
+  const [fallbackSeen, setFallbackSeen] = useState<string | null>(null)
+  if (fellBack && fallbackSeen !== fellBack.number) {
+    setFallbackSeen(fellBack.number)
+    if (!subject.trim()) setSubject(aboutClosed(fellBack.number, fellBack.subject, t('help.aboutClosedPrefix')))
+  }
+  useEffect(() => {
+    if (!fallbackSeen) return
+    // The warning may be above the screen: brought into view and read out
+    const warning = document.getElementById('help-fellback')
+    warning?.scrollIntoView({ block: 'center' })
+    warning?.focus()
+  }, [fallbackSeen])
+  useEffect(() => {
+    if (mode.kind !== 'checking') return
+    const timer = setTimeout(() => setSlow(true), CHECKING_MS)
+    return () => clearTimeout(timer)
+  }, [mode.kind])
+  /** "You're offline. What you wrote is kept." (nothing was sent). */
+  const [offline, setOffline] = useState(false)
   const sending = useRef(false)
   // Opened by tapping Write to us (not on arrival): the form's first box gets the focus
   const focusForm = useRef(false)
   useEffect(() => {
-    if (writing && focusForm.current) {
+    // Once the form knows what it is (the list read, or given up on): the subject box shows only for a new request
+    if (writing && focusForm.current && mode.kind !== 'checking') {
       focusForm.current = false
-      const box = document.getElementById('help-subject')
+      // The subject box shows only for a new request: else the message
+      const box = document.getElementById('help-subject') ?? document.getElementById('help-message')
       box?.focus()
       box?.scrollIntoView({ block: 'center' })
     }
-  }, [writing])
+  }, [writing, mode.kind])
 
   /** Write to us (or an answer's "Tell us"): the form, starting with this subject if none was typed yet. */
   function startWriting(about?: string) {
@@ -134,12 +180,13 @@ export function NeedHelp() {
   }, [done, added])
 
   const length = cleanedLength(message)
-  // Into an open request: its own limits, the subject (if any) going as the first line (see addedText)
-  const addLength = adding ? cleanedLength(addedText(subject, message)) : 0
   const withFiles = files.fileIds.length > 0
+  // Into an open request only the message goes (2 to 5,000 characters, or none with a file); the link's subject goes
+  // as the screen (`about`), shown as "About: …"
+  const showAbout = adding !== null && !aboutRemoved && !!linkAbout?.trim()
   const problem = adding
-    ? addLength > MESSAGE_MAX
-      ? t('help.tooLong', { max: String(MESSAGE_MAX), length: String(addLength) })
+    ? length > MESSAGE_MAX
+      ? t('help.tooLong', { max: String(MESSAGE_MAX), length: String(length) })
       : null
     : length > 0 && length < MESSAGE_MIN
       ? t('help.tooShort', { min: String(MESSAGE_MIN) })
@@ -150,26 +197,26 @@ export function NeedHelp() {
     !files.sending &&
     !files.failed &&
     (adding
-      ? addLength <= MESSAGE_MAX && (withFiles || length >= ADD_MIN)
+      ? length <= MESSAGE_MAX && (withFiles || length >= ADD_MIN)
       : mode.kind === 'new' && length >= MESSAGE_MIN && length <= MESSAGE_MAX)
 
-  /** Into the open request: read the list once more first, so one closed meanwhile becomes a new request instead. */
-  async function addToOpen(request: { id: string; number: string }) {
-    const fresh = await qc.fetchQuery({ queryKey: helpKeys.mine, queryFn: helpApi.mine, staleTime: 0 }).catch(() => null)
-    if (fresh && !openRequests(fresh).some((r) => r.id === request.id)) return   // the form now says it's closed
-    try {
-      const detail = await helpApi.add(request.id, addedText(subject, message), files.fileIds)
+  /** Into the open request (see addToOpen: offline, the quick re-check, closed or not theirs, a lost answer). */
+  async function sendToOpen(request: MyRequest) {
+    const outcome = await addToOpen(helpApi, request, message.trim(), files.fileIds, aboutRemoved ? null : screen)
+    if (outcome.kind === 'added') {
       storage.remove(DRAFT_KEY)
       files.clear()
-      qc.setQueryData(helpKeys.one(request.id), detail)
+      qc.setQueryData(helpKeys.one(request.id), outcome.detail)
       void qc.invalidateQueries({ queryKey: helpKeys.mine })
+      void qc.invalidateQueries({ queryKey: helpKeys.open })
       setAdded({ id: request.id, number: request.number })
-    } catch (err) {
-      if (isApiError(err, 'NOT_FOUND')) {
-        // Not theirs to see any more: off the list, so the form says so and sends a new request instead
-        qc.setQueryData<MyRequest[]>(helpKeys.mine, (l) => l?.filter((r) => r.id !== request.id))
-        return
-      }
+    } else if (outcome.kind === 'fellBack') {
+      if (outcome.fresh) qc.setQueryData(helpKeys.open, outcome.fresh)
+      setWhy((w) => ({ ...w, [request.id]: outcome.why }))
+    } else if (outcome.kind === 'offline') {
+      setOffline(true)
+    } else {
+      const err = outcome.error
       // The banner adds "What you wrote is kept"; a file's answer says which file, and to add it again
       setError(isApiError(err, 'VALIDATION_FAILED') ? sendError(err.details, messageOf(err)) : messageOf(err))
     }
@@ -178,26 +225,25 @@ export function NeedHelp() {
   async function send(e: React.FormEvent) {
     e.preventDefault()
     if (sending.current || !ready) return
+    sending.current = true
+    setBusy(true)
+    setError(null)
+    setOffline(false)
     if (adding) {
-      sending.current = true
-      setBusy(true)
-      setError(null)
       try {
-        await addToOpen(adding)
+        await sendToOpen(adding)
       } finally {
         sending.current = false
         setBusy(false)
       }
       return
     }
-    sending.current = true
-    setBusy(true)
-    setError(null)
     try {
-      const ticket = await helpApi.ask(message.trim(), subject, files.fileIds)
+      const ticket = await helpApi.ask(message.trim(), subject, files.fileIds, screen)
       storage.remove(DRAFT_KEY)
       files.clear()
       void qc.invalidateQueries({ queryKey: helpKeys.mine })   // My requests shows it at once
+      void qc.invalidateQueries({ queryKey: helpKeys.open })
       setDone(ticket)
     } catch (err) {
       if (isApiError(err, 'PROFILE_INCOMPLETE')) {
@@ -248,8 +294,7 @@ export function NeedHelp() {
         <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
           {t('help.addedTitle', { number: added.number })}
         </h2>
-        <Banner tone="good">{t('help.addSent')}</Banner>
-        <p className="text-sm text-muted">{t('help.replyShowsHere')}</p>
+        <Banner tone="good">{t('help.addedBody', { number: added.number })}</Banner>
         <Button
           onClick={() => {
             navigate('/help/requests', { replace: true })
@@ -321,14 +366,10 @@ export function NeedHelp() {
       <p className="text-muted">
         {t('help.intro')}
       </p>
-      {mode.kind === 'checking' ? (
-        <p className="text-sm text-muted" role="status">{t('help.openChecking')}</p>
-      ) : (
-        requests.data && <OpenRequestPicker list={requests.data} mode={mode} onChoose={setTo} />
-      )}
+      {open.data && mode.kind !== 'checking' && <OpenRequestPicker list={open.data} mode={mode} app="CUSTOMER" onChoose={setTo} />}
       <form onSubmit={send} className="flex flex-col gap-4" noValidate>
-        {/* An open request has its subject already: the box comes back (with what was typed) for a new one */}
-        {!adding && (
+        {/* The subject box only for a new request (what is hidden is never sent); adding, the link's subject is a line */}
+        {mode.kind === 'new' && (
           <Field
             id="help-subject"
             label={t('help.subjectLabel')}
@@ -337,6 +378,19 @@ export function NeedHelp() {
             onChange={(e) => setSubject(e.target.value)}
             placeholder={t('help.subjectPlaceholder')}
           />
+        )}
+        {showAbout && (
+          <p className="flex flex-wrap items-center gap-x-3 text-sm">
+            <span className="[overflow-wrap:anywhere]">{t('help.aboutLine', { about: linkAbout!.trim() })}</span>
+            <button
+              type="button"
+              className="min-h-11 text-link underline"
+              aria-label={t('help.aboutRemoveAria', { about: linkAbout!.trim() })}
+              onClick={() => setAboutRemoved(true)}
+            >
+              {t('help.aboutRemove')}
+            </button>
+          </p>
         )}
         <div className="flex flex-col gap-2">
           <label htmlFor="help-message" className="text-sm font-medium text-muted">
@@ -355,7 +409,7 @@ export function NeedHelp() {
             {problem ??
               (adding
                 ? length > 1
-                  ? t('help.counter', { length: String(addLength), max: String(MESSAGE_MAX) })
+                  ? t('help.counter', { length: String(length), max: String(MESSAGE_MAX) })
                   : withFiles
                     ? t('help.wordsOptional')
                     : t('help.atLeastOrFile', { min: String(ADD_MIN) })
@@ -367,9 +421,19 @@ export function NeedHelp() {
         <AttachmentPicker a={files} id="help-files" disabled={busy} />
         {files.sending && <p className="text-sm text-muted">{t('help.filesUploading')}</p>}
         {files.failed && <p className="text-sm text-bad">{t('help.fileFailed')}</p>}
+        {offline && <Banner tone="warn">{t('help.openOffline')}</Banner>}
         {error && <Banner tone="bad">{t('help.errorKept', { reason: error })}</Banner>}
-        {mode.kind === 'choose' && <p className="text-sm text-muted">{t('help.pickFirst')}</p>}
-        <Button type="submit" busy={busy} disabled={!ready}>
+        {(mode.kind === 'choose' || mode.kind === 'checking') && (
+          <p id="help-send-hint" className="text-sm text-muted" role={mode.kind === 'checking' ? 'status' : undefined}>
+            {t(mode.kind === 'checking' ? 'help.openChecking' : 'help.pickFirst')}
+          </p>
+        )}
+        <Button
+          type="submit"
+          busy={busy}
+          disabled={!ready}
+          aria-describedby={mode.kind === 'choose' || mode.kind === 'checking' ? 'help-send-hint' : undefined}
+        >
           {adding ? t('help.addToNumber', { number: adding.number }) : t('help.sendToSupport')}
         </Button>
       </form>
@@ -381,7 +445,7 @@ export function NeedHelp() {
       <HowToList onWrite={startWriting} />
       <p className="text-center text-sm text-muted">
         {t('help.orEmailUsAt')}{' '}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link underline [overflow-wrap:anywhere]">
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex min-h-11 items-center text-link underline [overflow-wrap:anywhere]">
           {SUPPORT_EMAIL}
         </a>
       </p>
