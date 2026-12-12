@@ -635,6 +635,29 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — writing to support while a request is open, round 2 (review panel; needs backend #103)
+
+- **Chosen for them only when it is safe:** one open request is chosen only if it is from this app, written on in the
+  last 7 days and not past its due date, and the link brought nothing in (no screen subject, no error words). Otherwise
+  nothing is chosen (they tap), and an error link (`?text=`) starts as a new request. Requests from the partner app,
+  WhatsApp, email or taken by our team are listed with a small label. The list is now `GET /helpdesk/tickets?open=true`
+  (every open one, up to 100) (`openRequests.ts`, `OpenRequestPicker.tsx`).
+- **What is hidden is never sent:** the subject box shows only for a new request; adding, the link's subject shows as
+  "About: …" with Remove and goes as the screen key `about` (`?from=` on every Help link, from the page's path), never as words in the message.
+- **A safe add** (`addToOpen.ts`): offline says so at once; a quick re-check (no retries, 4 s); a request resolved or no
+  longer theirs, 409 TICKET_CLOSED and 429 TOO_MANY_REOPENS fall back to a new request with the warning brought into
+  view and focused, and the subject filled "About CLZ-1001: …"; a lost answer is checked on the request before Send can be
+  tapped again (never sent twice). A slow list never blocks writing: the new-request form after about 2 s, the picker
+  (nothing chosen) when it comes.
+- **Words:** "Sent. CLZ-1001 is back with our support team. We'll reply here and by email." (no time promise), the
+  offline line, "About: …", Remove and the source labels, in all six languages.
+- **Tap targets and focus:** a chosen card has a 2 px edge; "Add photo, video or file" and the support email link are 44
+  px tall; Send's reason is tied to it when it is off; after Write to us the message box gets the focus when there is no subject box; "Show N more" moves the focus to the first card shown.
+- `e2e/mockApi.ts` follows the backend: the order of refusals (400 before 404), TICKET_CLOSED, the repeat kept once
+  (same words and files, within 2 minutes) before the limits and the files, TOO_MANY_REOPENS, 5 new requests an hour,
+  `?open=true`, `source`, `dueBy`, `about`. `playwright.config.ts`: `E2E_PORT` as the partner app has, and a running server reused
+  only with `E2E_REUSE=1`. Scenario rows O1–O24 redone with honest verdicts; `e2e/support-add-to-open.spec.ts` (19).
+
 ### Unreleased — writing to support while a request is open
 
 - **One problem, one request:** "Write to us" with a request still open (OPEN or WAITING) now adds the message to it
