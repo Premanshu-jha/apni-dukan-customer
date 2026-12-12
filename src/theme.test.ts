@@ -32,9 +32,11 @@ test('the theme defines every role colour', () => {
 })
 
 test.each(['ink', 'muted', 'link', 'accent', 'good', 'warn', 'bad'])('%s text is AA (4.5:1) on every surface and on its own 15% pill', (text) => {
+  // The link's pill is tinted from brand, the light orange's (offers) from action
+  const pillOf: Record<string, string> = { link: 'brand', accent: 'action' }
   for (const s of SURFACES) {
     expect(contrast(vars[text], vars[s]), `${text} on ${s}`).toBeGreaterThanOrEqual(4.5)
-    const pill = tint(text === 'link' ? vars.brand : vars[text], vars[s], 0.15)
+    const pill = tint(vars[pillOf[text] ?? text], vars[s], 0.15)
     expect(contrast(vars[text], pill), `${text} on its pill over ${s}`).toBeGreaterThanOrEqual(4.5)
   }
 })
@@ -91,15 +93,31 @@ test('the deep blue only fills a selected item: never text, an icon, a line or a
   expect(offenders).toEqual([])
 })
 
-test('orange (accent) highlights: the unread badge (navy on orange) and text on an orange-tinted card are AA', () => {
+test('light orange (accent) highlights: the unread badge (navy on it) and text on an orange-tinted card are AA', () => {
   expect(contrast(vars.bg, vars.accent)).toBeGreaterThanOrEqual(4.5)
-  // Offer cards (accent/10) and unread messages (accent/5), on the page or on a surface
+  // Offer cards (action/10) and unread messages (action/5), on the page or on a surface
   for (const under of ['bg', 'surface'] as const)
     for (const alpha of [0.1, 0.05]) {
-      const card = tint(vars.accent, vars[under], alpha)
-      for (const text of ['ink', 'muted', 'accent', 'link']) expect(contrast(vars[text], card), `${text} on accent/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
+      const card = tint(vars.action, vars[under], alpha)
+      for (const text of ['ink', 'muted', 'accent', 'link']) expect(contrast(vars[text], card), `${text} on action/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
     }
 })
+test('two oranges that look different, as the two blues do: the light orange (accent) is clearly lighter than the main button (action), and pressed (action-deep) darker', () => {
+  // accent #ffc091 vs action #f58a07 is 1.55:1; the old #ff9a1a was 1.16:1 and looked the same
+  expect(contrast(vars.accent, vars.action)).toBeGreaterThanOrEqual(1.4)
+  expect(luminance(vars['action-deep'])).toBeLessThan(luminance(vars.action))
+})
+
+test('nothing is tinted from the light orange (it turns grey over navy): pills, offer cards and unread cards use action/NN', () => {
+  const offenders: string[] = []
+  for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))
+    if (/\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)) {
+      const source = readFileSync(`${process.cwd()}/src/${file}`, 'utf8')
+      if (/\b(bg|border|ring|from|to|via|outline|divide|shadow)-accent\/\d+/.test(source)) offenders.push(file)
+    }
+  expect(offenders).toEqual([])
+})
+
 
 test('brand blue is never used as text (it is under 4.5:1 on the navy surfaces; text uses link)', () => {
   const offenders: string[] = []

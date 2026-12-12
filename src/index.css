@@ -27,8 +27,11 @@
   --color-action-deep: #e36a00;
   /* Links, the active tab and its underline, the language and Help buttons */
   --color-link: #6fb2ff;
-  /* The logo's orange made light enough to read as text: offer prices, "% off", stars, "Rate your visit", unread */
-  --color-accent: #ff9a1a;
+  /* The light orange (peach), the logo's orange made lighter and softer, so it reads as a second shade next to the main
+     button, as brand and brand-deep do: offer prices, "% off", stars, "Rate your visit", unread badges and dots. Its
+     pills and cards are tinted from action (bg-action/15, /10, /5; border-action/40), because a light orange tinted
+     over navy turns grey. Never a button or a big fill. */
+  --color-accent: #ffc091;
   --color-good: #3ddc97;
   --color-warn: #fbbf24;
   --color-bad: #ff8a8a;

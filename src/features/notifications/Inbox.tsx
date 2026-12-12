@@ -75,7 +75,7 @@ export function Inbox() {
               <button
                 type="button"
                 onClick={() => open(m)}
-                className={`flex w-full gap-3 rounded-2xl border p-4 text-left transition hover:bg-raised ${m.read ? 'border-line bg-surface' : 'border-accent/40 bg-accent/5'}`}
+                className={`flex w-full gap-3 rounded-2xl border p-4 text-left transition hover:bg-raised ${m.read ? 'border-line bg-surface' : 'border-action/40 bg-action/5'}`}
               >
                 <span
                   aria-hidden

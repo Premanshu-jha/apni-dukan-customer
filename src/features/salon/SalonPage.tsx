@@ -169,7 +169,7 @@ export function SalonPage() {
             {t('salon.offers')}
           </h2>
           {(s.offers ?? []).map((o) => (
-            <p key={o.id} className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3">
+            <p key={o.id} className="rounded-xl border border-action/40 bg-action/10 px-4 py-3">
               <span className="font-semibold text-accent">{t('salon.percentOff', { percent: o.percentOff })}</span> {offerWhat(o, names)}
               <span className="block text-sm text-muted">{t('salon.offerWhenNote', { when: offerWhen(o) })}</span>
             </p>
