@@ -148,5 +148,16 @@
   "openClosedNow": "{number} is resolved now, so this will go as a new request. What you wrote is kept.",
   "openGone": "We couldn't find {number}, so this will go as a new request. What you wrote is kept.",
   "pickFirst": "First tap the request this is about, or \"It's about something else\".",
-  "addedTitle": "Added to {number}"
+  "addedTitle": "Added to {number}",
+  "addedBody": "Sent. {number} is back with our support team. We'll reply here and by email.",
+  "openOffline": "You're offline. What you wrote is kept: send it when you're connected.",
+  "aboutLine": "About: {about}",
+  "aboutRemove": "Remove",
+  "aboutRemoveAria": "Remove \"{about}\"",
+  "aboutClosedPrefix": "About {number}:",
+  "sourceCustomer": "From the Clozest app",
+  "sourcePartner": "From the Clozest Partner app",
+  "sourceWhatsApp": "Sent on WhatsApp",
+  "sourceEmail": "Sent by email",
+  "sourceByHand": "Taken down by our team"
 }
