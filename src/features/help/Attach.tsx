@@ -229,7 +229,7 @@ export function AttachmentPicker({ a, id, disabled }: { a: Attachments; id: stri
       <button
         ref={button}
         type="button"
-        className="self-start rounded-xl border border-line bg-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-line disabled:opacity-50"
+        className="inline-flex min-h-11 items-center self-start rounded-xl border border-line bg-raised px-4 py-2 text-sm font-semibold text-ink hover:bg-line disabled:opacity-50"
         disabled={disabled || a.full}
         onClick={() => input.current?.click()}
       >
