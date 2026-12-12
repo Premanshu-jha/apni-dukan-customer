@@ -26,7 +26,7 @@ const statusKey: Record<MyRequest['status'], string> = {
   RESOLVED: 'help.statusResolved',
 }
 
-function StatusPill({ status }: { status: MyRequest['status'] }) {
+export function StatusPill({ status }: { status: MyRequest['status'] }) {
   const t = useT()
   const tone = status === 'WAITING' ? 'bg-brand/15 text-link' : status === 'OPEN' ? 'bg-raised text-ink' : 'bg-raised text-muted'
   return <span className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{t(statusKey[status])}</span>
