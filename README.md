@@ -635,6 +635,26 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — writing to support while a request is open
+
+- **One problem, one request:** "Write to us" with a request still open (OPEN or WAITING) now adds the message to it
+  by default (`src/features/help/openRequests.ts`, `OpenRequestPicker.tsx`, `NeedHelp.tsx`). One open: its card (CLZ
+  number, status, subject in full, "Sent …") is already chosen, the subject box hides and the button says "Add to
+  CLZ-1001"; several: newest sent first, the 3 newest then "Show N more", and Send waits for a tap. "It's about
+  something else" is a card as big as the others and makes a new request as before. Nothing open: the form is unchanged.
+- **Nothing typed is lost:** one message box for both choices, the subject kept while hidden, and the draft (per
+  person) now also keeps the choice across a reload or leaving. A subject from a link goes as the first line of the
+  added message. Photos, videos and files go in both paths.
+- **When it changes underneath:** the list is read once more just before adding; a request resolved meanwhile, or no
+  longer theirs (404), turns the form into a new request with a plain warning, keeping the words. A list that can't be
+  read (503, offline) gives the normal new-request form. A double tap adds once (the backend keeps a repeat once).
+- **No backend change:** `GET /api/v1/helpdesk/tickets` and `POST /api/v1/helpdesk/tickets/{id}/messages` already did
+  this. Under load: the list Need help already reads (`useMyRequestsGlance`, at most 2 minutes old) plus one read before an add; no polling.
+- Texts in all six languages (`help.openTitle` … `help.addedTitle`), reusing the reviewed words (रिक्वेस्ट, రిక్వెస్ట్,
+  கோரிக்கை, ರಿಕ್ವೆಸ್ಟ್, विनंती; each language's "Resolved"). `e2e/mockApi.ts`: a new question's subject is the typed one
+  or the message's first words, as TicketService.ask; `failMyRequests` answers the list 503. Scenario rows O1–O17;
+  `e2e/support-add-to-open.spec.ts` (360 and 390 px, a long Telugu subject).
+
 ### Unreleased — the new Clozest brand
 
 - **The owner's new logo:** `src/components/Logo.tsx` draws `public/brand/logo-on-dark.svg` (the approved artwork
