@@ -4,13 +4,18 @@ import type { HelpTicket, MyRequest, MyRequestDetail } from './types'
 
 export const helpKeys = {
   mine: ['help', 'mine'] as const,
+  /** Every open request of theirs (Write to us's picker). */
+  open: ['help', 'open'] as const,
   one: (id: string) => ['help', 'one', id] as const,
 }
 
 /** "Need help": a support ticket from this customer (403 PROFILE_INCOMPLETE until the email is verified). */
 export const helpApi = {
-  ask: (message: string, subject?: string, fileIds: string[] = []) =>
-    api<HelpTicket>('POST', '/api/v1/helpdesk/tickets', { body: { app: 'CUSTOMER', subject: subject?.trim() || null, message, fileIds } }),
+  /** A new request; `about` is the screen it was written from (a key such as "bookings"), or null. */
+  ask: (message: string, subject?: string, fileIds: string[] = [], about: string | null = null) =>
+    api<HelpTicket>('POST', '/api/v1/helpdesk/tickets', { body: { app: 'CUSTOMER', subject: subject?.trim() || null, message, fileIds, about } }),
+  /** Every open request of theirs, newest first (up to 100), from any app, WhatsApp, email or our team. */
+  openMine: (signal?: AbortSignal) => api<MyRequest[]>('GET', '/api/v1/helpdesk/tickets?open=true', { signal }),
   /** My requests, newest activity first (the latest 30). */
   mine: () => api<MyRequest[]>('GET', '/api/v1/helpdesk/tickets'),
   /** One of my requests with its messages. 404 when it isn't mine. */
@@ -19,8 +24,16 @@ export const helpApi = {
    * Adds to my request (2 to 5,000 characters, or none with files); it goes back to support, reopened if resolved.
    * 429 TOO_MANY_MESSAGES; 400 FILE_NOT_FOUND / 409 FILE_ALREADY_SENT for a file that must be added again.
    */
-  add: (id: string, message: string, fileIds: string[] = []) =>
-    api<MyRequestDetail>('POST', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}/messages`, { body: { message, fileIds } }),
+  add: (id: string, message: string, fileIds: string[] = [], about: string | null = null) =>
+    api<MyRequestDetail>('POST', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}/messages`, { body: { message, fileIds, about } }),
+}
+
+/**
+ * Write to us's picker: every open request, read when the form opens (never polled; again when the app comes back to
+ * the front). The form doesn't wait for it longer than a moment (openRequests.CHECKING_MS).
+ */
+export function useOpenRequests(enabled: boolean) {
+  return useQuery({ queryKey: helpKeys.open, queryFn: ({ signal }) => helpApi.openMine(signal), enabled, staleTime: 30_000 })
 }
 
 export function useMyRequests() {
@@ -64,6 +77,7 @@ export function useAddToRequest(id: string) {
       void qc.cancelQueries({ queryKey: helpKeys.one(id) })
       qc.setQueryData(helpKeys.one(id), detail)
       void qc.invalidateQueries({ queryKey: helpKeys.mine })
+      void qc.invalidateQueries({ queryKey: helpKeys.open })
     },
   })
 }

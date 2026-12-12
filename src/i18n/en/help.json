@@ -129,5 +129,35 @@
   "replyShowsHere": "Our reply also shows in My requests and under the bell on Home.",
   "callHours": "Calls 10 AM–7 PM · WhatsApp anytime",
   "needOlder": "Need an older one?",
-  "needOlderText": "I'm looking for an older one: "
+  "needOlderText": "I'm looking for an older one: ",
+  "openTitle": {
+    "one": "You have an open request",
+    "other": "You have {count} open requests"
+  },
+  "openAddHint": "Your message will be added to it, so everything stays in one place.",
+  "openPickHint": "Tap the one this is about. A new problem? Tap \"It's about something else\".",
+  "openSent": "Sent {when}",
+  "openShowMore": {
+    "one": "Show {count} more",
+    "other": "Show {count} more"
+  },
+  "somethingElse": "It's about something else",
+  "somethingElseHint": "Start a new request",
+  "addToNumber": "Add to {number}",
+  "openChecking": "Checking your open requests…",
+  "openClosedNow": "{number} is resolved now, so this will go as a new request. What you wrote is kept.",
+  "openGone": "We couldn't find {number}, so this will go as a new request. What you wrote is kept.",
+  "pickFirst": "First tap the request this is about, or \"It's about something else\".",
+  "addedTitle": "Added to {number}",
+  "addedBody": "Sent. {number} is back with our support team. We'll reply here and by email.",
+  "openOffline": "You're offline. What you wrote is kept: send it when you're connected.",
+  "aboutLine": "About: {about}",
+  "aboutRemove": "Remove",
+  "aboutRemoveAria": "Remove \"{about}\"",
+  "aboutClosedPrefix": "About {number}:",
+  "sourceCustomer": "From the Clozest app",
+  "sourcePartner": "From the Clozest Partner app",
+  "sourceWhatsApp": "Sent on WhatsApp",
+  "sourceEmail": "Sent by email",
+  "sourceByHand": "Taken down by our team"
 }
