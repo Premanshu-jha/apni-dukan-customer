@@ -644,7 +644,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **My request after it closes:** with `canAdd: false` (resolved over 7 days ago), or after 409 TICKET_CLOSED / 429 TOO_MANY_REOPENS, there is no "Write again" box but "Resolved on {date}. Need more help? Start a new request", which carries "About CLZ-…" and what they typed. New `error.TICKET_CLOSED` and `error.TOO_MANY_REOPENS` texts in all 6 languages.
 - **Moved messages:** a request support split shows "Our team moved some of your messages to CLZ-…" with a link.
 - The e2e mock answers a re-sent new question with the same files with the same ticket (201), as the backend does.
-- Not built: the optional "Not needed? Discard" link (scenario O32).
+- **"Not needed? Discard"** after a request was resolved meanwhile: just after the warning (keyboard-reachable, 44 px), one confirm, then only this unsent draft is cleared (words, subject, files, saved draft); texts in all 6 languages (scenario O32).
 
 ### Unreleased — writing to support while a request is open, round 2 (review panel; needs backend #103)
 
