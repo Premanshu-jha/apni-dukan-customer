@@ -16,7 +16,7 @@ import { storage } from '../../lib/storage'
 import { rememberAfterEmail } from '../auth/flow'
 import { CallUs } from './CallUs'
 import { OpenRequestPicker } from './OpenRequestPicker'
-import { aboutClosed, CHECKING_MS, modeOf, targetFrom, type Target, type Why } from './openRequests'
+import { aboutClosed, CHECKING_MS, modeOf, openRequests, targetFrom, validKey, type Target, type Why } from './openRequests'
 import { addToOpen } from './addToOpen'
 import { useT } from '../../i18n'
 
@@ -97,7 +97,7 @@ export function NeedHelp() {
   const linkAbout = params.get('about')
   const linkText = params.has('text')
   /** The screen Help was opened from (a key, `from`): sent as `about`, never as words in the message. */
-  const screen = params.get('from')
+  const screen = validKey(params.get('from'))   // the backend's pattern only; anything else isn't sent
   /** "About: …" taken off (the link's subject): then neither it nor the screen goes with an added message. */
   const [aboutRemoved, setAboutRemoved] = useState(false)
   // Read only once the form is open (the answers below need no list)
@@ -116,6 +116,11 @@ export function NeedHelp() {
     why,
     now,
   })
+  // The list came after the form had offered a new request and they already typed: it stays a new request ("It's
+  // about something else" chosen), so the subject stays and Send stays ready; the open ones are there to tap
+  if (slow && to === undefined && open.data && openRequests(open.data).length > 0 && (message.trim() || subject.trim())) {
+    setTo('new')
+  }
   const adding = mode.kind === 'add' ? mode.request : null
   // The one open request, chosen for them, is kept as their choice: if our team closes it while they write, the form
   // says so (and becomes a new request) instead of quietly changing under them
@@ -148,8 +153,12 @@ export function NeedHelp() {
     // Once the form knows what it is (the list read, or given up on): the subject box shows only for a new request
     if (writing && focusForm.current && mode.kind !== 'checking') {
       focusForm.current = false
-      // The subject box shows only for a new request: else the message
-      const box = document.getElementById('help-subject') ?? document.getElementById('help-message')
+      // Several open and none chosen: the first request card (the choice comes first); else the subject box (a new
+      // request) or the message
+      const box =
+        mode.kind === 'choose'
+          ? document.querySelector<HTMLInputElement>('input[name="help-to"]')
+          : (document.getElementById('help-subject') ?? document.getElementById('help-message'))
       box?.focus()
       box?.scrollIntoView({ block: 'center' })
     }
