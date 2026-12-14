@@ -231,6 +231,15 @@ export function NeedHelp() {
     }
   }
 
+  /** "Not needed? Discard" (after one confirm): this unsent draft only, never anything already sent. */
+  function discardDraft() {
+    setSubject('')
+    setMessage('')
+    files.clear()
+    storage.remove(DRAFT_KEY)
+    document.getElementById('help-message')?.focus()
+  }
+
   async function send(e: React.FormEvent) {
     e.preventDefault()
     if (sending.current || !ready) return
@@ -375,7 +384,13 @@ export function NeedHelp() {
       <p className="text-muted">
         {t('help.intro')}
       </p>
-      {open.data && mode.kind !== 'checking' && <OpenRequestPicker list={open.data} mode={mode} app="CUSTOMER" onChoose={setTo} />}
+      {open.data && mode.kind !== 'checking' && <OpenRequestPicker
+          list={open.data}
+          mode={mode}
+          app="CUSTOMER"
+          onChoose={setTo}
+          onDiscard={message.trim() || files.fileIds.length > 0 || files.sending || files.failed ? discardDraft : undefined}
+        />}
       <form onSubmit={send} className="flex flex-col gap-4" noValidate>
         {/* The subject box only for a new request (what is hidden is never sent); adding, the link's subject is a line */}
         {mode.kind === 'new' && (

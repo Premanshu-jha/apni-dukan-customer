@@ -165,5 +165,9 @@
   "needMoreHelp": "Need more help? Start a new request: what you typed goes with it.",
   "startNewRequest": "Start a new request",
   "movedTo": "Our team moved some of your messages to {number}",
-  "openIt": "Open it"
+  "openIt": "Open it",
+  "discardDraft": "Not needed? Discard",
+  "discardConfirm": "Discard what you wrote here? Nothing you've already sent is changed.",
+  "discardKeep": "Keep it",
+  "discardYes": "Discard"
 }
