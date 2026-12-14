@@ -252,6 +252,9 @@ function myTicket(t: MockTicket) {
     id: t.id, number: t.number, subject: t.subject, status: t.status, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, lastReplyAt: t.lastReplyAt,
     source: t.app,
     dueBy: t.status === 'RESOLVED' ? null : new Date(new Date(t.reopenedAt ?? t.createdAt).getTime() + 15 * 86_400_000).toISOString(),
+    // Since V115: when it was resolved, and whether writing on it is taken (open, or resolved within 7 days)
+    resolvedAt: t.status === 'RESOLVED' ? (t.resolvedAt ?? null) : null,
+    canAdd: t.status !== 'RESOLVED' || (t.resolvedAt != null && Date.now() - Date.parse(t.resolvedAt) <= 7 * 86_400_000),
   }
 }
 
@@ -281,6 +284,10 @@ export class MockApi {
   openDelayMs = 0
   /** The next add to a request is saved, then its answer is lost on the way (the connection drops). */
   loseNextAddAnswer = false
+  /** One request's read (GET /helpdesk/tickets/{id}) answers only after this long (a re-read that hangs). */
+  oneDelayMs = 0
+  /** Messages support moved from a request to another (TicketService.movedOut), by the request's id. */
+  movedTo: Record<string, Array<{ ticketId: string; number: string; at: string }>> = {}
   /** A support reply on a ticket, as the admin website would add it (it then waits on the customer). */
   supportReplies(ticket: MockTicket, body: string, name = 'Neha', status: 'WAITING' | 'RESOLVED' = 'WAITING') {
     const at = new Date().toISOString()
@@ -717,6 +724,15 @@ export class MockApi {
           missing: [...(this.user.emailVerified ? [] : ['email']), ...(this.user.name ? [] : ['name'])],
         })
       }
+      // TicketService.sameQuestion: the answer was lost and they sent it again with the same words and files (files
+      // go with one message each, so a second send can only be the same one): the same ticket, kept once
+      const fileIds = Array.isArray(body.fileIds) ? (body.fileIds as string[]) : []
+      if (fileIds.length > 0) {
+        const same = this.tickets.find((t) => t.owner === this.user.id && t.messages[0]?.body === text
+          && Date.now() - Date.parse(t.messages[0].at) < 2 * 60_000
+          && (t.messages[0].files ?? []).map((f) => f.id).sort().join() === [...fileIds].sort().join())
+        if (same) return ok(201, { id: same.id, number: same.number, sentTo: this.user.email })
+      }
       const hourAgo = new Date(Date.now() - 3600_000).toISOString()
       if (this.tickets.filter((t) => t.owner === this.user.id && t.createdAt >= hourAgo).length >= 5) {
         return fail(429, 'TOO_MANY_TICKETS', "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.")
@@ -769,7 +785,7 @@ export class MockApi {
         return had.size === ids.length && ids.every((id) => had.has(id))
       }
       if (t.status !== 'RESOLVED' && last && !last.fromSupport && last.body === text && now - Date.parse(last.at) < 2 * 60_000 && sameFiles(last.files)) {
-        return ok(200, { ticket: myTicket(t), messages: t.messages })
+        return ok(200, { ticket: myTicket(t), messages: t.messages, movedTo: this.movedTo[t.id] ?? [] })
       }
       if (this.addedThisHour >= 20) return fail(429, 'TOO_MANY_MESSAGES', "You've written a lot in the last hour. We'll read those first.")
       const dayAgo = now - 86_400_000
@@ -792,12 +808,13 @@ export class MockApi {
         this.loseNextAddAnswer = false
         return route.abort('connectionreset')
       }
-      return ok(200, { ticket: myTicket(t), messages: t.messages })
+      return ok(200, { ticket: myTicket(t), messages: t.messages, movedTo: this.movedTo[t.id] ?? [] })
     }
     if (help) {
+      if (this.oneDelayMs) await new Promise((r) => setTimeout(r, this.oneDelayMs))
       const t = this.tickets.find((x) => x.id === help[1] && x.owner === this.user.id)
       if (!t) return fail(404, 'NOT_FOUND', 'Ticket not found')
-      return ok(200, { ticket: myTicket(t), messages: t.messages })
+      return ok(200, { ticket: myTicket(t), messages: t.messages, movedTo: this.movedTo[t.id] ?? [] })
     }
     if (p === '/auth/logout-all') return this.failLogoutAll ? fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.") : ok(204)
     if (p === '/push/public-key') return ok(200, { publicKey: null })

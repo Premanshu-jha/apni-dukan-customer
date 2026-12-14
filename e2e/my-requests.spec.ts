@@ -35,6 +35,7 @@ test('a resolved request is opened again by writing; too many messages keep what
   await signedIn(context, api)
   const t = api.newTicket('CUSTOMER', null, 'Where is my booking?')
   t.status = 'RESOLVED'
+  t.resolvedAt = new Date().toISOString()
   await page.goto(`/help/requests/${t.id}`)
   await expect(page.getByRole('heading', { name: 'Your question' })).toBeVisible()
   await page.getByLabel('Write again (opens it again)').fill('It happened again today.')
