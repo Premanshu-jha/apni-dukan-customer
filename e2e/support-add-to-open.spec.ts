@@ -279,9 +279,14 @@ test('a slow list: never blocks writing; the new-request form after a moment, th
   await expect(page.locator('#help-send-hint')).toHaveText('Checking your open requests…')
   await expect(page.getByLabel(subjectBox)).toBeHidden()
   await expect(page.getByLabel(subjectBox)).toBeVisible({ timeout: 4_000 })   // after about 2 s
+  await page.getByLabel(subjectBox).fill('Bookings page')
   await page.getByLabel('Your message').fill('The app shows an error on bookings.')
+  // The list comes after they typed: it stays a new request, the subject stays and Send stays ready
   await expect(page.getByRole('radio', { name: /CLZ-1001/ })).toBeVisible({ timeout: 8_000 })
   await expect(page.getByRole('radio', { name: /CLZ-1001/ })).not.toBeChecked()
+  await expect(page.getByRole('radio', { name: /It's about something else/ })).toBeChecked()
+  await expect(page.getByLabel(subjectBox)).toHaveValue('Bookings page')
+  await expect(page.getByRole('button', { name: 'Send to support' })).toBeEnabled()
   await expect(page.getByLabel('Your message')).toHaveValue('The app shows an error on bookings.')
 })
 
@@ -370,4 +375,78 @@ test('English at 360 x 640: one open request, chosen; the confirmation', async (
   await page.getByRole('button', { name: 'Add to CLZ-1001' }).click()
   await expect(page.getByRole('heading', { name: 'Added to CLZ-1001' })).toBeVisible()
   await shot(page, 'added-en-360')
+})
+
+test('round 3: a re-read that hangs never blocks: after a few seconds Send works again, and the second tap is kept once', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  await page.goto('/help?write=1')
+  await expect(page.getByRole('radio', { name: /CLZ-1001/ })).toBeChecked()
+  await page.getByLabel('Your message').fill('Any news on the refund?')
+  api.loseNextAddAnswer = true
+  api.oneDelayMs = 20_000
+  await page.getByRole('button', { name: 'Add to CLZ-1001' }).click()
+  await expect(page.getByText(/What you wrote is kept here/)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByLabel('Your message')).toHaveValue('Any news on the refund?')
+  api.oneDelayMs = 0
+  await page.getByRole('button', { name: 'Add to CLZ-1001' }).click()
+  await expect(page.getByRole('heading', { name: 'Added to CLZ-1001' })).toBeVisible()
+  expect(t.messages.filter((m) => m.body === 'Any news on the refund?')).toHaveLength(1)
+})
+
+test('round 3: several open and none chosen: Write to us puts the focus on the first request card', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.newTicket('CUSTOMER', 'Question one', 'Question number one for support.')
+  api.newTicket('CUSTOMER', 'Question two', 'Question number two for support.')
+  await page.goto('/help')
+  await page.getByRole('button', { name: 'Write to us' }).click()
+  await expect(page.getByRole('radio').first()).toBeFocused()
+})
+
+test('round 3: a screen key the backend would refuse is never sent', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.goto('/help?write=1&from=Bookings%20Page')
+  await page.getByLabel('Your message').fill('The app shows an error on bookings.')
+  await page.getByRole('button', { name: 'Send to support' }).click()
+  await expect(page.getByRole('heading', { name: 'Sent: ticket CLZ-1001' })).toBeVisible()
+  expect(api.tickets[0].messages[0].about ?? null).toBeNull()
+})
+
+test('round 3: a request resolved over a week ago offers a new request instead of "Write again", carrying its subject', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  t.status = 'RESOLVED'
+  t.resolvedAt = new Date(Date.now() - 8 * 86_400_000).toISOString()
+  await page.goto(`/help/requests/${t.id}`)
+  await expect(page.getByText(/^Resolved on .*Need more help\? Start a new request/)).toBeVisible()
+  await expect(page.getByLabel('Write again (opens it again)')).toBeHidden()
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  await expect(page).toHaveURL(/\/help\?write=1$/)
+  await expect(page.getByLabel(subjectBox)).toHaveValue('About CLZ-1001: Booking refund')
+})
+
+test('round 3: opened again 3 times today (429 TOO_MANY_REOPENS) on My request: the reason, and a new request with the words', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  t.status = 'RESOLVED'
+  t.resolvedAt = new Date().toISOString()
+  t.reopens = [0, 1, 2].map(() => new Date().toISOString())
+  await page.goto(`/help/requests/${t.id}`)
+  await page.getByLabel('Write again (opens it again)').fill('It happened again today.')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByText(/opened again several times today/)).toBeVisible()
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  await expect(page.getByLabel('Your message')).toHaveValue('It happened again today.')
+  await expect(page.getByRole('radio', { name: /It's about something else/ }).or(page.getByLabel(subjectBox))).toBeVisible()
+})
+
+test('round 3: a request whose message support moved says where it went', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  const u = api.newTicket('CUSTOMER', 'My payout', 'Different problem: my payout did not come.')
+  api.movedTo[t.id] = [{ ticketId: u.id, number: u.number, at: new Date().toISOString() }]
+  await page.goto(`/help/requests/${t.id}`)
+  await expect(page.getByText(/Our team moved some of your messages to CLZ-1002/)).toBeVisible()
+  await page.getByRole('link', { name: 'Open it' }).click()
+  await expect(page).toHaveURL(new RegExp(`/help/requests/${u.id}$`))
 })
