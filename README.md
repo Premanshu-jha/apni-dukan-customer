@@ -718,10 +718,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   No orange alpha tints (over navy they mix to a muddy grey): the salon card's offer pill is a 1.5 px `ring-accent/55`
   with peach text; the salon page's offer and unread messages are `bg-surface` with `border-accent/45` and a 4 px solid
   peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
-  `text-link` (a prompt, not good news), and "Look near another place" (no salons nearby) is secondary, so it is never
-  a second orange beside "Book now". `src/theme.test.ts` enforces the rules (no orange tints in any form or in CSS,
-  action only as a main-button fill, peach never a button, a large fill or behind light text); `e2e/helpers.ts` checks
-  the screen every e2e test ends on (one main-orange fill at most, no large peach fill, navy text on peach).
+  `text-link` (a prompt, not good news). "Look near another place" stays the main button: it is the only action on the
+  "no salons nearby" and "outside India" screens. `src/theme.test.ts` enforces the rules (no orange tints in any form
+  or in CSS, raw orange hex included; action only as a main-button fill; peach never a button, a large fill or behind
+  light text); `e2e/helpers.ts` checks the screen every e2e test ends on, and `e2e/orange-placement.spec.ts` checks
+  each screen the rules name (one main-orange fill at most, no large peach fill, navy text on peach).
 
 ### Unreleased — run by Clozest Network Private Limited
 
