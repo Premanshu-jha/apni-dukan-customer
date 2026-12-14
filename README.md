@@ -711,14 +711,17 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **A time never runs into the next word:** in Telugu a space now follows "4:30 PM" before కి / కే / తో (8 texts:
   booking, moving a booking, prices, opening hours); a unit test checks every language.
 - **The bell's count** is read every minute only while the app is in view (one query for the whole app).
-- **Two oranges that look different, as the two blues do:** `accent` is now the light orange (peach) **#ffc091**
-  (was #ff9a1a, which looked the same as the main button's #f58a07). The main button stays `action` #f58a07, the
-  strongest orange on a screen; pressed stays `action-deep` #e36a00 (the logo's own end stop). Offer prices, "% off",
-  stars, "Rate your visit", the unread badge and dots use the light orange (10.2:1 on navy, 8.2 on raised; navy on the
-  badge 10.2). Its pill and cards are tinted from the main orange (`bg-action/15` on the salon card's offer pill,
-  `border-action/40 bg-action/10` on the salon page's offer, `bg-action/5` on unread messages), because a light orange
-  tinted over navy turns grey. `src/theme.test.ts` checks the two oranges stay apart (1.55:1) and that nothing is
-  tinted from `accent`; e2e:offers checks both colours on the salon page.
+- **Two oranges that look different, as the two blues do, and where each goes:** `accent` is now the light orange
+  (peach) **#ffbe7b** (was #ff9a1a, which looked the same as the main button's #f58a07: 1.16:1, now 1.51:1). The main
+  button stays `action` #f58a07, the only main-orange fill on a screen; pressed stays `action-deep` #e36a00. Peach is
+  for good news only: offer prices, "% off", stars, the unread badge and dots (9.98:1 on navy, 7.97 on raised).
+  No orange alpha tints (over navy they mix to a muddy grey): the salon card's offer pill is a 1.5 px `ring-accent/55`
+  with peach text; the salon page's offer and unread messages are `bg-surface` with `border-accent/45` and a 4 px solid
+  peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
+  `text-link` (a prompt, not good news), and "Look near another place" (no salons nearby) is secondary, so it is never
+  a second orange beside "Book now". `src/theme.test.ts` enforces the rules (no orange tints in any form or in CSS,
+  action only as a main-button fill, peach never a button, a large fill or behind light text); `e2e/helpers.ts` checks
+  the screen every e2e test ends on (one main-orange fill at most, no large peach fill, navy text on peach).
 
 ### Unreleased — run by Clozest Network Private Limited
 

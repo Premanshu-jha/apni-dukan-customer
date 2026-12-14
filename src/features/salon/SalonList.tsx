@@ -200,7 +200,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
                 {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
                 {s.offer && (
                   <p>
-                    <span className="inline-block rounded-full bg-action/15 px-2 text-xs font-semibold text-accent">
+                    <span className="inline-block rounded-full px-2 text-xs font-semibold text-accent ring-[1.5px] ring-accent/55 ring-inset">
                       {offerBadgeText(s.offer, todayIst(new Date(s.readAt ?? fallbackNow)))}
                     </span>
                   </p>
@@ -286,7 +286,7 @@ export function SalonPhoto({ url, name, large = false }: { url: string | null; n
 function AnotherPlace() {
   const t = useT()
   return (
-    <Link to="/places" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
+    <Link to="/places" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-raised px-5 font-semibold text-ink hover:bg-line">
       {t('salon.lookNearAnotherPlace')}
     </Link>
   )
