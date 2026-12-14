@@ -159,5 +159,11 @@
   "sourcePartner": "From the Clozest Partner app",
   "sourceWhatsApp": "Sent on WhatsApp",
   "sourceEmail": "Sent by email",
-  "sourceByHand": "Taken down by our team"
+  "sourceByHand": "Taken down by our team",
+  "resolvedOn": "Resolved on {date}.",
+  "closedNow": "This request is closed.",
+  "needMoreHelp": "Need more help? Start a new request: what you typed goes with it.",
+  "startNewRequest": "Start a new request",
+  "movedTo": "Our team moved some of your messages to {number}",
+  "openIt": "Open it"
 }

@@ -159,5 +159,11 @@
   "sourcePartner": "Clozest पार्टनर ॲपमधून",
   "sourceWhatsApp": "WhatsApp वर पाठवली",
   "sourceEmail": "ईमेलने पाठवली",
-  "sourceByHand": "आमच्या टीमने नोंदवली"
+  "sourceByHand": "आमच्या टीमने नोंदवली",
+  "resolvedOn": "{date} रोजी सुटली.",
+  "closedNow": "ही विनंती बंद झाली आहे.",
+  "needMoreHelp": "अजून मदत हवी आहे? नवीन विनंती सुरू करा: तुम्ही लिहिलेले तिच्यासोबत जाईल.",
+  "startNewRequest": "नवीन विनंती सुरू करा",
+  "movedTo": "आमच्या टीमने तुमचे काही मेसेज {number} मध्ये हलवले",
+  "openIt": "उघडा"
 }
