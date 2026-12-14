@@ -6,5 +6,7 @@
     "one": "Too many tries from this network. Try again in {count} minute.",
     "other": "Too many tries from this network. Try again in {count} minutes."
   },
-  "CONSENT_NEEDED": "Please agree to the privacy policy first."
+  "CONSENT_NEEDED": "Please agree to the privacy policy first.",
+  "TICKET_CLOSED": "This request was closed a while ago. Start a new request instead.",
+  "TOO_MANY_REOPENS": "This request was opened again several times today. Start a new request instead."
 }
