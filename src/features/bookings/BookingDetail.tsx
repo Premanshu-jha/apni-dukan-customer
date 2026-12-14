@@ -97,7 +97,7 @@ export function BookingDetail() {
   const late = cancelIsLate(b)
 
   return (
-    <Page back="/bookings" title={t('bookings.bookingNo', { no: b.bookingNo })} help={{ about: t('bookings.helpAbout', { no: b.bookingNo }) }}>
+    <Page back="/bookings" title={t('bookings.bookingNo', { no: b.bookingNo })} help={{ about: t('bookings.helpAbout', { no: b.bookingNo }), screen: `bookings/${b.bookingNo.toLowerCase()}` }}>
       {/* Gone meanwhile (404 on a refresh): say so, and lead back, rather than keep an old start code as if valid */}
       {gone ? (
         <Banner tone="bad">

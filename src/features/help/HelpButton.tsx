@@ -23,11 +23,14 @@ function HelpIcon() {
 export function HelpButton({
   about,
   text,
+  screen,
   compact = false,
   wordFrom390 = false,
 }: {
   about?: string
   text?: string
+  /** The screen's item as a key ("bookings/sb7k3q9x"), so support sees which one */
+  screen?: string
   /** The tab screens' top bar: no border, a round "?" (the word read out) */
   compact?: boolean
   /** With `compact`: the word shows beside the "?" from 390 px wide */
@@ -35,7 +38,7 @@ export function HelpButton({
 }) {
   const t = useT()
   const { pathname } = useLocation()
-  const to = useHelpLink(about ?? screenSubject(pathname, t), text)
+  const to = useHelpLink(about ?? screenSubject(pathname, t), text, screen)
   const user = useSession((s) => (s.status === 'signedIn' ? s.user : null))
   // Only someone who verified an email can have requests (Need help needs it): nobody else asks
   const mayHaveRequests = user !== null && signUpSteps(user).length === 0 && !needsEmail(user)
