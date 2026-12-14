@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useAddToRequest, useMyRequest, useMyRequests } from '../../api/help'
 import { isApiError, messageOf } from '../../api/errors'
 import type { MyRequest, MyRequestMessage } from '../../api/types'
 import { Banner, Button, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
 import { SUPPORT_EMAIL } from '../../lib/config'
-import { dateTimeIst } from '../../lib/ist'
+import { dateOfIst, dateTimeIst, dayLabel } from '../../lib/ist'
 import { storage } from '../../lib/storage'
 import { useSession } from '../../store/session'
 import { AttachmentPicker, MessageFiles, useAttachments } from './Attach'
@@ -13,6 +13,7 @@ import { markReplySeen } from './replied'
 import { cleanedLength, sendError } from './text'
 import { useT } from '../../i18n'
 import { NeedOlder } from './NeedOlder'
+import { aboutClosed } from './openRequests'
 
 /** The backend's limits for adding to a request (TicketService.addToMine). */
 const ADD_MIN = 2
@@ -121,6 +122,9 @@ export function RequestDetail() {
   const [text, setText] = useState(() => storage.getJson<string>(key) ?? '')
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
+  /** The backend's reason when an add was refused because the request can't take more (shown instead of the box). */
+  const [closedNow, setClosedNow] = useState<string | null>(null)
+  const navigate = useNavigate()
   const sending = useRef(false)
 
   useEffect(() => {
@@ -166,9 +170,23 @@ export function RequestDetail() {
   const length = cleanedLength(text)
   const tooLong = length > ADD_MAX
   const resolved = ticket.status === 'RESOLVED'
+  // Resolved more than 7 days ago (canAdd false), or the add just said so (409 TICKET_CLOSED, 429 TOO_MANY_REOPENS):
+  // no "Write again" box, but a new request carrying "About CLZ-…" and what was typed
+  const closed = ticket.canAdd === false || closedNow
   // With a file the words may be left out; a file still going up (or failed) holds Send
   const withFiles = files.fileIds.length > 0
   const ready = !files.sending && !files.failed && !tooLong && (withFiles || length >= ADD_MIN)
+
+  /** A new request about this one: its subject "About CLZ-1001: …" and what they typed, as Need help's draft. */
+  function startNew() {
+    storage.setJson(`ad.helpDraft.${user.id}`, {
+      subject: aboutClosed(ticket.number, ticket.subject, t('help.aboutClosedPrefix')),
+      message: text,
+      to: 'new',
+    })
+    storage.remove(key)
+    navigate('/help?write=1')
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
@@ -184,6 +202,10 @@ export function RequestDetail() {
       setSent(true)
       box.current?.focus()   // Send is off again (empty box): keyboard and screen-reader users stay in the box
     } catch (err) {
+      if (isApiError(err, 'TICKET_CLOSED') || isApiError(err, 'TOO_MANY_REOPENS')) {
+        setClosedNow(messageOf(err))
+        return
+      }
       setError(
         isApiError(err, 'VALIDATION_FAILED')
           ? sendError(err.details, messageOf(err))
@@ -209,6 +231,23 @@ export function RequestDetail() {
           <Message key={m.seq} m={m} />
         ))}
       </ul>
+      {(detail.data?.movedTo ?? []).map((m) => (
+        <p key={m.ticketId} className="rounded-xl border border-line bg-raised px-3 py-2 text-sm">
+          {t('help.movedTo', { number: m.number })} · {dateTimeIst(m.at)}{' '}
+          <Link to={`/help/requests/${m.ticketId}`} className="inline-flex min-h-11 items-center text-link underline">
+            {t('help.openIt')}
+          </Link>
+        </p>
+      ))}
+      {closed ? (
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4" aria-live="polite">
+          <p>
+            {closedNow ?? (ticket.resolvedAt ? t('help.resolvedOn', { date: dayLabel(dateOfIst(ticket.resolvedAt)) }) : t('help.closedNow'))}{' '}
+            {t('help.needMoreHelp')}
+          </p>
+          <Button onClick={startNew}>{t('help.startNewRequest')}</Button>
+        </section>
+      ) : (
       <form onSubmit={send} className="flex flex-col gap-2" noValidate>
         <label htmlFor="request-add" className="text-sm font-medium text-muted">
           {resolved ? t('help.writeAgain') : t('help.addToRequest')}
@@ -246,6 +285,7 @@ export function RequestDetail() {
           {t('common.send')}
         </Button>
       </form>
+      )}
       <p className="text-center text-sm text-muted">
         {t('help.orEmail')}{' '}
         <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(ticket.number)}`} className="text-link underline [overflow-wrap:anywhere]">
