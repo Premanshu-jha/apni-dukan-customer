@@ -19,7 +19,7 @@ export const helpApi = {
   /** My requests, newest activity first (the latest 30). */
   mine: () => api<MyRequest[]>('GET', '/api/v1/helpdesk/tickets'),
   /** One of my requests with its messages. 404 when it isn't mine. */
-  one: (id: string) => api<MyRequestDetail>('GET', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}`),
+  one: (id: string, signal?: AbortSignal) => api<MyRequestDetail>('GET', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}`, { signal }),
   /**
    * Adds to my request (2 to 5,000 characters, or none with files); it goes back to support, reopened if resolved.
    * 429 TOO_MANY_MESSAGES; 400 FILE_NOT_FOUND / 409 FILE_ALREADY_SENT for a file that must be added again.

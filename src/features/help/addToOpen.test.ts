@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../api/errors'
 import type { MyRequest, MyRequestDetail } from '../../api/types'
-import { addToOpen, type AddApi } from './addToOpen'
+import { addToOpen, within, type AddApi } from './addToOpen'
 
 const open: MyRequest = { id: 't1', number: 'CLZ-1001', subject: 'Refund', status: 'OPEN', createdAt: '2026-12-12T09:00:00Z', lastMessageAt: '2026-12-12T09:00:00Z', source: 'CUSTOMER' }
 const detail = (body: string, files = 0): MyRequestDetail => ({
@@ -71,5 +71,26 @@ describe('adding to an open request', () => {
     expect(await addToOpen(off, open, 'More words', [], null)).toEqual({ kind: 'offline' })
     expect(off.openMine).not.toHaveBeenCalled()
     expect(off.add).not.toHaveBeenCalled()
+  })
+})
+
+describe('a follow-up read', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('gives up on its own timer even when the call never ends, and aborts it', async () => {
+    vi.useFakeTimers()
+    let aborted = false
+    const hanging = (signal: AbortSignal) =>
+      new Promise<string>(() => {
+        signal.addEventListener('abort', () => (aborted = true))
+      })
+    const result = within(3_000, hanging)
+    await vi.advanceTimersByTimeAsync(3_000)
+    await expect(result).resolves.toBeNull()
+    expect(aborted).toBe(true)
+  })
+
+  it('answers with the value when it comes in time', async () => {
+    await expect(within(3_000, async () => 'ok')).resolves.toBe('ok')
   })
 })

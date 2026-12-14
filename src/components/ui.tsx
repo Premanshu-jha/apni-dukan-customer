@@ -170,7 +170,7 @@ export function Page({
   /** With a string `back`: go there in place of this screen (no history entry), so Back can't loop */
   backReplace?: boolean
   onBack?: () => void
-  help?: false | { about?: string; text?: string }
+  help?: false | { about?: string; text?: string; screen?: string }
   children: ReactNode
   footer?: ReactNode
 }) {
@@ -218,7 +218,7 @@ export function Page({
           )}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">
-              <HelpButton about={help ? help.about : undefined} text={help ? help.text : undefined} />
+              <HelpButton about={help ? help.about : undefined} text={help ? help.text : undefined} screen={help ? help.screen : undefined} />
             </span>
           )}
         </header>

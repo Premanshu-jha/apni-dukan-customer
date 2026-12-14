@@ -63,7 +63,7 @@ export function MoveBooking() {
     <Page
       back={`/bookings/${id}`}
       title={t('bookings.moveTitle')}
-      help={{ about: t('bookings.helpAbout', { no: b.bookingNo }) }}
+      help={{ about: t('bookings.helpAbout', { no: b.bookingNo }), screen: `bookings/${b.bookingNo.toLowerCase()}` }}
       footer={
         <Button
           className="w-full"

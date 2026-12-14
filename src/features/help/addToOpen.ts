@@ -8,7 +8,7 @@ export const RECHECK_MS = 4_000
 /** The calls the add needs (helpApi). */
 export interface AddApi {
   openMine: (signal?: AbortSignal) => Promise<MyRequest[]>
-  one: (id: string) => Promise<MyRequestDetail>
+  one: (id: string, signal?: AbortSignal) => Promise<MyRequestDetail>
   add: (id: string, message: string, fileIds: string[], about: string | null) => Promise<MyRequestDetail>
 }
 
@@ -22,14 +22,21 @@ export type AddOutcome =
   /** Refused or failed: the error to show (what was typed stays). */
   | { kind: 'failed'; error: unknown }
 
-/** The call, given up after `ms` (null then, as for any failure). */
-async function within<T>(ms: number, call: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
+/**
+ * The call, given up after `ms` (null then, as for any failure): its request is aborted, and the answer is not waited
+ * for even if the call ignores the signal (its own timer settles the race).
+ */
+export async function within<T>(ms: number, call: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
   const stop = new AbortController()
-  const timer = setTimeout(() => stop.abort(), ms)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => {
+      stop.abort()
+      resolve(null)
+    }, ms)
+  })
   try {
-    return await call(stop.signal)
-  } catch {
-    return null
+    return await Promise.race([call(stop.signal).catch(() => null), late])
   } finally {
     clearTimeout(timer)
   }
@@ -64,7 +71,7 @@ export async function addToOpen(api: AddApi, request: { id: string }, message: s
   if (fresh && !openRequests(fresh).some((r) => r.id === request.id)) {
     // 404: not theirs to see (another account, or gone); anything else (resolved, or no answer in time): closed
     const why: Why =
-      (await within(RECHECK_MS, () => api.one(request.id).then((): Why => 'closed', (e): Why => (isApiError(e, 'NOT_FOUND') ? 'gone' : 'closed')))) ?? 'closed'
+      (await within(RECHECK_MS, (signal) => api.one(request.id, signal).then((): Why => 'closed', (e): Why => (isApiError(e, 'NOT_FOUND') ? 'gone' : 'closed')))) ?? 'closed'
     return { kind: 'fellBack', why, fresh }
   }
   try {
@@ -73,7 +80,7 @@ export async function addToOpen(api: AddApi, request: { id: string }, message: s
     if (isApiError(err, 'TICKET_CLOSED') || isApiError(err, 'TOO_MANY_REOPENS')) return { kind: 'fellBack', why: 'closed' }
     if (isApiError(err, 'NOT_FOUND')) return { kind: 'fellBack', why: 'gone' }
     if (isApiError(err) && err.status === 0) {
-      const now = await within(RECHECK_MS, () => api.one(request.id))
+      const now = await within(RECHECK_MS, (signal) => api.one(request.id, signal))
       if (now && arrived(now, message, fileIds.length)) return { kind: 'added', detail: now }
       if (!online()) return { kind: 'offline' }
     }

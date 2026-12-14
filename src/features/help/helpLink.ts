@@ -1,6 +1,6 @@
 import { useLocation } from 'react-router'
 import { signUpSteps, useSession } from '../../store/session'
-import { screenKey } from './openRequests'
+import { screenKey, validKey } from './openRequests'
 
 /** The screens that are themselves the help: no Help button there (it would only open the same page again). */
 export function isHelpScreen(pathname: string): boolean {
@@ -29,10 +29,12 @@ export function screenSubject(pathname: string, t: (key: string) => string): str
  * Where help is for this person: signed in with the profile done, Need help (its answers, and writing to us); signed
  * out or still giving the name, the public Contact page (Need help needs an account to reply to).
  */
-export function useHelpLink(about?: string, text?: string): string {
+export function useHelpLink(about?: string, text?: string, screen?: string): string {
   const ready = useSession((s) => s.status === 'signedIn' && s.user !== null && signUpSteps(s.user).length === 0)
-  // The screen it was opened from, as a key ("bookings/:id"): it goes with the message as `about`, never as words
-  const from = screenKey(useLocation().pathname)
+  // The screen it was opened from, as a key ("bookings/:id", or the item itself when the screen says it:
+  // "bookings/sb7k3q9x"): it goes with the message as `about`, never as words
+  const path = useLocation().pathname
+  const from = validKey(screen) ?? screenKey(path)
   if (!ready) return '/contact'
   const params = new URLSearchParams()
   if (about) params.set('about', about)

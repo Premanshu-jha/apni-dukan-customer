@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MyRequest } from '../../api/types'
-import { aboutClosed, choosable, modeOf, openRequests, screenKey, targetFrom, type Context } from './openRequests'
+import { aboutClosed, choosable, modeOf, openRequests, screenKey, targetFrom, validKey, type Context } from './openRequests'
 
 const NOW = Date.parse('2026-12-12T10:00:00Z')
 const DAY = 86_400_000
@@ -99,6 +99,22 @@ describe('the screen key', () => {
     expect(screenKey('/')).toBeNull()
     expect(screenKey('/help/requests')).toBeNull()
     expect(screenKey(null)).toBeNull()
+  })
+
+  it('keeps an item short code (booking SB12…) but never a phone number or long id', () => {
+    expect(screenKey('/bookings/SB7K3Q9X')).toBe('bookings/sb7k3q9x')
+    expect(screenKey('/bookings/9876543210')).toBe('bookings/:id')
+    expect(screenKey('/bookings/98765-43210')).toBe('bookings/:id')
+    expect(screenKey('/bookings/abcdefghijklmnop1')).toBe('bookings/:id')
+  })
+
+  it('a `from` the backend would refuse is dropped', () => {
+    expect(validKey('bookings/sb12')).toBe('bookings/sb12')
+    expect(validKey('Bookings Page')).toBeNull()
+    expect(validKey('/bookings')).toBeNull()
+    expect(validKey('x'.repeat(61))).toBeNull()
+    expect(validKey('')).toBeNull()
+    expect(validKey(null)).toBeNull()
   })
 })
 
