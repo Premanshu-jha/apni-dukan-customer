@@ -525,3 +525,62 @@ test('round 3: "Start a new request" never replaces an unsent Need help draft: i
   await page.goto('/help?write=1')
   await expect(page.getByText("You had started a message before: it's kept below.")).toBeHidden()
 })
+
+test('round 3: words typed on a closed request are never lost: a reload at every step, Keep mine, then Start a new one', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  t.status = 'RESOLVED'
+  t.resolvedAt = new Date().toISOString()
+  t.reopens = [0, 1, 2].map(() => new Date().toISOString())   // a 4th reopen today is refused (429)
+  await page.goto(`/help/requests/${t.id}`)
+  await page.evaluate(
+    ([key]) => localStorage.setItem(key, JSON.stringify({ subject: 'My payout', message: 'My payout for last week has not come yet.' })),
+    [`ad.helpDraft.${api.user.id}`],
+  )
+  const words = 'It happened again today.'
+  const box = page.getByLabel('Write again (opens it again)')
+  const refused = async () => {
+    await page.getByRole('button', { name: 'Send' }).click()
+    await expect(page.getByText(/opened again several times today/)).toBeVisible()
+  }
+  await box.fill(words)
+  await refused()
+  // Refused: their words are shown, not sent
+  await expect(page.getByText("What you wrote here (not sent yet):")).toBeVisible()
+  await expect(page.getByText(words, { exact: true })).toBeVisible()
+  // 1. Reload on the request: the words are still in its box
+  await page.reload()
+  await expect(box).toHaveValue(words)
+  await refused()
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  const asked = page.getByText("You had started a message before: it's kept below.")
+  await expect(asked).toBeVisible()
+  // 2. Reload while asked: still asked, their draft still there
+  await page.reload()
+  await expect(asked).toBeVisible()
+  await expect(page.getByLabel('Your message')).toHaveValue('My payout for last week has not come yet.')
+  // 3. Keep mine: theirs stays and gets the focus; a reload doesn't ask again
+  await page.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(page.getByLabel('Your message')).toBeFocused()
+  await page.reload()
+  await expect(asked).toBeHidden()
+  await expect(page.getByLabel('Your message')).toHaveValue('My payout for last week has not come yet.')
+  // 4. The words typed on the closed request are still on its page
+  await page.goto(`/help/requests/${t.id}`)
+  await expect(box).toHaveValue(words)
+  // 5. This time "Start a new one": the words move into Need help and survive a reload
+  await refused()
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  await page.getByRole('button', { name: /Start a new one about/ }).click()
+  await expect(page.getByLabel('Your message')).toHaveValue(words)
+  await expect(page.getByLabel('Your message')).toBeFocused()
+  await page.reload()
+  await expect(asked).toBeHidden()
+  await expect(page.getByLabel('Your message')).toHaveValue(words)
+  await expect(page.getByLabel(subjectBox)).toHaveValue('About CLZ-1001: Booking refund')
+  // 6. Sent: then (and only then) the closed request's own draft goes
+  await page.getByRole('button', { name: 'Send to support' }).click()
+  await expect(page.getByRole('heading', { name: /^Sent: ticket CLZ-100\d$/ })).toBeVisible()
+  await page.goto(`/help/requests/${t.id}`)
+  await expect(box).toHaveValue('')
+})
