@@ -584,3 +584,14 @@ test('round 3: words typed on a closed request are never lost: a reload at every
   await page.goto(`/help/requests/${t.id}`)
   await expect(box).toHaveValue('')
 })
+
+test('an add says which app it was sent from, so support names the right screen', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  await page.goto('/help?write=1')
+  await expect(page.getByRole('radio', { name: /CLZ-1001/ })).toBeChecked()
+  await page.getByLabel('Your message').fill('Any news on the refund?')
+  await page.getByRole('button', { name: 'Add to CLZ-1001' }).click()
+  await expect(page.getByRole('heading', { name: 'Added to CLZ-1001' })).toBeVisible()
+  expect(adds(api)[0].body).toMatchObject({ app: 'CUSTOMER' })
+})
