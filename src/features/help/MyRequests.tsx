@@ -187,8 +187,8 @@ export function RequestDetail() {
     storage.setJson(nextKey(user.id), {
       subject: aboutClosed(ticket.number, ticket.subject, t('help.aboutClosedPrefix')),
       message: text,
+      from: key,   // their words stay here too, until the new request is sent
     })
-    storage.remove(key)
     navigate('/help?write=1')
   }
 
@@ -249,6 +249,13 @@ export function RequestDetail() {
             {closedNow ?? (ticket.resolvedAt ? t('help.resolvedOn', { date: fullDate(dateOfIst(ticket.resolvedAt)) }) : t('help.closedNow'))}{' '}
             {t('help.needMoreHelp')}
           </p>
+          {text.trim() && (
+            // What they typed here, never sent: still theirs, and "Start a new request" carries it
+            <div className="flex flex-col gap-1">
+              <p className="text-sm text-muted">{t('help.notSentYet')}</p>
+              <blockquote className="whitespace-pre-wrap rounded-xl border border-line bg-raised p-3 text-sm [overflow-wrap:anywhere]">{text}</blockquote>
+            </div>
+          )}
           <Button id="help-start-new" onClick={startNew}>
             {t('help.startNewRequest')}
           </Button>
