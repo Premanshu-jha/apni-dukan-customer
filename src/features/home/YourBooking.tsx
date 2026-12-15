@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { MAX_UPCOMING, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
-import { dateOfIst, dayLabel, timeIst, todayIst } from '../../lib/ist'
+import { compareTimes, dateOfIst, dayLabel, timeIst, todayIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { BookingServiceIcons } from '../bookings/BookingServiceIcons'
 import { Directions } from '../bookings/Directions'
@@ -47,7 +47,7 @@ export function YourBooking() {
   // When Home opened (the reminders line's "an hour still to go" needs no ticking clock)
   const [openedAt] = useState(() => Date.now())
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
-  const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => x.startsAt.localeCompare(y.startsAt)) : []
+  const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
   const next = ahead[0] ?? null
   // The last visit only once the upcoming list says there is nothing ahead (never from a cache while it loads)
   const pastWanted = upcoming.isSuccess && next === null

@@ -1,4 +1,5 @@
 import type { MyRequest } from '../../api/types'
+import { compareTimes } from '../../lib/ist'
 
 /**
  * "Write to us" while a request is still open: the message goes into it by default, so one problem stays one request.
@@ -37,20 +38,11 @@ export interface Context {
   now: number
 }
 
-/**
- * A time as the backend writes it (Instant.toString: 0, 3, 6 or 9 digits after the second) made the same length,
- * so comparing the text keeps time order: "10:00:00.120Z" is earlier than "10:00:00.120456Z".
- */
-function timeKey(iso: string): string {
-  const m = /^(.*T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(iso)
-  return m ? `${m[1]}.${(m[2] ?? '').padEnd(9, '0')}Z` : iso
-}
-
 /** Their open requests, newest first (by when they were sent); the same moment: the lower id first, as the backend. */
 export function openRequests(list: MyRequest[] | undefined): MyRequest[] {
   return (list ?? [])
     .filter((r) => r.status !== 'RESOLVED')
-    .sort((a, b) => timeKey(b.createdAt).localeCompare(timeKey(a.createdAt)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .sort((a, b) => compareTimes(b.createdAt, a.createdAt) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
 /** From this app (an older backend that doesn't say: assumed so), not past its due date, and written on this week. */

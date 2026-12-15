@@ -122,3 +122,19 @@ export function greeting(now: Date = new Date()): string {
   if (hour >= 12 && hour < 17) return t('misc.greetingAfternoon')
   return t('misc.greetingEvening')
 }
+
+/**
+ * A time the backend sent (Instant.toString: 0, 3, 6 or 9 digits after the second) made the same length, so comparing
+ * the text keeps time order: "10:00:00.120Z" is earlier than "10:00:00.120456Z" (Date.parse would drop the microseconds).
+ */
+export function timeKey(instant: string): string {
+  const m = /^(.*T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(instant)
+  return m ? `${m[1]}.${(m[2] ?? '').padEnd(9, '0')}Z` : instant
+}
+
+/** Two times the backend sent, in time order (for sort). */
+export function compareTimes(a: string, b: string): number {
+  const x = timeKey(a)
+  const y = timeKey(b)
+  return x < y ? -1 : x > y ? 1 : 0
+}
