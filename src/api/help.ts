@@ -24,8 +24,9 @@ export const helpApi = {
    * Adds to my request (2 to 5,000 characters, or none with files); it goes back to support, reopened if resolved.
    * 429 TOO_MANY_MESSAGES; 400 FILE_NOT_FOUND / 409 FILE_ALREADY_SENT for a file that must be added again.
    */
+  /** `app`: which app the screen (`about`) is in, so support sees the right one (backend V116). */
   add: (id: string, message: string, fileIds: string[] = [], about: string | null = null) =>
-    api<MyRequestDetail>('POST', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}/messages`, { body: { message, fileIds, about } }),
+    api<MyRequestDetail>('POST', `/api/v1/helpdesk/tickets/${encodeURIComponent(id)}/messages`, { body: { message, fileIds, about, app: 'CUSTOMER' } }),
 }
 
 /**
