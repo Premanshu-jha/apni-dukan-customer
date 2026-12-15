@@ -720,7 +720,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
   peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
   `text-link` (a prompt, not good news). "Look near another place" stays the main button: it is the only action on the
   "no salons nearby" and "outside India" screens. `src/theme.test.ts` enforces the rules (no orange tints in any form
-  or in CSS, raw orange hex included; action only as a main-button fill; peach never a button, a large fill or behind
+  or in CSS, raw orange hex in a utility or an inline style included; action only as a main-button fill; peach never a button, a large fill or behind
   light text); `e2e/helpers.ts` checks the screen every e2e test ends on, and `e2e/orange-placement.spec.ts` checks
   each screen the rules name (one main-orange fill at most, no large peach fill, navy text on peach).
 
