@@ -14,14 +14,15 @@
   "greetingMorning": "காலை வணக்கம்",
   "greetingAfternoon": "மதிய வணக்கம்",
   "greetingEvening": "மாலை வணக்கம்",
-
   "priceFrom": "{price} முதல்",
   "durationMin": "{minutes} நிமி.",
   "durationHours": "{hours} மணி",
   "durationHoursMin": "{hours} மணி {minutes} நிமி.",
-
   "ratingNew": "புதியது",
-  "ratingNewCount": { "one": "புதியது · {count} ரேட்டிங்", "other": "புதியது · {count} ரேட்டிங்" },
+  "ratingNewCount": {
+    "one": "புதியது · {count} ரேட்டிங்",
+    "other": "புதியது · {count} ரேட்டிங்"
+  },
   "servicesMore": "+{count} மேலும்",
   "openTill": "திறந்துள்ளது · {time} வரை",
   "opensAt": "{time}-க்குத் திறக்கும்",
@@ -46,11 +47,9 @@
   "offerAllServices": "எல்லா சர்வீஸ்களுக்கும்",
   "offerOnServices": "{names}-க்கு",
   "offerSomeServices": "சில சர்வீஸ்களுக்கு",
-
   "placeHome": "வீடு",
   "placeWork": "வேலை இடம்",
   "placeSaved": "சேமித்த இடம்",
-
   "addressLineProblem": "உங்கள் வீடு அல்லது ஃப்ளாட் எண்ணையும் தெருவையும் டைப் செய்யுங்கள்.",
   "addressAreaProblem": "ஏரியாவை டைப் செய்யுங்கள்.",
   "addressCityProblem": "ஊரை டைப் செய்யுங்கள்.",
@@ -67,9 +66,7 @@
   "searchCheckAddress": "மேலே உள்ள முகவரி, ஏரியா, ஊர், பின்கோடைச் சரிபார்த்து, மீண்டும் முயலுங்கள்.",
   "searchBroken": "முகவரி தேடல் இப்போது வேலை செய்யவில்லை. இப்போதைய லொகேஷனைப் பயன்படுத்துங்கள், அல்லது கொஞ்ச நேரம் கழித்து முயலுங்கள்.",
   "addressFilled": "உங்கள் லொகேஷனை வைத்து முகவரியை நிரப்பியுள்ளோம். சரிபார்த்து, தவறு இருந்தால் திருத்துங்கள்.",
-
   "uploadLinkExpiredAddAgain": "அப்லோட் லிங்க் காலாவதியாகிவிட்டது. வீடியோவை மீண்டும் சேருங்கள்.",
-
   "iconHaircut": "ஹேர்கட்",
   "iconTrim": "ட்ரிம்",
   "iconBeard": "தாடி",
@@ -97,5 +94,18 @@
   "iconPiercing": "காது / மூக்கு குத்துதல்",
   "iconKids": "குழந்தைகள்",
   "iconPackage": "பேக்கேஜ் / காம்போ",
-  "iconOther": "பொது (சலூன் சேர்)"
+  "iconOther": "பொது (சலூன் சேர்)",
+  "dayMonth": "{day} {month}",
+  "monthShortJan": "ஜன",
+  "monthShortFeb": "பிப்",
+  "monthShortMar": "மார்",
+  "monthShortApr": "ஏப்",
+  "monthShortMay": "மே",
+  "monthShortJun": "ஜூன்",
+  "monthShortJul": "ஜூலை",
+  "monthShortAug": "ஆக",
+  "monthShortSep": "செப்",
+  "monthShortOct": "அக்",
+  "monthShortNov": "நவ",
+  "monthShortDec": "டிச"
 }

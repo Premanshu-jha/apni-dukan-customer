@@ -94,5 +94,18 @@
   "iconPiercing": "పియర్సింగ్ (కుట్టడం)",
   "iconKids": "పిల్లలు",
   "iconPackage": "ప్యాకేజ్ / కాంబో",
-  "iconOther": "జనరల్ (సెలూన్ కుర్చీ)"
+  "iconOther": "జనరల్ (సెలూన్ కుర్చీ)",
+  "dayMonth": "{day} {month}",
+  "monthShortJan": "జన",
+  "monthShortFeb": "ఫిబ్ర",
+  "monthShortMar": "మార్చి",
+  "monthShortApr": "ఏప్రి",
+  "monthShortMay": "మే",
+  "monthShortJun": "జూన్",
+  "monthShortJul": "జూలై",
+  "monthShortAug": "ఆగ",
+  "monthShortSep": "సెప్టెం",
+  "monthShortOct": "అక్టో",
+  "monthShortNov": "నవం",
+  "monthShortDec": "డిసెం"
 }

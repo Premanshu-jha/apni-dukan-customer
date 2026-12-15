@@ -14,14 +14,15 @@
   "greetingMorning": "सुप्रभात",
   "greetingAfternoon": "नमस्ते",
   "greetingEvening": "शुभ संध्या",
-
   "priceFrom": "{price} से",
   "durationMin": "{minutes} मि.",
   "durationHours": "{hours} घं.",
   "durationHoursMin": "{hours} घं. {minutes} मि.",
-
   "ratingNew": "नया",
-  "ratingNewCount": { "one": "नया · {count} रेटिंग", "other": "नया · {count} रेटिंग" },
+  "ratingNewCount": {
+    "one": "नया · {count} रेटिंग",
+    "other": "नया · {count} रेटिंग"
+  },
   "servicesMore": "+{count} और",
   "openTill": "खुला है · {time} तक",
   "opensAt": "{time} बजे खुलेगा",
@@ -46,11 +47,9 @@
   "offerAllServices": "सारी सर्विस पर",
   "offerOnServices": "{names} पर",
   "offerSomeServices": "कुछ सर्विस पर",
-
   "placeHome": "घर",
   "placeWork": "ऑफ़िस",
   "placeSaved": "सेव की गई जगह",
-
   "addressLineProblem": "अपना मकान या फ़्लैट नंबर और गली डालें।",
   "addressAreaProblem": "इलाक़ा डालें।",
   "addressCityProblem": "शहर डालें।",
@@ -67,9 +66,7 @@
   "searchCheckAddress": "ऊपर पता, इलाक़ा, शहर और पिनकोड देख लें, फिर कोशिश करें।",
   "searchBroken": "पता खोजना अभी काम नहीं कर रहा। अपनी अभी की लोकेशन लें, या बाद में फिर कोशिश करें।",
   "addressFilled": "हमने आपकी लोकेशन से पता भर दिया है। इसे देख लें और जो ग़लत हो उसे ठीक कर दें।",
-
   "uploadLinkExpiredAddAgain": "अपलोड लिंक का समय ख़त्म हो गया। वीडियो फिर से जोड़ें।",
-
   "iconHaircut": "हेयरकट",
   "iconTrim": "ट्रिम",
   "iconBeard": "दाढ़ी",
@@ -97,5 +94,18 @@
   "iconPiercing": "पियर्सिंग",
   "iconKids": "बच्चे",
   "iconPackage": "पैकेज / कॉम्बो",
-  "iconOther": "आम (सैलून की कुर्सी)"
+  "iconOther": "आम (सैलून की कुर्सी)",
+  "dayMonth": "{day} {month}",
+  "monthShortJan": "जन",
+  "monthShortFeb": "फ़र",
+  "monthShortMar": "मार्च",
+  "monthShortApr": "अप्रैल",
+  "monthShortMay": "मई",
+  "monthShortJun": "जून",
+  "monthShortJul": "जुलाई",
+  "monthShortAug": "अग",
+  "monthShortSep": "सित",
+  "monthShortOct": "अक्टू",
+  "monthShortNov": "नवं",
+  "monthShortDec": "दिसं"
 }
