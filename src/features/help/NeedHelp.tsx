@@ -18,6 +18,7 @@ import { CallUs } from './CallUs'
 import { OpenRequestPicker } from './OpenRequestPicker'
 import { aboutClosed, CHECKING_MS, modeOf, openRequests, targetFrom, validKey, type Target, type Why } from './openRequests'
 import { addToOpen } from './addToOpen'
+import { nextKey } from './drafts'
 import { useT } from '../../i18n'
 
 /** The backend's limits (TicketService): a message of 10 to 5,000 characters, a subject of at most 100. */
@@ -60,11 +61,23 @@ export function NeedHelp() {
   // keep=1 (a Help button): a draft with a message always stays, the link only fills what it left empty (a subject
   // alone, with nothing written under it, is most likely the last Help button's and gives way to this one's)
   const keep = params.get('keep') === '1'
-  const saved = keep
-    ? draft?.message.trim() ? draft : null
-    : !params.has('about') || draft?.subject === params.get('about') ? draft : null
-  const [subject, setSubject] = useState(saved?.subject || params.get('about') || '')
-  const [message, setMessage] = useState(saved?.message || params.get('text') || '')
+  // "Start a new request" on a closed request handed over its subject and words: a draft with their own words stays
+  // (they're asked whether to start the new one instead), else the form starts with it as a new request
+  const [next] = useState(() => storage.getJson<{ subject: string; message: string }>(nextKey(user.id)))
+  const keepTheirs = Boolean(next && draft?.message.trim())
+  const startWith = next && !keepTheirs ? next : null
+  const saved = next
+    ? keepTheirs ? draft : null
+    : keep
+      ? draft?.message.trim() ? draft : null
+      : !params.has('about') || draft?.subject === params.get('about') ? draft : null
+  const [subject, setSubject] = useState(startWith ? startWith.subject.slice(0, SUBJECT_MAX) : saved?.subject || params.get('about') || '')
+  const [message, setMessage] = useState(startWith ? startWith.message : saved?.message || params.get('text') || '')
+  /** Their own draft was kept over the closed request's: "Start a new one about …" or "Keep mine". */
+  const [askNext, setAskNext] = useState(keepTheirs)
+  useEffect(() => {
+    if (next) storage.remove(nextKey(user.id))   // once (removed here, not while reading: React may read twice)
+  }, [next, user.id])
   const hasDraft = Boolean(saved && (saved.subject.trim() || saved.message.trim()))
   // The form shows at once for a link that asks to write (a message to send, "Let us know") or a draft to finish;
   // a Help button's subject alone waits for Write to us, so the answers below are seen first
@@ -91,7 +104,7 @@ export function NeedHelp() {
   const [done, setDone] = useState<HelpTicket | null>(null)
   /** Added to an open request: which one (the confirmation names it). */
   const [added, setAdded] = useState<{ id: string; number: string } | null>(null)
-  const [to, setTo] = useState<Target | undefined>(() => targetFrom(saved?.to))
+  const [to, setTo] = useState<Target | undefined>(() => (startWith ? 'new' : targetFrom(saved?.to)))
   // The link filled something in (a screen's subject, a booking, an error's words): never chosen for them, and the
   // link's words never go into someone's open request untouched. With words for the message: a new request first.
   const linkAbout = params.get('about')
@@ -147,6 +160,15 @@ export function NeedHelp() {
   /** "You're offline. What you wrote is kept." (nothing was sent). */
   const [offline, setOffline] = useState(false)
   const sending = useRef(false)
+  // From "Start a new request" on a closed request: the message box (their words, the subject set) once it's ready
+  const focusNext = useRef(Boolean(next))
+  useEffect(() => {
+    if (!focusNext.current || mode.kind === 'checking') return
+    focusNext.current = false
+    const box = document.getElementById('help-message')
+    box?.focus()
+    box?.scrollIntoView?.({ block: 'center' })
+  }, [mode.kind])
   // Opened by tapping Write to us (not on arrival): the form's first box gets the focus
   const focusForm = useRef(false)
   useEffect(() => {
@@ -384,6 +406,29 @@ export function NeedHelp() {
       <p className="text-muted">
         {t('help.intro')}
       </p>
+      {askNext && next && (
+        <Banner tone="info">
+          <p>{t('help.draftKept')}</p>
+          <div className="mt-2 flex flex-wrap gap-x-4">
+            <button
+              type="button"
+              className="min-h-11 text-left text-link underline"
+              onClick={() => {
+                setSubject(next.subject.slice(0, SUBJECT_MAX))
+                setMessage(next.message)
+                setTo('new')
+                setAskNext(false)
+                document.getElementById('help-message')?.focus()
+              }}
+            >
+              {t('help.draftReplace', { about: next.subject })}
+            </button>
+            <button type="button" className="min-h-11 text-link underline" onClick={() => setAskNext(false)}>
+              {t('help.draftKeep')}
+            </button>
+          </div>
+        </Banner>
+      )}
       {open.data && mode.kind !== 'checking' && <OpenRequestPicker
           list={open.data}
           mode={mode}
