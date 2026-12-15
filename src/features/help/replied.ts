@@ -1,4 +1,5 @@
 import type { MyRequest } from '../../api/types'
+import { compareTimes } from '../../lib/ist'
 import { storage } from '../../lib/storage'
 
 /**
@@ -34,10 +35,10 @@ export function markReplySeen(userId: string, ticketId: string, lastMessageAt: s
 function unread(r: MyRequest, seen: Record<string, string>): boolean {
   const at = seen[r.id]
   if (r.lastReplyAt !== undefined) {
-    return r.lastReplyAt !== null && (at === undefined || Date.parse(r.lastReplyAt) > Date.parse(at))
+    return r.lastReplyAt !== null && (at === undefined || compareTimes(r.lastReplyAt, at) > 0)
   }
   if (r.status !== 'WAITING') return false
-  return at === undefined || Date.parse(r.lastMessageAt) > Date.parse(at)
+  return at === undefined || compareTimes(r.lastMessageAt, at) > 0
 }
 
 /** Whether support replied to any of these requests with something this person hasn't opened yet (the Help dot). */

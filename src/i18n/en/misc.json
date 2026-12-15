@@ -14,14 +14,15 @@
   "greetingMorning": "Good morning",
   "greetingAfternoon": "Good afternoon",
   "greetingEvening": "Good evening",
-
   "priceFrom": "from {price}",
   "durationMin": "{minutes} min",
   "durationHours": "{hours} h",
   "durationHoursMin": "{hours} h {minutes} min",
-
   "ratingNew": "New",
-  "ratingNewCount": { "one": "New · {count} rating", "other": "New · {count} ratings" },
+  "ratingNewCount": {
+    "one": "New · {count} rating",
+    "other": "New · {count} ratings"
+  },
   "servicesMore": "+{count} more",
   "openTill": "Open · till {time}",
   "opensAt": "Opens at {time}",
@@ -46,11 +47,9 @@
   "offerAllServices": "on all services",
   "offerOnServices": "on {names}",
   "offerSomeServices": "on some services",
-
   "placeHome": "Home",
   "placeWork": "Work",
   "placeSaved": "Saved place",
-
   "addressLineProblem": "Enter your house or flat number and street.",
   "addressAreaProblem": "Enter the area.",
   "addressCityProblem": "Enter the city.",
@@ -67,9 +66,7 @@
   "searchCheckAddress": "Check the address, area, city and pincode above, then try again.",
   "searchBroken": "Address search isn't working right now. Use your current location, or try again later.",
   "addressFilled": "We filled the address from your location. Check it and correct anything that's wrong.",
-
   "uploadLinkExpiredAddAgain": "The upload link ran out. Add the video again.",
-
   "iconHaircut": "Haircut",
   "iconTrim": "Trim",
   "iconBeard": "Beard",
@@ -97,5 +94,18 @@
   "iconPiercing": "Piercing",
   "iconKids": "Kids",
   "iconPackage": "Package / combo",
-  "iconOther": "General (salon chair)"
+  "iconOther": "General (salon chair)",
+  "dayMonth": "{day} {month}",
+  "monthShortJan": "Jan",
+  "monthShortFeb": "Feb",
+  "monthShortMar": "Mar",
+  "monthShortApr": "Apr",
+  "monthShortMay": "May",
+  "monthShortJun": "Jun",
+  "monthShortJul": "Jul",
+  "monthShortAug": "Aug",
+  "monthShortSep": "Sep",
+  "monthShortOct": "Oct",
+  "monthShortNov": "Nov",
+  "monthShortDec": "Dec"
 }

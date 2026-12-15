@@ -14,14 +14,15 @@
   "greetingMorning": "शुभ सकाळ",
   "greetingAfternoon": "शुभ दुपार",
   "greetingEvening": "शुभ संध्याकाळ",
-
   "priceFrom": "{price} पासून",
   "durationMin": "{minutes} मि.",
   "durationHours": "{hours} तास",
   "durationHoursMin": "{hours} तास {minutes} मि.",
-
   "ratingNew": "नवीन",
-  "ratingNewCount": { "one": "नवीन · {count} रेटिंग", "other": "नवीन · {count} रेटिंग" },
+  "ratingNewCount": {
+    "one": "नवीन · {count} रेटिंग",
+    "other": "नवीन · {count} रेटिंग"
+  },
   "servicesMore": "+{count} आणखी",
   "openTill": "उघडे · {time} पर्यंत",
   "opensAt": "{time} ला उघडते",
@@ -46,11 +47,9 @@
   "offerAllServices": "सगळ्या सर्व्हिसेसवर",
   "offerOnServices": "{names} वर",
   "offerSomeServices": "काही सर्व्हिसेसवर",
-
   "placeHome": "घर",
   "placeWork": "ऑफिस",
   "placeSaved": "सेव्ह केलेली जागा",
-
   "addressLineProblem": "तुमचा घर किंवा फ्लॅट नंबर आणि रस्ता टाका.",
   "addressAreaProblem": "एरिया टाका.",
   "addressCityProblem": "शहर टाका.",
@@ -67,9 +66,7 @@
   "searchCheckAddress": "वरचा पत्ता, एरिया, शहर आणि पिनकोड तपासा, मग पुन्हा प्रयत्न करा.",
   "searchBroken": "पत्ता शोधणे सध्या चालत नाही. तुमचे सध्याचे लोकेशन वापरा, किंवा थोड्या वेळाने पुन्हा प्रयत्न करा.",
   "addressFilled": "तुमच्या लोकेशनवरून आम्ही पत्ता भरला आहे. तो तपासा आणि काही चुकले असेल तर दुरुस्त करा.",
-
   "uploadLinkExpiredAddAgain": "अपलोड लिंकची वेळ संपली. व्हिडिओ पुन्हा जोडा.",
-
   "iconHaircut": "हेअरकट",
   "iconTrim": "ट्रिम",
   "iconBeard": "दाढी",
@@ -97,5 +94,18 @@
   "iconPiercing": "कान-नाक टोचणे",
   "iconKids": "लहान मुले",
   "iconPackage": "पॅकेज / कॉम्बो",
-  "iconOther": "सर्वसाधारण (सलूनची खुर्ची)"
+  "iconOther": "सर्वसाधारण (सलूनची खुर्ची)",
+  "dayMonth": "{day} {month}",
+  "monthShortJan": "जाने",
+  "monthShortFeb": "फेब्रु",
+  "monthShortMar": "मार्च",
+  "monthShortApr": "एप्रि",
+  "monthShortMay": "मे",
+  "monthShortJun": "जून",
+  "monthShortJul": "जुलै",
+  "monthShortAug": "ऑग",
+  "monthShortSep": "सप्टें",
+  "monthShortOct": "ऑक्टो",
+  "monthShortNov": "नोव्हें",
+  "monthShortDec": "डिसें"
 }

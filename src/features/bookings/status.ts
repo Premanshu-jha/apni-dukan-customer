@@ -1,3 +1,4 @@
+import { compareTimes } from '../../lib/ist'
 import type { BookingStatus } from '../../api/types'
 
 /** The key of each status's words (translated where shown). */
@@ -31,5 +32,5 @@ export function earlierOffer(value: string | null): string | null {
 
 /** Whether instant a is before instant b (as moments: "…:00Z" and "…:00.000Z" are the same time). */
 export function isEarlier(a: string, b: string): boolean {
-  return Date.parse(a) < Date.parse(b)
+  return compareTimes(a, b) < 0
 }

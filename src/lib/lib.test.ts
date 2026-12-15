@@ -1,4 +1,4 @@
-import { addDays, clock12, dateOfIst, dateTimeIst, dayLabel, endTimeIst, greeting, nextDates, timeIst, todayIst, weekdayName } from './ist'
+import { addDays, clock12, compareTimes, dateOfIst, dateTimeIst, dayLabel, endTimeIst, greeting, nextDates, timeIst, timeKey, todayIst, weekdayName } from './ist'
 import { resetLanguageForTests, setLanguage } from '../i18n'
 import { bookAgainLink } from '../features/home/bookAgain'
 import { clashesWithMine } from '../features/salon/clash'
@@ -37,6 +37,15 @@ describe('India time', () => {
     expect(clock12('24:00')).toBe('midnight')   // a salon open till the end of the day
     expect(weekdayName(1)).toBe('Mon')
     expect(weekdayName(7)).toBe('Sun')
+  })
+})
+
+describe('times the backend sent', () => {
+  it('compare in time order whatever their length (Instant.toString writes 0, 3, 6 or 9 digits after the second)', () => {
+    const times = ['2026-12-11T10:00:00.120456Z', '2026-12-11T10:00:00Z', '2026-12-11T10:00:00.120Z', '2026-12-11T09:59:59.999999Z']
+    expect([...times].sort(compareTimes)).toEqual(['2026-12-11T09:59:59.999999Z', '2026-12-11T10:00:00Z', '2026-12-11T10:00:00.120Z', '2026-12-11T10:00:00.120456Z'])
+    expect(compareTimes('2026-12-11T10:00:00.120Z', '2026-12-11T10:00:00.120000Z')).toBe(0)
+    expect(timeKey('2026-12-11T10:00:00.12Z')).toBe('2026-12-11T10:00:00.120000000Z')
   })
 })
 
