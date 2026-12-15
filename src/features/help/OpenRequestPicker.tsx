@@ -49,10 +49,23 @@ export function OpenRequestPicker({
   const more = open.length - shown.length
   /** "Discard what you wrote?" is showing (one confirm before anything is cleared). */
   const [asking, setAsking] = useState(false)
+  /** Discarded: the warning no longer says what they wrote is kept. */
+  const [discarded, setDiscarded] = useState(false)
   const question = useRef<HTMLParagraphElement>(null)
+  const discardLink = useRef<HTMLButtonElement>(null)
+  /** Closing the confirm without discarding gives the focus back to "Not needed? Discard". */
+  const backToLink = useRef(false)
   useEffect(() => {
     if (asking) question.current?.focus()   // read out at once; Keep it / Discard are next with Tab
+    else if (backToLink.current) {
+      backToLink.current = false
+      discardLink.current?.focus()
+    }
   }, [asking])
+  const keepIt = () => {
+    backToLink.current = true
+    setAsking(false)
+  }
   if (open.length === 0 && mode.kind !== 'new') return null
 
   return (
@@ -61,7 +74,10 @@ export function OpenRequestPicker({
         // Brought into view and focused when it appears (NeedHelp): it explains why the form changed
         <div id="help-fellback" tabIndex={-1} className="outline-none">
           <Banner tone="warn">
-            {t(mode.fellBack.why === 'closed' ? 'help.openClosedNow' : 'help.openGone', { number: mode.fellBack.number })}
+            {t(
+              `${mode.fellBack.why === 'closed' ? 'help.openClosedNow' : 'help.openGone'}${discarded ? 'Discarded' : ''}`,
+              { number: mode.fellBack.number },
+            )}
           </Banner>
         </div>
       )}
@@ -69,23 +85,34 @@ export function OpenRequestPicker({
         // Just after the warning (not inside it, so the warning alone is read out): the next stop with Tab
         <div className="-mt-2">
           {!asking && (
-            <button type="button" onClick={() => setAsking(true)} className="inline-flex min-h-11 items-center text-sm text-link underline">
+            <button ref={discardLink} type="button" onClick={() => setAsking(true)} className="inline-flex min-h-11 items-center text-sm text-link underline">
               {t('help.discardDraft')}
             </button>
           )}
           {asking && (
-            <div className="mt-2 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3" role="group" aria-labelledby="help-discard-q">
+            <div
+              className="mt-2 flex flex-col gap-2 rounded-xl border border-line bg-surface p-3"
+              role="group"
+              aria-labelledby="help-discard-q"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  keepIt()
+                }
+              }}
+            >
               <p id="help-discard-q" ref={question} tabIndex={-1} className="text-sm outline-none">
                 {t('help.discardConfirm')}
               </p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setAsking(false)} className="min-h-11 rounded-xl border border-line px-4 text-sm font-medium">
+                <button type="button" onClick={keepIt} className="min-h-11 rounded-xl border border-line px-4 text-sm font-medium">
                   {t('help.discardKeep')}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
                     setAsking(false)
+                    setDiscarded(true)
                     onDiscard()
                   }}
                   className="min-h-11 rounded-xl border border-bad px-4 text-sm font-medium text-bad"
