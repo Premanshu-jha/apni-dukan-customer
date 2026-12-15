@@ -423,6 +423,7 @@ test('round 3: a request resolved over a week ago offers a new request instead o
   await page.getByRole('button', { name: 'Start a new request' }).click()
   await expect(page).toHaveURL(/\/help\?write=1$/)
   await expect(page.getByLabel(subjectBox)).toHaveValue('About CLZ-1001: Booking refund')
+  await expect(page.getByLabel('Your message')).toBeFocused()
 })
 
 test('round 3: opened again 3 times today (429 TOO_MANY_REOPENS) on My request: the reason, and a new request with the words', async ({ page, context, api }) => {
@@ -435,6 +436,7 @@ test('round 3: opened again 3 times today (429 TOO_MANY_REOPENS) on My request: 
   await page.getByLabel('Write again (opens it again)').fill('It happened again today.')
   await page.getByRole('button', { name: 'Send' }).click()
   await expect(page.getByText(/opened again several times today/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Start a new request' })).toBeFocused()
   await page.getByRole('button', { name: 'Start a new request' }).click()
   await expect(page.getByLabel('Your message')).toHaveValue('It happened again today.')
   await expect(page.getByRole('radio', { name: /It's about something else/ }).or(page.getByLabel(subjectBox))).toBeVisible()
@@ -469,7 +471,14 @@ test('round 3: resolved meanwhile, "Not needed? Discard" (keyboard, one confirm)
   await page.keyboard.press('Enter')
   await expect(page.getByText("Discard what you wrote here? Nothing you've already sent is changed.")).toBeFocused()
   await page.getByRole('button', { name: 'Keep it' }).click()
+  await expect(discard).toBeFocused()   // back where they were
   await expect(page.getByLabel('Your message')).toHaveValue('Also, the salon was rude.')
+  // Esc closes the confirm the same way
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Keep it' })).toBeHidden()
+  await expect(discard).toBeFocused()
   // Discard: the words, the subject and the saved draft go; nothing sent is touched, nothing new is sent
   await discard.click()
   await page.getByRole('button', { name: 'Discard', exact: true }).click()
@@ -477,8 +486,42 @@ test('round 3: resolved meanwhile, "Not needed? Discard" (keyboard, one confirm)
   await expect(page.getByLabel('Your message')).toBeFocused()
   await expect(page.getByLabel(subjectBox)).toHaveValue('')
   await expect(discard).toBeHidden()
+  // Nothing is kept now: the warning no longer says so
+  await expect(page.locator('#help-fellback')).toHaveText('CLZ-1001 is resolved now, so this will go as a new request.')
   expect(api.tickets).toHaveLength(1)
   expect(t.messages.map((m) => m.body)).toEqual(['My booking SB12 was cancelled by the salon.', 'Refunded.'])
   await page.reload()
   await expect(page.getByLabel('Your message')).toHaveValue('')
+})
+
+test('round 3: "Start a new request" never replaces an unsent Need help draft: it stays, and they are asked', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const t = api.newTicket('CUSTOMER', 'Booking refund', 'My booking SB12 was cancelled by the salon.')
+  t.status = 'RESOLVED'
+  t.resolvedAt = new Date(Date.now() - 8 * 86_400_000).toISOString()
+  await page.goto(`/help/requests/${t.id}`)
+  await page.evaluate(
+    ([key]) => localStorage.setItem(key, JSON.stringify({ subject: 'My payout', message: 'My payout for last week has not come yet.' })),
+    [`ad.helpDraft.${api.user.id}`],
+  )
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  await expect(page).toHaveURL(/\/help\?write=1$/)
+  // Their draft is kept, and the choice is theirs
+  await expect(page.getByText("You had started a message before: it's kept below.")).toBeVisible()
+  await expect(page.getByLabel('Your message')).toHaveValue('My payout for last week has not come yet.')
+  await expect(page.getByLabel(subjectBox)).toHaveValue('My payout')
+  await expect(page.getByLabel('Your message')).toBeFocused()
+  // "Keep mine" keeps it as it is
+  await page.getByRole('button', { name: 'Keep mine' }).click()
+  await expect(page.getByText("You had started a message before: it's kept below.")).toBeHidden()
+  await expect(page.getByLabel('Your message')).toHaveValue('My payout for last week has not come yet.')
+  // Back again: this time they start the new one
+  await page.goto(`/help/requests/${t.id}`)
+  await page.getByRole('button', { name: 'Start a new request' }).click()
+  await page.getByRole('button', { name: /Start a new one about .About CLZ-1001: Booking refund./ }).click()
+  await expect(page.getByLabel(subjectBox)).toHaveValue('About CLZ-1001: Booking refund')
+  await expect(page.getByLabel('Your message')).toHaveValue('')
+  // Handed over once: a later visit to Need help doesn't ask again
+  await page.goto('/help?write=1')
+  await expect(page.getByText("You had started a message before: it's kept below.")).toBeHidden()
 })
