@@ -24,8 +24,15 @@ test("a salon's offer: the badge, the page, the prices at the offer's times, and
   await expect(haircut).toContainText('₹150')
   await expect(offers.getByText('25% off', { exact: true })).toHaveClass(/text-accent/)
   await expect(haircut.getByText('₹150', { exact: true })).toHaveClass(/text-accent/)
+  // Two oranges that look different: the offer in the light orange (#ffbe7b) on the card's own background with a solid
+  // light-orange strip on its left (no orange tint), and the main button in the main orange (#f58a07)
+  await expect(offers.getByText('25% off', { exact: true })).toHaveCSS('color', 'rgb(255, 190, 123)')
+  const offerRow = offers.locator('p').filter({ hasText: '25% off' })
+  await expect(offerRow).toHaveCSS('border-left-color', 'rgb(255, 190, 123)')
+  await expect(offerRow).toHaveCSS('background-color', 'rgb(15, 39, 82)')
 
   await page.getByLabel(/Haircut/).check()
+  await expect(page.getByRole('button', { name: 'Pick a time' })).toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await page.getByRole('button', { name: 'Pick a time' }).click()
   await page.getByRole('button', { name: 'Tomorrow' }).click()
   await expect(page.getByText("Times marked % have the salon's offer price.")).toBeVisible()
