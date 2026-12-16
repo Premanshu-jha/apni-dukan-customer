@@ -191,9 +191,27 @@ jobs:
       - name: Build the test APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
+      # Filling SMS codes uses Google's SMS User Consent API (SmsCodePlugin), which needs no SMS permission. The app,
+      # with every library in it, must never ask for one (Google Play allows them only for the phone's SMS app)
+      - name: The app's permissions, from the merged manifest (never an SMS one)
+        run: |
+          manifest=$(find android/app/build/intermediates -path '*merged_manifest*' -path '*debug*' -name AndroidManifest.xml | head -1)
+          test -n "$manifest" || { echo "::error title=Permissions::No merged manifest found"; exit 1; }
+          echo "$manifest"
+          tr '\n' ' ' < "$manifest" | grep -o '<uses-permission[^>]*>' | grep -o 'android:name="[^"]*"' | sort -u
+          if grep -Eq 'android\.permission\.(READ_SMS|RECEIVE_SMS|SEND_SMS|RECEIVE_MMS|RECEIVE_WAP_PUSH)' "$manifest"; then
+            echo "::error title=Permissions::The app asks for an SMS permission"
+            exit 1
+          fi
       # The fingerprint is public (assetlinks.json lists it): printed so it can be checked against the site's file
       - name: The test APK's key fingerprint (for assetlinks.json)
         run: keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep 'SHA256:'
+      # Public too: an SMS with this hash reaches a test APK without Google's prompt (SMS Retriever, SmsCodePlugin). Apps
+      # from the Play Store have the Play App Signing key's hash instead (README, "Filling the SMS code")
+      - name: The test APK's SMS app hash (SMS Retriever)
+        run: |
+          keytool -exportcert -rfc -alias androiddebugkey -keystore ~/.android/debug.keystore -storepass android > "$RUNNER_TEMP/debug-cert.pem"
+          node scripts/sms-app-hash.mjs "$RUNNER_TEMP/debug-cert.pem"
       - name: The upload key, when it is set (never for a kirana test build)
         if: steps.kirana.outputs.test_build != 'true'
         env:
