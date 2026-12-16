@@ -518,6 +518,60 @@ when first needed: location (salons near you) and notifications; `allowBackup="f
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
 (Profile › Delete account), the data safety form (phone, name, email, location, bookings).
 
+### Filling the SMS code (Android)
+
+In the Play Store app the SMS code goes into the box by itself (`src/lib/smsCode.ts`,
+`android/.../SmsCodePlugin.java`). The app asks for **no SMS permission** and never sees any other message; CI's
+`android` job fails if the merged manifest (the app with every library) ever asks for READ_SMS, RECEIVE_SMS,
+SEND_SMS, RECEIVE_MMS or RECEIVE_WAP_PUSH, and prints the permissions it has. The website and iPhones are unchanged
+(the box keeps `autocomplete="one-time-code"`, so iPhones and browsers can still suggest the code themselves).
+
+- **When:** each screen starts listening just before it asks the backend for the code (an SMS that came before
+  listening started is never offered), and stops when the code screen closes, so Google's prompt never appears on
+  another screen. Waiting for listening to start never holds up sending for more than 1 s. Screens: sign-in (and
+  "Send a new code"), recovery (the new number's code), changing the number (the new number's code, only when the
+  second code goes to the verified email: with two SMS the one offered could be either), changing a verified email
+  (the SMS code) and deleting the account (the code fills the box; deleting still needs the tap).
+- **Two Google APIs, started together, one message per start:**
+  - **SMS User Consent** (works today, with the approved template `clozest_signin_code`, "123456 is your Clozest
+    code. … - Clozest Network"): Google shows its own prompt with the SMS; the person taps **Allow** once and the
+    code fills. Deny, or 5 minutes without an SMS: nothing happens, typing works as always.
+  - **SMS Retriever** (no prompt), once the SMS carries this app's 11-character hash (a DLT template with the hash,
+    waiting for Jio's approval, and the backend change below). Google hands that SMS over without asking.
+  - An SMS with the hash reaches both, so Google's prompt first waits 2 s: if the Retriever delivers the same SMS in
+    that time the prompt is dropped, and after one message nothing more is shown until the next start. So the same
+    SMS never brings a prompt and an autofill, nor two prompts.
+- **Filling:** the code is the SMS's first number of 4 to 8 digits standing on its own (not part of a phone number,
+  nor of the hash), with Hindi, Marathi, Tamil, Telugu and Kannada digits read as numbers; it is filled only if it has
+  the box's length (6). A code being checked or typed in full stays; a part typed is replaced. Sign-in checks it at
+  once, exactly as when the last digit is typed; the other screens wait for their button, as before.
+- **In the background** (the person went to read the SMS): Google's prompt is shown when they come back to the app,
+  never over another app. A code that came while the code screen was still opening is given to it once, if it is
+  less than 5 minutes old.
+- **Older apps:** this is a native change (`android/native-level` 4). Screens that use it reach only apps with the
+  plugin; and even so they check `Capacitor.isPluginAvailable('SmsCode')` first (test APKs always get the newest
+  screens). No Google Play services (some phones without Google): typing, as always.
+
+**The app hash, per signing key** (`node scripts/sms-app-hash.mjs <certificate> [app id]`, Google's computation;
+works in Windows cmd). Each key that signs the app has its own hash:
+- **From the Play Store:** Play Console › the app › Test and release › App integrity › App signing › "App signing
+  key certificate" › Download certificate (`deployment_cert.der`), then `node scripts/sms-app-hash.mjs
+  deployment_cert.der`. (Not the upload key's: Google re-signs the app with the App signing key.)
+- **Test APKs:** CI prints it in the `android` job ("The test APK's SMS app hash").
+
+**What the backend must change for the Retriever (not done yet; only after Jio approves the template):**
+- A new MSG91 template for the approved DLT text "{#number#} is your Clozest code. It works for a few minutes only.
+  Do not share it with anyone. App code {#alphanumeric#} - Clozest Network", with two variables (e.g. `##OTP##` and
+  `##HASH##`), and its template ID in a new variable (e.g. `MSG91_OTP_HASH_TEMPLATE_ID`).
+- Two hashes as variables, one per app: `SMS_APP_HASH_CUSTOMER` (com.clozest.customer) and `SMS_APP_HASH_PARTNER`
+  (com.clozest.partner), each the Play App Signing key's hash.
+- In `Msg91SmsSender.sendOtp` (every code: sign-in, recovery, phone change, email change, delete, editing), pick the
+  app from the request's `X-Clozest-Client` header (`customer-app` / `partner-app`, already sent by both apps on every
+  call): that app's hash with the new template; anything else (the website, no hash set) the current template. No
+  change in the apps' requests. A code sent to another phone (the new number in a phone change) still carries the
+  requesting app's hash, which is right: it is the app on that phone that listens, if any.
+- The second code of a phone change (to the number the account has now) and the recovery code go to the same app.
+
 ### App updates (screen updates and the update prompt)
 
 The app's screens are the website built for the app, packed inside it, so normally a fix would need a new Play Store
@@ -634,6 +688,18 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — the SMS code fills itself (Android)
+
+- **The Play Store app fills the SMS code** for sign-in, recovery, a phone change (when the second code goes to the
+  email), changing a verified email and deleting the account: Google's SMS User Consent (one tap on Allow, with
+  today's approved template) and, once Jio approves the template with the app hash and the backend sends it, Google's
+  SMS Retriever (no tap). One SMS never brings both. No SMS permission; CI checks the merged manifest has none and
+  prints the test APK's app hash. See "Filling the SMS code (Android)".
+- **Native change:** `android/native-level` 3 → 4 (`SmsCodePlugin`, `play-services-auth-api-phone` 18.3.0). Phones
+  with an older app keep their screens until they install the new app.
+- The website and iPhones are unchanged. No backend change for the prompt; the Retriever needs the backend change
+  written in that section.
 
 ### Unreleased — writing to support while a request is open, round 3 (review panel rechecks; needs backend #103 at V115)
 
