@@ -66,6 +66,22 @@ export function dateTimeIst(instant: string): string {
   return day === null ? formatInTimeZone(new Date(instant), IST, 'EEE d MMM, h:mm a') : `${day}, ${timeIst(instant)}`
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * "7 Nov 2026" for a yyyy-MM-dd date (a day that isn't this week, such as when a request was resolved), in the
+ * app's language with the app's own month words (the same on every phone, whatever its date formats; digits 0-9).
+ * As the partner app's.
+ */
+export function fullDate(date: string): string {
+  const [y, m, d] = date.split('-').map(Number)
+  if (language() === 'en') {
+    const at = new Date(Date.UTC(y, m - 1, d, 6))
+    return at.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  }
+  return `${t('misc.dayMonth', { day: d, month: t(`misc.monthShort${MONTHS[m - 1]}`) })} ${y}`
+}
+
 /** The yyyy-MM-dd date of an instant, in India time. */
 export function dateOfIst(instant: string): string {
   return formatInTimeZone(new Date(instant), IST, 'yyyy-MM-dd')
@@ -105,4 +121,20 @@ export function greeting(now: Date = new Date()): string {
   if (hour >= 5 && hour < 12) return t('misc.greetingMorning')
   if (hour >= 12 && hour < 17) return t('misc.greetingAfternoon')
   return t('misc.greetingEvening')
+}
+
+/**
+ * A time the backend sent (Instant.toString: 0, 3, 6 or 9 digits after the second) made the same length, so comparing
+ * the text keeps time order: "10:00:00.120Z" is earlier than "10:00:00.120456Z" (Date.parse would drop the microseconds).
+ */
+export function timeKey(instant: string): string {
+  const m = /^(.*T\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?Z$/.exec(instant)
+  return m ? `${m[1]}.${(m[2] ?? '').padEnd(9, '0')}Z` : instant
+}
+
+/** Two times the backend sent, in time order (for sort). */
+export function compareTimes(a: string, b: string): number {
+  const x = timeKey(a)
+  const y = timeKey(b)
+  return x < y ? -1 : x > y ? 1 : 0
 }

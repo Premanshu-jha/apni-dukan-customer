@@ -635,6 +635,62 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — writing to support while a request is open, round 3 (review panel rechecks; needs backend #103 at V115)
+
+- **A slow list after they typed** no longer leaves them stuck: "It's about something else" is chosen for them, so the subject and Send stay as they were.
+- **Follow-up reads keep their 4 s limit** even when a call never ends: `within()` has its own timer and aborts the read (`helpApi.one(id, signal)`).
+- **The screen they came from:** a booking's Help button sends `bookings/<short code>` so support sees "Booking SB12"; digits-only, dashed or long parts still become `:id` (never a phone number); a `from` the backend would refuse is sent as nothing.
+- **Several open, none chosen:** "Write to us" puts the focus on the first request card.
+- **My request after it closes:** with `canAdd: false` (resolved over 7 days ago), or after 409 TICKET_CLOSED / 429 TOO_MANY_REOPENS, there is no "Write again" box but "Resolved on {date}. Need more help? Start a new request", which carries "About CLZ-…" and what they typed. New `error.TICKET_CLOSED` and `error.TOO_MANY_REOPENS` texts in all 6 languages.
+- **Moved messages:** a request support split shows "Our team moved some of your messages to CLZ-…" with a link.
+- The e2e mock answers a re-sent new question with the same files with the same ticket (201), as the backend does.
+- UX re-check: "Start a new request" never replaces an unsent Need help draft (it hands its subject and words over once; a draft with their words stays, with "You had started a message before" and "Start a new one about …" / "Keep mine"); the focus goes to the message box, and to "Start a new request" after a refusal. "Keep it" and Esc give the focus back to "Not needed? Discard"; after a discard the warning no longer says the words are kept. "Resolved on" uses the full date (`fullDate`, the partner app's month words). Language review: ta `discardKeep`, kn `movedTo`. The words typed on a closed request are never lost: they show there ("What you wrote here (not sent yet)", 6 languages) and stay in its draft until the new request is sent; the hand-over to Need help stays through reloads until they choose; "Keep mine" focuses the message box. Each add now says which app it came from (`app: 'CUSTOMER'`), so support's "Opened from" names this app's screen (backend V116; older backends ignore it).
+- **"Not needed? Discard"** after a request was resolved meanwhile: just after the warning (keyboard-reachable, 44 px), one confirm, then only this unsent draft is cleared (words, subject, files, saved draft); texts in all 6 languages (scenario O32).
+- **Times in time order:** times the backend sends are compared with the part after the second made 9 digits long (`timeKey` / `compareTimes` in `src/lib/ist.ts`; the backend writes 0, 3, 6 or 9 digits, so `…00.120Z` used to sort after `…00.120456Z`): open requests (the same moment: the lower id first, as the backend), upcoming bookings on Home, the Help dot's "replied since you looked" check (`replied.ts`) and `isEarlier` for an earlier time offered. The e2e mock orders its open list, My requests (`last_message_at DESC, id`) and saved places (`kind, created_at, id`) the same way.
+
+### Unreleased — writing to support while a request is open, round 2 (review panel; needs backend #103)
+
+- **Chosen for them only when it is safe:** one open request is chosen only if it is from this app, written on in the
+  last 7 days and not past its due date, and the link brought nothing in (no screen subject, no error words). Otherwise
+  nothing is chosen (they tap), and an error link (`?text=`) starts as a new request. Requests from the partner app,
+  WhatsApp, email or taken by our team are listed with a small label. The list is now `GET /helpdesk/tickets?open=true`
+  (every open one, up to 100) (`openRequests.ts`, `OpenRequestPicker.tsx`).
+- **What is hidden is never sent:** the subject box shows only for a new request; adding, the link's subject shows as
+  "About: …" with Remove and goes as the screen key `about` (`?from=` on every Help link, from the page's path), never as words in the message.
+- **A safe add** (`addToOpen.ts`): offline says so at once; a quick re-check (no retries, 4 s); a request resolved or no
+  longer theirs, 409 TICKET_CLOSED and 429 TOO_MANY_REOPENS fall back to a new request with the warning brought into
+  view and focused, and the subject filled "About CLZ-1001: …"; a lost answer is checked on the request before Send can be
+  tapped again (never sent twice). A slow list never blocks writing: the new-request form after about 2 s, the picker
+  (nothing chosen) when it comes.
+- **Words:** "Sent. CLZ-1001 is back with our support team. We'll reply here and by email." (no time promise), the
+  offline line, "About: …", Remove and the source labels, in all six languages.
+- **Tap targets and focus:** a chosen card has a 2 px edge; "Add photo, video or file" and the support email link are 44
+  px tall; Send's reason is tied to it when it is off; after Write to us the message box gets the focus when there is no subject box; "Show N more" moves the focus to the first card shown.
+- `e2e/mockApi.ts` follows the backend: the order of refusals (400 before 404), TICKET_CLOSED, the repeat kept once
+  (same words and files, within 2 minutes) before the limits and the files, TOO_MANY_REOPENS, 5 new requests an hour,
+  `?open=true`, `source`, `dueBy`, `about`. `playwright.config.ts`: `E2E_PORT` as the partner app has, and a running server reused
+  only with `E2E_REUSE=1`. Scenario rows O1–O24 redone with honest verdicts; `e2e/support-add-to-open.spec.ts` (19).
+
+### Unreleased — writing to support while a request is open
+
+- **One problem, one request:** "Write to us" with a request still open (OPEN or WAITING) now adds the message to it
+  by default (`src/features/help/openRequests.ts`, `OpenRequestPicker.tsx`, `NeedHelp.tsx`). One open: its card (CLZ
+  number, status, subject in full, "Sent …") is already chosen, the subject box hides and the button says "Add to
+  CLZ-1001"; several: newest sent first, the 3 newest then "Show N more", and Send waits for a tap. "It's about
+  something else" is a card as big as the others and makes a new request as before. Nothing open: the form is unchanged.
+- **Nothing typed is lost:** one message box for both choices, the subject kept while hidden, and the draft (per
+  person) now also keeps the choice across a reload or leaving. A subject from a link goes as the first line of the
+  added message. Photos, videos and files go in both paths.
+- **When it changes underneath:** the list is read once more just before adding; a request resolved meanwhile, or no
+  longer theirs (404), turns the form into a new request with a plain warning, keeping the words. A list that can't be
+  read (503, offline) gives the normal new-request form. A double tap adds once (the backend keeps a repeat once).
+- **No backend change:** `GET /api/v1/helpdesk/tickets` and `POST /api/v1/helpdesk/tickets/{id}/messages` already did
+  this. Under load: the list Need help already reads (`useMyRequestsGlance`, at most 2 minutes old) plus one read before an add; no polling.
+- Texts in all six languages (`help.openTitle` … `help.addedTitle`), reusing the reviewed words (रिक्वेस्ट, రిక్వెస్ట్,
+  கோரிக்கை, ರಿಕ್ವೆಸ್ಟ್, विनंती; each language's "Resolved"). `e2e/mockApi.ts`: a new question's subject is the typed one
+  or the message's first words, as TicketService.ask; `failMyRequests` answers the list 503. Scenario rows O1–O17;
+  `e2e/support-add-to-open.spec.ts` (360 and 390 px, a long Telugu subject).
+
 ### Unreleased — the new Clozest brand
 
 - **The owner's new logo:** `src/components/Logo.tsx` draws `public/brand/logo-on-dark.svg` (the approved artwork

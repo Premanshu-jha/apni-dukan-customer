@@ -29,3 +29,11 @@ describe('free-time lists', () => {
     expect(isSlotsKey(['bookings', 'upcoming'])).toBe(false)
   })
 })
+
+describe('which of two times is earlier', () => {
+  it('in the same millisecond too, and the same moment written two ways is not earlier', () => {
+    expect(isEarlier('2026-12-11T10:00:00.120Z', '2026-12-11T10:00:00.120456Z')).toBe(true)
+    expect(isEarlier('2026-12-11T10:00:00.120456Z', '2026-12-11T10:00:00.120Z')).toBe(false)
+    expect(isEarlier('2026-12-11T10:00:00Z', '2026-12-11T10:00:00.000Z')).toBe(false)
+  })
+})
