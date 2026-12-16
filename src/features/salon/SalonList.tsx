@@ -200,7 +200,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
                 {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
                 {s.offer && (
                   <p>
-                    <span className="inline-block rounded-full bg-accent/15 px-2 text-xs font-semibold text-accent">
+                    <span className="inline-block rounded-full px-2 text-xs font-semibold text-accent ring-[1.5px] ring-accent/55 ring-inset">
                       {offerBadgeText(s.offer, todayIst(new Date(s.readAt ?? fallbackNow)))}
                     </span>
                   </p>
