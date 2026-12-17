@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { addDays, istInstant, todayIst } from './mockApi'
 import { expect, languageKept, signedIn, test } from './helpers'
 import type { Page } from '@playwright/test'
+import type { MockApi } from './mockApi'
 
 /**
  * A Pro loyalty reward the customer has earned at the salon, on the free times and the confirm screen (backend
@@ -17,6 +18,19 @@ function text(lang: string, key: string, fill: Record<string, string | number> =
   const [area, name] = key.split('.')
   const raw = (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, `${area}.json`), 'utf8')) as Record<string, string>)[name]
   return Object.entries(fill).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), raw)
+}
+
+/**
+ * Continue to Confirm and wait for its own read of the free times (Confirm reads them again on opening), so a price
+ * changed by the test afterwards is one Confirm has not seen.
+ */
+async function continueToConfirm(page: Page, api: MockApi, time: string) {
+  const reads = () => api.calls.filter((c) => c.path.includes('/availability')).length
+  const before = reads()
+  await page.getByRole('button', { name: `Continue with ${time}` }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
+  await expect.poll(reads).toBeGreaterThan(before)
+  await page.waitForLoadState('networkidle')
 }
 
 async function toTimes(page: Page, services: RegExp[] = [/Haircut/]) {
@@ -42,6 +56,7 @@ test('the reward on the times it lowers, not on those where the offer is lower; 
 
   await ten.click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
   await expect(page.locator('s', { hasText: '₹200' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await expect(page.getByText('Usual prices above; your reward is in the total.')).toBeVisible()
@@ -80,6 +95,7 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   const t = page.getByRole('button', { name: /^3:45 PM to 4:30 PM ?, offer price ?, ₹130 with your reward, instead of ₹180$/ })
   await t.click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
   await expect(page.locator('s', { hasText: '₹180' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
@@ -98,6 +114,7 @@ test('no reward: no line and no prices on the times, Confirm as before', async (
   await expect(page.getByRole('main').getByText(/₹/)).toHaveCount(0)
   await page.getByRole('button', { name: /^10:00 AM to / }).click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
   await expect(page.locator('s')).toHaveCount(0)
   await expect(page.getByText(/loyalty reward/)).toHaveCount(0)
 })
@@ -177,7 +194,7 @@ test('the price changed after Confirm showed it (an offer started): nothing book
   await signedIn(context, api)
   await toTimes(page)
   await page.getByRole('button', { name: /^10:00 AM to / }).click()
-  await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await continueToConfirm(page, api, '10:00 AM')
   const total = page.locator('div').filter({ hasText: /^Total · about/ }).last()
   await expect(total).toContainText('₹200')
   // The salon publishes 25% off the haircut tomorrow while Confirm is open
@@ -204,7 +221,7 @@ test('the reward went meanwhile (used at the counter): Confirm showed ₹100, no
   api.loyaltyReward = 50
   await toTimes(page)
   await page.getByRole('button', { name: /^10:00 AM to / }).click()
-  await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await continueToConfirm(page, api, '10:00 AM')
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   api.loyaltyReward = null
   await page.getByRole('button', { name: 'Book now' }).click()
