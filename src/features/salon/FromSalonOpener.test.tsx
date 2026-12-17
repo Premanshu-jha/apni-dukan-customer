@@ -53,6 +53,25 @@ describe('opening the salon a walk-in’s link came from', () => {
     expect(screen.getByText('Home')).toBeInTheDocument()
   })
 
+  it.each([
+    ['the backend’s VALIDATION_FAILED', new ApiError(400, { code: 'VALIDATION_FAILED', message: 'Some fields are not valid', details: { code: 'at least 1001' } })],
+    ['the server’s request firewall: a bare 400 with none of our body', new ApiError(400, {})],
+  ])('any 400 (%s): stays at Home and forgets the code', async (_name, error) => {
+    mocked.mockRejectedValue(error)
+    keepFromSalon('1042', FROM_INSTALL_FOR_MS)
+    show()
+    await waitFor(() => expect(waitingFromSalon()).toBeNull())
+    expect(screen.getByText('Home')).toBeInTheDocument()
+  })
+
+  it('too many salon pages at once (429): kept for later', async () => {
+    mocked.mockRejectedValue(new ApiError(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many' }, 5))
+    keepFromSalon('1042', FROM_INSTALL_FOR_MS)
+    show()
+    await waitFor(() => expect(mocked).toHaveBeenCalledTimes(1))
+    expect(waitingFromSalon()).toBe('1042')
+  })
+
   it('offline or busy: stays at Home and keeps the code for the next time Home shows', async () => {
     mocked.mockRejectedValue(new ApiError(503, { code: 'SERVICE_BUSY', message: 'Busy' }))
     keepFromSalon('1042', FROM_INSTALL_FOR_MS)

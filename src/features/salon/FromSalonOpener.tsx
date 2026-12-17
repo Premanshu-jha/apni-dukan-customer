@@ -29,9 +29,10 @@ export function FromSalonOpener() {
         navigate(`/salons/${encodeURIComponent(id)}`)
       },
       (e) => {
-        // No such salon (a mistyped link, a salon that left): nothing to open. Anything else (offline, busy): kept,
-        // asked again the next time Home shows
-        if (isApiError(e, 'SALON_NOT_FOUND') || isApiError(e, 'VALIDATION_FAILED')) forgetFromSalon()
+        // No such salon (a mistyped link, a salon that left, one hidden from customers), or any 400 (the backend's
+        // VALIDATION_FAILED, or the server's request firewall refusing an odd path with a bare 400): nothing to open.
+        // Anything else (offline, busy, 429): kept, asked again the next time Home shows
+        if (isApiError(e, 'SALON_NOT_FOUND') || (isApiError(e) && e.status === 400)) forgetFromSalon()
         else asked.current = null
       },
     )
