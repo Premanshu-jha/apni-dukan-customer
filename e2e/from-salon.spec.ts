@@ -5,7 +5,7 @@ import { expect, languageKept, signedIn, test } from './helpers'
  * the link opened in the app) and opens that salon once the person is signed in and set up. The e2e tests run the
  * website, where neither the referrer nor App Links exist, so the code is put on the phone as the app keeps it
  * (lib/fromSalon.ts keepFromSalon); reading it is proven by unit tests (fromSalon, NativeBridge) and ReferrerCodeTest.
- * Scenarios R1–R14.
+ * Scenarios R1–R16.
  */
 
 /** The code as the app keeps it after reading the install referrer (a day). */
