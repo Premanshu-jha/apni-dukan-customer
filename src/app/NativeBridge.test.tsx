@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { isFreshSalonLink, returningToSalon } from '../features/auth/flow'
 import { openInApp } from '../lib/appEvents'
+import { waitingFromSalon } from '../lib/fromSalon'
 import { useSession } from '../store/session'
 import { NativeBridge } from './NativeBridge'
 
@@ -71,6 +72,40 @@ describe('a salon link tapped while signed out', () => {
     show('/')
     expect(await screen.findByText('/salons/s2')).toBeInTheDocument()
     expect(returningToSalon()).toBe(false)
+  })
+})
+
+describe('a walk-in’s link (clozest.in/?from=<salon code>) opened in the app', () => {
+  it('keeps the code and goes Home, without the code in the address (Home opens the salon once set up)', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedIn' } as never)
+    function Full() {
+      const l = useLocation()
+      return <p data-testid="full">{l.pathname + l.search}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/bookings']}>
+        <NativeBridge />
+        <Routes>
+          <Route path="*" element={<Full />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    openInApp('/?from=1042')
+    expect(await screen.findByText(/^\/$/)).toBeInTheDocument()
+    expect(waitingFromSalon()).toBe('1042')
+  })
+
+  it('signed out: kept through sign-in; junk keeps nothing', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedOut', endedHere: false } as never)
+    openInApp('/?from=1042')
+    show('/bookings')
+    expect(await screen.findByText('/')).toBeInTheDocument()
+    expect(waitingFromSalon()).toBe('1042')
+    localStorage.clear()
+    openInApp('/?from=12abc')
+    expect(waitingFromSalon()).toBeNull()
   })
 })
 

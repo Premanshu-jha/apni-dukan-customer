@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { isSalonLink, noteOpenedLink, rememberReturn } from '../features/auth/flow'
 import { onOpenRequest, takePendingOpen } from '../lib/appEvents'
+import { codeFromLink, FROM_LINK_FOR_MS, keepFromSalon } from '../lib/fromSalon'
 import { isApp } from '../lib/platform'
 import { useSession } from '../store/session'
 
@@ -17,9 +18,16 @@ export function NativeBridge() {
   useEffect(() => {
     if (!isApp()) return
     const open = () => {
-      const path = takePendingOpen()
+      let path = takePendingOpen()
       if (!path) return
       const signedIn = useSession.getState().status === 'signedIn'
+      // A walk-in's link (clozest.in/?from=<salon code>): the code is kept and the app goes to Home, which opens that
+      // salon once they are signed in and set up (FromSalonOpener). The code never stays in an address
+      const code = codeFromLink(path)
+      if (code) {
+        keepFromSalon(code, FROM_LINK_FOR_MS)
+        path = '/'
+      }
       // A salon's link tapped is what this person wants: sign-in comes back to it, even when the last session ended
       // on this phone, or ends right after (a session that had expired while the app was in the background). The app
       // always starts at /, so the guard can't tell a fresh link by itself.
