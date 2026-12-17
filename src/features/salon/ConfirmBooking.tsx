@@ -308,7 +308,9 @@ export function ConfirmBooking() {
               {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && <CallUs className="mt-2" />}
             </div>
           )}
-          <Button className="w-full" busy={book.isPending || rereading} disabled={sendIds.length === 0 || rereading} onClick={submit}>
+          {/* While the prices are read again after PRICE_CHANGED: busy (aria-disabled, still focusable, so the focus
+              and a screen reader stay on it), never disabled */}
+          <Button className="w-full" busy={book.isPending || rereading} disabled={sendIds.length === 0} onClick={submit}>
             {t('salon.bookNow')}
           </Button>
           {/* The rules, for everyone: someone who came from a salon's link never saw Home's How booking works */}

@@ -24,6 +24,8 @@
   "birthdayMonth": "மாதம்",
   "birthdayRemoved": "பிறந்தநாள் அகற்றப்பட்டது.",
   "birthdayLoadFailed": "உங்கள் பிறந்தநாளை லோட் செய்ய முடியவில்லை.",
+  "birthdaySaved": "Birthday saved.",
+  "birthdayPickDayAgain": "Pick the day again: {month} has {days} days.",
   "signOut": "லாக்அவுட்",
   "signOutAll": "எல்லா டிவைஸ்களிலும் லாக்அவுட்",
   "deleteAccount": "என் அக்கவுண்டை நீக்கு",

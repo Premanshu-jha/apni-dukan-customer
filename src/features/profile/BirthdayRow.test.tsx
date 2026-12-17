@@ -45,21 +45,41 @@ describe('the birthday on Profile', () => {
     expect(within(row).queryByRole('button', { name: 'Remove' })).toBeNull()
   })
 
-  it('adds 29 February (February offers 29 days, a 31st picked before is cleared) and shows it', async () => {
+  it('asks the month first, then the day; adds 29 February; the focus goes back to the row and it says "Birthday saved."', async () => {
     backend(null)
     const row = show()
     await userEvent.click(await within(row).findByRole('button', { name: 'Add' }))
-    const day = within(row).getByLabelText('Day')
     const month = within(row).getByLabelText('Month')
+    const day = within(row).getByLabelText('Day')
+    expect(month).toHaveFocus()
+    expect(month.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()   // month before day
     expect(within(row).getByRole('button', { name: 'Save' })).toBeDisabled()
-    await userEvent.selectOptions(day, '31')
     await userEvent.selectOptions(month, '2')
-    expect(day).toHaveValue('')
-    expect(within(day).getAllByRole('option')).toHaveLength(30)
+    expect(within(day).getAllByRole('option')).toHaveLength(30)   // "–" and 1 to 29
     await userEvent.selectOptions(day, '29')
     await userEvent.click(within(row).getByRole('button', { name: 'Save' }))
     expect(await within(row).findByText('29 Feb')).toBeInTheDocument()
     expect(mocked).toHaveBeenCalledWith('PUT', '/api/v1/me/birthday', { body: { month: 2, day: 29 } })
+    expect(within(row).getByRole('status')).toHaveTextContent('Birthday saved.')
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Change' })).toHaveFocus())
+  })
+
+  it('a day the new month doesn’t have (31, then June) is cleared, and it says to pick the day again', async () => {
+    backend(null)
+    const row = show()
+    await userEvent.click(await within(row).findByRole('button', { name: 'Add' }))
+    await userEvent.selectOptions(within(row).getByLabelText('Month'), '1')
+    await userEvent.selectOptions(within(row).getByLabelText('Day'), '31')
+    await userEvent.selectOptions(within(row).getByLabelText('Month'), '6')
+    expect(within(row).getByLabelText('Day')).toHaveValue('')
+    expect(within(row).getByText('Pick the day again: Jun has 30 days.')).toBeInTheDocument()
+    expect(within(row).getByLabelText('Day')).toHaveAccessibleDescription('Pick the day again: Jun has 30 days.')
+    await userEvent.selectOptions(within(row).getByLabelText('Day'), '30')
+    expect(within(row).queryByText(/Pick the day again/)).toBeNull()
+    // A month that has the day keeps it, with nothing said
+    await userEvent.selectOptions(within(row).getByLabelText('Month'), '7')
+    expect(within(row).getByLabelText('Day')).toHaveValue('30')
+    expect(within(row).queryByText(/Pick the day again/)).toBeNull()
   })
 
   it('changes and removes one: Remove takes it away at once and says so', async () => {
@@ -72,9 +92,15 @@ describe('the birthday on Profile', () => {
     await userEvent.selectOptions(within(row).getByLabelText('Day'), '15')
     await userEvent.click(within(row).getByRole('button', { name: 'Save' }))
     expect(await within(row).findByText('15 Jul')).toBeInTheDocument()
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Change' })).toHaveFocus())
+    // Cancel also gives the focus back to the row
+    await userEvent.click(within(row).getByRole('button', { name: 'Change' }))
+    await userEvent.click(within(row).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Change' })).toHaveFocus())
     await userEvent.click(within(row).getByRole('button', { name: 'Remove' }))
     expect(await within(row).findByText('Birthday removed.')).toBeInTheDocument()
     expect(within(row).getByText('Not added')).toBeInTheDocument()
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Add' })).toHaveFocus())
     expect(mocked).toHaveBeenCalledWith('DELETE', '/api/v1/me/birthday')
   })
 

@@ -211,6 +211,10 @@ test('the price changed after Confirm showed it (an offer started): nothing book
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page.getByRole('alert')).toContainText('The price changed just now. It is now ₹150. Check it, then tap Book now again.')
   expect(api.bookings).toHaveLength(0)
+  // While the prices are read again Book now is only busy (aria-disabled), never disabled: the focus stays on it
+  const bookNow = page.getByRole('button', { name: 'Book now' })
+  await expect(bookNow).not.toHaveAttribute('disabled')
+  await expect(bookNow).toBeFocused()
   expect(api.priceChangedAnswers).toBe(1)
   // Read again: the total on screen is the new one, with the offer
   await expect(total).toContainText('₹150')

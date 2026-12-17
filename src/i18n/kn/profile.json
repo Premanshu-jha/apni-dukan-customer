@@ -24,6 +24,8 @@
   "birthdayMonth": "ತಿಂಗಳು",
   "birthdayRemoved": "ಹುಟ್ಟುಹಬ್ಬ ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
   "birthdayLoadFailed": "ನಿಮ್ಮ ಹುಟ್ಟುಹಬ್ಬ ಲೋಡ್ ಆಗಲಿಲ್ಲ.",
+  "birthdaySaved": "Birthday saved.",
+  "birthdayPickDayAgain": "Pick the day again: {month} has {days} days.",
   "signOut": "ಲಾಗ್ ಔಟ್",
   "signOutAll": "ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಿಂದ ಲಾಗ್ ಔಟ್ ಮಾಡಿ",
   "deleteAccount": "ನನ್ನ ಅಕೌಂಟ್ ಡಿಲೀಟ್ ಮಾಡಿ",

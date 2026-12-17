@@ -24,6 +24,8 @@
   "birthdayMonth": "నెల",
   "birthdayRemoved": "పుట్టినరోజు తీసివేశాం.",
   "birthdayLoadFailed": "మీ పుట్టినరోజు లోడ్ కాలేదు.",
+  "birthdaySaved": "Birthday saved.",
+  "birthdayPickDayAgain": "Pick the day again: {month} has {days} days.",
   "signOut": "లాగౌట్ అవ్వండి",
   "signOutAll": "అన్ని డివైస్‌లలో లాగౌట్ అవ్వండి",
   "deleteAccount": "నా అకౌంట్ డిలీట్ చేయండి",
