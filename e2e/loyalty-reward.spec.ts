@@ -29,6 +29,8 @@ async function continueToConfirm(page: Page, api: MockApi, time: string) {
   const before = reads()
   await page.getByRole('button', { name: `Continue with ${time}` }).click()
   await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect.poll(reads).toBeGreaterThan(before)
   await page.waitForLoadState('networkidle')
 }
@@ -57,6 +59,8 @@ test('the reward on the times it lowers, not on those where the offer is lower; 
   await ten.click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
   await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s', { hasText: '₹200' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await expect(page.getByText('Usual prices above; your reward is in the total.')).toBeVisible()
@@ -96,6 +100,8 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   await t.click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s', { hasText: '₹180' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
@@ -115,6 +121,8 @@ test('no reward: no line and no prices on the times, Confirm as before', async (
   await page.getByRole('button', { name: /^10:00 AM to / }).click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
   await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s')).toHaveCount(0)
   await expect(page.getByText(/loyalty reward/)).toHaveCount(0)
 })
@@ -184,6 +192,7 @@ for (const lang of ['en', 'te', 'hi'] as const) {
     const [before, after] = text(lang, 'salon.continueWith').split('{time}')
     await page.getByRole('button', { name: new RegExp(`^${before}.+${after}$`) }).click()
     await expect(page).toHaveURL(/\/confirm$/)
+    await expect(page.getByRole('button', { name: text(lang, 'salon.bookNow') })).toBeVisible()
     await expect(page.getByText(text(lang, 'salon.rewardLine', { percent: 50 }), { exact: true })).toBeVisible()
     await expect(page.getByText(text(lang, 'salon.rewardPricesNote'))).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
