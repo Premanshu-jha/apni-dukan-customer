@@ -24,6 +24,8 @@
   "birthdayMonth": "महिना",
   "birthdayRemoved": "वाढदिवस काढला.",
   "birthdayLoadFailed": "तुमचा वाढदिवस लोड झाला नाही.",
+  "birthdaySaved": "Birthday saved.",
+  "birthdayPickDayAgain": "Pick the day again: {month} has {days} days.",
   "signOut": "साइन आउट",
   "signOutAll": "सगळ्या डिव्हाइसवरून साइन आउट करा",
   "deleteAccount": "माझे अकाउंट डिलीट करा",

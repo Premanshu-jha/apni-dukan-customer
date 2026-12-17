@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { messageOf } from '../../api/errors'
 import { useBirthday, useRemoveBirthday, useSetBirthday, type Birthday } from '../../api/birthday'
 import { Banner, Button } from '../../components/ui'
@@ -31,7 +31,22 @@ function BirthdayInner() {
   const [day, setDay] = useState('')
   const [month, setMonth] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [removed, setRemoved] = useState(false)
+  // What was just done, said in the row (and read out): saved or removed
+  const [done, setDone] = useState<'saved' | 'removed' | null>(null)
+  // The day picked doesn't exist in the month picked since (31, then June): say so where the day is picked
+  const [dayAgain, setDayAgain] = useState<number | null>(null)
+  // Where the focus goes when the form opens or closes: the month first; back on the row's own button after
+  const firstPicker = useRef<HTMLSelectElement>(null)
+  const rowButton = useRef<HTMLButtonElement>(null)
+  const [focusRow, setFocusRow] = useState(false)
+  useEffect(() => {
+    if (editing) firstPicker.current?.focus()
+  }, [editing])
+  useEffect(() => {
+    if (!focusRow || editing) return
+    rowButton.current?.focus()
+    setFocusRow(false)
+  }, [focusRow, editing])
 
   const monthName = (m: number) => t(`misc.monthShort${MONTHS[m - 1]}`)
   const shown = (b: Birthday) => t('misc.dayMonth', { day: b.day, month: monthName(b.month) })
@@ -41,8 +56,15 @@ function BirthdayInner() {
     setDay(b ? String(b.day) : '')
     setMonth(b ? String(b.month) : '')
     setError(null)
-    setRemoved(false)
+    setDone(null)
+    setDayAgain(null)
     setEditing(true)
+  }
+
+  function close(what: 'saved' | 'removed' | null) {
+    setEditing(false)
+    setDone(what)
+    setFocusRow(true)
   }
 
   function submit() {
@@ -50,7 +72,7 @@ function BirthdayInner() {
     save.mutate(
       { month: Number(month), day: Number(day) },
       {
-        onSuccess: () => setEditing(false),
+        onSuccess: () => close('saved'),
         // What they picked stays (offline: tap Save again)
         onError: (e) => setError(messageOf(e)),
       },
@@ -60,10 +82,7 @@ function BirthdayInner() {
   function drop() {
     setError(null)
     remove.mutate(undefined, {
-      onSuccess: () => {
-        setEditing(false)
-        setRemoved(true)
-      },
+      onSuccess: () => close('removed'),
       onError: (e) => setError(messageOf(e)),
     })
   }
@@ -98,38 +117,24 @@ function BirthdayInner() {
     return (
       <div className="flex flex-col gap-3">
         {label}
+        {/* The month first, then the day (as the partner app asks it): the days offered follow the month */}
         <div className="flex flex-wrap gap-3">
-          <div className="flex min-w-[6rem] flex-1 flex-col gap-1">
-            <label htmlFor="birthday-day" className="text-sm text-muted">
-              {t('profile.birthdayDay')}
-            </label>
-            <select
-              id="birthday-day"
-              value={day}
-              onChange={(e) => setDay(e.target.value)}
-              className="min-h-12 rounded-xl border border-edge bg-surface px-3 text-base text-ink focus:border-brand focus:outline-none"
-            >
-              <option value="" disabled>
-                –
-              </option>
-              {Array.from({ length: daysIn }, (_, i) => (
-                <option key={i + 1} value={String(i + 1)}>
-                  {i + 1}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="flex min-w-[8rem] flex-[2] flex-col gap-1">
             <label htmlFor="birthday-month" className="text-sm text-muted">
               {t('profile.birthdayMonth')}
             </label>
             <select
               id="birthday-month"
+              ref={firstPicker}
               value={month}
               onChange={(e) => {
+                const m = Number(e.target.value)
                 setMonth(e.target.value)
-                // 31 picked, then a 30-day month: the day is cleared rather than sent wrong
-                if (Number(day) > DAYS[Number(e.target.value) - 1]) setDay('')
+                // A day this month doesn't have (31, then June) is cleared, and it says why
+                if (Number(day) > DAYS[m - 1]) {
+                  setDay('')
+                  setDayAgain(m)
+                } else setDayAgain(null)
               }}
               className="min-h-12 rounded-xl border border-edge bg-surface px-3 text-base text-ink focus:border-brand focus:outline-none"
             >
@@ -143,14 +148,43 @@ function BirthdayInner() {
               ))}
             </select>
           </div>
+          <div className="flex min-w-[6rem] flex-1 flex-col gap-1">
+            <label htmlFor="birthday-day" className="text-sm text-muted">
+              {t('profile.birthdayDay')}
+            </label>
+            <select
+              id="birthday-day"
+              value={day}
+              aria-describedby={dayAgain !== null ? 'birthday-day-again' : undefined}
+              onChange={(e) => {
+                setDay(e.target.value)
+                setDayAgain(null)
+              }}
+              className="min-h-12 rounded-xl border border-edge bg-surface px-3 text-base text-ink focus:border-brand focus:outline-none"
+            >
+              <option value="" disabled>
+                –
+              </option>
+              {Array.from({ length: daysIn }, (_, i) => (
+                <option key={i + 1} value={String(i + 1)}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+        {dayAgain !== null && (
+          <p id="birthday-day-again" role="status" className="text-sm text-warn">
+            {t('profile.birthdayPickDayAgain', { month: monthName(dayAgain), days: DAYS[dayAgain - 1] })}
+          </p>
+        )}
         {line}
         {error && <Banner tone="bad">{error}</Banner>}
         <div className="flex flex-wrap gap-2">
           <Button busy={save.isPending} disabled={!day || !month || remove.isPending} onClick={submit} className="flex-1">
             {t('common.save')}
           </Button>
-          <Button variant="ghost" disabled={save.isPending} onClick={() => setEditing(false)}>
+          <Button variant="ghost" disabled={save.isPending} onClick={() => close(null)}>
             {t('common.cancel')}
           </Button>
         </div>
@@ -166,7 +200,7 @@ function BirthdayInner() {
           <p className="[overflow-wrap:anywhere]">{current ? shown(current) : t('profile.birthdayNone')}</p>
         </div>
         <div className="flex gap-1">
-          <button type="button" className="inline-flex min-h-12 items-center px-2 text-link" onClick={() => open(current)}>
+          <button ref={rowButton} type="button" className="inline-flex min-h-12 items-center px-2 text-link" onClick={() => open(current)}>
             {current ? t('common.change') : t('common.add')}
           </button>
           {current && (
@@ -183,7 +217,8 @@ function BirthdayInner() {
         </div>
       </div>
       {line}
-      {removed && !current && <Banner tone="good">{t('profile.birthdayRemoved')}</Banner>}
+      {done === 'saved' && current && <Banner tone="good">{t('profile.birthdaySaved')}</Banner>}
+      {done === 'removed' && !current && <Banner tone="good">{t('profile.birthdayRemoved')}</Banner>}
       {error && <Banner tone="bad">{error}</Banner>}
     </div>
   )

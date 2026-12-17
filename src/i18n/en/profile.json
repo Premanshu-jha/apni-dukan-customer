@@ -24,6 +24,8 @@
   "birthdayMonth": "Month",
   "birthdayRemoved": "Birthday removed.",
   "birthdayLoadFailed": "Couldn't load your birthday.",
+  "birthdaySaved": "Birthday saved.",
+  "birthdayPickDayAgain": "Pick the day again: {month} has {days} days.",
   "signOut": "Sign out",
   "signOutAll": "Sign out on all devices",
   "deleteAccount": "Delete my account",
