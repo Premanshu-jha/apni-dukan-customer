@@ -64,7 +64,8 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page.getByLabel('Start code 4 8 2 1')).toBeVisible()
 
   const book = api.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/bookings')!
-  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45') })
+  // With the total Confirm showed (haircut ₹200 + beard trim ₹100): a different price now would book nothing
+  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45'), expectedPricePaise: 30000 })
   expect(book.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
 
   await page.goto('/bookings')

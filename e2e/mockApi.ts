@@ -92,6 +92,47 @@ function offerPriceOf(paise: number, pct: number): number {
   return Math.max(1, Math.floor((paise * (100 - pct) + 5000) / 10000)) * 100
 }
 
+/** Loyalty.rewardPrice: the reward's percent off the list price as SalonOffer.priceOf, except 100% = ₹0 (₹0 stays ₹0). */
+function rewardPriceOf(listPaise: number, pct: number): number {
+  if (listPaise <= 0) return listPaise
+  return pct >= 100 ? 0 : offerPriceOf(listPaise, pct)
+}
+
+type PricedLine = {
+  serviceId: string
+  name: string
+  durationMinutes: number
+  pricePaise: number
+  priceIsFrom: boolean
+  listPricePaise: number | null
+  pricedAs: 'OFFER' | 'LOYALTY' | 'LIST'
+  loyaltyPercent: number | null
+}
+
+/**
+ * Loyalty.better: each offer-priced line takes the reward's price when that is lower (equal: the offer); the reward is
+ * used when it lowers at least one line, else kept (the lines as they were).
+ */
+/** The reward a booking holds: the percent on its LOYALTY lines (Loyalty.hold), null when it used none. */
+function heldReward(b: Record<string, unknown>): number | null {
+  const line = (b.services as PricedLine[]).find((l) => l.pricedAs === 'LOYALTY')
+  return line ? line.loyaltyPercent : null
+}
+
+function withRewardLines(lines: PricedLine[], pct: number): { lines: PricedLine[]; kept: boolean } {
+  let used = false
+  const out = lines.map((l) => {
+    const list = l.listPricePaise ?? l.pricePaise
+    const r = rewardPriceOf(list, pct)
+    if (r < l.pricePaise) {
+      used = true
+      return { ...l, pricePaise: r, listPricePaise: list, pricedAs: 'LOYALTY' as const, loyaltyPercent: pct }
+    }
+    return l
+  })
+  return used ? { lines: out, kept: false } : { lines, kept: true }
+}
+
 export function istInstant(date: string, hhmm: string): string {
   const [y, m, d] = date.split('-').map(Number)
   const [h, min] = hhmm.split(':').map(Number)
@@ -393,6 +434,13 @@ export class MockApi {
   comeBackReminders = true
   salonOffers = true
   /** s1's offers running or to come (SalonOfferResponses.OfferView), soonest first */
+  /**
+   * The signed-in customer's earned Pro loyalty reward at s1 (Loyalty.rewardToShow: on Pro or within the 30 days
+   * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
+   */
+  loyaltyReward: number | null = null
+  /** How many times POST /bookings answered 409 PRICE_CHANGED. */
+  priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
   visitedS1 = false
@@ -939,6 +987,9 @@ export class MockApi {
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
       // BookingResponses.Slots: freeCancelMinutes (10) and each start's lateCancelFrom (1 hour before it)
       // Each start once, as the backend lists them (an extra time may also be a usual one, depending on the time of day)
+      // BookingService.availability: the reward shown only for a new booking (a booking being moved keeps its own),
+      // and only when there are times
+      const reward = moving ? null : this.loyaltyReward
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
@@ -947,11 +998,14 @@ export class MockApi {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
           const offer = lines.some((l) => l.listPricePaise !== null)
+          // Loyalty.totalWith: the booking's total here with the reward, null when it lowers nothing (or none)
+          const rewarded = reward === null ? null : withRewardLines(lines, reward)
           return {
             ...s,
             lateCancelFrom: new Date(Date.parse(s.startAt) - LATE_CANCEL_MS).toISOString(),
             pricePaise: lines.reduce((t, l) => t + l.pricePaise, 0),
             listPricePaise: offer ? lines.reduce((t, l) => t + (l.listPricePaise ?? l.pricePaise), 0) : null,
+            rewardTotalPaise: rewarded && !rewarded.kept ? rewarded.lines.reduce((t, l) => t + l.pricePaise, 0) : null,
           }
         })
       // Every day from today to the end of the booking window (today plus maxDaysAhead), at most 14 days ahead
@@ -963,7 +1017,7 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -986,12 +1040,28 @@ export class MockApi {
       // BookingService.book: at most 2 bookings not started yet (CONFIRMED and not over; one in the chair doesn't count)
       const active = this.bookings.filter((b) => b.status === 'CONFIRMED' && Date.parse(b.endsAt as string) > Date.now()).length
       if (active >= 2) return fail(409, 'TOO_MANY_BOOKINGS', 'You already have 2 upcoming bookings. Cancel one to book another.')
+      // BookingService.book (N3): the total the app showed, checked against the price now (offers and the reward as
+      // they stand), before a barber is taken; nothing booked when it differs. Left out: booked at the price now
+      if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== null) {
+        if (!Number.isInteger(body.expectedPricePaise) || body.expectedPricePaise < 0) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
+        }
+        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward).totalPricePaise
+        if (body.expectedPricePaise !== now) {
+          this.priceChangedAnswers++
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now })
+        }
+      }
       if (this.takenOnce.has(body.startAt)) {
         this.takenOnce.delete(body.startAt)
         this.gone.add(body.startAt)
         return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
       }
-      const booking = this.makeBooking(`b${this.bookings.length + 1}`, body.serviceIds, body.startAt)
+      // Loyalty.price: the earned reward priced in where it lowers a line (then held by this booking), else kept
+      const booking = this.makeBooking(`b${this.bookings.length + 1}`, body.serviceIds, body.startAt, undefined, this.loyaltyReward)
+      const held = heldReward(booking)
+      booking.loyaltyKept = this.loyaltyReward !== null && held === null
+      if (held !== null) this.loyaltyReward = null
       booking.earlierAlert = body.earlierAlert === true
       this.bookings.push(booking)
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
@@ -1047,6 +1117,9 @@ export class MockApi {
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
         const late = Date.now() > Date.parse(b.lateCancelFrom as string)
+        // The reward this booking held is given back
+        const held = heldReward(b)
+        if (held !== null) this.loyaltyReward = held
         Object.assign(b, { status: 'CANCELLED_BY_CUSTOMER', startCode: null, canChange: false, canMove: false, cancelReason: 'Cancelled by you' })
         return ok(200, { booking: b, countedAsLate: late })
       }
@@ -1102,7 +1175,10 @@ export class MockApi {
         }
         // Moving keeps the row (its createdAt and its earlier-slot switch), so lateCancelFrom is worked out from the
         // original booking time
-        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string), earlierAlert: b.earlierAlert })
+        // Priced again at the new time: its own reward stays where it still lowers a line, else it is given back
+        const held = heldReward(b)
+        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert })
+        if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         return ok(200, b)
       }
       return ok(200, b)
@@ -1209,17 +1285,20 @@ export class MockApi {
   }
 
   /** SalonOffer.price: the services at this India date and time, each covered one at its best offer's price. */
-  priced(serviceIds: string[], date: string, time: string) {
+  priced(serviceIds: string[], date: string, time: string): PricedLine[] {
     const live = this.offers.filter((o) => date >= o.startsOn && date <= o.endsOn && (!o.from || (time >= o.from && time < o.until!)))
     return SERVICES.filter((s) => serviceIds.includes(s.id)).map((s) => {
       const best = live.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
-      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null }
+      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null, pricedAs: best ? 'OFFER' as const : 'LIST' as const, loyaltyPercent: null }
     })
   }
 
-  makeBooking(id: string, serviceIds: string[], startAt: string, createdAt: string = new Date().toISOString()) {
+  /** @param reward a loyalty reward's percent to price in (Loyalty.price), when the customer has one for it */
+  makeBooking(id: string, serviceIds: string[], startAt: string, createdAt: string = new Date().toISOString(), reward: number | null = null) {
     const ist = new Date(Date.parse(startAt) + IST).toISOString()
-    const lines = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
+    const offerPriced = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
+    const rewarded = reward === null ? null : withRewardLines(offerPriced, reward)
+    const lines = rewarded ? rewarded.lines : offerPriced
     const start = new Date(startAt).getTime()
     const minutes = lines.reduce((t, l) => t + l.durationMinutes, 0)
     const movable = start - Date.now() >= 3600_000
@@ -1248,6 +1327,8 @@ export class MockApi {
       earlierAlert: false as boolean,
       rating: null as Record<string, unknown> | null,
       rateUntil: null as string | null,
+      /** The answer of a new booking only: an earned reward that lowered nothing stays for a later visit. */
+      loyaltyKept: false,
     }
   }
 

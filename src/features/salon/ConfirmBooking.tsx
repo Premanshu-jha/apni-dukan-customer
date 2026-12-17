@@ -49,6 +49,7 @@ const HANDLED = new Set([
   'SERVICE_BUSY',
   'INTERNAL_ERROR',
   'TOO_MANY_CHANGES',
+  'PRICE_CHANGED',
 ])
 
 /** Worth just trying again (the same key: an earlier try whose answer was lost comes back as that booking). */
@@ -65,6 +66,9 @@ export function ConfirmBooking() {
   const qc = useQueryClient()
   const setUser = useSession((s) => s.setUser)
   const [error, setError] = useState<{ code: string; message: string; until?: string | null } | null>(null)
+  // The total Book was refused at (409 PRICE_CHANGED): Book waits until the prices are read again, then the price shown
+  // is the one the next Book is checked against
+  const [priceChanged, setPriceChanged] = useState(false)
   // Set when leaving this screen, so changing the draft on the way out doesn't bounce it back to the salon.
   const [leaving, setLeaving] = useState(false)
   // The late-cancel warning depends on the clock: look again every 15 seconds while the screen is open
@@ -120,15 +124,30 @@ export function ConfirmBooking() {
   // the salon's offer there, less than the services' own prices. The backend prices the booking again when it is
   // made; an offer ended in the last seconds shows on the booking's page
   const fresh = slots.data?.starts.find((s) => s.startAt === draft.startAt)
+  // With the customer's loyalty reward: the backend's total for this time with it (the app works nothing out)
+  const freshReward = slots.data?.reward?.percent ?? null
   const freshPrice = fresh && typeof fresh.pricePaise === 'number'
-    ? { startAt: fresh.startAt, pricePaise: fresh.pricePaise, listPricePaise: fresh.listPricePaise ?? null }
+    ? {
+        startAt: fresh.startAt,
+        pricePaise: fresh.pricePaise,
+        listPricePaise: fresh.listPricePaise ?? null,
+        rewardTotalPaise: freshReward === null ? null : (fresh.rewardTotalPaise ?? null),
+        rewardPercent: freshReward,
+      }
     : null
   const picked = draft.price && draft.price.startAt === draft.startAt && liveIds.length === draft.serviceIds.length ? draft.price : null
   // Read again and the time isn't there any more (taken, or now too soon): no price is claimed for it
   const timeGone = Boolean(slots.data) && !slots.isError && !fresh
   const slotPrice = slots.data ? freshPrice : picked
   const offer = slotPrice !== null && slotPrice.listPricePaise !== null
-  const paise = offer ? slotPrice.pricePaise : listPaise
+  // The reward lowers this time's price: the time's price struck, and the total the booking will charge beside it
+  const rewardPercent = slotPrice?.rewardPercent ?? null
+  const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
+  const reward = rewardTotal !== null
+  // Earned, but it lowers nothing at this time: it stays for a later visit (said, so it isn't thought lost)
+  const rewardKept = rewardPercent !== null && !reward
+  const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
+  const struck = reward ? slotPrice!.pricePaise : offer ? slotPrice.listPricePaise! : null
   const isFrom = chosen.some((s) => s.priceIsFrom)
   const terms = termsFor(draft.startAt, draft.terms)
   const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
@@ -136,11 +155,16 @@ export function ConfirmBooking() {
   const canAlert = isAtLeastMinutesAway(draft.startAt, LATE_CANCEL_MIN)
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)
 
+  // Prices read again after PRICE_CHANGED: until they arrive, what is on screen is the old price
+  const rereading = priceChanged && (slots.isFetching || services.isFetching)
+
   function submit() {
-    if (!draft?.startAt) return
+    if (!draft?.startAt || rereading) return
     setError(null)
+    setPriceChanged(false)
     book.mutate(
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert },
+      // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise },
       {
         onSuccess: (booking) => {
           setLeaving(true)
@@ -163,6 +187,17 @@ export function ConfirmBooking() {
             void authApi.me().then(setUser).catch(() => {})
             setLeaving(true)
             navigate(missing.includes('email') ? '/verify-email' : '/welcome/name')
+            return
+          }
+          if (isApiError(e, 'PRICE_CHANGED')) {
+            // Never booked at a price they didn't see: the prices are read again (useBook), the new total shows, and
+            // they tap Book now again. Nothing was booked, so the same attempt (key) goes on
+            const now = typeof e.details.pricePaise === 'number' ? e.details.pricePaise : null
+            setPriceChanged(true)
+            setError({
+              code: e.code,
+              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, isFrom) }),
+            })
             return
           }
           if (isApiError(e, 'IDEMPOTENCY_KEY_REUSED')) {
@@ -273,7 +308,7 @@ export function ConfirmBooking() {
               {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && <CallUs className="mt-2" />}
             </div>
           )}
-          <Button className="w-full" busy={book.isPending} disabled={sendIds.length === 0} onClick={submit}>
+          <Button className="w-full" busy={book.isPending || rereading} disabled={sendIds.length === 0 || rereading} onClick={submit}>
             {t('salon.bookNow')}
           </Button>
           {/* The rules, for everyone: someone who came from a salon's link never saw Home's How booking works */}
@@ -311,19 +346,23 @@ export function ConfirmBooking() {
           ))}
         </ul>
         {/* The lines are each service's usual price; the offer is worked out on the total (as the salon prices it) */}
-        {offer && <p className="text-xs text-muted">{t('salon.usualPricesNote')}</p>}
+        {(offer || reward) && (
+          <p className="text-xs text-muted">{t(reward ? 'salon.rewardPricesNote' : 'salon.usualPricesNote')}</p>
+        )}
         <div className="flex justify-between border-t border-line pt-3 font-semibold">
           <span>{t('salon.totalAbout', { duration: duration(minutes) })}</span>
           <span>
-            {offer && (
+            {struck !== null && (
               <>
-                <s className="font-normal text-muted">{rupees(slotPrice.listPricePaise!, isFrom)}</s>{' '}
+                <s className="font-normal text-muted">{rupees(struck, isFrom)}</s>{' '}
               </>
             )}
-            <span className={offer ? 'text-accent' : ''}>{rupees(paise, isFrom)}</span>
+            <span className={struck !== null ? 'text-accent' : ''}>{rupees(paise, isFrom)}</span>
           </span>
         </div>
-        {offer && <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>}
+        {reward && <p className="text-sm text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
+        {offer && !reward && <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>}
+        {rewardKept && <p className="text-sm text-muted">{t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&
         (Date.parse(terms.lateCancelFrom) <= now ? (

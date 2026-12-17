@@ -92,6 +92,8 @@ export function BookingDetail() {
   const gone = booking.isError && booking.error instanceof ApiError && booking.error.status === 404
   const b = gone ? { ...booking.data, startCode: null, canMove: false, canChange: false } : booking.data
   const minutes = b.services.reduce((sum, s) => sum + s.durationMinutes, 0)
+  // A line priced with the customer's loyalty reward (its percent on it), if the booking used one
+  const rewardLine = b.services.find((s) => s.pricedAs === 'LOYALTY' && typeof s.loyaltyPercent === 'number')
   const withinHour = minutesUntil(b.startsAt) < NO_MOVE_MIN
   // From the booking's own lateCancelFrom: a booking made for soon is free to cancel for its first 10 minutes
   const late = cancelIsLate(b)
@@ -278,7 +280,12 @@ export function BookingDetail() {
             <span className={b.totalListPricePaise != null ? 'text-accent' : ''}>{rupees(b.totalPricePaise, b.priceIsFrom)}</span>
           </span>
         </div>
-        {b.totalListPricePaise != null && <p className="text-sm text-accent">{t('bookings.offerPrice')}</p>}
+        {/* What lowered it: the loyalty reward (its lines say so), the salon's offer, or both (an older backend's lines
+            carry no pricedAs: an offer, as before) */}
+        {rewardLine && <p className="text-sm text-accent">{t('bookings.rewardPrice', { percent: rewardLine.loyaltyPercent ?? '' })}</p>}
+        {b.totalListPricePaise != null && (!rewardLine || b.services.some((s) => s.pricedAs === 'OFFER')) && (
+          <p className="text-sm text-accent">{t('bookings.offerPrice')}</p>
+        )}
         <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>
       </Card>
 
