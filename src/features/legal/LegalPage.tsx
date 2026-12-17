@@ -34,10 +34,10 @@ export function LegalLinks({ current }: { current?: string }) {
   )
 }
 
-/** A heading and its paragraphs inside a public page. */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** A heading and its paragraphs inside a public page; `id` lets a link open the page at it (/privacy#walk-in). */
+export function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
+    <section id={id} className="flex scroll-mt-20 flex-col gap-2">
       <h2 className="font-display text-base font-semibold">{title}</h2>
       <div className="flex flex-col gap-2 text-sm leading-relaxed text-muted [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-ink">
         {children}

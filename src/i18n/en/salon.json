@@ -24,6 +24,7 @@
   "earlierAlertLabel": "Tell me if an earlier time opens",
   "earlierAlertHint": "If someone cancels earlier that day, we'll send you a message. You choose whether to move.",
   "payAtSalon": "Pay at the salon. Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show. You can cancel or move it from My bookings.",
+  "salonSeesYou": "The salon sees your name and number.",
   "seeMyBookings": "See my bookings",
   "lookingForSalons": "Looking for salons near you…",
   "outsideIndiaTitle": "Clozest works only in India",
