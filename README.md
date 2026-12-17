@@ -541,9 +541,10 @@ SEND_SMS, RECEIVE_MMS or RECEIVE_WAP_PUSH, and prints the permissions it has. Th
   - An SMS with the hash reaches both, so Google's prompt first waits 2 s: if the Retriever delivers the same SMS in
     that time the prompt is dropped, and after one message nothing more is shown until the next start. So the same
     SMS never brings a prompt and an autofill, nor two prompts.
-- **Filling:** the code is the SMS's first number of 4 to 8 digits standing on its own (not part of a phone number,
-  nor of the hash), with Hindi, Marathi, Tamil, Telugu and Kannada digits read as numbers; it is filled only if it has
-  the box's length (6). A code being checked or typed in full stays; a part typed is replaced. Sign-in checks it at
+- **Only our own SMS:** the Android side (`SmsCodeText.java`) accepts a message only in our templates' wording
+  ("123456 is your Clozest code. … - Clozest Network", with or without "App code …") and sends the page **only the
+  digits**, never the message. Any other message (a bank's code, a fake SMS, even one the person allowed) is dropped
+  and listening starts again, so our SMS still comes through. The code is filled only if it has the box's length (6). A code being checked or typed in full stays; a part typed is replaced. Sign-in checks it at
   once, exactly as when the last digit is typed; the other screens wait for their button, as before.
 - **In the background** (the person went to read the SMS): Google's prompt is shown when they come back to the app,
   never over another app. A code that came while the code screen was still opening is given to it once, if it is
@@ -694,8 +695,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **The Play Store app fills the SMS code** for sign-in, recovery, a phone change (when the second code goes to the
   email), changing a verified email and deleting the account: Google's SMS User Consent (one tap on Allow, with
   today's approved template) and, once Jio approves the template with the app hash and the backend sends it, Google's
-  SMS Retriever (no tap). One SMS never brings both. No SMS permission; CI checks the merged manifest has none and
-  prints the test APK's app hash. See "Filling the SMS code (Android)".
+  SMS Retriever (no tap). One SMS never brings both. Only our own SMS
+  wording is accepted and only the digits reach the page. No SMS permission; CI checks the merged manifest has none,
+  runs the native unit tests (`testDebugUnitTest`) and prints the test APK's app hash. See "Filling the SMS code (Android)".
 - **Native change:** `android/native-level` 3 → 4 (`SmsCodePlugin`, `play-services-auth-api-phone` 18.3.0). Phones
   with an older app keep their screens until they install the new app.
 - The website and iPhones are unchanged. No backend change for the prompt; the Retriever needs the backend change

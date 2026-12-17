@@ -1,7 +1,6 @@
 import { act, render } from '@testing-library/react'
 import {
   canFillFromSms,
-  codeFromSms,
   listenForSmsCode,
   resetSmsCode,
   stopListeningForSmsCode,
@@ -16,7 +15,7 @@ const fake = vi.hoisted(() => ({
   calls: [] as string[],
   startFails: false,
   startHangs: false,
-  sms: null as null | ((e: { message: string }) => void),
+  sms: null as null | ((e: { code?: unknown }) => void),
 }))
 
 vi.mock('./platform', () => ({ isApp: () => fake.native }))
@@ -35,7 +34,7 @@ vi.mock('@capacitor/core', () => ({
       fake.calls.push('stop')
       return Promise.resolve()
     },
-    addListener: (_event: string, fn: (e: { message: string }) => void) => {
+    addListener: (_event: string, fn: (e: { code?: unknown }) => void) => {
       fake.calls.push('listener')
       fake.sms = fn
       return Promise.resolve({ remove: async () => {} })
@@ -43,52 +42,8 @@ vi.mock('@capacitor/core', () => ({
   }),
 }))
 
-/** Our approved DLT template (clozest_signin_code), as the phone receives it. */
-const TEMPLATE = (code: string) =>
-  `${code} is your Clozest code. It works for a few minutes only. Do not share it with anyone. - Clozest Network`
-/** The template waiting for Jio's approval, with the app hash for the SMS Retriever. */
-const WITH_HASH = (code: string, hash: string) =>
-  `${code} is your Clozest code. It works for a few minutes only. Do not share it with anyone. App code ${hash} - Clozest Network`
-
-describe('codeFromSms', () => {
-  it('finds the code in our approved template', () => {
-    expect(codeFromSms(TEMPLATE('482913'))).toBe('482913')
-    expect(codeFromSms(TEMPLATE('000123'))).toBe('000123')
-  })
-
-  it('finds the code in the template with the app hash, never a run of digits inside the hash', () => {
-    expect(codeFromSms(WITH_HASH('482913', 'Ab12345CdEf'))).toBe('482913')
-    expect(codeFromSms(WITH_HASH('482913', '12345678901'))).toBe('482913')
-    expect(codeFromSms('App code Ab12345CdEf, your code: 7788')).toBe('7788')
-  })
-
-  it('takes the first number of 4 to 8 digits standing on its own', () => {
-    expect(codeFromSms('Use 1234 to sign in')).toBe('1234')
-    expect(codeFromSms('Code 12345678.')).toBe('12345678')
-    expect(codeFromSms('Code: 482913, valid 5 min')).toBe('482913')
-    expect(codeFromSms('(482913)')).toBe('482913')
-  })
-
-  it('skips shorter and longer numbers, like a phone number', () => {
-    expect(codeFromSms('Call 9848012345 or use 482913')).toBe('482913')
-    expect(codeFromSms('Only 123 here')).toBeNull()
-    expect(codeFromSms('123456789')).toBeNull()
-  })
-
-  it('reads Hindi, Telugu, Tamil and Kannada digits (not expected in our SMS) as numbers', () => {
-    expect(codeFromSms('४८२९१३ आपका Clozest कोड है')).toBe('482913')
-    expect(codeFromSms('౪౮౨౯౧౩ మీ Clozest కోడ్')).toBe('482913')
-    expect(codeFromSms('௪௮௨௯௧௩')).toBe('482913')
-    expect(codeFromSms('೪೮೨೯೧೩')).toBe('482913')
-    expect(codeFromSms('48२9१3')).toBe('482913')
-  })
-
-  it("doesn't crash on messages without a code", () => {
-    expect(codeFromSms('')).toBeNull()
-    expect(codeFromSms('आपका कोड जल्द आएगा 😀')).toBeNull()
-    expect(codeFromSms('x'.repeat(10000))).toBeNull()
-  })
-})
+// Finding the code in our SMS (both templates; a bank's or a fake SMS ignored) is SmsCodePlugin's: its JUnit test
+// android/app/src/test/.../SmsCodeTextTest.java. The page gets only the digits.
 
 function CodeBox({ onCode, length = 6 }: { onCode: (code: string) => void; length?: number }) {
   useSmsCode(length, onCode)
@@ -106,7 +61,7 @@ describe('listening for the SMS', () => {
     render(<CodeBox onCode={got} />)
     await listenForSmsCode()
     expect(fake.calls).toEqual(['listener', 'start'])
-    act(() => fake.sms!({ message: TEMPLATE('482913') }))
+    act(() => fake.sms!({ code: '482913' }))
     expect(got).toHaveBeenCalledWith('482913')
   })
 
@@ -143,18 +98,33 @@ describe('listening for the SMS', () => {
     }
   })
 
+  it('a non-Clozest SMS is ignored and listening continues; then our SMS is filled', async () => {
+    const got = vi.fn()
+    render(<CodeBox onCode={got} />)
+    await listenForSmsCode()
+    // Whatever reaches the page that isn't digits from our SMS (an older plugin's message, nothing) is dropped
+    act(() => fake.sms!({ code: '482913 is your OTP for HDFC Bank' }))
+    act(() => fake.sms!({ code: undefined }))
+    act(() => fake.sms!({ code: 482913 }))
+    act(() => fake.sms!({ code: '48a913' }))
+    expect(got).not.toHaveBeenCalled()
+    expect(fake.calls).not.toContain('stop')
+    act(() => fake.sms!({ code: '482913' }))
+    expect(got).toHaveBeenCalledWith('482913')
+  })
+
   it('a code of another length than the box is not filled', async () => {
     const got = vi.fn()
     render(<CodeBox onCode={got} />)
     await listenForSmsCode()
-    act(() => fake.sms!({ message: 'Your code is 4821' }))
-    act(() => fake.sms!({ message: 'No code here' }))
+    act(() => fake.sms!({ code: '4821' }))
+    act(() => fake.sms!({ code: '12345678' }))
     expect(got).not.toHaveBeenCalled()
   })
 
   it('a code that came while the code screen was still opening is given to it once', async () => {
     await listenForSmsCode()
-    act(() => fake.sms!({ message: TEMPLATE('482913') }))
+    act(() => fake.sms!({ code: '482913' }))
     const got = vi.fn()
     const { unmount } = render(<CodeBox onCode={got} />)
     expect(got).toHaveBeenCalledTimes(1)
@@ -168,7 +138,7 @@ describe('listening for the SMS', () => {
     const now = Date.now()
     const clock = vi.spyOn(Date, 'now').mockReturnValue(now)
     await listenForSmsCode()
-    act(() => fake.sms!({ message: TEMPLATE('482913') }))
+    act(() => fake.sms!({ code: '482913' }))
     clock.mockReturnValue(now + 5 * 60 * 1000)
     const got = vi.fn()
     render(<CodeBox onCode={got} />)
@@ -178,13 +148,13 @@ describe('listening for the SMS', () => {
 
   it('asking for a new code forgets one that waited and starts again', async () => {
     await listenForSmsCode()
-    act(() => fake.sms!({ message: TEMPLATE('111111') }))
+    act(() => fake.sms!({ code: '111111' }))
     await listenForSmsCode()
     const got = vi.fn()
     render(<CodeBox onCode={got} />)
     expect(got).not.toHaveBeenCalled()
     expect(fake.calls).toEqual(['listener', 'start', 'start'])
-    act(() => fake.sms!({ message: TEMPLATE('222222') }))
+    act(() => fake.sms!({ code: '222222' }))
     expect(got).toHaveBeenCalledWith('222222')
   })
 

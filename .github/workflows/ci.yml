@@ -188,9 +188,9 @@ jobs:
         with:
           path: ~/.android/debug.keystore
           key: android-debug-keystore-v1
-      - name: Build the test APK
+      - name: Build the test APK (and the native unit tests)
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
       # Filling SMS codes uses Google's SMS User Consent API (SmsCodePlugin), which needs no SMS permission. The app,
       # with every library in it, must never ask for one (Google Play allows them only for the phone's SMS app)
       - name: The app's permissions, from the merged manifest (never an SMS one)

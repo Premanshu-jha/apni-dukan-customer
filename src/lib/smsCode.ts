@@ -10,14 +10,15 @@ import { isApp } from './platform'
  *   by the backend: not yet);
  * - Google's SMS User Consent, for any SMS with a code (today's approved template): Google shows its own prompt with
  *   the message, and only if the person taps Allow does the app get it.
- * One SMS never brings both: the prompt waits 2 s for the Retriever, and one message per start. The app never sees
- * any other message. Denied, 5 minutes gone, no Google Play services, the website or an app without the plugin:
+ * One SMS never brings both: the prompt waits 2 s for the Retriever, and one message per start. Only our own SMS
+ * counts (SmsCodeText.java: "123456 is your Clozest code. … - Clozest Network"), and only its digits reach the page,
+ * never the message; any other message (a bank's code, a fake SMS) is dropped there and listening goes on. Denied, 5 minutes gone, no Google Play services, the website or an app without the plugin:
  * nothing happens, and typing works as always.
  */
 interface SmsCodePlugin {
   start(): Promise<void>
   stop(): Promise<void>
-  addListener(event: 'sms', listener: (event: { message: string }) => void): Promise<PluginListenerHandle>
+  addListener(event: 'sms', listener: (event: { code?: unknown }) => void): Promise<PluginListenerHandle>
 }
 
 const SmsCode = registerPlugin<SmsCodePlugin>('SmsCode')
@@ -26,27 +27,6 @@ const SmsCode = registerPlugin<SmsCodePlugin>('SmsCode')
 const LISTEN_MS = 5 * 60 * 1000
 /** Asking the backend for the code never waits longer than this for the listening to start (slow, old phones). */
 const START_WAIT_MS = 1000
-
-// The digits of the app's languages, in case an SMS ever has them (ours doesn't): Devanagari (hi, mr), Tamil,
-// Telugu, Kannada
-const DIGIT_ZEROS = [0x0966, 0x0be6, 0x0c66, 0x0ce6]
-
-function asciiDigits(text: string): string {
-  return text.replace(/[०-९௦-௯౦-౯೦-೯]/g, (ch) => {
-    const cp = ch.codePointAt(0)!
-    const zero = DIGIT_ZEROS.find((z) => cp >= z && cp <= z + 9)!
-    return String(cp - zero)
-  })
-}
-
-/**
- * The code in an SMS: its first number of 4 to 8 digits standing on its own (not part of a longer number like a phone
- * number, nor of a word like the app hash "App code Ab12345CdEf"), or null.
- */
-export function codeFromSms(message: string): string | null {
-  const match = /(?<![0-9A-Za-z])\d{4,8}(?![0-9A-Za-z])/.exec(asciiDigits(message))
-  return match ? match[0] : null
-}
 
 /** Whether this phone can fill codes from the SMS: the Android app, with the plugin (an older app has none). */
 export function canFillFromSms(): boolean {
@@ -60,9 +40,9 @@ let taker: ((code: string) => void) | null = null
 let waiting: { code: string; at: number } | null = null
 let stopTimer: ReturnType<typeof setTimeout> | null = null
 
-function received(message: string) {
-  const code = codeFromSms(message)
-  if (!code) return
+/** The digits SmsCodePlugin found in our SMS (never the message itself). */
+function received(code: unknown) {
+  if (typeof code !== 'string' || !/^[0-9]{4,8}$/.test(code)) return
   if (taker) taker(code)
   else waiting = { code, at: Date.now() }
 }
@@ -75,7 +55,7 @@ export async function listenForSmsCode(): Promise<void> {
   if (!canFillFromSms()) return
   waiting = null
   const started = (async () => {
-    listening ??= SmsCode.addListener('sms', ({ message }) => received(message))
+    listening ??= SmsCode.addListener('sms', ({ code }) => received(code))
     await listening
     await SmsCode.start()
   })().catch(() => {

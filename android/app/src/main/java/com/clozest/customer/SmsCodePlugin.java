@@ -27,11 +27,13 @@ import com.google.android.gms.common.api.Status;
  * {@code start}, each watching for 5 minutes, neither needing an SMS permission:
  * <ul>
  *   <li><b>SMS Retriever</b> (no prompt): Google Play services hands over an SMS that contains this app's
- *       11-character hash (the backend adds it once the DLT template with the hash is approved). The message goes
- *       straight to the page as an "sms" event.</li>
+ *       11-character hash (the backend adds it once the DLT template with the hash is approved).</li>
  *   <li><b>SMS User Consent</b> (the fallback, and the only path while SMS have no hash): Google shows its own prompt
- *       with the message; only if the person taps Allow does the app get that one message, as the same event.</li>
+ *       with the message; only if the person taps Allow does the app get that one message.</li>
  * </ul>
+ * Only our own SMS counts (SmsCodeText): its code, digits only, goes to the page as an "sms" event; the message itself
+ * never leaves this class. Any other message (a bank's code, a fake SMS) is dropped and listening goes on, so our SMS
+ * still comes through.
  * An SMS with the hash reaches both. So Google's prompt waits {@code PROMPT_AFTER_MS} first: if the Retriever
  * delivers in that time the prompt is dropped, and once a message was delivered nothing more is shown until the next
  * {@code start}. At most one message (and at most one prompt) per start. Any sender (DLT headers differ by operator,
@@ -69,19 +71,31 @@ public class SmsCodePlugin extends Plugin {
     public void start(PluginCall call) {
         listen();
         try {
-            // No prompt, only for an SMS with this app's hash (none until the backend sends it): failing is fine
-            SmsRetriever.getClient(getContext()).startSmsRetriever();
-            // null: any sender (the header the SMS comes from differs by operator)
-            SmsRetriever.getClient(getContext()).startSmsUserConsent(null)
-                    .addOnSuccessListener(ignored -> call.resolve())
-                    .addOnFailureListener(e -> {
-                        unlisten();
-                        call.reject("Google Play services can't watch for the SMS", "UNAVAILABLE");
-                    });
+            watch();
+            call.resolve();
         } catch (RuntimeException e) {
             // No Google Play services on this phone
             unlisten();
             call.reject("Google Play services can't watch for the SMS", "UNAVAILABLE");
+        }
+    }
+
+    /** Starts both APIs (one message each). Throws when Play services are missing. */
+    private void watch() {
+        // No prompt, only for an SMS with this app's hash (none until the backend sends it): failing is fine
+        SmsRetriever.getClient(getContext()).startSmsRetriever();
+        // null: any sender (the header the SMS comes from differs by operator)
+        SmsRetriever.getClient(getContext()).startSmsUserConsent(null)
+                .addOnFailureListener(e -> unlisten());
+    }
+
+    /** Another message than ours was delivered: listen again for ours (each API gives one message per start). */
+    private void listenAgain() {
+        listen();
+        try {
+            watch();
+        } catch (RuntimeException e) {
+            unlisten();
         }
     }
 
@@ -167,8 +181,14 @@ public class SmsCodePlugin extends Plugin {
         String message = extras.getString(SmsRetriever.EXTRA_SMS_MESSAGE);
         if (message != null) {
             // The SMS Retriever: the SMS had this app's hash. No prompt, and none for the same SMS from User Consent
+            String code = SmsCodeText.codeFrom(message);
+            if (code == null) {
+                // Not our wording (a fake SMS with our hash): dropped, and listening goes on
+                listenAgain();
+                return;
+            }
             finish();
-            send(message);
+            send(code);
             return;
         }
         Intent prompt = extras.getParcelable(SmsRetriever.EXTRA_CONSENT_INTENT);
@@ -206,9 +226,10 @@ public class SmsCodePlugin extends Plugin {
         }
     }
 
-    private void send(String message) {
+    /** Only the digits cross to the page, never the message. */
+    private void send(String code) {
         JSObject out = new JSObject();
-        out.put("message", message);
+        out.put("code", code);
         notifyListeners("sms", out);
     }
 
@@ -235,9 +256,12 @@ public class SmsCodePlugin extends Plugin {
         if (result.getResultCode() != Activity.RESULT_OK || data == null) {
             return;   // Denied: nothing is sent
         }
-        String message = data.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE);
-        if (message != null) {
-            send(message);
+        String code = SmsCodeText.codeFrom(data.getStringExtra(SmsRetriever.EXTRA_SMS_MESSAGE));
+        if (code == null) {
+            // Allowed, but not our SMS (a bank's code): dropped, and listening goes on for ours
+            listenAgain();
+            return;
         }
+        send(code);
     }
 }
