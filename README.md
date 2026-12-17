@@ -730,6 +730,26 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Needs the backend:** `GET /api/v1/salons/by-code/{code}` → `{"id"}`, 404 `SALON_NOT_FOUND`, signed in (proposed
   here; not built yet). Scenarios R1–R16.
 
+### Unreleased — a Pro loyalty reward on the free times (needs backend feat/grow-pro, cecafee or later)
+
+- **The free times show an earned loyalty reward.** `GET /salons/{id}/availability` (signed in) now sends `reward
+  {percent}` and each start's `rewardTotalPaise` (api.md §4.3): what the booking will cost at that start with the
+  reward, priced exactly as `POST /bookings` prices it. The app works nothing out: it shows "Your loyalty reward: 50%
+  off" once above the times, and on each time the reward lowers, the time's `pricePaise` struck with
+  `rewardTotalPaise` beside it ("₹100 with your reward, instead of ₹200" for screen readers). A time where the offer
+  is lower shows no reward price. While moving a booking both are null and nothing shows.
+- **Confirm charges what it shows:** with the reward, the time's price struck and `rewardTotalPaise` as the total,
+  with the reward's line and "Usual prices above; your reward is in the total."; at a time where it lowers nothing,
+  "Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time."
+- **The booking page** says "Booked with your loyalty reward: 50% off." for a booking whose lines are `LOYALTY`
+  (it said "offer price"); "offer price" stays for `OFFER` lines and for older backends without `pricedAs`.
+- **Times on a small phone:** a time's end ("11:30 AM వరకు") may now wrap before or after the time, never inside
+  it: in Telugu with text at 130% it went past the chip.
+- New texts `salon.rewardLine`, `salon.rewardKept`, `salon.rewardPricesNote`, `salon.rewardPriceSr`,
+  `bookings.rewardPrice` in all 6 languages; hi/te/kn/mr/ta from the partner app's reviewed loyalty words, checked
+  by Lakshmi (language reviewer; `rewardKept` says "a later visit", b05e4ab). `e2e/mockApi.ts` prices the free times and bookings with a reward as the
+  backend does (`loyaltyReward`). Scenarios L1–L15.
+
 ### Unreleased — the SMS code fills itself (Android)
 
 - **The Play Store app fills the SMS code** for sign-in, recovery, a phone change (when the second code goes to the
