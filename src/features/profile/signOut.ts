@@ -5,6 +5,7 @@ import { closeShownNotifications, turnOffPush } from '../../api/push'
 import { forgetAfterEmail, forgetReturn } from '../auth/flow'
 import { forgetHelpDrafts } from '../help/drafts'
 import { useDraft } from '../../store/bookingDraft'
+import { forgetFromSalon } from '../../lib/fromSalon'
 import { useLocation } from '../../store/location'
 import { useSession } from '../../store/session'
 
@@ -29,6 +30,9 @@ export async function signOutHere(qc: QueryClient, opts: { everywhere?: boolean;
   // Booking messages still in the phone's tray name the salon and the time: the next person mustn't read them
   void closeShownNotifications()
   forgetReturn()
+  // A walk-in's salon still waiting to open is this person's: the next one to sign in on the phone starts at Home. The
+  // install referrer's "read" mark stays, so the same referrer is never read again for them
+  forgetFromSalon()
   forgetAfterEmail()
   forgetHelpDrafts()
   useLocation.getState().clear()
