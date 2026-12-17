@@ -482,6 +482,10 @@ export class MockApi {
   dayLevels: Record<string, 'MANY' | 'FILLING' | 'FULL' | null> = {}
   /** The next free-times read answers 429 (a refresh that fails: the 60-a-minute limit). */
   failSlotsOnce = false
+  /** Shop codes (shops.shop_code) of the fake's salons, for GET /salons/by-code/{code}. */
+  shopCodes: Record<string, string> = { '1042': 's1', '1187': 's2' }
+  /** The codes looked up, in order. */
+  byCodeAsked: string[] = []
   /** GET services answers an empty list (the salon has no services yet). */
   noServices = false
   /** GET availability answers 409 NO_BARBER_FOR_SERVICES (no single barber does the chosen services together). */
@@ -897,6 +901,14 @@ export class MockApi {
         )
       }
       this.salonReads.push(now)
+    }
+    // PROPOSED (not on the backend yet): the salon with this shop code, for a walk-in's link (clozest.in/?from=<code>);
+    // its id, or 404 SALON_NOT_FOUND. Shine (s1) has code 1042 here
+    const byCode = p.match(/^\/salons\/by-code\/([^/]+)$/)
+    if (byCode && method === 'GET') {
+      this.byCodeAsked.push(byCode[1])
+      const id = this.shopCodes[byCode[1]]
+      return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
     }
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
