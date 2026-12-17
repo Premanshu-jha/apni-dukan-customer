@@ -195,6 +195,18 @@ export interface Slot {
   pricePaise?: number
   /** Their price without the offer; null when no offer applies at this start. */
   listPricePaise?: number | null
+  /**
+   * With the customer's loyalty reward (`Slots.reward`): what the booking will cost at this start, priced exactly as
+   * POST /bookings prices it (each service the lower of its offer price and the reward's price). Null when there's no
+   * reward, when it lowers nothing at this start (the reward is then kept for a later visit), or while moving a
+   * booking. Shown as it is: the app works nothing out from it.
+   */
+  rewardTotalPaise?: number | null
+}
+
+/** A Pro loyalty reward the signed-in customer has earned at this salon. */
+export interface SlotsReward {
+  percent: number
 }
 
 export interface Slots {
@@ -205,6 +217,8 @@ export interface Slots {
   starts: Slot[]
   /** Every day from today to the end of the booking window, with how busy it is (missing from older backends). */
   days?: DayLoad[]
+  /** The customer's earned loyalty reward here, which this booking uses; null when none, or while moving a booking. */
+  reward?: SlotsReward | null
 }
 
 export type BookingStatus =
@@ -222,8 +236,12 @@ export interface ServiceLine {
   /** What I pay (with an offer: the offer price) */
   pricePaise: number
   priceIsFrom: boolean
-  /** The price before the salon's offer; null if booked without one */
+  /** The price before the salon's offer or the loyalty reward; null if booked at its own price */
   listPricePaise?: number | null
+  /** OFFER (the salon's offer), LOYALTY (the customer's loyalty reward) or LIST (missing from older backends). */
+  pricedAs?: 'OFFER' | 'LOYALTY' | 'LIST'
+  /** On a LOYALTY line: the reward's percent; null otherwise. */
+  loyaltyPercent?: number | null
 }
 
 export interface Booking {
@@ -235,7 +253,7 @@ export interface Booking {
   mapLink: string | null
   services: ServiceLine[]
   totalPricePaise: number
-  /** The total before the salon's offer; null if booked without one */
+  /** The total before the salon's offer or the loyalty reward; null if booked without either */
   totalListPricePaise?: number | null
   priceIsFrom: boolean
   startsAt: string

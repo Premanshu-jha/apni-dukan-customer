@@ -29,11 +29,17 @@ export interface CancelTerms {
   freeCancelMinutes: number
 }
 
-/** What the chosen services cost at one start time: with the offer, listPricePaise is the price without it. */
+/**
+ * What the chosen services cost at one start time: with the offer, listPricePaise is the price without it; with the
+ * customer's loyalty reward, rewardTotalPaise is the booking's total there (a draft saved before has neither).
+ */
 export interface SlotPrice {
   startAt: string
   pricePaise: number
   listPricePaise: number | null
+  rewardTotalPaise?: number | null
+  /** The reward's percent (the free times' `reward`), when the customer has one here. */
+  rewardPercent?: number | null
 }
 
 interface DraftState {
