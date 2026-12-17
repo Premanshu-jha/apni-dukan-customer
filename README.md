@@ -731,6 +731,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   is offered; a day the month doesn't have is cleared when the month changes. `GET` answers the birthday or nothing,
   `PUT {month, day}` saves it (backend api.md §1.7). Loading, a failed read (with Try again), and offline (what was
   picked stays; nothing removed) each say so; every button and list is a 48 px target.
+- **The top bar with large text** (found while checking the birthday): with the phone's text at 130% the tab screens'
+  bar ran 50–60 px past a 360 px screen. Its sizes are now px, so every control stays a full 44 px target and nothing
+  is hidden. Help's word beside the "?" shows only when the bar has room (a container query in rem: from 390 px at
+  the usual text size, wider with larger text; an old WebView without container queries shows the "?" alone, still
+  read out). Checked on Home, My bookings and You in all 6 languages at 360 and 390 px.
 - Texts: Nisha's `profile.birthdayLabel` and `profile.birthdayLine` (the policy's words, the same lines as on
   feat/policy-plans), and new `profile.birthdayNone`, `birthdayDay`, `birthdayMonth`, `birthdayRemoved`,
   `birthdayLoadFailed` in English in all 6 files, for Lakshmi (language reviewer). Scenarios B1–B10.
