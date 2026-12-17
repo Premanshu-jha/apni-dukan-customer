@@ -120,15 +120,30 @@ export function ConfirmBooking() {
   // the salon's offer there, less than the services' own prices. The backend prices the booking again when it is
   // made; an offer ended in the last seconds shows on the booking's page
   const fresh = slots.data?.starts.find((s) => s.startAt === draft.startAt)
+  // With the customer's loyalty reward: the backend's total for this time with it (the app works nothing out)
+  const freshReward = slots.data?.reward?.percent ?? null
   const freshPrice = fresh && typeof fresh.pricePaise === 'number'
-    ? { startAt: fresh.startAt, pricePaise: fresh.pricePaise, listPricePaise: fresh.listPricePaise ?? null }
+    ? {
+        startAt: fresh.startAt,
+        pricePaise: fresh.pricePaise,
+        listPricePaise: fresh.listPricePaise ?? null,
+        rewardTotalPaise: freshReward === null ? null : (fresh.rewardTotalPaise ?? null),
+        rewardPercent: freshReward,
+      }
     : null
   const picked = draft.price && draft.price.startAt === draft.startAt && liveIds.length === draft.serviceIds.length ? draft.price : null
   // Read again and the time isn't there any more (taken, or now too soon): no price is claimed for it
   const timeGone = Boolean(slots.data) && !slots.isError && !fresh
   const slotPrice = slots.data ? freshPrice : picked
   const offer = slotPrice !== null && slotPrice.listPricePaise !== null
-  const paise = offer ? slotPrice.pricePaise : listPaise
+  // The reward lowers this time's price: the time's price struck, and the total the booking will charge beside it
+  const rewardPercent = slotPrice?.rewardPercent ?? null
+  const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
+  const reward = rewardTotal !== null
+  // Earned, but it lowers nothing at this time: it stays for a later visit (said, so it isn't thought lost)
+  const rewardKept = rewardPercent !== null && !reward
+  const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
+  const struck = reward ? slotPrice!.pricePaise : offer ? slotPrice.listPricePaise! : null
   const isFrom = chosen.some((s) => s.priceIsFrom)
   const terms = termsFor(draft.startAt, draft.terms)
   const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
@@ -311,19 +326,23 @@ export function ConfirmBooking() {
           ))}
         </ul>
         {/* The lines are each service's usual price; the offer is worked out on the total (as the salon prices it) */}
-        {offer && <p className="text-xs text-muted">{t('salon.usualPricesNote')}</p>}
+        {(offer || reward) && (
+          <p className="text-xs text-muted">{t(reward ? 'salon.rewardPricesNote' : 'salon.usualPricesNote')}</p>
+        )}
         <div className="flex justify-between border-t border-line pt-3 font-semibold">
           <span>{t('salon.totalAbout', { duration: duration(minutes) })}</span>
           <span>
-            {offer && (
+            {struck !== null && (
               <>
-                <s className="font-normal text-muted">{rupees(slotPrice.listPricePaise!, isFrom)}</s>{' '}
+                <s className="font-normal text-muted">{rupees(struck, isFrom)}</s>{' '}
               </>
             )}
-            <span className={offer ? 'text-accent' : ''}>{rupees(paise, isFrom)}</span>
+            <span className={struck !== null ? 'text-accent' : ''}>{rupees(paise, isFrom)}</span>
           </span>
         </div>
-        {offer && <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>}
+        {reward && <p className="text-sm text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
+        {offer && !reward && <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>}
+        {rewardKept && <p className="text-sm text-muted">{t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&
         (Date.parse(terms.lateCancelFrom) <= now ? (

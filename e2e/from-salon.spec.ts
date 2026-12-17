@@ -1,0 +1,94 @@
+import { expect, languageKept, signedIn, test } from './helpers'
+
+/**
+ * A walk-in's link (clozest.in/?from=<salon code>): the Play Store app keeps the code (from Play's install referrer, or
+ * the link opened in the app) and opens that salon once the person is signed in and set up. The e2e tests run the
+ * website, where neither the referrer nor App Links exist, so the code is put on the phone as the app keeps it
+ * (lib/fromSalon.ts keepFromSalon); reading it is proven by unit tests (fromSalon, NativeBridge) and ReferrerCodeTest.
+ * Scenarios R1–R16.
+ */
+
+/** The code as the app keeps it after reading the install referrer (a day). */
+async function keptFromInstall(context: import('@playwright/test').BrowserContext, code: string) {
+  await context.addInitScript((c) => {
+    if (localStorage.getItem('e2e.fromSeeded')) return
+    localStorage.setItem('e2e.fromSeeded', '1')
+    localStorage.setItem('ad.fromSalon', JSON.stringify({ code: c, until: Date.now() + 24 * 3600_000 }))
+  }, code)
+}
+
+test('a new phone: the language, sign-in and sign-up first (the app closed in between), then that salon opens', async ({ page, context, api }) => {
+  await keptFromInstall(context, '1042')
+  await page.goto('/signin')
+  await expect(page).toHaveURL(/\/language$/)
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page).toHaveURL(/\/signin$/)
+  // The app killed and opened again: the code is still on the phone
+  await page.reload()
+  await page.getByLabel('Mobile number').fill('+91 98480 12345')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Code').fill('123456')
+  await expect(page).toHaveURL(/\/welcome\/agree$/)
+  expect(api.byCodeAsked).toEqual([])   // nothing looked up before they are set up
+  await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
+  await page.getByRole('button', { name: 'Agree and continue' }).click()
+  await page.reload()   // closed again mid sign-up
+  await page.getByLabel('Your name').fill('Riya Sharma')
+  await page.getByRole('button', { name: 'Done' }).click()
+
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  expect(api.byCodeAsked).toEqual(['1042'])
+  // Opened once: Back goes Home, and Home doesn't open it again
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+  await page.reload()
+  await expect(page).toHaveURL(/\/$/)
+  expect(api.byCodeAsked).toEqual(['1042'])
+  // The code went nowhere but the look-up
+  const leaked = api.calls.filter((c) => !c.path.endsWith('/by-code/1042') && (c.path.includes('1042') || JSON.stringify(c.body ?? '').includes('1042')))
+  expect(leaked).toEqual([])
+})
+
+test('already signed in: Home opens that salon at once', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await keptFromInstall(context, '1042')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+})
+
+test('a code no salon has: Home as usual, and it is forgotten', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await keptFromInstall(context, '9999')
+  await page.goto('/')
+  await expect.poll(() => api.byCodeAsked).toEqual(['9999'])
+  await expect(page).toHaveURL(/\/$/)
+  expect(await page.evaluate(() => localStorage.getItem('ad.fromSalon'))).toBeNull()
+})
+
+test('the look-up fails (busy): Home as usual, and the salon opens the next time Home shows', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await keptFromInstall(context, '1042')
+  api.failReads.push({ path: /\/salons\/by-code\//, times: 1 })
+  await page.goto('/')
+  await expect(page.getByRole('navigation')).toBeVisible()
+  await expect(page).toHaveURL(/\/$/)
+  await page.reload()
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+})
+
+test('a salon link they were going to wins; the walk-in salon waits for Home', async ({ page, context, api }) => {
+  await languageKept(context)
+  await keptFromInstall(context, '1187')
+  await page.goto('/salons/s1')
+  await expect(page).toHaveURL(/\/signin$/)
+  api.user = { ...api.user, name: 'Riya Sharma', email: 'riya@example.com', emailVerified: true }
+  await page.getByLabel('Mobile number').fill('+91 98480 12345')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Code').fill('123456')
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+  expect(api.byCodeAsked).toEqual([])
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/salons\/s2$/)
+})

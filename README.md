@@ -573,6 +573,34 @@ works in Windows cmd). Each key that signs the app has its own hash:
   requesting app's hash, which is right: it is the app on that phone that listens, if any.
 - The second code of a phone change (to the number the account has now) and the recovery code go to the same app.
 
+### Opening the salon a walk-in's link came from (Android)
+
+The founder's decision (16 Dec 2026): a walk-in's first WhatsApp links `clozest.in/?from=<salon code>` (the salon's
+shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
+(`referrer=from%3D<code>`, websites PR #46). After installing, choosing the language and signing up, the app opens
+that salon's page.
+- **Reading it:** `InstallReferrerPlugin` (Google's Install Referrer library 2.2) is read once per install, at start
+  (`src/lib/fromSalon.ts readInstallReferrer`). Only the digits cross the bridge (`ReferrerCode`, junit), never the
+  referrer itself. The page checks them again: digits, from 1001, at most 12. A referrer clicked more than a day
+  before (an old install getting this version) opens nothing. If Play's service can't be reached, it is asked again
+  at the next start.
+- **With the app installed:** the manifest already claims `https://clozest.in` (App Links, with the websites'
+  `assetlinks.json`), so `clozest.in/?from=1042` opens in the app. `NativeBridge` keeps the code and goes to Home,
+  so the code never stays in an address. A salon's own link (`/salons/<id>`) opens as before.
+- **Kept on the phone** (`ad.fromSalon`): through the language, sign-in, sign-up and app kills. From an install it
+  is kept for a day (the phone is the installer's); from a tapped link, for 30 minutes (as a remembered return: a
+  shared phone's next person never lands on it). The newest one wins.
+- **Opening it** (`FromSalonOpener`, in the signed-in guard): once they are signed in, have agreed and given their
+  name, and are at Home. A screen they were going to (a salon's link) comes first, and the salon opens the next time
+  Home shows. The page opens on top of Home, so Back goes Home. If no salon has the code, it is forgotten; if the
+  look-up is busy or the phone is offline, it is kept.
+- **Where the code goes:** only to `GET /api/v1/salons/by-code/{code}` → `{"id"}` (404 `SALON_NOT_FOUND`).
+  **That endpoint is proposed: the backend doesn't have it yet**, and `e2e/mockApi.ts` marks it so. Until it exists,
+  the look-up answers 404 and Home stays as it is.
+- **Older apps:** a native change (`android/native-level` 5). Screens check
+  `Capacitor.isPluginAvailable('InstallReferrer')` first, and the website never reads anything. Not proven on a
+  phone yet (needs a Play Store install from the link).
+
 ### App updates (screen updates and the update prompt)
 
 The app's screens are the website built for the app, packed inside it, so normally a fix would need a new Play Store
@@ -706,6 +734,38 @@ an unfilled placeholder or a "Before" that isn't the live text).
   Grow and Pro features).
 - `policiesUpdated` is `2026-12-17`: everyone agrees again (the backend's `app.policy.customer-version` must be the same
   day).
+
+### Unreleased — the walk-in's salon after install (Android; needs a backend look-up by shop code)
+
+- **The Play Store app opens the salon a walk-in's link came from**, after the language, sign-in and sign-up: from
+  Google Play's install referrer (the website's Download), or from `clozest.in/?from=<code>` opened in the installed
+  app. Digits only, from 1001. The code is kept on the phone through app kills, and goes nowhere but the salon
+  look-up. See "Opening the salon a walk-in's link came from".
+- **Native change:** `android/native-level` 4 → 5 (`InstallReferrerPlugin`, `ReferrerCode`,
+  `com.android.installreferrer:installreferrer` 2.2). Phones with an older app keep their screens until they install
+  the new app.
+- **Needs the backend:** `GET /api/v1/salons/by-code/{code}` → `{"id"}`, 404 `SALON_NOT_FOUND`, signed in (proposed
+  here; not built yet). Scenarios R1–R16.
+
+### Unreleased — a Pro loyalty reward on the free times (needs backend feat/grow-pro, cecafee or later)
+
+- **The free times show an earned loyalty reward.** `GET /salons/{id}/availability` (signed in) now sends `reward
+  {percent}` and each start's `rewardTotalPaise` (api.md §4.3): what the booking will cost at that start with the
+  reward, priced exactly as `POST /bookings` prices it. The app works nothing out: it shows "Your loyalty reward: 50%
+  off" once above the times, and on each time the reward lowers, the time's `pricePaise` struck with
+  `rewardTotalPaise` beside it ("₹100 with your reward, instead of ₹200" for screen readers). A time where the offer
+  is lower shows no reward price. While moving a booking both are null and nothing shows.
+- **Confirm charges what it shows:** with the reward, the time's price struck and `rewardTotalPaise` as the total,
+  with the reward's line and "Usual prices above; your reward is in the total."; at a time where it lowers nothing,
+  "Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time."
+- **The booking page** says "Booked with your loyalty reward: 50% off." for a booking whose lines are `LOYALTY`
+  (it said "offer price"); "offer price" stays for `OFFER` lines and for older backends without `pricedAs`.
+- **Times on a small phone:** a time's end ("11:30 AM వరకు") may now wrap before or after the time, never inside
+  it: in Telugu with text at 130% it went past the chip.
+- New texts `salon.rewardLine`, `salon.rewardKept`, `salon.rewardPricesNote`, `salon.rewardPriceSr`,
+  `bookings.rewardPrice` in all 6 languages; hi/te/kn/mr/ta from the partner app's reviewed loyalty words, checked
+  by Lakshmi (language reviewer; `rewardKept` says "a later visit", b05e4ab). `e2e/mockApi.ts` prices the free times and bookings with a reward as the
+  backend does (`loyaltyReward`). Scenarios L1–L15.
 
 ### Unreleased — the SMS code fills itself (Android)
 

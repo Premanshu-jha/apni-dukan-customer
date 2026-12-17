@@ -53,6 +53,7 @@
   "reason": "Reason: {reason}",
   "totalAbout": "Total · about {duration}",
   "offerPrice": "Booked at the salon's offer price.",
+  "rewardPrice": "Booked with your loyalty reward: {percent}% off.",
   "payAtSalon": "Pay at the salon.",
   "earlierAlert": "Tell me if an earlier time opens",
   "earlierAlertHint": "If someone cancels earlier that day, we'll send you a message. You choose whether to move.",
