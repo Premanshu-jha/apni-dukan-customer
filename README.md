@@ -723,6 +723,18 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — the birthday on Profile (needs backend feat/grow-pro 49818b2)
+
+- **Profile has an optional birthday** (day and month, no year) under the email, as the policy and the delete page
+  promise: "Not added" with Add; then the day and month (e.g. "14 Jul", the app's own month words) with Change and
+  Remove. Remove takes it away at once (`DELETE /api/v1/me/birthday`, 204) and says "Birthday removed.". 29 February
+  is offered; a day the month doesn't have is cleared when the month changes. `GET` answers the birthday or nothing,
+  `PUT {month, day}` saves it (backend api.md §1.7). Loading, a failed read (with Try again), and offline (what was
+  picked stays; nothing removed) each say so; every button and list is a 48 px target.
+- Texts: Nisha's `profile.birthdayLabel` and `profile.birthdayLine` (the policy's words, the same lines as on
+  feat/policy-plans), and new `profile.birthdayNone`, `birthdayDay`, `birthdayMonth`, `birthdayRemoved`,
+  `birthdayLoadFailed` in English in all 6 files, for Lakshmi (language reviewer). Scenarios B1–B10.
+
 ### Unreleased — the walk-in's salon after install (Android; needs a backend look-up by shop code)
 
 - **The Play Store app opens the salon a walk-in's link came from**, after the language, sign-in and sign-up: from

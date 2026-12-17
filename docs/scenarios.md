@@ -1057,3 +1057,20 @@ Checked against backend `feat/grow-pro` at cecafee (`BookingService.availability
 | L13 | Small phone | 360 px, text at 130%, en/te/hi, the longest prices ("from ₹1,000" struck, "from ₹500") | — | The prices wrap inside the chip, never past it; the end time wraps before or after its time, never inside it (it went 18 px past the chip in Telugu at 130%, fixed); no sideways scroll; Confirm fits | — | e2e:loyalty-reward "en/te/hi: …fit a 360px phone with text at 130%" | OK-tested |
 | L14 | Many at once | Many customers looking at times | The same one read per screen; nothing held or written by looking | No extra request (the reward rides on the free times answer) | LIT (nothing held or written) | — | OK-untested (by design) |
 | L15 | Older app | An app from before this change | Extra fields ignored | Times and Confirm as before (the booking is still charged the reward price; the booking page then says "offer price" in that app) | — | — | INCONVENIENCE (old apps only; the screen update fixes it) |
+
+## The birthday on Profile — 2026-12-17 (backend feat/grow-pro 49818b2, api.md §1.7)
+
+Checked against `SalonWhatsAppController` /me/birthday (75–89), `SalonWhatsApp.myBirthday/setMyBirthday/removeMyBirthday` and `SalonDayService.birthday`. Tests: `unit:BirthdayRow`, `e2e:birthday`.
+
+| # | Journey | Scenario | API behaviour | App behaviour | Backend test | App test | Verdict |
+|---|---|---|---|---|---|---|---|
+| B1 | Profile | No birthday | GET 200 with JSON null (or nothing) | "Not added", the policy's line, Add; no Remove | — | unit:BirthdayRow "loading, then none"; e2e:birthday | OK-tested |
+| B2 | Profile | Add one | PUT `{month: 7, day: 14}` → the same | "14 Jul", Change and Remove | — | unit "adds…", e2e "add a birthday…" | OK-tested |
+| B3 | Profile | Change it | PUT the new one | The form starts on the saved day and month; the new one shows | — | unit "changes and removes…"; e2e | OK-tested |
+| B4 | Profile | 29 February | PUT `{2, 29}` → saved (MonthDay) | February offers 1–29; a 31 picked before is cleared when the month has no 31st | — | unit "adds 29 February…"; e2e | OK-tested |
+| B5 | Profile | Remove it | DELETE 204, gone at once (DPDP withdrawal) | "Birthday removed.", "Not added" | — | unit; e2e | OK-tested |
+| B6 | Profile | A day the month doesn't have reaches the backend | 400 VALIDATION_FAILED (`birthdayDay`) | The form can't send one (days follow the month); if it did, the error shows and the choice stays | — | — | OK-untested (prevented on screen) |
+| B7 | Profile | Offline saving or removing | Network error | "You're offline…": what was picked stays; a remove leaves it as it was | — | unit "offline…", "removing offline…"; e2e "network down…" | OK-tested |
+| B8 | Profile | The read fails (busy, offline) | 503 / network | "Couldn't load your birthday." with the reason and Try again | — | unit "the read failing…"; e2e | OK-tested |
+| B9 | Small phone | 360 px, text at 130%, en/te/hi | — | The birthday's part fits; every button and list at least 48 px | — | e2e "…fits a 360px phone with text at 130%…" (3) | OK-tested |
+| B10 | Small phone | The top bar at 130% text (found while checking B9) | — | The top bar (language, Help, initial) runs about 50–60 px past a 360 px screen in en/te/hi | — | e2e (measured) | INCONVENIENCE (not part of this change; reported) |

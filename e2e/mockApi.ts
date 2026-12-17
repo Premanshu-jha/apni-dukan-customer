@@ -439,6 +439,8 @@ export class MockApi {
    * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
    */
   loyaltyReward: number | null = null
+  /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
+  birthday: { month: number; day: number } | null = null
   /** How many times POST /bookings answered 409 PRICE_CHANGED. */
   priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
@@ -1085,6 +1087,27 @@ export class MockApi {
       this.bookings.push(booking)
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
+    }
+    // SalonWhatsAppController /me/birthday (api.md §1.7): GET the birthday or JSON null; PUT {month, day} → the same
+    // (SalonDayService.birthday: both or neither, a day the month has, 29 Feb allowed; neither: 400 on month); DELETE 204
+    if (p === '/me/birthday') {
+      if (method === 'GET') return ok(200, this.birthday)
+      if (method === 'DELETE') {
+        this.birthday = null
+        return ok(204)
+      }
+      if (method === 'PUT') {
+        const month = body.month ?? null
+        const day = body.day ?? null
+        if (month === null && day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { month: 'is needed, with day' })
+        if (month === null || day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayMonth: 'and birthdayDay go together (both or neither)' })
+        const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > days[month - 1]) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayDay: 'is not a day of that month' })
+        }
+        this.birthday = { month, day }
+        return ok(200, this.birthday)
+      }
     }
     if (p === '/me/salon-preferences') {
       // Either or both; neither: 400 (BookingService.setPreferences)

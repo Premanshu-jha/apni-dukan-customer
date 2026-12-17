@@ -1,0 +1,107 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { expect, signedIn, test } from './helpers'
+
+/**
+ * The customer's own birthday on Profile (backend api.md §1.7, GET/PUT/DELETE /me/birthday): optional, day and month
+ * only, removable at once (the policy promises it). Scenarios B1–B10.
+ */
+
+function text(lang: string, key: string): string {
+  const [area, name] = key.split('.')
+  return (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, `${area}.json`), 'utf8')) as Record<string, string>)[name]
+}
+
+const birthdayRow = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Birthday (day and month, optional)' })
+
+test('add a birthday, change it to 29 Feb, then remove it: each saved on the account at once', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.goto('/profile')
+  const row = birthdayRow(page)
+  await expect(row).toContainText('Not added')
+  await expect(row).toContainText('The owners of salons you visited in the last 12 months see it')
+  await row.getByRole('button', { name: 'Add' }).click()
+  await page.getByLabel('Day', { exact: true }).selectOption('14')
+  await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Jul' })
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(row).toContainText('14 Jul')
+  expect(api.birthday).toEqual({ month: 7, day: 14 })
+  expect(api.calls.find((c) => c.method === 'PUT' && c.path === '/api/v1/me/birthday')?.body).toEqual({ month: 7, day: 14 })
+
+  // 29 February: the month first offers it; a 31 already picked goes when the month has no 31st
+  await row.getByRole('button', { name: 'Change' }).click()
+  await page.getByLabel('Day', { exact: true }).selectOption('31')
+  await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Feb' })
+  await expect(page.getByLabel('Day', { exact: true })).toHaveValue('')
+  await expect(page.getByLabel('Day', { exact: true }).locator('option')).toHaveCount(30)   // "–" and 1 to 29
+  await page.getByLabel('Day', { exact: true }).selectOption('29')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(row).toContainText('29 Feb')
+  expect(api.birthday).toEqual({ month: 2, day: 29 })
+  // Kept on the account: a reload reads it again
+  await page.reload()
+  await expect(birthdayRow(page)).toContainText('29 Feb')
+
+  await birthdayRow(page).getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText('Birthday removed.')).toBeVisible()
+  await expect(birthdayRow(page)).toContainText('Not added')
+  expect(api.birthday).toBeNull()
+  expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/api/v1/me/birthday')).toBe(true)
+})
+
+test('network down: saving or removing says so and keeps what they picked; reading it again offers Try again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.birthday = { month: 7, day: 14 }
+  await page.route('**/api/v1/me/birthday', (r) => (r.request().method() === 'GET' ? r.fallback() : r.abort()))
+  await page.goto('/profile')
+  const row = birthdayRow(page)
+  await row.getByRole('button', { name: 'Change' }).click()
+  await page.getByLabel('Day', { exact: true }).selectOption('15')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText("You're offline or the server can't be reached. Try again.")).toBeVisible()
+  await expect(page.getByLabel('Day', { exact: true })).toHaveValue('15')   // still picked
+  expect(api.birthday).toEqual({ month: 7, day: 14 })
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await row.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText("You're offline or the server can't be reached. Try again.")).toBeVisible()
+  await expect(row).toContainText('14 Jul')   // not removed
+  expect(api.birthday).toEqual({ month: 7, day: 14 })
+
+  // The read itself failing: says so, with Try again
+  await page.unroute('**/api/v1/me/birthday')
+  await page.route('**/api/v1/me/birthday', (r) => r.abort())
+  await page.reload()
+  await expect(page.getByText(/Couldn't load your birthday\./)).toBeVisible()
+  await page.unroute('**/api/v1/me/birthday')
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(birthdayRow(page)).toContainText('14 Jul')
+})
+
+for (const lang of ['en', 'te', 'hi'] as const) {
+  test(`${lang}: the birthday row fits a 360px phone with text at 130%, every button a 48px target`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await signedIn(context, api)
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    api.birthday = { month: 9, day: 30 }
+    await page.goto('/profile')
+    const row = page.getByRole('group', { name: text(lang, 'profile.birthdayLabel') })
+    await expect(row).toContainText(text(lang, 'profile.birthdayLine'))
+    for (const b of await row.getByRole('button').all()) {
+      const box = (await b.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(48)
+      expect(box.x + box.width).toBeLessThanOrEqual(360)
+    }
+    await row.getByRole('button', { name: text(lang, 'common.change') }).click()
+    for (const s of await page.locator('select').all()) {
+      const box = (await s.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(48)
+      expect(box.x + box.width).toBeLessThanOrEqual(360)
+    }
+    // Nothing in the birthday's part past the screen (the top bar's own width at 130% is another matter)
+    const wide = await row.evaluate((g) => [g, ...g.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 360.5).map((e) => e.tagName))
+    expect(wide).toEqual([])
+  })
+}
