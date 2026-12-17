@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { isFreshSalonLink, returningToSalon } from '../features/auth/flow'
 import { openInApp } from '../lib/appEvents'
 import { waitingFromSalon } from '../lib/fromSalon'
+import { language, languageChosen, provideForTests, resetLanguageForTests, setLanguage } from '../i18n'
 import { useSession } from '../store/session'
 import { NativeBridge } from './NativeBridge'
 
@@ -106,6 +107,43 @@ describe('a walk-in’s link (clozest.in/?from=<salon code>) opened in the app',
     localStorage.clear()
     openInApp('/?from=12abc')
     expect(waitingFromSalon()).toBeNull()
+  })
+})
+
+describe('a link naming a language (clozest.in/privacy?lang=te#walk-in) opened in the app', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    resetLanguageForTests()
+    provideForTests('te', { language: { title: 'భాష' } })
+    provideForTests('hi', { language: { title: 'भाषा' } })
+    useSession.setState({ status: 'signedOut', endedHere: false } as never)
+  })
+  afterEach(() => resetLanguageForTests())
+
+  it('nothing chosen yet: it is the starting language (the first screen still asks), and the page opens', async () => {
+    openInApp('/privacy?lang=te#walk-in')
+    show('/')
+    expect(await screen.findByText('/privacy')).toBeInTheDocument()
+    await waitFor(() => expect(language()).toBe('te'))
+    expect(languageChosen()).toBe(false)
+  })
+
+  it('never replaces a language chosen before', async () => {
+    await setLanguage('hi')
+    openInApp('/privacy?lang=te#walk-in')
+    show('/')
+    expect(await screen.findByText('/privacy')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(language()).toBe('hi')
+  })
+
+  it('only the app’s six languages: anything else changes nothing', async () => {
+    for (const junk of ['fr', 'TE', 'te-IN', '<x>', '']) {
+      openInApp(`/privacy?lang=${encodeURIComponent(junk)}#walk-in`)
+      show('/')
+      await new Promise((r) => setTimeout(r, 10))
+      expect(language()).toBe('en')
+    }
   })
 })
 

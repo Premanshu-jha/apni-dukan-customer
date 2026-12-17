@@ -934,8 +934,17 @@ export class MockApi {
       // searchServices is the fake's own (the backend's services table), never part of a card
       return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
     }
-    // BookingService.requireReadsLeft: a salon page, its services and its free times count together, per person
-    if (/^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
+    // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
+    // before it counts as a salon read
+    const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
+    if (byCode) {
+      this.byCodeAsked.push(byCode[1])
+      if (!/^[0-9]{1,12}$/.test(byCode[1])) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'digits only, at most 12' })
+      if (Number(byCode[1]) < 1001) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'at least 1001' })
+    }
+    // BookingService.requireReadsLeft: a salon page, its services and its free times (and a salon by its number) count
+    // together, per person
+    if (byCode || /^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
       const now = Date.now()
       this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
       if (this.salonReads.length >= this.readsPerMinute) {
@@ -948,11 +957,9 @@ export class MockApi {
       }
       this.salonReads.push(now)
     }
-    // PROPOSED (not on the backend yet): the salon with this shop code, for a walk-in's link (clozest.in/?from=<code>);
-    // its id, or 404 SALON_NOT_FOUND. Shine (s1) has code 1042 here
-    const byCode = p.match(/^\/salons\/by-code\/([^/]+)$/)
-    if (byCode && method === 'GET') {
-      this.byCodeAsked.push(byCode[1])
+    // BookingService.salonIdByCode, after requireReadsLeft above: the salon's id, or 404 SALON_NOT_FOUND. Shine (s1)
+    // has code 1042 here, Royal Cuts (s2) 1187
+    if (byCode) {
       const id = this.shopCodes[byCode[1]]
       return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
     }
