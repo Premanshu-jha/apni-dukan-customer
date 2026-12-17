@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test'
 /**
  * A Pro loyalty reward the customer has earned at the salon, on the free times and the confirm screen (backend
  * docs/grow-pro/api.md §4.3): `reward {percent}` and each start's `rewardTotalPaise` come from the backend, priced as
- * POST /bookings prices it, and are shown as they are. Scenarios 7.30–7.36.
+ * POST /bookings prices it, and are shown as they are. docs/scenarios.md L1–L15.
  */
 
 const tomorrow = () => addDays(todayIst(), 1)
