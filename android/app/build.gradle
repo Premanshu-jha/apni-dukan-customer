@@ -78,6 +78,9 @@ dependencies {
     // Filling the SMS code from the SMS after the person taps Allow on Google's prompt (SmsCodePlugin): Google's SMS
     // User Consent API, which needs no SMS permission
     implementation "com.google.android.gms:play-services-auth-api-phone:$playServicesAuthApiPhoneVersion"
+    // The salon a walk-in's link came from, after installing from the website's Download (InstallReferrerPlugin):
+    // Google Play's Install Referrer library
+    implementation "com.android.installreferrer:installreferrer:$installReferrerVersion"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
