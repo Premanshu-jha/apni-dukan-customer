@@ -11,6 +11,7 @@ import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../com
 import { clock12, dayLabel, endTimeIst, nextDates } from '../../lib/ist'
 import type { CancelTerms, SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
+import { rupees } from '../../lib/money'
 
 export function DateChips({
   value,
@@ -65,7 +66,10 @@ export function SlotGrid({
   onDate,
   maxDaysAhead,
   closedDates,
+  priceIsFrom = false,
 }: {
+  /** A picked service's price is a "from" price: the reward's prices on the times say so too. */
+  priceIsFrom?: boolean
   /** The salon's closed days ahead: never offered as "Try …". */
   closedDates?: string[]
   /** No free times on this day: offers the next day shown, picked with this. */
@@ -78,7 +82,8 @@ export function SlotGrid({
   selected: string | null
   /**
    * @param terms the time's cancel terms, when the backend gave them
-   * @param price what the services cost at that time (with the salon's offer there), when the backend gave it
+   * @param price what the services cost at that time (with the salon's offer there, and the customer's loyalty
+   *              reward's total there), when the backend gave it
    */
   onPick: (startAt: string, terms: CancelTerms | null, price: SlotPrice | null) => void
   /** A start time not to offer (the booking's own time, when moving it). */
@@ -138,10 +143,24 @@ export function SlotGrid({
   const free = slots.data.freeCancelMinutes
   const termsOf = (s: { startAt: string; lateCancelFrom?: string }): CancelTerms | null =>
     s.lateCancelFrom && typeof free === 'number' ? { startAt: s.startAt, lateCancelFrom: s.lateCancelFrom, freeCancelMinutes: free } : null
-  const priceOf = (s: { startAt: string; pricePaise?: number; listPricePaise?: number | null }): SlotPrice | null =>
-    typeof s.pricePaise === 'number' ? { startAt: s.startAt, pricePaise: s.pricePaise, listPricePaise: s.listPricePaise ?? null } : null
+  // The customer's earned loyalty reward here (null while moving a booking): each time's total with it comes from the
+  // backend, priced as the booking will be; nothing is worked out here
+  const rewardPercent = slots.data.reward?.percent ?? null
+  const priceOf = (s: Slot): SlotPrice | null =>
+    typeof s.pricePaise === 'number'
+      ? {
+          startAt: s.startAt,
+          pricePaise: s.pricePaise,
+          listPricePaise: s.listPricePaise ?? null,
+          rewardTotalPaise: rewardPercent === null ? null : (s.rewardTotalPaise ?? null),
+          rewardPercent,
+        }
+      : null
   const starts = shown(slots.data.starts)
   const anyOffer = starts.some((s) => s.listPricePaise != null)
+  const withReward = (s: Slot): s is Slot & { pricePaise: number; rewardTotalPaise: number } =>
+    rewardPercent !== null && typeof s.pricePaise === 'number' && typeof s.rewardTotalPaise === 'number'
+  const anyReward = starts.some(withReward)
   const stale = slots.isError ? (
     <Banner tone="warn">{t('salon.timesStale')}</Banner>
   ) : null
@@ -174,10 +193,14 @@ export function SlotGrid({
   ].filter((g) => g.list.length)
   // The % mark is styled inside the sentence: one text, split where the mark goes
   const [markBefore, markAfter = ''] = t('salon.offerMarkNote').split('{mark}')
+  // "to {time}": split the same way, so the time itself never breaks across lines
+  const [endsBefore, endsAfter = ''] = t('salon.slotEnds').split('{time}')
 
   return (
     <div className="flex flex-col gap-4">
       {stale}
+      {/* One short line naming the reward, only when it lowers the price at a time shown */}
+      {anyReward && <p className="text-sm font-semibold text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
       {anyOffer && (
         <p className="text-sm text-muted">
           {markBefore}
@@ -202,9 +225,31 @@ export function SlotGrid({
                       </span>
                     )}
                   </span>
-                  <span className="text-xs font-normal"> {t('salon.slotEnds', { time: endTimeIst(s.startAt, length) })}</span>
+                  {/* The end may wrap before or after its time (Telugu at a large text size is wider than the chip),
+                      never inside "11:30 AM" */}
+                  <span className="text-xs font-normal whitespace-normal">
+                    {' '}
+                    {endsBefore}
+                    <span className="whitespace-nowrap">{endTimeIst(s.startAt, length)}</span>
+                    {endsAfter}
+                  </span>
+                  {/* With the reward: the price here struck, and the backend's total with the reward beside it (it
+                      wraps under it on a narrow phone or with large text, never past the chip) */}
+                  {withReward(s) && (
+                    <span aria-hidden className="flex flex-wrap justify-center gap-x-1 text-xs whitespace-normal">
+                      <s className="font-normal">{rupees(s.pricePaise, priceIsFrom)}</s>
+                      <span className={s.startAt === selected ? 'font-semibold' : 'font-semibold text-accent'}>
+                        {rupees(s.rewardTotalPaise, priceIsFrom)}
+                      </span>
+                    </span>
+                  )}
                 </span>
                 {s.listPricePaise != null && <span className="sr-only">, {t('salon.offerPriceSr')}</span>}
+                {withReward(s) && (
+                  <span className="sr-only">
+                    , {t('salon.rewardPriceSr', { price: rupees(s.rewardTotalPaise, priceIsFrom), was: rupees(s.pricePaise, priceIsFrom) })}
+                  </span>
+                )}
               </Chip>
             ))}
           </div>
