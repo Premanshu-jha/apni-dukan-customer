@@ -735,10 +735,27 @@ an unfilled placeholder or a "Before" that isn't the live text).
   a walk-in links to (`/privacy#walk-in` opens the page there).
 - **Agree screen** (`auth.agreePoint2`): "The salons you book see your name and your number."
 - **Booking screen** (Confirm, `salon.salonSeesYou`): "The salon sees your name and number.", under "Pay at the salon".
-- **Profile:** `profile.birthdayLabel` and `profile.birthdayLine` are ready for the birthday field (built with the
-  Grow and Pro features).
+- **Profile:** `profile.birthdayLabel` and `profile.birthdayLine`, the policy's words for the birthday row
+  (`BirthdayRow.tsx`, "the birthday on Profile" below).
 - `policiesUpdated` is `2026-12-17`: everyone agrees again (the backend's `app.policy.customer-version` must be the same
   day).
+
+### Unreleased — the birthday on Profile (needs backend feat/grow-pro 49818b2)
+
+- **Profile has an optional birthday** (day and month, no year) under the email, as the policy and the delete page
+  promise: "Not added" with Add; then the day and month (e.g. "14 Jul", the app's own month words) with Change and
+  Remove. Remove takes it away at once (`DELETE /api/v1/me/birthday`, 204) and says "Birthday removed.". 29 February
+  is offered; a day the month doesn't have is cleared when the month changes. `GET` answers the birthday or nothing,
+  `PUT {month, day}` saves it (backend api.md §1.7). Loading, a failed read (with Try again), and offline (what was
+  picked stays; nothing removed) each say so; every button and list is a 48 px target.
+- **The top bar with large text** (found while checking the birthday): with the phone's text at 130% the tab screens'
+  bar ran 50–60 px past a 360 px screen. Its sizes are now px, so every control stays a full 44 px target and nothing
+  is hidden. Help's word beside the "?" shows only when the bar has room (a container query in rem: from 390 px at
+  the usual text size, wider with larger text; an old WebView without container queries shows the "?" alone, still
+  read out). Checked on Home, My bookings and You in all 6 languages at 360 and 390 px.
+- Texts: Nisha's `profile.birthdayLabel` and `profile.birthdayLine` (the policy's words, the same lines as on
+  feat/policy-plans), and new `profile.birthdayNone`, `birthdayDay`, `birthdayMonth`, `birthdayRemoved`,
+  `birthdayLoadFailed` in English in all 6 files, for Lakshmi (language reviewer). Scenarios B1–B10.
 
 ### Unreleased — the walk-in's salon after install (Android; needs a backend look-up by shop code)
 
