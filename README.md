@@ -594,9 +594,14 @@ that salon's page.
   name, and are at Home. A screen they were going to (a salon's link) comes first, and the salon opens the next time
   Home shows. The page opens on top of Home, so Back goes Home. If no salon has the code, it is forgotten; if the
   look-up is busy or the phone is offline, it is kept.
-- **Where the code goes:** only to `GET /api/v1/salons/by-code/{code}` → `{"id"}` (404 `SALON_NOT_FOUND`).
-  **That endpoint is proposed: the backend doesn't have it yet**, and `e2e/mockApi.ts` marks it so. Until it exists,
-  the look-up answers 404 and Home stays as it is.
+- **Where the code goes:** only to `GET /api/v1/salons/by-code/{code}` → `{"id"}` (backend `feat/grow-pro` d5ff954,
+  api.md §9): 404 `SALON_NOT_FOUND` (none, not a salon, not approved, hidden for not paying) and any 400 (the
+  backend's `VALIDATION_FAILED`, or the server's request firewall refusing an odd path with a bare 400) forget the
+  code; 429, 503 or offline keep it for the next time Home shows. It counts as a salon read.
+- **A link naming a language** (the walk-in's WhatsApp, `clozest.in/privacy?lang=te#walk-in`, opened in the app):
+  with no language chosen on this phone yet, `?lang` is the starting language (`startInLanguage`, as the phone's
+  own language would be; the first screen still asks, showing it). Only the six app languages; a language chosen
+  before is never replaced.
 - **Older apps:** a native change (`android/native-level` 5). Screens check
   `Capacitor.isPluginAvailable('InstallReferrer')` first, and the website never reads anything. Not proven on a
   phone yet (needs a Play Store install from the link).
@@ -727,8 +732,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Native change:** `android/native-level` 4 → 5 (`InstallReferrerPlugin`, `ReferrerCode`,
   `com.android.installreferrer:installreferrer` 2.2). Phones with an older app keep their screens until they install
   the new app.
-- **Needs the backend:** `GET /api/v1/salons/by-code/{code}` → `{"id"}`, 404 `SALON_NOT_FOUND`, signed in (proposed
-  here; not built yet). Scenarios R1–R16.
+- **Needs the backend:** `GET /api/v1/salons/by-code/{code}` → `{"id"}` (feat/grow-pro d5ff954, api.md §9); any 400
+  or 404 forgets the code. A link's `?lang` (clozest.in/privacy?lang=te#walk-in) is the starting language when none
+  was chosen. Scenarios R1–R19.
 
 ### Unreleased — a Pro loyalty reward on the free times (needs backend feat/grow-pro, cecafee or later)
 

@@ -1009,7 +1009,7 @@ Checked against `src/lib/smsCode.ts`, `android/app/src/main/java/com/clozest/cus
 
 ## The walk-in's salon after install (Android) — 2026-12-17
 
-Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, `AndroidManifest.xml` App Links on `clozest.in`) and websites PR #46 df627bd (`customer/index.html`: Download adds `&referrer=from%3D<code>` for 1–12 digits; `customer/.well-known/assetlinks.json`). The backend has **no** look-up by shop code yet: `GET /salons/by-code/{code}` is proposed (`e2e/mockApi.ts` marks it so). Tests: `unit:fromSalon`, `unit:FromSalonOpener`, `unit:NativeBridge`, `junit:ReferrerCodeTest`, `e2e:from-salon`. PHONE = only provable with a Play Store install on a real phone.
+Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, `AndroidManifest.xml` App Links on `clozest.in`) and websites PR #46 df627bd (`customer/index.html`: Download adds `&referrer=from%3D<code>` for 1–12 digits; `customer/.well-known/assetlinks.json`). The look-up: backend `feat/grow-pro` d5ff954, `GET /salons/by-code/{code}` (api.md §9, `BookingService.salonIdByCode`). Tests: `unit:fromSalon`, `unit:FromSalonOpener`, `unit:NativeBridge`, `junit:ReferrerCodeTest`, `e2e:from-salon`. PHONE = only provable with a Play Store install on a real phone.
 
 | # | Journey | Scenario | API behaviour | App behaviour | Backend test | App test | Verdict |
 |---|---|---|---|---|---|---|---|
@@ -1021,14 +1021,17 @@ Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, 
 | R6 | Install | An old install getting native level 5 later (referrer from weeks ago) | Referrer's click time old | Nothing kept (more than a day) | — | unit:fromSalon "a link clicked over a day before…" | OK-tested |
 | R7 | Link | App installed: clozest.in/?from=1042 tapped, signed in | — | Android opens it in the app (App Links); code kept, Home, then that salon | — | unit:NativeBridge "keeps the code and goes Home…"; e2e:from-salon "already signed in…" | OK-tested (app), PHONE (App Link verification) |
 | R8 | Link | App installed, signed out (or a shared phone) | — | Code kept 30 minutes through sign-in; after that the next person starts at Home | — | unit:NativeBridge "signed out…"; unit:fromSalon "a link's code is forgotten after 30 minutes…" | OK-tested |
-| R9 | Opening | No salon has the code (mistyped, salon left) | 404 SALON_NOT_FOUND (proposed) | Home as usual; code forgotten | — | unit:FromSalonOpener; e2e:from-salon "a code no salon has…" | OK-tested (app), GAP (backend endpoint) |
+| R9 | Opening | No salon has the code (mistyped, salon left, not approved, hidden for not paying) | 404 SALON_NOT_FOUND | Home as usual; code forgotten | BIT `aSalonsNumberFindsItsIdForTheCustomerApp` | unit:FromSalonOpener; e2e:from-salon "a code no salon has…" | OK-tested |
 | R10 | Opening | Look-up busy or offline | 503 / network | Home as usual; code kept; opens the next time Home shows | — | unit:FromSalonOpener "offline or busy…"; e2e:from-salon "the look-up fails…" | OK-tested |
 | R11 | Opening | They were going to a salon's link (or another screen) after sign-in | — | That screen first; the walk-in's salon at the next visit to Home | — | unit:FromSalonOpener "on any other screen…"; e2e:from-salon "a salon link they were going to wins…" | OK-tested |
 | R12 | Opening | Opened once | — | The code is forgotten: Home never opens it again; Back from the salon goes Home | — | e2e:from-salon (back, reload) | OK-tested |
 | R13 | Privacy | Where the code goes | Only `GET /salons/by-code/{code}` | Not in any other call, not in an address (NativeBridge goes to `/`), never the referrer itself (Java sends digits only) | — | e2e:from-salon (no other call has it); junit | OK-tested |
 | R14 | Website | The website (or an iPhone) | — | Nothing read; `?from` on the website is the static site's, not this app's | — | unit:fromSalon "the website, or an app from before the plugin…" | OK-tested |
 | R15 | Older app | An app at native level 4 with the new screens | — | `isPluginAvailable('InstallReferrer')` false: nothing asked; a tapped ?from link still opens Home | — | unit:fromSalon | OK-tested |
-| R16 | Backend | The salon look-up by shop code | Not built yet | Until it exists: 404, Home as usual | — | — | GAP (backend: proposed `GET /api/v1/salons/by-code/{code}` → `{id}`, 404 `SALON_NOT_FOUND`, signed in, counts as a salon read) |
+| R16 | Backend | The salon look-up by shop code | 200 `{"id"}`; signed in (401 without); counts as a salon read (429 past 60 a minute, kept for later) | The salon's page opens | BIT `aSalonsNumberFindsItsIdForTheCustomerApp` | e2e:from-salon (mock as the backend) | OK-tested |
+| R17 | Opening | A bad code reaches the backend (the app checks first, so rare) | 400 VALIDATION_FAILED (not 1–12 digits, below 1001), refused before it counts | Code forgotten | BIT (by-code) | unit:FromSalonOpener "any 400 (the backend's VALIDATION_FAILED)" | OK-tested |
+| R18 | Opening | The server's request firewall refuses an odd path (e.g. "%20") | Bare 400, none of our body | Code forgotten (any 400), Home as usual | — | unit:FromSalonOpener "any 400 (…a bare 400…)" | OK-tested |
+| R19 | Language | clozest.in/privacy?lang=te#walk-in opened in the app, nothing chosen yet / a language chosen before / ?lang not one of the six | — | The privacy page, starting in Telugu (the first screen still asks, showing it) / the chosen one stays / nothing changes | — | unit:NativeBridge "a link naming a language…" (3) | OK-tested (app), PHONE (App Link) |
 
 ## A Pro loyalty reward on the free times — 2026-12-17 (backend feat/grow-pro cecafee, api.md §4.3)
 
