@@ -610,11 +610,13 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
-    // A test's failing reads (a weak signal): GET answers 503 while the path matches, `times` times (-1: until removed)
+    // A test's failing reads (a weak signal): GET answers 503 SERVICE_BUSY while the path matches, `times` times (-1: until
+    // removed)
     const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined
     if (failing) {
       if (failing.times > 0) failing.times -= 1
-      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json' }, body: JSON.stringify({ code: 'SERVICE_UNAVAILABLE', message: 'The server is busy. Try again in a moment.', details: {} }) })
+      // As GlobalExceptionHandler.handleUnavailable: 503 SERVICE_BUSY with Retry-After 5 (the client waits and tries once more)
+      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json', 'Retry-After': '5' }, body: JSON.stringify({ code: 'SERVICE_BUSY', message: "We're having a short problem. Try again in a few seconds.", details: {} }) })
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
