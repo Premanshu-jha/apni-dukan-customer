@@ -9,6 +9,7 @@ import { LanguageLine } from '../../i18n/LanguageFirst'
 import { TURNSTILE_SITE_KEY } from '../../lib/config'
 import { formatPhone, normalizePhone } from '../../lib/phone'
 import { keepTypedPhone, rememberPhoneMove, takePhoneMove, takeTypedPhone } from '../../lib/phoneMoved'
+import { listenForSmsCode } from '../../lib/smsCode'
 import { LegalLinks } from '../legal/LegalPage'
 import { Brand } from './Brand'
 import { after, returningToSalon } from './flow'
@@ -43,6 +44,8 @@ export function PhoneStep() {
     // Signing in with the language on screen keeps it: the app doesn't offer the languages again afterwards
     keepShownLanguage()
     try {
+      // The Android app watches for the SMS before it is sent (one that came before listening is never offered)
+      await listenForSmsCode()
       await authApi.sendCode(normalized, captcha)
       navigate('/signin/code', { state: { phone: normalized } })
     } catch (err) {

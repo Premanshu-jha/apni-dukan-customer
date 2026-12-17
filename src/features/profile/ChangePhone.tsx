@@ -9,6 +9,7 @@ import { Banner, Button, Field, Page } from '../../components/ui'
 import { goBack } from '../../lib/nav'
 import { formatPhone, normalizePhone } from '../../lib/phone'
 import { flashPhoneChanged, rememberPhoneMove, takePhoneMove } from '../../lib/phoneMoved'
+import { listenForSmsCode, stopListeningForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { useSession } from '../../store/session'
 import { useT } from '../../i18n'
@@ -32,6 +33,13 @@ export function ChangePhone() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const errorRef = useRef<HTMLDivElement>(null)
+  // The Android app: the new number's code from the SMS (when its SIM is in this phone); a full code typed stays
+  // (one that came before the send's answer, which empties the boxes, is put back)
+  const fromSms = useRef<string | null>(null)
+  useSmsCode(6, (sms) => {
+    fromSms.current = sms
+    setPhoneCode((typed) => (typed.length === 6 ? typed : sms))
+  })
   const newPhone = normalizePhone(input)
   const same = newPhone !== null && newPhone === user.phone
 
@@ -52,10 +60,15 @@ export function ChangePhone() {
     setBusy(true)
     setError(null)
     try {
+      fromSms.current = null
+      // Only when the second code goes to the email: with two SMS (the second to the number the account has now),
+      // the one offered could be either, and would land in the wrong box
+      if (user.emailVerified) await listenForSmsCode()
       const sent = await authApi.sendPhoneChangeCode(newPhone)
+      if (user.emailVerified && sent.secondCodeTo === 'PHONE') stopListeningForSmsCode()
       setSentTo(newPhone)
       setSecond(sent)
-      setPhoneCode('')
+      setPhoneCode(sent.secondCodeTo === 'EMAIL' ? (fromSms.current ?? '') : '')
       setSecondCode('')
       setStep('codes')
     } catch (e) {

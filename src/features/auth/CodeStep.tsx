@@ -9,6 +9,7 @@ import { useT } from '../../i18n'
 import { CallUs } from '../help/CallUs'
 import { Banner, Button, Page } from '../../components/ui'
 import { formatPhone } from '../../lib/phone'
+import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { useSession } from '../../store/session'
 import { nextAfterSignIn } from './flow'
 
@@ -34,8 +35,6 @@ export function CodeStep() {
     return () => clearTimeout(timer)
   }, [wait])
 
-  if (!phone) return <Navigate to="/signin" replace />
-
   async function verify(value: string) {
     if (value.length !== 6 || busy) return
     setBusy(true)
@@ -58,6 +57,7 @@ export function CodeStep() {
     setError(null)
     setNotice(null)
     try {
+      await listenForSmsCode()
       await authApi.sendCode(phone!, captcha)
       setNotice(t('auth.codeNewOnItsWay'))
       setWait(RESEND_AFTER)
@@ -68,6 +68,16 @@ export function CodeStep() {
       if (TURNSTILE_SITE_KEY) setResetKey((k) => k + 1)
     }
   }
+
+  // The Android app: the code from the SMS, checked at once as when the last digit is typed. A code being checked, or
+  // one typed in full, stays
+  useSmsCode(6, (sms) => {
+    if (busy || code.length === 6) return
+    setCode(sms)
+    void verify(sms)
+  })
+
+  if (!phone) return <Navigate to="/signin" replace />
 
   return (
     <Page title={t('auth.codeTitle')} back="/signin">
