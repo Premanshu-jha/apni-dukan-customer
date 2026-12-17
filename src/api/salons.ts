@@ -100,6 +100,14 @@ export function useSetOfferMessages(id: string) {
   })
 }
 
+/**
+ * The salon with this shop code (a walk-in's link, clozest.in/?from=<code>): its id, to open its page. 404
+ * SALON_NOT_FOUND when no salon has it. PROPOSED backend endpoint (not on the backend yet): see the README changelog.
+ */
+export function salonByCode(code: string): Promise<{ id: string }> {
+  return api<{ id: string }>('GET', `/api/v1/salons/by-code/${encodeURIComponent(code)}`)
+}
+
 export function useSalonServices(id: string) {
   return useQuery({
     queryKey: salonKeys.services(id),
