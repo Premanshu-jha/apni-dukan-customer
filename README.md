@@ -690,6 +690,23 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — the privacy policy for walk-ins, birthdays and the salons' view of your number (17 December 2026)
+
+Wording by Pooja (legal), translations by Lakshmi: partner `design/policy-plans` `docs/policy/drafts.md` and
+`docs/policy/drafts-i18n.md`, copied by the partner repo's `scripts/policy/copy_policy.py` (it fails on a missing key,
+an unfilled placeholder or a "Before" that isn't the live text).
+
+- **Privacy (six languages):** `why2` (the salons you book see your number; after a visit, the owner only),
+  `collectBirthday` (new; owner only), `keepDelete` (the birthday goes with the account), and a new section "If you
+  give your number at a salon" (`walkInTitle`, `walkIn1`–`walkIn3`) with the id `walk-in`, which the first WhatsApp to
+  a walk-in links to (`/privacy#walk-in` opens the page there).
+- **Agree screen** (`auth.agreePoint2`): "The salons you book see your name and your number."
+- **Booking screen** (Confirm, `salon.salonSeesYou`): "The salon sees your name and number.", under "Pay at the salon".
+- **Profile:** `profile.birthdayLabel` and `profile.birthdayLine` are ready for the birthday field (built with the
+  Grow and Pro features).
+- `policiesUpdated` is `2026-12-17`: everyone agrees again (the backend's `app.policy.customer-version` must be the same
+  day).
+
 ### Unreleased — the SMS code fills itself (Android)
 
 - **The Play Store app fills the SMS code** for sign-in, recovery, a phone change (when the second code goes to the
