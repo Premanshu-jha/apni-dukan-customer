@@ -19,6 +19,7 @@ import { restoreLanguage } from './i18n'
 import { LanguageToast } from './i18n/LanguageToast'
 import { followAccountLanguage } from './lib/accountLanguage'
 import { linkTarget, notificationTarget, openInApp } from './lib/appEvents'
+import { readInstallReferrer } from './lib/fromSalon'
 import { BUSINESS } from './lib/business'
 import { appShellWithoutBridge, isApp } from './lib/platform'
 import { UpdateWebView } from './app/UpdateWebView'
@@ -95,6 +96,8 @@ async function start() {
     startAppUpdates()
     // A sign-out that couldn't tell Firebase (offline) finishes now
     void finishUnregister()
+    // Once per install: the salon a walk-in's link came from (Play's install referrer), opened after sign-up
+    void readInstallReferrer()
     // A tap on a notification opens its screen (by the service worker's rule); a salon's link opens in the app
     listenForAppMessages(
       () => refreshForMessage(),

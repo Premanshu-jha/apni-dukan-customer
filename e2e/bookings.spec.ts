@@ -12,6 +12,8 @@ test('a time someone else just took sends the customer back, and that time is go
   await page.getByRole('button', { name: 'Tomorrow' }).click()
   await page.getByRole('button', { name: /^11:30 AM to / }).click()
   await page.getByRole('button', { name: /Continue with/ }).click()
+  // The policy's line on the booking screen, word for word
+  await expect(page.getByText('The salon sees your name and number.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
 
   await expect(page).toHaveURL(/\/salons\/s1\/book$/)

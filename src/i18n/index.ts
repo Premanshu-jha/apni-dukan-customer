@@ -281,6 +281,17 @@ export function turnstileLanguage(lang: Lang): string {
   return lang === 'hi' ? 'hi' : 'en'
 }
 
+/**
+ * A link that names a language (a walk-in's WhatsApp, clozest.in/privacy?lang=te#walk-in, opened in the Play Store
+ * app): with nothing chosen on this phone yet, it is the starting language, as the phone's own language would be (the
+ * first screen still asks, showing it). Never replaces a language chosen before; anything but the app's six: nothing.
+ */
+export async function startInLanguage(lang: unknown): Promise<void> {
+  if (chosen || !isLang(lang)) return
+  const mine = ++choice   // a guess from the phone's language still downloading doesn't replace it
+  if ((await load(lang, false)) && choice === mine && !chosen) show(lang)
+}
+
 /** Whether a language was ever chosen on this phone (else the first screen asks). */
 export function languageChosen(): boolean {
   return chosen

@@ -15,6 +15,7 @@ import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
 import { NotificationsRow } from './Notifications'
+import { BirthdayRow } from './BirthdayRow'
 import { SalonMessageSwitches } from './SalonMessageSwitches'
 import { signOutHere } from './signOut'
 
@@ -174,6 +175,8 @@ export function Profile() {
             )
           }
         />
+        {/* Optional: the salons they visited can wish them (the policy promises it can be removed here, any time) */}
+        <BirthdayRow />
       </Card>
 
       <Card id="messages" className="flex scroll-mt-20 flex-col gap-4">
