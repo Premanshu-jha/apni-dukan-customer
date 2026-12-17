@@ -33,7 +33,7 @@ export function HelpButton({
   screen?: string
   /** The tab screens' top bar: no border, a round "?" (the word read out) */
   compact?: boolean
-  /** With `compact`: the word shows beside the "?" from 390 px wide */
+  /** With `compact`: the word shows beside the "?" from 390 px wide at the usual text size (the bar must be an @container) */
   wordFrom390?: boolean
 }) {
   const t = useT()
@@ -45,14 +45,17 @@ export function HelpButton({
   return (
     <Link
       to={to}
-      className={`relative inline-flex h-11 shrink-0 items-center rounded-full text-sm font-medium text-link hover:bg-raised ${
+      className={`relative inline-flex shrink-0 items-center rounded-full text-sm font-medium text-link hover:bg-raised ${
         compact
-          ? `min-w-11 justify-center gap-1 ${wordFrom390 ? 'min-[390px]:px-2' : ''}`
-          : 'gap-1 border border-line bg-surface px-3'
+          ? `h-[44px] min-w-[44px] justify-center gap-[4px] ${wordFrom390 ? '@min-[22.375rem]:px-[8px]' : ''}`
+          : 'h-11 gap-1 border border-line bg-surface px-3'
       }`}
     >
       <HelpIcon />
-      <span className={compact ? (wordFrom390 ? 'sr-only min-[390px]:not-sr-only' : 'sr-only') : undefined}>{t('ui.help')}</span>
+      {/* wordFrom390: when the bar's inside (its container query, less the side padding) is 22.375rem: a 390 px bar at
+          the usual text size; with the phone's text larger the word needs more room, so it shows on a wider bar only
+          (the "?" alone otherwise, the word still read out) */}
+      <span className={compact ? (wordFrom390 ? 'sr-only @min-[22.375rem]:not-sr-only' : 'sr-only') : undefined}>{t('ui.help')}</span>
       {mayHaveRequests && <RepliedDot userId={user.id} />}
     </Link>
   )

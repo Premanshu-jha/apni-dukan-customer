@@ -439,6 +439,8 @@ export class MockApi {
    * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
    */
   loyaltyReward: number | null = null
+  /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
+  birthday: { month: number; day: number } | null = null
   /** How many times POST /bookings answered 409 PRICE_CHANGED. */
   priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
@@ -530,6 +532,10 @@ export class MockApi {
   dayLevels: Record<string, 'MANY' | 'FILLING' | 'FULL' | null> = {}
   /** The next free-times read answers 429 (a refresh that fails: the 60-a-minute limit). */
   failSlotsOnce = false
+  /** Shop codes (shops.shop_code) of the fake's salons, for GET /salons/by-code/{code}. */
+  shopCodes: Record<string, string> = { '1042': 's1', '1187': 's2' }
+  /** The codes looked up, in order. */
+  byCodeAsked: string[] = []
   /** GET services answers an empty list (the salon has no services yet). */
   noServices = false
   /** GET availability answers 409 NO_BARBER_FOR_SERVICES (no single barber does the chosen services together). */
@@ -604,11 +610,13 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
-    // A test's failing reads (a weak signal): GET answers 503 while the path matches, `times` times (-1: until removed)
+    // A test's failing reads (a weak signal): GET answers 503 SERVICE_BUSY while the path matches, `times` times (-1: until
+    // removed)
     const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined
     if (failing) {
       if (failing.times > 0) failing.times -= 1
-      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json' }, body: JSON.stringify({ code: 'SERVICE_UNAVAILABLE', message: 'The server is busy. Try again in a moment.', details: {} }) })
+      // As GlobalExceptionHandler.handleUnavailable: 503 SERVICE_BUSY with Retry-After 5 (the client waits and tries once more)
+      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json', 'Retry-After': '5' }, body: JSON.stringify({ code: 'SERVICE_BUSY', message: "We're having a short problem. Try again in a few seconds.", details: {} }) })
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
@@ -932,8 +940,17 @@ export class MockApi {
       // searchServices is the fake's own (the backend's services table), never part of a card
       return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
     }
-    // BookingService.requireReadsLeft: a salon page, its services and its free times count together, per person
-    if (/^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
+    // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
+    // before it counts as a salon read
+    const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
+    if (byCode) {
+      this.byCodeAsked.push(byCode[1])
+      if (!/^[0-9]{1,12}$/.test(byCode[1])) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'digits only, at most 12' })
+      if (Number(byCode[1]) < 1001) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'at least 1001' })
+    }
+    // BookingService.requireReadsLeft: a salon page, its services and its free times (and a salon by its number) count
+    // together, per person
+    if (byCode || /^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
       const now = Date.now()
       this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
       if (this.salonReads.length >= this.readsPerMinute) {
@@ -945,6 +962,12 @@ export class MockApi {
         )
       }
       this.salonReads.push(now)
+    }
+    // BookingService.salonIdByCode, after requireReadsLeft above: the salon's id, or 404 SALON_NOT_FOUND. Shine (s1)
+    // has code 1042 here, Royal Cuts (s2) 1187
+    if (byCode) {
+      const id = this.shopCodes[byCode[1]]
+      return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
     }
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
@@ -1066,6 +1089,28 @@ export class MockApi {
       this.bookings.push(booking)
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
+    }
+    // SalonWhatsAppController /me/birthday (api.md §1.7): GET the birthday or an empty 200; PUT {month, day} → the same
+    // (SalonDayService.birthday: both or neither, a day the month has, 29 Feb allowed; neither: 400 on month); DELETE 204
+    if (p === '/me/birthday') {
+      // None: an empty 200, as Spring answers a controller's null (no body at all)
+      if (method === 'GET') return this.birthday ? ok(200, this.birthday) : ok(200)
+      if (method === 'DELETE') {
+        this.birthday = null
+        return ok(204)
+      }
+      if (method === 'PUT') {
+        const month = body.month ?? null
+        const day = body.day ?? null
+        if (month === null && day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { month: 'is needed, with day' })
+        if (month === null || day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayMonth: 'and birthdayDay go together (both or neither)' })
+        const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > days[month - 1]) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayDay: 'is not a day of that month' })
+        }
+        this.birthday = { month, day }
+        return ok(200, this.birthday)
+      }
     }
     if (p === '/me/salon-preferences') {
       // Either or both; neither: 400 (BookingService.setPreferences)

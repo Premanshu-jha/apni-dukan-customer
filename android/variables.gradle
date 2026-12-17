@@ -16,5 +16,7 @@ ext {
     firebaseMessagingVersion = '25.0.1'
     // The SMS code from the SMS (SmsCodePlugin, Google's SMS User Consent API)
     playServicesAuthApiPhoneVersion = '18.3.0'
+    // Google Play's install referrer (InstallReferrerPlugin): the salon a walk-in's link came from
+    installReferrerVersion = '2.2'
     cordovaAndroidVersion = '14.0.1'
 }
