@@ -764,6 +764,12 @@ an unfilled placeholder or a "Before" that isn't the live text).
 - **Confirm charges what it shows:** with the reward, the time's price struck and `rewardTotalPaise` as the total,
   with the reward's line and "Usual prices above; your reward is in the total."; at a time where it lowers nothing,
   "Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time."
+- **Never booked at a price they didn't see:** Book sends the total Confirm shows as `expectedPricePaise` (backend N3,
+  feat/grow-pro cb4de1d). If the price changed meanwhile (an offer started or ended, the reward was used elsewhere)
+  the answer is 409 `PRICE_CHANGED` and nothing is booked. Confirm says "The price changed just now. It is now ₹150.
+  Check it, then tap Book now again.", reads the prices again (Book waits for them) and books only on the next tap.
+  New text `salon.priceChanged` in 6 languages (hi/te/kn/mr/ta drafts for Lakshmi). Needs the backend with N3 live
+  first (an older backend refuses the unknown field).
 - **The booking page** says "Booked with your loyalty reward: 50% off." for a booking whose lines are `LOYALTY`
   (it said "offer price"); "offer price" stays for `OFFER` lines and for older backends without `pricedAs`.
 - **Times on a small phone:** a time's end ("11:30 AM వరకు") may now wrap before or after the time, never inside

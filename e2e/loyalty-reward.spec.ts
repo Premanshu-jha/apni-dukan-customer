@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { addDays, istInstant, todayIst } from './mockApi'
 import { expect, languageKept, signedIn, test } from './helpers'
 import type { Page } from '@playwright/test'
+import type { MockApi } from './mockApi'
 
 /**
  * A Pro loyalty reward the customer has earned at the salon, on the free times and the confirm screen (backend
@@ -17,6 +18,21 @@ function text(lang: string, key: string, fill: Record<string, string | number> =
   const [area, name] = key.split('.')
   const raw = (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, `${area}.json`), 'utf8')) as Record<string, string>)[name]
   return Object.entries(fill).reduce((s, [k, v]) => s.replace(`{${k}}`, String(v)), raw)
+}
+
+/**
+ * Continue to Confirm and wait for its own read of the free times (Confirm reads them again on opening), so a price
+ * changed by the test afterwards is one Confirm has not seen.
+ */
+async function continueToConfirm(page: Page, api: MockApi, time: string) {
+  const reads = () => api.calls.filter((c) => c.path.includes('/availability')).length
+  const before = reads()
+  await page.getByRole('button', { name: `Continue with ${time}` }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
+  await expect.poll(reads).toBeGreaterThan(before)
+  await page.waitForLoadState('networkidle')
 }
 
 async function toTimes(page: Page, services: RegExp[] = [/Haircut/]) {
@@ -42,6 +58,9 @@ test('the reward on the times it lowers, not on those where the offer is lower; 
 
   await ten.click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s', { hasText: '₹200' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await expect(page.getByText('Usual prices above; your reward is in the total.')).toBeVisible()
@@ -80,6 +99,9 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   const t = page.getByRole('button', { name: /^3:45 PM to 4:30 PM ?, offer price ?, ₹130 with your reward, instead of ₹180$/ })
   await t.click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s', { hasText: '₹180' })).toBeVisible()
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
@@ -98,6 +120,9 @@ test('no reward: no line and no prices on the times, Confirm as before', async (
   await expect(page.getByRole('main').getByText(/₹/)).toHaveCount(0)
   await page.getByRole('button', { name: /^10:00 AM to / }).click()
   await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await expect(page).toHaveURL(/\/confirm$/)
+  // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
   await expect(page.locator('s')).toHaveCount(0)
   await expect(page.getByText(/loyalty reward/)).toHaveCount(0)
 })
@@ -167,8 +192,52 @@ for (const lang of ['en', 'te', 'hi'] as const) {
     const [before, after] = text(lang, 'salon.continueWith').split('{time}')
     await page.getByRole('button', { name: new RegExp(`^${before}.+${after}$`) }).click()
     await expect(page).toHaveURL(/\/confirm$/)
+    await expect(page.getByRole('button', { name: text(lang, 'salon.bookNow') })).toBeVisible()
     await expect(page.getByText(text(lang, 'salon.rewardLine', { percent: 50 }), { exact: true })).toBeVisible()
     await expect(page.getByText(text(lang, 'salon.rewardPricesNote'))).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }
+
+test('the price changed after Confirm showed it (an offer started): nothing booked, the new price shown, booked once confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await continueToConfirm(page, api, '10:00 AM')
+  const total = page.locator('div').filter({ hasText: /^Total · about/ }).last()
+  await expect(total).toContainText('₹200')
+  // The salon publishes 25% off the haircut tomorrow while Confirm is open
+  api.offers = [{ id: 'of1', percentOff: 25, allServices: false, serviceIds: ['v1'], startsOn: tomorrow(), endsOn: tomorrow(), from: null, until: null }]
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page.getByRole('alert')).toContainText('The price changed just now. It is now ₹150. Check it, then tap Book now again.')
+  expect(api.bookings).toHaveLength(0)
+  expect(api.priceChangedAnswers).toBe(1)
+  // Read again: the total on screen is the new one, with the offer
+  await expect(total).toContainText('₹150')
+  await expect(page.getByText("The salon's offer price at this time.")).toBeVisible()
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page).toHaveURL(/\/bookings\/b1/)
+  expect(api.bookings[0].totalPricePaise).toBe(15000)
+  const sent = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => (c.body as { expectedPricePaise: number }).expectedPricePaise)
+  expect(sent).toEqual([20000, 15000])
+  // The same attempt: nothing was booked by the first try
+  const keys = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => c.idempotencyKey)
+  expect(new Set(keys).size).toBe(1)
+})
+
+test('the reward went meanwhile (used at the counter): Confirm showed ₹100, nothing booked at ₹200 until confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyReward = 50
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await continueToConfirm(page, api, '10:00 AM')
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
+  api.loyaltyReward = null
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page.getByRole('alert')).toContainText('It is now ₹200.')
+  expect(api.bookings).toHaveLength(0)
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page).toHaveURL(/\/bookings\/b1/)
+  expect(api.bookings[0].totalPricePaise).toBe(20000)
+})

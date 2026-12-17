@@ -49,6 +49,7 @@ const HANDLED = new Set([
   'SERVICE_BUSY',
   'INTERNAL_ERROR',
   'TOO_MANY_CHANGES',
+  'PRICE_CHANGED',
 ])
 
 /** Worth just trying again (the same key: an earlier try whose answer was lost comes back as that booking). */
@@ -65,6 +66,9 @@ export function ConfirmBooking() {
   const qc = useQueryClient()
   const setUser = useSession((s) => s.setUser)
   const [error, setError] = useState<{ code: string; message: string; until?: string | null } | null>(null)
+  // The total Book was refused at (409 PRICE_CHANGED): Book waits until the prices are read again, then the price shown
+  // is the one the next Book is checked against
+  const [priceChanged, setPriceChanged] = useState(false)
   // Set when leaving this screen, so changing the draft on the way out doesn't bounce it back to the salon.
   const [leaving, setLeaving] = useState(false)
   // The late-cancel warning depends on the clock: look again every 15 seconds while the screen is open
@@ -151,11 +155,16 @@ export function ConfirmBooking() {
   const canAlert = isAtLeastMinutesAway(draft.startAt, LATE_CANCEL_MIN)
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)
 
+  // Prices read again after PRICE_CHANGED: until they arrive, what is on screen is the old price
+  const rereading = priceChanged && (slots.isFetching || services.isFetching)
+
   function submit() {
-    if (!draft?.startAt) return
+    if (!draft?.startAt || rereading) return
     setError(null)
+    setPriceChanged(false)
     book.mutate(
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert },
+      // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise },
       {
         onSuccess: (booking) => {
           setLeaving(true)
@@ -178,6 +187,17 @@ export function ConfirmBooking() {
             void authApi.me().then(setUser).catch(() => {})
             setLeaving(true)
             navigate(missing.includes('email') ? '/verify-email' : '/welcome/name')
+            return
+          }
+          if (isApiError(e, 'PRICE_CHANGED')) {
+            // Never booked at a price they didn't see: the prices are read again (useBook), the new total shows, and
+            // they tap Book now again. Nothing was booked, so the same attempt (key) goes on
+            const now = typeof e.details.pricePaise === 'number' ? e.details.pricePaise : null
+            setPriceChanged(true)
+            setError({
+              code: e.code,
+              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, isFrom) }),
+            })
             return
           }
           if (isApiError(e, 'IDEMPOTENCY_KEY_REUSED')) {
@@ -288,7 +308,7 @@ export function ConfirmBooking() {
               {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && <CallUs className="mt-2" />}
             </div>
           )}
-          <Button className="w-full" busy={book.isPending} disabled={sendIds.length === 0} onClick={submit}>
+          <Button className="w-full" busy={book.isPending || rereading} disabled={sendIds.length === 0 || rereading} onClick={submit}>
             {t('salon.bookNow')}
           </Button>
           {/* The rules, for everyone: someone who came from a salon's link never saw Home's How booking works */}

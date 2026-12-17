@@ -14,6 +14,7 @@
   "bookRules": "Free to cancel until {hours} hour before. {strikes} missed or late-cancelled bookings in {days} days pause online booking for {pause} days.",
   "bookNow": "Book now",
   "timeGone": "That time isn't free any more.",
+  "priceChanged": "The price changed just now. It is now {price}. Check it, then tap Book now again.",
   "pickAnotherTime": "Pick another time",
   "usualPricesNote": "Usual prices above; the offer price is in the total.",
   "totalAbout": "Total · about {duration}",

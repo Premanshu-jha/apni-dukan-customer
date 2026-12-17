@@ -439,6 +439,8 @@ export class MockApi {
    * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
    */
   loyaltyReward: number | null = null
+  /** How many times POST /bookings answered 409 PRICE_CHANGED. */
+  priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
   visitedS1 = false
@@ -1057,6 +1059,18 @@ export class MockApi {
       // BookingService.book: at most 2 bookings not started yet (CONFIRMED and not over; one in the chair doesn't count)
       const active = this.bookings.filter((b) => b.status === 'CONFIRMED' && Date.parse(b.endsAt as string) > Date.now()).length
       if (active >= 2) return fail(409, 'TOO_MANY_BOOKINGS', 'You already have 2 upcoming bookings. Cancel one to book another.')
+      // BookingService.book (N3): the total the app showed, checked against the price now (offers and the reward as
+      // they stand), before a barber is taken; nothing booked when it differs. Left out: booked at the price now
+      if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== null) {
+        if (!Number.isInteger(body.expectedPricePaise) || body.expectedPricePaise < 0) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
+        }
+        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward).totalPricePaise
+        if (body.expectedPricePaise !== now) {
+          this.priceChangedAnswers++
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now })
+        }
+      }
       if (this.takenOnce.has(body.startAt)) {
         this.takenOnce.delete(body.startAt)
         this.gone.add(body.startAt)
