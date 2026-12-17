@@ -172,3 +172,46 @@ for (const lang of ['en', 'te', 'hi'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }
+
+test('the price changed after Confirm showed it (an offer started): nothing booked, the new price shown, booked once confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  const total = page.locator('div').filter({ hasText: /^Total · about/ }).last()
+  await expect(total).toContainText('₹200')
+  // The salon publishes 25% off the haircut tomorrow while Confirm is open
+  api.offers = [{ id: 'of1', percentOff: 25, allServices: false, serviceIds: ['v1'], startsOn: tomorrow(), endsOn: tomorrow(), from: null, until: null }]
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page.getByRole('alert')).toContainText('The price changed just now. It is now ₹150. Check it, then tap Book now again.')
+  expect(api.bookings).toHaveLength(0)
+  expect(api.priceChangedAnswers).toBe(1)
+  // Read again: the total on screen is the new one, with the offer
+  await expect(total).toContainText('₹150')
+  await expect(page.getByText("The salon's offer price at this time.")).toBeVisible()
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page).toHaveURL(/\/bookings\/b1/)
+  expect(api.bookings[0].totalPricePaise).toBe(15000)
+  const sent = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => (c.body as { expectedPricePaise: number }).expectedPricePaise)
+  expect(sent).toEqual([20000, 15000])
+  // The same attempt: nothing was booked by the first try
+  const keys = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => c.idempotencyKey)
+  expect(new Set(keys).size).toBe(1)
+})
+
+test('the reward went meanwhile (used at the counter): Confirm showed ₹100, nothing booked at ₹200 until confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyReward = 50
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await page.getByRole('button', { name: 'Continue with 10:00 AM' }).click()
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
+  api.loyaltyReward = null
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page.getByRole('alert')).toContainText('It is now ₹200.')
+  expect(api.bookings).toHaveLength(0)
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page).toHaveURL(/\/bookings\/b1/)
+  expect(api.bookings[0].totalPricePaise).toBe(20000)
+})
