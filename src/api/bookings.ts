@@ -126,6 +126,12 @@ function useRefreshSlotsOnTaken() {
     if (error instanceof ApiError && error.code === 'SLOT_TAKEN') {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
     }
+    // The price changed (an offer started or ended, a service's price, the reward): its prices are read again, so
+    // Confirm shows the price the next Book is checked against
+    if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
+      void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
+      void qc.invalidateQueries({ queryKey: ['salons', salonId, 'services'] })
+    }
   }
 }
 
@@ -139,6 +145,8 @@ export function useBook() {
       startAt: string
       idempotencyKey: string
       earlierAlert: boolean
+      /** The total Confirm showed: a different price now is 409 PRICE_CHANGED and nothing is booked (backend N3) */
+      expectedPricePaise: number
     }) =>
       api<Booking>('POST', '/api/v1/bookings', {
         // Only when on: a backend from before V33 refuses an unknown field, so "off" is sent as nothing at all
@@ -147,6 +155,7 @@ export function useBook() {
           serviceIds: v.serviceIds,
           startAt: v.startAt,
           ...(v.earlierAlert ? { earlierAlert: true } : {}),
+          expectedPricePaise: v.expectedPricePaise,
         },
         headers: { 'Idempotency-Key': v.idempotencyKey },
       }),
