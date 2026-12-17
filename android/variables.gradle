@@ -14,5 +14,7 @@ ext {
     androidxEspressoCoreVersion = '3.7.0'
     // The app's own sign-out call to Firebase (AppSettingsPlugin.dropPushToken); the push plugin uses the same
     firebaseMessagingVersion = '25.0.1'
+    // The SMS code from the SMS (SmsCodePlugin, Google's SMS User Consent API)
+    playServicesAuthApiPhoneVersion = '18.3.0'
     cordovaAndroidVersion = '14.0.1'
 }

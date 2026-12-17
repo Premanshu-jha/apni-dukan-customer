@@ -5,6 +5,7 @@ import { isApiError, messageOf } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { formatPhone, looksLikeEmail } from '../../lib/phone'
+import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
 
@@ -28,6 +29,8 @@ export function ChangeEmail() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The Android app: the SMS code from the SMS (the email codes are typed); a full code typed stays
+  useSmsCode(6, (sms) => setPhoneCode((typed) => (typed.length === 6 ? typed : sms)))
 
   async function run(fn: () => Promise<void>) {
     setBusy(true)
@@ -52,7 +55,7 @@ export function ChangeEmail() {
           {phoneSent && <CodeInput id="change-phone-code" label={t('profile.smsCode')} value={phoneCode} onChange={setPhoneCode} />}
           {error && <Banner tone="bad">{error}</Banner>}
           {!phoneSent ? (
-            <Button busy={busy} onClick={() => run(async () => { await authApi.sendChangeEmailPhoneCode(); setPhoneSent(true) })}>
+            <Button busy={busy} onClick={() => run(async () => { await listenForSmsCode(); await authApi.sendChangeEmailPhoneCode(); setPhoneSent(true) })}>
               {t('profile.sendSmsCode')}
             </Button>
           ) : (
