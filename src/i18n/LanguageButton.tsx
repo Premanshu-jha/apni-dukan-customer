@@ -25,7 +25,7 @@ export function LanguageButton({ compact = false }: { compact?: boolean }) {
         onClick={() => setOpen(true)}
         className={
           compact
-            ? 'inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-full border border-line px-2.5 text-link hover:bg-raised'
+            ? 'inline-flex h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-[4px] rounded-full border border-line px-[10px] text-link hover:bg-raised'
             : 'inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link hover:bg-raised'
         }
       >
