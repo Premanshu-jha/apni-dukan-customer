@@ -725,6 +725,13 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the birthday on Profile (needs backend feat/grow-pro 49818b2)
 
+- **Review panel fixes:** the month is asked first, then the day (as the partner app); a day the new month doesn't
+  have is cleared with "Pick the day again: Jun has 30 days."; after Save, Cancel or Remove the focus goes back to
+  the row, and Save says "Birthday saved.". Sign-out forgets a walk-in's salon still waiting to open (the referrer
+  stays marked as read). Book now stays focusable (busy, aria-disabled) while the prices are read again after
+  PRICE_CHANGED. Inner screens' titles wrap in full instead of being cut at 2 lines. New texts
+  `profile.birthdaySaved`, `profile.birthdayPickDayAgain` in English in all 6 files, for Lakshmi. Scenario rows
+  W20, L19, L20, B11, B12; the walk-in rows are now W1–W20 (R was taken by the brand rows).
 - **Profile has an optional birthday** (day and month, no year) under the email, as the policy and the delete page
   promise: "Not added" with Add; then the day and month (e.g. "14 Jul", the app's own month words) with Change and
   Remove. Remove takes it away at once (`DELETE /api/v1/me/birthday`, 204) and says "Birthday removed.". 29 February
@@ -751,7 +758,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
   the new app.
 - **Needs the backend:** `GET /api/v1/salons/by-code/{code}` → `{"id"}` (feat/grow-pro d5ff954, api.md §9); any 400
   or 404 forgets the code. A link's `?lang` (clozest.in/privacy?lang=te#walk-in) is the starting language when none
-  was chosen. Scenarios R1–R19.
+  was chosen. Scenarios W1–W19.
 
 ### Unreleased — a Pro loyalty reward on the free times (needs backend feat/grow-pro, cecafee or later)
 

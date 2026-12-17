@@ -1088,10 +1088,11 @@ export class MockApi {
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
     }
-    // SalonWhatsAppController /me/birthday (api.md §1.7): GET the birthday or JSON null; PUT {month, day} → the same
+    // SalonWhatsAppController /me/birthday (api.md §1.7): GET the birthday or an empty 200; PUT {month, day} → the same
     // (SalonDayService.birthday: both or neither, a day the month has, 29 Feb allowed; neither: 400 on month); DELETE 204
     if (p === '/me/birthday') {
-      if (method === 'GET') return ok(200, this.birthday)
+      // None: an empty 200, as Spring answers a controller's null (no body at all)
+      if (method === 'GET') return this.birthday ? ok(200, this.birthday) : ok(200)
       if (method === 'DELETE') {
         this.birthday = null
         return ok(204)

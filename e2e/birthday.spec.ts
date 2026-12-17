@@ -21,18 +21,23 @@ test('add a birthday, change it to 29 Feb, then remove it: each saved on the acc
   await expect(row).toContainText('Not added')
   await expect(row).toContainText('The owners of salons you visited in the last 12 months see it')
   await row.getByRole('button', { name: 'Add' }).click()
-  await page.getByLabel('Day', { exact: true }).selectOption('14')
+  await expect(page.getByLabel('Month', { exact: true })).toBeFocused()   // the month first
   await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Jul' })
+  await page.getByLabel('Day', { exact: true }).selectOption('14')
   await page.getByRole('button', { name: 'Save' }).click()
   await expect(row).toContainText('14 Jul')
+  await expect(row.getByRole('status')).toHaveText('Birthday saved.')
+  await expect(row.getByRole('button', { name: 'Change' })).toBeFocused()
   expect(api.birthday).toEqual({ month: 7, day: 14 })
   expect(api.calls.find((c) => c.method === 'PUT' && c.path === '/api/v1/me/birthday')?.body).toEqual({ month: 7, day: 14 })
 
-  // 29 February: the month first offers it; a 31 already picked goes when the month has no 31st
+  // 29 February: February offers it; a 31 already picked goes when the month has no 31st, and it says so
   await row.getByRole('button', { name: 'Change' }).click()
+  await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Jan' })
   await page.getByLabel('Day', { exact: true }).selectOption('31')
   await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Feb' })
   await expect(page.getByLabel('Day', { exact: true })).toHaveValue('')
+  await expect(page.getByText('Pick the day again: Feb has 29 days.')).toBeVisible()
   await expect(page.getByLabel('Day', { exact: true }).locator('option')).toHaveCount(30)   // "–" and 1 to 29
   await page.getByLabel('Day', { exact: true }).selectOption('29')
   await page.getByRole('button', { name: 'Save' }).click()
@@ -44,9 +49,20 @@ test('add a birthday, change it to 29 Feb, then remove it: each saved on the acc
 
   await birthdayRow(page).getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('Birthday removed.')).toBeVisible()
+  await expect(birthdayRow(page).getByRole('button', { name: 'Add' })).toBeFocused()
   await expect(birthdayRow(page)).toContainText('Not added')
   expect(api.birthday).toBeNull()
   expect(api.calls.some((c) => c.method === 'DELETE' && c.path === '/api/v1/me/birthday')).toBe(true)
+})
+
+test('none set: the backend answers an empty 200, and the row says "Not added"', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const answer = page.waitForResponse((r) => r.url().endsWith('/api/v1/me/birthday') && r.request().method() === 'GET')
+  await page.goto('/profile')
+  const r = await answer
+  expect(r.status()).toBe(200)
+  expect(await r.text()).toBe('')
+  await expect(birthdayRow(page)).toContainText('Not added')
 })
 
 test('network down: saving or removing says so and keeps what they picked; reading it again offers Try again', async ({ page, context, api }) => {
