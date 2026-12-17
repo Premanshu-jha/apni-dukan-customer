@@ -121,3 +121,33 @@ for (const lang of ['en', 'te', 'hi'] as const) {
     expect(wide).toEqual([])
   })
 }
+
+for (const lang of ['ta', 'te'] as const) {
+  test(`${lang}: "pick the day again" fits a 360px phone with text at 130%`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await signedIn(context, api)
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    await page.goto('/profile')
+    const row = page.getByRole('group', { name: text(lang, 'profile.birthdayLabel') })
+    await row.getByRole('button', { name: text(lang, 'common.add') }).click()
+    const month = row.getByLabel(text(lang, 'profile.birthdayMonth'), { exact: true })
+    const day = row.getByLabel(text(lang, 'profile.birthdayDay'), { exact: true })
+    await month.selectOption('1')
+    await day.selectOption('31')
+    await month.selectOption('6')
+    await expect(day).toHaveValue('')
+    // The note in the language, with June's own short word and 30 days filled in
+    const june = (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'misc.json'), 'utf8')) as Record<string, string>).monthShortJun
+    const note = row.getByRole('status')
+    await expect(note).toHaveText(text(lang, 'profile.birthdayPickDayAgain').replace('{month}', june).replace('{days}', '30'))
+    await expect(day).toHaveAccessibleDescription(await note.innerText())
+    // It wraps inside the screen: nothing in the row past 360 px, and the note isn't cut
+    const wide = await row.evaluate((g) => [g, ...g.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 360.5).map((e) => e.tagName))
+    expect(wide).toEqual([])
+    expect(await note.evaluate((p) => p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight + 1)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}
