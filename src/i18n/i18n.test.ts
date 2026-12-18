@@ -32,6 +32,12 @@ const SAME_AS_ENGLISH = new Set([
  */
 const PENDING_LAKSHMI = new Set<string>([])
 
+/**
+ * English changed and its translations not yet (sent to Lakshmi, 18 Dec: Pooja's round 8b, the offer sentence): the
+ * other languages keep their earlier words meanwhile. Out of this list with her words.
+ */
+const ENGLISH_CHANGED = new Set<string>(['salon.rewardTerms'])
+
 /** Words to translate in a text: what is left once the blanks ({x}) and everything but letters are taken out. */
 const words = (s: string) => s.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '')
 
@@ -55,6 +61,13 @@ describe('languages', () => {
       }
     }
     expect(same).toEqual([])
+  })
+
+  it('the English-changed list names texts English has', () => {
+    for (const id of ENGLISH_CHANGED) {
+      const [area, key] = id.split('.')
+      expect(en[area]?.[key]).toBeDefined()
+    }
   })
 
   it('the pending list holds only texts still the same as English somewhere (out once translated everywhere)', () => {
