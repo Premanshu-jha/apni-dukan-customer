@@ -30,7 +30,7 @@
   "walkInTitle": "If you give your number at a salon",
   "walkIn1": "When you visit a salon that uses Clozest without booking, the salon may type your name and mobile number into Clozest to keep a record of your visits (and count them for the salon's loyalty reward, if it has one). Only that salon sees them. They are kept until 12 months after your last visit at that salon.",
   "walkIn2": "If you say yes at the salon, and you are 18 or older, Clozest sends you WhatsApp messages for that salon: visit reminders and birthday wishes. They pass through Meta (WhatsApp) and our WhatsApp provider (360dialog), and Meta may process them outside India.",
-  "walkIn3": "They all come from one Clozest number, +91 63016 47629. Reply STOP to stop all WhatsApp messages from Clozest, for every salon. We then also delete the birthdays salons hold for your number. To get messages again from the salons you said yes to, send START to +91 63016 47629. We keep your STOP so it goes on working.",
+  "walkIn3": "They all come from one Clozest number, +91 63016 47629. Reply STOP to stop all WhatsApp messages from Clozest, for every salon. We then also delete the birthdays salons hold for your number. We keep your STOP so it goes on working. To get messages again from the salons you said yes to, send START to +91 63016 47629.",
   "walkIn4": "To have a salon's record of your number removed, write to us or WhatsApp +91 63016 47629.",
   "rightsTitle": "Your rights",
   "rights1": "See and correct your details in {tab}, and delete your account from the app at any time.",
