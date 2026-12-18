@@ -129,6 +129,6 @@
   "loyaltyProgress": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}",
   "loyaltyHow": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
   "linkNotFound": "ಆ ಸಲೂನ್ ನಮಗೆ ಸಿಗಲಿಲ್ಲ.",
-  "myReward": "You have {percent}% off your next visit here",
-  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
+  "myReward": "ಇಲ್ಲಿ ನಿಮ್ಮ ಮುಂದಿನ ಭೇಟಿಗೆ ನಿಮಗೆ {percent}% ಕಡಿಮೆ ಇದೆ",
+  "loyaltyProgressSince": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}, {day} ರಿಂದ ಎಣಿಸಿದವು"
 }

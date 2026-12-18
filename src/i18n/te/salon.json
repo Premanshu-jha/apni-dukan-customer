@@ -138,6 +138,6 @@
   "loyaltyProgress": "{every} విజిట్‌లలో {count}",
   "loyaltyHow": "ఇది ఎలా పనిచేస్తుంది",
   "linkNotFound": "ఆ సెలూన్ మాకు దొరకలేదు.",
-  "myReward": "You have {percent}% off your next visit here",
-  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
+  "myReward": "ఇక్కడ మీ తర్వాతి విజిట్‌కు మీకు {percent}% డిస్కౌంట్ ఉంది",
+  "loyaltyProgressSince": "{every} విజిట్‌లలో {count}, {day} నుంచి లెక్కించినవి"
 }
