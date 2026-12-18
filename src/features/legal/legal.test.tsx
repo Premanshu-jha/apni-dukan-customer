@@ -296,12 +296,14 @@ describe('public pages', () => {
       expect(screen.getByText(privacy.collectBirthday).tagName).toBe('LI')
       const walkIn = screen.getByRole('heading', { level: 2, name: privacy.walkInTitle }).closest('section')!
       expect(walkIn.id).toBe('walk-in')
-      expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3])
+      expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3, privacy.walkIn4])
       for (const s of [privacy.walkIn1, privacy.collectBirthday]) expect(s).toMatch(/12/)
       expect(privacy.walkIn2).toMatch(/18/)
       expect(privacy.walkIn2).toContain('360dialog')
       expect(privacy.walkIn3).toMatch(/STOP.*START/)
       expect(privacy.walkIn3.match(/\+91 63016 47629/g)).toHaveLength(2)
+      // Pooja's L6 (18 Dec): how a salon's record of the number is removed
+      expect(privacy.walkIn4).toContain('+91 63016 47629')
     },
   )
 })
