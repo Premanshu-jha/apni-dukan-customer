@@ -1022,7 +1022,10 @@ export class MockApi {
       // Each start once, as the backend lists them (an extra time may also be a usual one, depending on the time of day)
       // BookingService.availability: the reward shown only for a new booking (a booking being moved keeps its own),
       // and only when there are times
-      const reward = moving ? null : this.loyaltyReward
+      // BookingService.availability (backend 823f1d6, Sneha M5): a booking being moved shows the reward it holds
+      // (Loyalty.heldToShow: its loyalty-priced lines' percent), and no rule (loyalty null); a new booking, the earned one
+      const held = moving ? ((moving.services as Array<{ pricedAs?: string; loyaltyPercent?: number | null }>).find((l) => l.pricedAs === 'LOYALTY')?.loyaltyPercent ?? null) : null
+      const reward = moving ? held : this.loyaltyReward
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
@@ -1050,7 +1053,7 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: this.loyaltyRule }) })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
