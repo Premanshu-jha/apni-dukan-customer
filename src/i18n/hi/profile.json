@@ -93,5 +93,5 @@
   "howToAnswers": "छोटे जवाब: बुकिंग, कैंसल और बाक़ी सब कैसे होता है",
   "pushNoToken": "यह फ़ोन नोटिफ़िकेशन के लिए जुड़ नहीं पाया। बाद में फिर कोशिश करें; आपकी बुकिंग और मैसेज फिर भी ऐप में दिखेंगे।",
   "openSettings": "सेटिंग खोलें",
-  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
+  "phoneChangeTooSoon": "आपकी सुरक्षा के लिए, आप अपना नंबर {time} के बाद बदल सकते हैं।"
 }
