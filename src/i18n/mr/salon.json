@@ -125,8 +125,8 @@
   "noBarberMoveBody": "तुम्ही बुकिंग हलवू शकता त्या दिवशी हे सगळे एकत्र करणारा एकही बार्बर इथे नाही. तुमचे बुकिंग आहे तसेच ठेवा, किंवा ते रद्द करून सर्व्हिसेस वेगळ्या बुक करा.",
   "backToBooking": "तुमच्या बुकिंगकडे परत जा",
   "firstFreeDay": "{today} भरलेला आहे: रिकामे वेळ असलेला पहिला दिवस {day} दाखवत आहोत.",
-  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
-  "loyaltyProgress": "{count} of {every} visits",
-  "loyaltyHow": "How it works",
-  "linkNotFound": "We couldn't find that salon."
+  "rewardTerms": "{salon} मध्ये लॉयल्टी: दर {nth} भेटीला {percent}% सूट. भेट पूर्ण झाल्यावरच मोजली जाते, दिवसाला एक. भेटी, आणि तुम्ही मिळवलेलं बक्षीस, तुमच्या शेवटच्या भेटीनंतर 12 महिने मोजलेले राहतात. सलूनने हे बक्षीस बंद केलं, तर तुम्ही मिळवलेलं बक्षीस 30 दिवस राहतं, मग संपतं. सलून Clozest वर बंद झालं, तर त्याची बक्षिसं संपतात.",
+  "loyaltyProgress": "{every} भेटींपैकी {count}",
+  "loyaltyHow": "हे कसं चालतं",
+  "linkNotFound": "ते सलून आम्हाला सापडलं नाही."
 }

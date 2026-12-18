@@ -2,9 +2,18 @@ import { useEffect, useId, useState } from 'react'
 import type { SlotsLoyalty } from '../../api/types'
 import { useLanguage, useT, type Lang } from '../../i18n'
 
-/** "6th": the ordinal for {nth}. English by its rules; the other languages' forms come from Lakshmi (the number meanwhile). */
+/**
+ * "6th": the ordinal for {nth}, in the form each language's salon.rewardTerms needs (Lakshmi): hi feminine, for
+ * विज़िट (हर 6वीं विज़िट; 1–4 in words: पहली, दूसरी, तीसरी, चौथी); mr before भेटीला (दर 6व्या भेटीला; 1–4 in words);
+ * te 6వ, ta 6-வது, kn 6ನೇ for every number. English by its rules.
+ */
+const WORDS: Partial<Record<Lang, string[]>> = {
+  hi: ['पहली', 'दूसरी', 'तीसरी', 'चौथी'],
+  mr: ['पहिल्या', 'दुसऱ्या', 'तिसऱ्या', 'चौथ्या'],
+}
+const AFTER: Partial<Record<Lang, string>> = { hi: 'वीं', mr: 'व्या', te: 'వ', ta: '-வது', kn: 'ನೇ' }
 export function ordinal(n: number, lang: Lang): string {
-  if (lang !== 'en') return String(n)
+  if (lang !== 'en') return WORDS[lang]?.[n - 1] ?? `${n}${AFTER[lang] ?? ''}`
   const suffix = { one: 'st', two: 'nd', few: 'rd', other: 'th' } as Record<string, string>
   return `${n}${suffix[new Intl.PluralRules('en', { type: 'ordinal' }).select(n)] ?? 'th'}`
 }
