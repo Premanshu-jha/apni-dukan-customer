@@ -128,5 +128,7 @@
   "rewardTerms": "{salon} ನಲ್ಲಿ ಲಾಯಲ್ಟಿ: ಪ್ರತಿ {nth} ಭೇಟಿಗೆ {percent}% ಕಡಿಮೆ. ಭೇಟಿ ಮುಗಿದ ಮೇಲೆ ಮಾತ್ರ ಎಣಿಕೆಯಾಗುತ್ತದೆ, ದಿನಕ್ಕೆ ಒಂದು. ಭೇಟಿಗಳು ಮತ್ತು ನೀವು ಗಳಿಸಿದ ರಿವಾರ್ಡ್, ನಿಮ್ಮ ಕೊನೆಯ ಭೇಟಿಯ ನಂತರ 12 ತಿಂಗಳವರೆಗೆ ಲೆಕ್ಕದಲ್ಲಿ ಇರುತ್ತವೆ. ಸಲೂನ್ ಈ ರಿವಾರ್ಡ್ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಗಳಿಸಿದ ರಿವಾರ್ಡ್ 30 ದಿನ ಉಳಿಯುತ್ತದೆ, ನಂತರ ಮುಗಿಯುತ್ತದೆ. ಸಲೂನ್ Clozest ನಲ್ಲಿ ಮುಚ್ಚಿದರೆ, ಅದರ ರಿವಾರ್ಡ್‌ಗಳು ಮುಗಿಯುತ್ತವೆ.",
   "loyaltyProgress": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}",
   "loyaltyHow": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
-  "linkNotFound": "ಆ ಸಲೂನ್ ನಮಗೆ ಸಿಗಲಿಲ್ಲ."
+  "linkNotFound": "ಆ ಸಲೂನ್ ನಮಗೆ ಸಿಗಲಿಲ್ಲ.",
+  "myReward": "You have {percent}% off your next visit here",
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
 }

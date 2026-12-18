@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 import type { SlotsLoyalty } from '../../api/types'
 import { useLanguage, useT, type Lang } from '../../i18n'
+import { shortDate } from '../../lib/salonCard'
 
 /**
  * "6th": the ordinal for {nth}, in the form each language's salon.rewardTerms needs (Lakshmi): hi feminine, for
@@ -55,7 +56,11 @@ export function LoyaltyTerms({ salonId, salonName, loyalty }: { salonId: string;
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p className="flex flex-wrap items-center gap-x-3">
-        <span>{t('salon.loyaltyProgress', { count: loyalty.count, every: loyalty.every })}</span>
+        <span>
+          {loyalty.countedSince
+            ? t('salon.loyaltyProgressSince', { count: loyalty.count, every: loyalty.every, day: shortDate(loyalty.countedSince) })
+            : t('salon.loyaltyProgress', { count: loyalty.count, every: loyalty.every })}
+        </span>
         <button type="button" aria-expanded={open} aria-controls={id} className="inline-flex min-h-12 items-center font-medium text-link underline" onClick={() => setOpen((o) => !o)}>
           {t('salon.loyaltyHow')}
         </button>

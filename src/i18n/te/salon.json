@@ -137,5 +137,7 @@
   "rewardTerms": "{salon} లో లాయల్టీ: ప్రతి {nth} విజిట్‌కు {percent}% డిస్కౌంట్. విజిట్ పూర్తయ్యాకే లెక్కలోకి వస్తుంది, రోజుకి ఒకటి. విజిట్‌లు, మీరు సంపాదించిన రివార్డ్, మీ చివరి విజిట్ తర్వాత 12 నెలల వరకు లెక్కలో ఉంటాయి. సెలూన్ ఈ రివార్డ్‌ని ఆపేస్తే, మీరు సంపాదించిన రివార్డ్ 30 రోజులు ఉంటుంది, తర్వాత ముగుస్తుంది. సెలూన్ Clozest లో మూతపడితే, దాని రివార్డ్‌లు ముగుస్తాయి.",
   "loyaltyProgress": "{every} విజిట్‌లలో {count}",
   "loyaltyHow": "ఇది ఎలా పనిచేస్తుంది",
-  "linkNotFound": "ఆ సెలూన్ మాకు దొరకలేదు."
+  "linkNotFound": "ఆ సెలూన్ మాకు దొరకలేదు.",
+  "myReward": "You have {percent}% off your next visit here",
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
 }
