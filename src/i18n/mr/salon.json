@@ -128,5 +128,7 @@
   "rewardTerms": "{salon} मध्ये लॉयल्टी: दर {nth} भेटीला {percent}% सूट. भेट पूर्ण झाल्यावरच मोजली जाते, दिवसाला एक. भेटी, आणि तुम्ही मिळवलेलं बक्षीस, तुमच्या शेवटच्या भेटीनंतर 12 महिने मोजलेले राहतात. सलूनने हे बक्षीस बंद केलं, तर तुम्ही मिळवलेलं बक्षीस 30 दिवस राहतं, मग संपतं. सलून Clozest वर बंद झालं, तर त्याची बक्षिसं संपतात.",
   "loyaltyProgress": "{every} भेटींपैकी {count}",
   "loyaltyHow": "हे कसं चालतं",
-  "linkNotFound": "ते सलून आम्हाला सापडलं नाही."
+  "linkNotFound": "ते सलून आम्हाला सापडलं नाही.",
+  "myReward": "You have {percent}% off your next visit here",
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
 }

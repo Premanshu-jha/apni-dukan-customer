@@ -128,5 +128,7 @@
   "rewardTerms": "{salon} में लॉयल्टी: हर {nth} विज़िट पर {percent}% छूट। विज़िट पूरी होने पर गिनी जाती है, दिन में एक। विज़िट, और आपका कमाया हुआ इनाम, आपकी आख़िरी विज़िट के बाद 12 महीने तक गिने रहते हैं। अगर सैलून यह इनाम बंद कर दे, तो कमाया हुआ इनाम 30 दिन तक रहता है, फिर ख़त्म हो जाता है। सैलून Clozest पर बंद हो जाए, तो उसके इनाम ख़त्म हो जाते हैं।",
   "loyaltyProgress": "{every} विज़िट में से {count}",
   "loyaltyHow": "यह कैसे काम करता है",
-  "linkNotFound": "हमें वह सैलून नहीं मिला।"
+  "linkNotFound": "हमें वह सैलून नहीं मिला।",
+  "myReward": "You have {percent}% off your next visit here",
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
 }

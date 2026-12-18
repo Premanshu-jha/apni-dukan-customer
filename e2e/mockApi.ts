@@ -440,7 +440,7 @@ export class MockApi {
    */
   loyaltyReward: number | null = null
   /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
-  loyaltyRule: { every: number; percent: number; count: number } | null = null
+  loyaltyRule: { every: number; percent: number; count: number; countedSince?: string | null } | null = null
   /** An older backend: GET availability without the loyalty field at all */
   loyaltyFieldMissing = false
   /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
@@ -990,7 +990,8 @@ export class MockApi {
       return ok(200, { on: body.on })
     }
     if (p === '/salons/s1') {
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings })
+      // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1374,6 +1375,8 @@ export class MockApi {
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       heldUntil: new Date(start + 10 * 60_000).toISOString(),
+      // BookingView.rewardEnds (backend 97b396d): when the reward this booking holds stops being valid (tests set it)
+      rewardEnds: null as string | null,
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,
