@@ -114,3 +114,38 @@ test('too many wrong codes: send the codes again, then it works', async ({ page,
   await page.getByRole('button', { name: 'Change number' }).click()
   await expect(page.getByText(/Your mobile number is now \+91 97000 00008/)).toBeVisible()
 })
+
+for (const lang of ['en', 'hi', 'te'] as const) {
+  test(`not settled yet (409 PHONE_CHANGE_TOO_SOON, backend 795da3f): our words with the time from retryAt, at both steps, no Add email; 360 px with 130% text in ${lang}`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    const { readFileSync } = await import('node:fs')
+    const text = (key: string) => (JSON.parse(readFileSync(`src/i18n/${lang}/profile.json`, 'utf8')) as Record<string, string>)[key]
+    await signedIn(context, api)
+    api.phoneChangeTooSoonUntil = '2026-12-19T10:15:00Z'
+    await page.goto('/profile/phone')
+    await page.locator('#new-phone').fill('9700000007')
+    await page.getByRole('button', { name: text('sendCodes') }).click()
+    // The app's own words, the time from retryAt in India time (19 Dec, 3:45 PM)
+    const [before] = text('phoneChangeTooSoon').split('{time}')
+    const line = page.getByText(before.trim(), { exact: false })
+    await expect(line).toBeVisible()
+    await expect(line).toContainText(/19/)
+    await expect(line).toContainText(/3:45/)
+    await expect(page.getByRole('link', { name: /email/i })).toHaveCount(0)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    // Step 2 too: the codes asked for while it was settled, the rule applying when the number is changed
+    api.phoneChangeTooSoonUntil = null
+    await page.getByRole('button', { name: text('sendCodes') }).click()
+    await page.locator('#new-phone-code').fill('123456')
+    await page.locator('#phone-change-second-code').fill('654321')
+    api.phoneChangeTooSoonUntil = '2026-12-19T10:15:00Z'
+    await page.getByRole('button', { name: text('changeNumber') }).click()
+    await expect(line).toBeVisible()
+    await expect(line).toContainText(/3:45/)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}
