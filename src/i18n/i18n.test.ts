@@ -13,9 +13,57 @@ function read(lang: string): Messages {
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',')
 const texts = (e: unknown): string[] => (typeof e === 'string' ? [e] : Object.values(e as Record<string, string>))
 
+/**
+ * Texts that are rightly the same as English in every language: an example email, the company number's name (CIN),
+ * file sizes (KB, MB) and AM/PM after a time, and the map's legal attribution. Anything else the same as English is an
+ * English text left untranslated (Deepak's review).
+ */
+const SAME_AS_ENGLISH = new Set([
+  'auth.emailPlaceholder', // an example to type
+  'legal.contactCin', // "CIN"
+  'help.sizeKb', 'help.sizeMb', // file sizes
+  'misc.clockAm', 'misc.clockPm', // AM and PM after a time
+  'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
+])
+
+/**
+ * Untranslated now, sent to Lakshmi in one batch (18 Dec): each comes out of this list with her words. A new English
+ * text left in another language is never added here; it fails.
+ */
+const PENDING_LAKSHMI = new Set(['help.documentPdf', 'salon.linkNotFound', 'salon.loyaltyHow', 'salon.loyaltyProgress', 'salon.rewardTerms'])
+
+/** Words to translate in a text: what is left once the blanks ({x}) and everything but letters are taken out. */
+const words = (s: string) => s.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '')
+
 describe('languages', () => {
   const en = read('en')
   const others = LANGUAGES.map((l) => l.code).filter((c) => c !== 'en')
+
+  it.each(others)('%s translates every text with words in it (none left as the English, names and terms aside)', (lang) => {
+    const mine = read(lang)
+    const same: string[] = []
+    for (const [area, entries] of Object.entries(en)) {
+      for (const [key, value] of Object.entries(entries)) {
+        const id = `${area}.${key}`
+        if (SAME_AS_ENGLISH.has(id) || PENDING_LAKSHMI.has(id)) continue
+        const theirs = mine[area]?.[key]
+        if (theirs === undefined) continue // the test below says it is missing
+        const pairs: Array<[string, string | undefined]> = typeof value === 'string'
+          ? [[value, typeof theirs === 'string' ? theirs : undefined]]
+          : Object.entries(value as Record<string, string>).map(([form, v]) => [v, typeof theirs === 'string' ? undefined : (theirs as Record<string, string>)[form]])
+        if (pairs.some(([e, x]) => x !== undefined && x === e && words(e) !== '')) same.push(id)
+      }
+    }
+    expect(same).toEqual([])
+  })
+
+  it('the pending list holds only texts still the same as English somewhere (out once translated everywhere)', () => {
+    const done = [...PENDING_LAKSHMI].filter((id) => {
+      const [area, key] = id.split('.')
+      return others.every((lang) => JSON.stringify(read(lang)[area]?.[key]) !== JSON.stringify(en[area]?.[key]))
+    })
+    expect(done).toEqual([])
+  })
 
   it.each(others)('%s has every text English has, with the same blanks to fill', (lang) => {
     const mine = read(lang)
