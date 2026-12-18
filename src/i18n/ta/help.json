@@ -66,7 +66,7 @@
   "downloadTheFileAria": "ஃபைலை டவுன்லோட் செய், {kind}, {size}",
   "fileName": "ஃபைல்",
   "downloadMeta": "· {kind} · {size} · டவுன்லோட்",
-  "documentPdf": "Document.pdf",
+  "documentPdf": "டாக்குமெண்ட்.pdf",
   "opensNewTab": "(புதிய டேபில் திறக்கும்)",
   "downloadNamed": "{name} டவுன்லோட் செய்",
   "downloadThePdf": "PDF-ஐ டவுன்லோட் செய்",

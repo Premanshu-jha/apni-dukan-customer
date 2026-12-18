@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router'
 import { BUSINESS } from '../../lib/business'
 import { useT } from '../../i18n'
 import { LegalPage, Section } from './LegalPage'
@@ -20,6 +21,12 @@ export function Privacy() {
   }
   // Where to find it, in the words the app itself shows
   const where = { tab: t('app.tabProfile'), delete: t('profile.deleteAccount') }
+  // Opened from the first WhatsApp to a walk-in (clozest.in/privacy#walk-in): straight to that part
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
+  }, [hash])
   return (
     <LegalPage path="/privacy" title={t('legal.privacyTitle')} updated={BUSINESS.policiesUpdated}>
       <p className="text-sm text-muted">{t('privacy.intro', who)}</p>
@@ -31,6 +38,7 @@ export function Privacy() {
           <li>{t('privacy.collectAccount')}</li>
           <li>{t('privacy.collectLocation')}</li>
           <li>{t('privacy.collectBookings')}</li>
+          <li>{t('privacy.collectBirthday')}</li>
           <li>{t('privacy.collectTechnical')}</li>
         </ul>
       </Section>
@@ -62,6 +70,15 @@ export function Privacy() {
         <p>{t('privacy.keepOpen')}</p>
         <p>{t('privacy.keepDelete', where)}</p>
         <p>{t('privacy.keepLog')}</p>
+      </Section>
+
+      <Section id="walk-in" title={t('privacy.walkInTitle')}>
+        <ul>
+          <li>{t('privacy.walkIn1')}</li>
+          <li>{t('privacy.walkIn2')}</li>
+          <li>{t('privacy.walkIn3')}</li>
+          <li>{t('privacy.walkIn4')}</li>
+        </ul>
       </Section>
 
       <Section title={t('privacy.rightsTitle')}>

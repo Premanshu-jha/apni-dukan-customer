@@ -212,9 +212,10 @@ export function Page({
               ←
             </button>
           )}
-          {/* A long salon name wraps to two lines (then ends in …) instead of pushing Help off the screen */}
+          {/* A long title (a salon's name, a Tamil or Telugu one at large text) wraps onto as many lines as it needs, never
+              cut, and never pushes Help off the screen */}
           {title && (
-            <h1 className={`line-clamp-2 min-w-0 flex-1 font-display text-lg font-semibold break-words ${back ? '' : 'px-2'}`}>{title}</h1>
+            <h1 className={`min-w-0 flex-1 font-display text-lg font-semibold break-words ${back ? '' : 'px-2'}`}>{title}</h1>
           )}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">

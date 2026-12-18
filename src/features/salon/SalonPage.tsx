@@ -162,6 +162,8 @@ export function SalonPage() {
         <Banner tone="warn">{t('salon.pausedUntil', { time: dateTimeIst(s.pausedUntil!) })}</Banner>
       )}
 
+      {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward) */}
+      {s.myReward && <p className="text-sm font-semibold text-accent">{t('salon.myReward', { percent: s.myReward.percent })}</p>}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}
       {((s.offers?.length ?? 0) > 0 || (s.offerMessages ?? null) !== null) && (
         <section aria-labelledby="offers-title" className="flex flex-col gap-2">

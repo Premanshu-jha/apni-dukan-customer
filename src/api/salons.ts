@@ -100,6 +100,15 @@ export function useSetOfferMessages(id: string) {
   })
 }
 
+/**
+ * The salon with this shop code (a walk-in's link, clozest.in/?from=<code>): its id, to open its page (backend api.md
+ * §9). 404 SALON_NOT_FOUND (none, not a salon, not approved, hidden for not paying); 400 VALIDATION_FAILED (not 1 to
+ * 12 digits, or below 1001); counts as a salon read (429 past 60 a minute).
+ */
+export function salonByCode(code: string): Promise<{ id: string }> {
+  return api<{ id: string }>('GET', `/api/v1/salons/by-code/${encodeURIComponent(code)}`)
+}
+
 export function useSalonServices(id: string) {
   return useQuery({
     queryKey: salonKeys.services(id),

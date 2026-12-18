@@ -13,7 +13,8 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await page.getByLabel('Mobile number').fill('+91 98480 12345')
   await page.getByRole('button', { name: 'Send code' }).click()
   await expect(page).toHaveURL(/\/signin\/code$/)
-  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345' })
+  // The customer app names itself, so the SMS carries its hash (SMS Retriever fills the code in)
+  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345', app: 'CUSTOMER' })
 
   await page.getByLabel('Code').fill('111111')
   await expect(page.getByText('That code is not right')).toBeVisible()
@@ -25,7 +26,7 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page.getByRole('button', { name: 'Agree and continue' })).toBeDisabled()
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()
-  expect(api.calls.find((c) => c.path.endsWith('/auth/me/consent'))?.body).toEqual({ version: '2026-12-11', adult: true })
+  expect(api.calls.find((c) => c.path.endsWith('/auth/me/consent'))?.body).toEqual({ version: '2026-12-17', adult: true })
 
   // No email step in sign-up any more: the name, then Home
   await expect(page).toHaveURL(/\/welcome\/name$/)
@@ -64,7 +65,8 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page.getByLabel('Start code 4 8 2 1')).toBeVisible()
 
   const book = api.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/bookings')!
-  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45') })
+  // With the total Confirm showed (haircut ₹200 + beard trim ₹100): a different price now would book nothing
+  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45'), expectedPricePaise: 30000 })
   expect(book.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
 
   await page.goto('/bookings')

@@ -109,6 +109,8 @@ test('a booking whose refresh fails (weak signal at the salon) keeps its start c
   api.failReads.push({ path: /\/bookings\/b1$/, times: -1 })
   const code = await page.getByText(/^\d{4}$/).first().textContent()
   await page.clock.runFor(31_000)
+  // SERVICE_BUSY with Retry-After 5: the client waits 5 s and tries once more, and the read is retried twice (5 s each)
+  await busyWaits(page)
   await expect(page.getByText("Couldn't refresh this booking.", { exact: false })).toBeVisible()
   await expect(page.getByRole('button', { name: /Move/ }).first()).toBeVisible()
   await expect(page.getByText(code!, { exact: true }).first()).toBeVisible()
@@ -129,10 +131,13 @@ test('a booking that is not there any more leads back to My bookings, not to a T
 test('messages stay on screen when "Show older" fails, with a note', async ({ page, context, api }) => {
   await signedIn(context, api)
   for (let i = 0; i < 31; i++) api.inbox.push({ id: `n${i}`, type: 'BOOKING_REMINDER', title: `Reminder ${i}`, body: 'Soon', url: null, sentAt: new Date(Date.now() - i * 60_000).toISOString(), read: true })
+  await page.clock.install()
   await page.goto('/notifications')
   await expect(page.getByText('Reminder 0', { exact: true })).toBeVisible()
   api.failReads.push({ path: /\/me\/notifications\?.*cursor=/, times: -1 })
   await page.getByRole('button', { name: 'Show older' }).click()
+  // SERVICE_BUSY with Retry-After 5: the client waits and tries once more, the read is retried, then the page says so
+  await busyWaits(page)
   await expect(page.getByText("Couldn't load older messages", { exact: false })).toBeVisible()
   await expect(page.getByText('Reminder 0', { exact: true })).toBeVisible()
   await expect(page.getByText('Reminder 29', { exact: true })).toBeVisible()
@@ -153,7 +158,7 @@ test('the upcoming list stays on screen when its refresh fails, with a note', as
     Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
     window.dispatchEvent(new Event('visibilitychange'))
   })
-  await page.clock.runFor(30_000)   // its two retries
+  await busyWaits(page)   // its two retries, each after the client's own wait for SERVICE_BUSY (Retry-After 5)
   await expect(page.getByText("Couldn't refresh the list.", { exact: false })).toBeVisible()
   await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
 })
@@ -295,3 +300,15 @@ test('back to a salon whose free times were read before, a full today still open
   await expect(days.getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText(/Today is full: showing Tomorrow/)).toBeVisible()
 })
+
+/**
+ * A backend answering 503 SERVICE_BUSY with Retry-After 5 (GlobalExceptionHandler): each read waits 5 s and tries once
+ * more (client.ts), and TanStack Query retries it twice, 5 s apart. The fake clock moves in steps with a real pause
+ * between, so each answer (real time) is in before the next wait starts.
+ */
+async function busyWaits(page: import('@playwright/test').Page) {
+  for (let i = 0; i < 10; i++) {
+    await page.clock.runFor(5_000)
+    await page.waitForTimeout(60)
+  }
+}

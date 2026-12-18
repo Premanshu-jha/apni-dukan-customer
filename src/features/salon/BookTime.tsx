@@ -52,6 +52,7 @@ export function BookTime() {
   if (!ready) return <Navigate to={`/salons/${id}`} replace />
 
   const picked = (services.data ?? []).filter((s) => draft.serviceIds.includes(s.id)).map((s) => serviceName(s.name))
+  const isFrom = (services.data ?? []).some((s) => draft.serviceIds.includes(s.id) && s.priceIsFrom)
   const minutes = (services.data ?? [])
     .filter((s) => draft.serviceIds.includes(s.id))
     .reduce((sum, s) => sum + s.durationMinutes, 0)
@@ -93,6 +94,7 @@ export function BookTime() {
       />
       <SlotGrid
         salonId={id}
+        salonName={salon.data?.name ?? ''}
         serviceIds={draft.serviceIds}
         date={date}
         selected={draft.startAt}
@@ -103,6 +105,7 @@ export function BookTime() {
         onSelectedGone={selectedGone}
         maxDaysAhead={salon.data?.maxDaysAhead}
         closedDates={salon.data?.closedDates}
+        priceIsFrom={isFrom}
         onDate={(d) => {
           setTaken(false)
           setChose(true)

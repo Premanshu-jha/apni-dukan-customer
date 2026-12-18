@@ -70,7 +70,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-11'
+export const POLICY_VERSION = '2026-12-17'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
@@ -90,6 +90,47 @@ export interface Call {
 function offerPriceOf(paise: number, pct: number): number {
   if (paise <= 0) return paise
   return Math.max(1, Math.floor((paise * (100 - pct) + 5000) / 10000)) * 100
+}
+
+/** Loyalty.rewardPrice: the reward's percent off the list price as SalonOffer.priceOf, except 100% = ₹0 (₹0 stays ₹0). */
+function rewardPriceOf(listPaise: number, pct: number): number {
+  if (listPaise <= 0) return listPaise
+  return pct >= 100 ? 0 : offerPriceOf(listPaise, pct)
+}
+
+type PricedLine = {
+  serviceId: string
+  name: string
+  durationMinutes: number
+  pricePaise: number
+  priceIsFrom: boolean
+  listPricePaise: number | null
+  pricedAs: 'OFFER' | 'LOYALTY' | 'LIST'
+  loyaltyPercent: number | null
+}
+
+/**
+ * Loyalty.better: each offer-priced line takes the reward's price when that is lower (equal: the offer); the reward is
+ * used when it lowers at least one line, else kept (the lines as they were).
+ */
+/** The reward a booking holds: the percent on its LOYALTY lines (Loyalty.hold), null when it used none. */
+function heldReward(b: Record<string, unknown>): number | null {
+  const line = (b.services as PricedLine[]).find((l) => l.pricedAs === 'LOYALTY')
+  return line ? line.loyaltyPercent : null
+}
+
+function withRewardLines(lines: PricedLine[], pct: number): { lines: PricedLine[]; kept: boolean } {
+  let used = false
+  const out = lines.map((l) => {
+    const list = l.listPricePaise ?? l.pricePaise
+    const r = rewardPriceOf(list, pct)
+    if (r < l.pricePaise) {
+      used = true
+      return { ...l, pricePaise: r, listPricePaise: list, pricedAs: 'LOYALTY' as const, loyaltyPercent: pct }
+    }
+    return l
+  })
+  return used ? { lines: out, kept: false } : { lines, kept: true }
 }
 
 export function istInstant(date: string, hhmm: string): string {
@@ -393,6 +434,19 @@ export class MockApi {
   comeBackReminders = true
   salonOffers = true
   /** s1's offers running or to come (SalonOfferResponses.OfferView), soonest first */
+  /**
+   * The signed-in customer's earned Pro loyalty reward at s1 (Loyalty.rewardToShow: on Pro or within the 30 days
+   * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
+   */
+  loyaltyReward: number | null = null
+  /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
+  loyaltyRule: { every: number; percent: number; count: number; countedSince?: string | null } | null = null
+  /** An older backend: GET availability without the loyalty field at all */
+  loyaltyFieldMissing = false
+  /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
+  birthday: { month: number; day: number } | null = null
+  /** How many times POST /bookings answered 409 PRICE_CHANGED. */
+  priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
   visitedS1 = false
@@ -423,6 +477,14 @@ export class MockApi {
   phoneChangeCodes = new Map<string, { second: 'EMAIL' | 'PHONE'; phoneTries: number; secondTries: number }>()
   /** Phone-change sends today (5 at most, taken numbers included). */
   phoneChangeTries = 0
+  /** Set: the account isn't settled until then (a sign-in or an email verified under 24 hours ago): PHONE_CHANGE_TOO_SOON */
+  phoneChangeTooSoonUntil: string | null = null
+  /** 409 PHONE_CHANGE_TOO_SOON as AuthService.requireSettled answers it: retryAt, Retry-After, and the India-time words */
+  private tooSoon(ok: (status: number, json?: unknown, headers?: Record<string, string>) => Promise<void>) {
+    const at = this.phoneChangeTooSoonUntil!
+    const words = new Date(Date.parse(at) + 5.5 * 3_600_000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).replace(' am', ' AM').replace(' pm', ' PM')
+    return ok(409, { code: 'PHONE_CHANGE_TOO_SOON', message: `For your safety, you can change your number after ${words}.`, details: { retryAt: at } }, { 'Retry-After': String(Math.max(1, Math.round((Date.parse(at) - Date.now()) / 1000))) })
+  }
   /** The next phone change goes through but its answer is lost on the way back. */
   loseNextPhoneChange = false
   /** How many refreshes sent a token that had already been swapped (the backend would sign out everywhere). */
@@ -482,6 +544,10 @@ export class MockApi {
   dayLevels: Record<string, 'MANY' | 'FILLING' | 'FULL' | null> = {}
   /** The next free-times read answers 429 (a refresh that fails: the 60-a-minute limit). */
   failSlotsOnce = false
+  /** Shop codes (shops.shop_code) of the fake's salons, for GET /salons/by-code/{code}. */
+  shopCodes: Record<string, string> = { '1042': 's1', '1187': 's2' }
+  /** The codes looked up, in order. */
+  byCodeAsked: string[] = []
   /** GET services answers an empty list (the salon has no services yet). */
   noServices = false
   /** GET availability answers 409 NO_BARBER_FOR_SERVICES (no single barber does the chosen services together). */
@@ -556,11 +622,13 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
-    // A test's failing reads (a weak signal): GET answers 503 while the path matches, `times` times (-1: until removed)
+    // A test's failing reads (a weak signal): GET answers 503 SERVICE_BUSY while the path matches, `times` times (-1: until
+    // removed)
     const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined
     if (failing) {
       if (failing.times > 0) failing.times -= 1
-      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json' }, body: JSON.stringify({ code: 'SERVICE_UNAVAILABLE', message: 'The server is busy. Try again in a moment.', details: {} }) })
+      // As GlobalExceptionHandler.handleUnavailable: 503 SERVICE_BUSY with Retry-After 5 (the client waits and tries once more)
+      return route.fulfill({ status: 503, headers: { ...this.cors(), 'content-type': 'application/json', 'Retry-After': '5' }, body: JSON.stringify({ code: 'SERVICE_BUSY', message: "We're having a short problem. Try again in a few seconds.", details: {} }) })
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
@@ -582,7 +650,13 @@ export class MockApi {
       ok(status, { code, message, details })
 
     // ---------- sign-in (public) ----------
-    if (p === '/auth/otp/send') return ok(202)
+    // AuthRequests.SendOtp (backend 3861623): phone, captchaToken and the optional app ("CUSTOMER" or "PARTNER": the
+    // SMS then carries that app's hash; missing or unknown: the plain SMS)
+    if (p === '/auth/otp/send') {
+      const unknown = Object.keys((body as Record<string, unknown> | undefined) ?? {}).find((k) => !['phone', 'captchaToken', 'app'].includes(k))
+      if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      return ok(202)
+    }
     if (p === '/auth/otp/verify') {
       if (body.code === '999999') return fail(400, 'CODE_EXPIRED', 'This code has expired. Ask for a new one.')
       if (body.code === '555555') return fail(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong tries. Ask for a new code.')
@@ -646,8 +720,11 @@ export class MockApi {
       const phone = normalize(body.newPhone)
       if (!phone) return fail(400, 'INVALID_PHONE', 'Enter a 10-digit Indian mobile number')
       if (phone === this.user.phone) return fail(400, 'SAME_PHONE', 'This is already your number.')
-      if (++this.phoneChangeTries > 5) return fail(429, 'TOO_MANY_CODES', "You've asked for codes to change your number 5 times today. Try again tomorrow.")
       if (this.takenPhones.has(phone)) return fail(409, 'PHONE_IN_USE', 'This phone number already has its own account')
+      // AuthService.requireSettled (backend 795da3f, Nikhil's follow-up): a sign-in, or an email verified, under 24 hours
+      // ago: not settled yet
+      if (this.phoneChangeTooSoonUntil) return this.tooSoon(ok)
+      if (++this.phoneChangeTries > 5) return fail(429, 'TOO_MANY_CODES', "You've asked for codes to change your number 5 times today. Try again tomorrow.")
       // The second code: to the verified email, else to the number the account has now
       const toEmail = this.user.emailVerified
       this.phoneChangeCodes.set(phone, { second: toEmail ? 'EMAIL' : 'PHONE', phoneTries: 0, secondTries: 0 })
@@ -656,6 +733,8 @@ export class MockApi {
         : { secondCodeTo: 'PHONE', sentTo: `ending ${this.user.phone.slice(6)}` })
     }
     if (p === '/auth/me/phone') {
+      // Checked again at step 2 (the codes may have been asked for before)
+      if (this.phoneChangeTooSoonUntil) return this.tooSoon(ok)
       if (!body.phoneCode || !body.secondCode) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { secondCode: 'must not be blank' })
       const phone = normalize(body.newPhone)
       if (!phone) return fail(400, 'INVALID_PHONE', 'Enter a 10-digit Indian mobile number')
@@ -884,8 +963,17 @@ export class MockApi {
       // searchServices is the fake's own (the backend's services table), never part of a card
       return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
     }
-    // BookingService.requireReadsLeft: a salon page, its services and its free times count together, per person
-    if (/^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
+    // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
+    // before it counts as a salon read
+    const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
+    if (byCode) {
+      this.byCodeAsked.push(byCode[1])
+      if (!/^[0-9]{1,12}$/.test(byCode[1])) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'digits only, at most 12' })
+      if (Number(byCode[1]) < 1001) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'at least 1001' })
+    }
+    // BookingService.requireReadsLeft: a salon page, its services and its free times (and a salon by its number) count
+    // together, per person
+    if (byCode || /^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
       const now = Date.now()
       this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
       if (this.salonReads.length >= this.readsPerMinute) {
@@ -898,6 +986,12 @@ export class MockApi {
       }
       this.salonReads.push(now)
     }
+    // BookingService.salonIdByCode, after requireReadsLeft above: the salon's id, or 404 SALON_NOT_FOUND. Shine (s1)
+    // has code 1042 here, Royal Cuts (s2) 1187
+    if (byCode) {
+      const id = this.shopCodes[byCode[1]]
+      return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
+    }
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
@@ -909,7 +1003,8 @@ export class MockApi {
       return ok(200, { on: body.on })
     }
     if (p === '/salons/s1') {
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings })
+      // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -939,6 +1034,12 @@ export class MockApi {
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
       // BookingResponses.Slots: freeCancelMinutes (10) and each start's lateCancelFrom (1 hour before it)
       // Each start once, as the backend lists them (an extra time may also be a usual one, depending on the time of day)
+      // BookingService.availability: the reward shown only for a new booking (a booking being moved keeps its own),
+      // and only when there are times
+      // BookingService.availability (backend 823f1d6, Sneha M5): a booking being moved shows the reward it holds
+      // (Loyalty.heldToShow: its loyalty-priced lines' percent), and no rule (loyalty null); a new booking, the earned one
+      const held = moving ? ((moving.services as Array<{ pricedAs?: string; loyaltyPercent?: number | null }>).find((l) => l.pricedAs === 'LOYALTY')?.loyaltyPercent ?? null) : null
+      const reward = moving ? held : this.loyaltyReward
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
@@ -947,11 +1048,14 @@ export class MockApi {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
           const offer = lines.some((l) => l.listPricePaise !== null)
+          // Loyalty.totalWith: the booking's total here with the reward, null when it lowers nothing (or none)
+          const rewarded = reward === null ? null : withRewardLines(lines, reward)
           return {
             ...s,
             lateCancelFrom: new Date(Date.parse(s.startAt) - LATE_CANCEL_MS).toISOString(),
             pricePaise: lines.reduce((t, l) => t + l.pricePaise, 0),
             listPricePaise: offer ? lines.reduce((t, l) => t + (l.listPricePaise ?? l.pricePaise), 0) : null,
+            rewardTotalPaise: rewarded && !rewarded.kept ? rewarded.lines.reduce((t, l) => t + l.pricePaise, 0) : null,
           }
         })
       // Every day from today to the end of the booking window (today plus maxDaysAhead), at most 14 days ahead
@@ -963,7 +1067,7 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -986,16 +1090,54 @@ export class MockApi {
       // BookingService.book: at most 2 bookings not started yet (CONFIRMED and not over; one in the chair doesn't count)
       const active = this.bookings.filter((b) => b.status === 'CONFIRMED' && Date.parse(b.endsAt as string) > Date.now()).length
       if (active >= 2) return fail(409, 'TOO_MANY_BOOKINGS', 'You already have 2 upcoming bookings. Cancel one to book another.')
+      // BookingService.book (N3): the total the app showed, checked against the price now (offers and the reward as
+      // they stand), before a barber is taken; nothing booked when it differs. Left out: booked at the price now
+      if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== null) {
+        if (!Number.isInteger(body.expectedPricePaise) || body.expectedPricePaise < 0) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
+        }
+        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward).totalPricePaise
+        if (body.expectedPricePaise !== now) {
+          this.priceChangedAnswers++
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now })
+        }
+      }
       if (this.takenOnce.has(body.startAt)) {
         this.takenOnce.delete(body.startAt)
         this.gone.add(body.startAt)
         return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
       }
-      const booking = this.makeBooking(`b${this.bookings.length + 1}`, body.serviceIds, body.startAt)
+      // Loyalty.price: the earned reward priced in where it lowers a line (then held by this booking), else kept
+      const booking = this.makeBooking(`b${this.bookings.length + 1}`, body.serviceIds, body.startAt, undefined, this.loyaltyReward)
+      const held = heldReward(booking)
+      booking.loyaltyKept = this.loyaltyReward !== null && held === null
+      if (held !== null) this.loyaltyReward = null
       booking.earlierAlert = body.earlierAlert === true
       this.bookings.push(booking)
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
+    }
+    // SalonWhatsAppController /me/birthday (api.md §1.7): GET the birthday or an empty 200; PUT {month, day} → the same
+    // (SalonDayService.birthday: both or neither, a day the month has, 29 Feb allowed; neither: 400 on month); DELETE 204
+    if (p === '/me/birthday') {
+      // None: an empty 200, as Spring answers a controller's null (no body at all)
+      if (method === 'GET') return this.birthday ? ok(200, this.birthday) : ok(200)
+      if (method === 'DELETE') {
+        this.birthday = null
+        return ok(204)
+      }
+      if (method === 'PUT') {
+        const month = body.month ?? null
+        const day = body.day ?? null
+        if (month === null && day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { month: 'is needed, with day' })
+        if (month === null || day === null) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayMonth: 'and birthdayDay go together (both or neither)' })
+        const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+        if (!Number.isInteger(month) || !Number.isInteger(day) || month < 1 || month > 12 || day < 1 || day > days[month - 1]) {
+          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { birthdayDay: 'is not a day of that month' })
+        }
+        this.birthday = { month, day }
+        return ok(200, this.birthday)
+      }
     }
     if (p === '/me/salon-preferences') {
       // Either or both; neither: 400 (BookingService.setPreferences)
@@ -1047,6 +1189,9 @@ export class MockApi {
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
         const late = Date.now() > Date.parse(b.lateCancelFrom as string)
+        // The reward this booking held is given back
+        const held = heldReward(b)
+        if (held !== null) this.loyaltyReward = held
         Object.assign(b, { status: 'CANCELLED_BY_CUSTOMER', startCode: null, canChange: false, canMove: false, cancelReason: 'Cancelled by you' })
         return ok(200, { booking: b, countedAsLate: late })
       }
@@ -1102,7 +1247,10 @@ export class MockApi {
         }
         // Moving keeps the row (its createdAt and its earlier-slot switch), so lateCancelFrom is worked out from the
         // original booking time
-        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string), earlierAlert: b.earlierAlert })
+        // Priced again at the new time: its own reward stays where it still lowers a line, else it is given back
+        const held = heldReward(b)
+        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert })
+        if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         return ok(200, b)
       }
       return ok(200, b)
@@ -1209,17 +1357,20 @@ export class MockApi {
   }
 
   /** SalonOffer.price: the services at this India date and time, each covered one at its best offer's price. */
-  priced(serviceIds: string[], date: string, time: string) {
+  priced(serviceIds: string[], date: string, time: string): PricedLine[] {
     const live = this.offers.filter((o) => date >= o.startsOn && date <= o.endsOn && (!o.from || (time >= o.from && time < o.until!)))
     return SERVICES.filter((s) => serviceIds.includes(s.id)).map((s) => {
       const best = live.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
-      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null }
+      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null, pricedAs: best ? 'OFFER' as const : 'LIST' as const, loyaltyPercent: null }
     })
   }
 
-  makeBooking(id: string, serviceIds: string[], startAt: string, createdAt: string = new Date().toISOString()) {
+  /** @param reward a loyalty reward's percent to price in (Loyalty.price), when the customer has one for it */
+  makeBooking(id: string, serviceIds: string[], startAt: string, createdAt: string = new Date().toISOString(), reward: number | null = null) {
     const ist = new Date(Date.parse(startAt) + IST).toISOString()
-    const lines = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
+    const offerPriced = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
+    const rewarded = reward === null ? null : withRewardLines(offerPriced, reward)
+    const lines = rewarded ? rewarded.lines : offerPriced
     const start = new Date(startAt).getTime()
     const minutes = lines.reduce((t, l) => t + l.durationMinutes, 0)
     const movable = start - Date.now() >= 3600_000
@@ -1237,6 +1388,8 @@ export class MockApi {
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       heldUntil: new Date(start + 10 * 60_000).toISOString(),
+      // BookingView.rewardEnds (backend 97b396d): when the reward this booking holds stops being valid (tests set it)
+      rewardEnds: null as string | null,
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,
@@ -1248,6 +1401,8 @@ export class MockApi {
       earlierAlert: false as boolean,
       rating: null as Record<string, unknown> | null,
       rateUntil: null as string | null,
+      /** The answer of a new booking only: an earned reward that lowered nothing stays for a later visit. */
+      loyaltyKept: false,
     }
   }
 

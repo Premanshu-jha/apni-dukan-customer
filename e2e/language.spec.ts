@@ -43,6 +43,8 @@ test('pick Hindi on sign-in, see Home in Hindi (saved on the account), then chan
   await expect(page.getByRole('heading', { name: text('te', 'profile.title') })).toBeVisible()
   await expect.poll(() => languagePatches(api).map((c) => c.body)).toEqual([{ language: 'hi' }, { language: 'te' }])
   expect(api.user.language).toBe('te')
+  // The save's answer has been taken in (else a reload sends it again, as it should for one never answered)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('language.unsynced:u1'))).toBeNull()
 
   // A reload: Telugu at once, and nothing sent again
   await page.reload()
@@ -74,6 +76,8 @@ test('a shared phone: each account gets its own language back', async ({ page, a
   await page.getByRole('button', { name: 'हिन्दी' }).click()
   await signInFromScreen(page, 'hi')
   await expect.poll(() => languagePatches(api).map((c) => c.body)).toEqual([{ language: 'hi' }])
+  // Its answer taken in before leaving the page (a page load while it is unanswered sends it again, rightly)
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('language.unsynced:u1'))).toBeNull()
   await page.goto('/profile')
   await page.getByRole('button', { name: text('hi', 'profile.signOut'), exact: true }).click()
   await expect(page).toHaveURL(/\/signin$/)
@@ -87,6 +91,7 @@ test('a shared phone: each account gets its own language back', async ({ page, a
   await expect(page.getByRole('link', { name: text('te', 'app.tabHome') })).toBeVisible()
   await expect.poll(() => languagePatches(api).map((c) => c.body)).toEqual([{ language: 'hi' }, { language: 'te' }])
   expect(api.user.language).toBe('te')
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('language.unsynced:u2'))).toBeNull()
   await page.goto('/profile')
   await page.getByRole('button', { name: text('te', 'profile.signOut'), exact: true }).click()
   await expect(page).toHaveURL(/\/signin$/)

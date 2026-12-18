@@ -14,7 +14,9 @@ export interface PhoneChangeSent {
 
 export const authApi = {
   sendCode: (phone: string, captchaToken: string | null) =>
-    api<void>('POST', `${A}/otp/send`, { body: { phone, captchaToken }, auth: false }),
+    // app: the backend sends the SMS with this app's hash, so Android's SMS Retriever fills the code in (backend
+    // 3861623; an older backend ignores it and sends the plain SMS)
+    api<void>('POST', `${A}/otp/send`, { body: { phone, captchaToken, app: 'CUSTOMER' }, auth: false }),
   verifyCode: (phone: string, code: string) =>
     api<Tokens>('POST', `${A}/otp/verify`, { body: { phone, code, device: deviceName() }, auth: false }),
   logout: (refreshToken: string) => api<void>('POST', `${A}/logout`, { body: { refreshToken }, auth: false }),

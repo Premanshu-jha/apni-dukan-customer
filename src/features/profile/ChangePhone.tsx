@@ -13,6 +13,7 @@ import { listenForSmsCode, stopListeningForSmsCode, useSmsCode } from '../../lib
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { useSession } from '../../store/session'
 import { useT } from '../../i18n'
+import { dateTimeIst } from '../../lib/ist'
 import { rememberAfterEmail } from '../auth/flow'
 
 /**
@@ -55,6 +56,16 @@ export function ChangePhone() {
     setFailures((n) => n + 1)
   }
 
+  /**
+   * 409 PHONE_CHANGE_TOO_SOON (backend 795da3f, api.md §12; Nikhil): a sign-in, or an email verified, under 24 hours
+   * ago. Our own words with the time from retryAt (the later one) in India time, in the app's language, at either step;
+   * no Add email (an attacker could add their own)
+   */
+  function failTooSoon(e: unknown) {
+    const retryAt = tooSoonOf(e)
+    fail(retryAt ? t('profile.phoneChangeTooSoon', { time: dateTimeIst(retryAt) }) : messageOf(e))
+  }
+
   async function send() {
     if (!newPhone || same) return
     setBusy(true)
@@ -72,7 +83,8 @@ export function ChangePhone() {
       setSecondCode('')
       setStep('codes')
     } catch (e) {
-      fail(isApiError(e, 'PHONE_IN_USE') ? t('profile.phoneInUse') : messageOf(e))
+      if (tooSoonOf(e) !== null) failTooSoon(e)
+      else fail(isApiError(e, 'PHONE_IN_USE') ? t('profile.phoneInUse') : messageOf(e))
     } finally {
       setBusy(false)
     }
@@ -102,6 +114,8 @@ export function ChangePhone() {
           // No answer at all (offline): not known yet; if it went through, sign-in will say so
           fail(t('profile.phoneChangeUnknown'))
         }
+      } else if (tooSoonOf(e) !== null) {
+        failTooSoon(e)
       } else if (isApiError(e, 'SEND_CODES_AGAIN')) {
         fail(t('profile.sendCodesAgainHint', { reason: messageOf(e) }))
       } else if (isApiError(e, 'PHONE_IN_USE')) {
@@ -199,4 +213,11 @@ export function ChangePhone() {
       )}
     </Page>
   )
+}
+
+/** A PHONE_CHANGE_TOO_SOON refusal's retryAt (or '' when the backend didn't send one); null for any other error. */
+function tooSoonOf(e: unknown): string | null {
+  if (!isApiError(e, 'PHONE_CHANGE_TOO_SOON')) return null
+  const at = (e.details as { retryAt?: unknown } | undefined)?.retryAt
+  return typeof at === 'string' && !Number.isNaN(Date.parse(at)) ? at : ''
 }
