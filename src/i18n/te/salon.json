@@ -136,5 +136,6 @@
   "firstFreeDay": "{today} నిండిపోయింది: ఖాళీ సమయాలు ఉన్న మొదటి రోజు {day} చూపిస్తున్నాం.",
   "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
   "loyaltyProgress": "{count} of {every} visits",
-  "loyaltyHow": "How it works"
+  "loyaltyHow": "How it works",
+  "linkNotFound": "We couldn't find that salon."
 }

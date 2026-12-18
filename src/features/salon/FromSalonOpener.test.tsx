@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
@@ -51,6 +51,10 @@ describe('opening the salon a walk-in’s link came from', () => {
     show()
     await waitFor(() => expect(waitingFromSalon()).toBeNull())
     expect(screen.getByText('Home')).toBeInTheDocument()
+    // Said on Home, once (Ananya's review), and closed with Close
+    expect(await screen.findByText("We couldn't find that salon.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByText("We couldn't find that salon.")).toBeNull()
   })
 
   it.each([
