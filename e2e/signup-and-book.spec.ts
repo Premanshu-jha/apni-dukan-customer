@@ -13,7 +13,8 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await page.getByLabel('Mobile number').fill('+91 98480 12345')
   await page.getByRole('button', { name: 'Send code' }).click()
   await expect(page).toHaveURL(/\/signin\/code$/)
-  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345' })
+  // The customer app names itself, so the SMS carries its hash (SMS Retriever fills the code in)
+  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345', app: 'CUSTOMER' })
 
   await page.getByLabel('Code').fill('111111')
   await expect(page.getByText('That code is not right')).toBeVisible()

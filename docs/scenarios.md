@@ -1092,4 +1092,4 @@ Checked against `SalonWhatsAppController` /me/birthday (75–89), `SalonWhatsApp
 | UX12 | Home | A salon link whose salon can't be found | 404 SALON_NOT_FOUND (or 400) on GET by-code | One line on Home, "We couldn't find that salon.", with Close; the code forgotten | — | unit FromSalonOpener; e2e:from-salon (360 px/130% en, hi, te) | OK-tested (English) |
 | UX13 | Salon page | An earned reward, before services are picked | Needs a field: the reward comes only with the free times (availability, after services) | — | — | — | GAP: waiting on Arjun |
 | UX14 | Profile | The birthday row | — | Add (or Change) on the right of the row, as Name, Mobile and Email; the label "Birthday (month and day, optional)" | — | e2e:birthday (360 px/130% en, hi, te) | OK-tested (English) |
-
+| A-OTP | Sign-in | The code's SMS | POST /auth/otp/send takes `app` (backend 3861623): the SMS carries that app's hash; missing or unknown: the plain SMS | The customer app sends `app: "CUSTOMER"` with the number (SMS Retriever then fills the code in); the fake backend takes the field and refuses any other unknown one | — | e2e:signup-and-book | OK-tested |
