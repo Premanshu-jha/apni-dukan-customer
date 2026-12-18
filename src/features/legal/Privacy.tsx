@@ -77,6 +77,7 @@ export function Privacy() {
           <li>{t('privacy.walkIn1')}</li>
           <li>{t('privacy.walkIn2')}</li>
           <li>{t('privacy.walkIn3')}</li>
+          <li>{t('privacy.walkIn4')}</li>
         </ul>
       </Section>
 
