@@ -1084,3 +1084,12 @@ Checked against `SalonWhatsAppController` /me/birthday (75–89), `SalonWhatsApp
 | B10 | Small phone | The top bar (language, Help, bell, initial) with the phone's text at 130%, 360 and 390 px, all 6 languages, on Home, My bookings and You | — | It ran 50–60 px past a 360 px screen (its sizes were in rem). Now its sizes are px: every control stays a full 44 px target and nothing is hidden; the words in it still grow. Help's word shows only when the bar has room for it (a container query in rem: 390 px at the usual size, wider with larger text), else the "?" alone, still read out | — | e2e:top-bar-large-text (12: nothing past the screen, no overlap, 44 px targets); e2e:brand (390 px still shows the word) | OK-tested (fixed) |
 | B11 | Profile | After Save, Change's Cancel or Remove | — | The focus goes back to the row's own button (Change, or Add after a remove); Save says "Birthday saved." and Remove "Birthday removed." (read out); the form opens on the month | — | unit:BirthdayRow (focus, status); e2e:birthday | OK-tested |
 | B12 | Profile | The month first, then the day (as the partner app); a day the new month doesn't have (31, then June) | — | The day is cleared and "Pick the day again: Jun has 30 days." shows under it (its description, read out); a month that has the day keeps it | — | unit:BirthdayRow "a day the new month doesn't have…"; e2e:birthday (Feb; ta and te at 360 px, text 130%: the note wraps inside the screen) | OK-tested |
+
+### Ananya's review (18 Dec), the customer app
+
+| # | Area | Case | Backend | App | Backend test | App test | Status |
+|---|---|---|---|---|---|---|---|
+| UX12 | Home | A salon link whose salon can't be found | 404 SALON_NOT_FOUND (or 400) on GET by-code | One line on Home, "We couldn't find that salon.", with Close; the code forgotten | — | unit FromSalonOpener; e2e:from-salon (360 px/130% en, hi, te) | OK-tested (English) |
+| UX13 | Salon page | An earned reward, before services are picked | Needs a field: the reward comes only with the free times (availability, after services) | — | — | — | GAP: waiting on Arjun |
+| UX14 | Profile | The birthday row | — | Add (or Change) on the right of the row, as Name, Mobile and Email; the label "Birthday (month and day, optional)" | — | e2e:birthday (360 px/130% en, hi, te) | OK-tested (English) |
+
