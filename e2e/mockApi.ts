@@ -642,7 +642,13 @@ export class MockApi {
       ok(status, { code, message, details })
 
     // ---------- sign-in (public) ----------
-    if (p === '/auth/otp/send') return ok(202)
+    // AuthRequests.SendOtp (backend 3861623): phone, captchaToken and the optional app ("CUSTOMER" or "PARTNER": the
+    // SMS then carries that app's hash; missing or unknown: the plain SMS)
+    if (p === '/auth/otp/send') {
+      const unknown = Object.keys((body as Record<string, unknown> | undefined) ?? {}).find((k) => !['phone', 'captchaToken', 'app'].includes(k))
+      if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      return ok(202)
+    }
     if (p === '/auth/otp/verify') {
       if (body.code === '999999') return fail(400, 'CODE_EXPIRED', 'This code has expired. Ask for a new one.')
       if (body.code === '555555') return fail(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong tries. Ask for a new code.')
