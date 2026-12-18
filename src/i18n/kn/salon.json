@@ -125,8 +125,8 @@
   "noBarberMoveBody": "ನೀವು ಬದಲಾಯಿಸಬಹುದಾದ ದಿನಗಳಲ್ಲಿ ಇವೆಲ್ಲವನ್ನೂ ಒಟ್ಟಿಗೆ ಮಾಡುವ ಬಾರ್ಬರ್ ಇಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ. ನಿಮ್ಮ ಬುಕಿಂಗ್ ಹಾಗೆಯೇ ಇಡಿ, ಅಥವಾ ಅದನ್ನು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ ಸೇವೆಗಳನ್ನು ಬೇರೆಯಾಗಿ ಬುಕ್ ಮಾಡಿ.",
   "backToBooking": "ನಿಮ್ಮ ಬುಕಿಂಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
   "firstFreeDay": "{today} ಭರ್ತಿಯಾಗಿದೆ: ಖಾಲಿ ಸಮಯವಿರುವ ಮೊದಲ ದಿನ {day} ತೋರಿಸುತ್ತಿದ್ದೇವೆ.",
-  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
-  "loyaltyProgress": "{count} of {every} visits",
-  "loyaltyHow": "How it works",
-  "linkNotFound": "We couldn't find that salon."
+  "rewardTerms": "{salon} ನಲ್ಲಿ ಲಾಯಲ್ಟಿ: ಪ್ರತಿ {nth} ಭೇಟಿಗೆ {percent}% ಕಡಿಮೆ. ಭೇಟಿ ಮುಗಿದ ಮೇಲೆ ಮಾತ್ರ ಎಣಿಕೆಯಾಗುತ್ತದೆ, ದಿನಕ್ಕೆ ಒಂದು. ಭೇಟಿಗಳು ಮತ್ತು ನೀವು ಗಳಿಸಿದ ರಿವಾರ್ಡ್, ನಿಮ್ಮ ಕೊನೆಯ ಭೇಟಿಯ ನಂತರ 12 ತಿಂಗಳವರೆಗೆ ಲೆಕ್ಕದಲ್ಲಿ ಇರುತ್ತವೆ. ಸಲೂನ್ ಈ ರಿವಾರ್ಡ್ ನಿಲ್ಲಿಸಿದರೆ, ನೀವು ಗಳಿಸಿದ ರಿವಾರ್ಡ್ 30 ದಿನ ಉಳಿಯುತ್ತದೆ, ನಂತರ ಮುಗಿಯುತ್ತದೆ. ಸಲೂನ್ Clozest ನಲ್ಲಿ ಮುಚ್ಚಿದರೆ, ಅದರ ರಿವಾರ್ಡ್‌ಗಳು ಮುಗಿಯುತ್ತವೆ.",
+  "loyaltyProgress": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}",
+  "loyaltyHow": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+  "linkNotFound": "ಆ ಸಲೂನ್ ನಮಗೆ ಸಿಗಲಿಲ್ಲ."
 }

@@ -125,8 +125,8 @@
   "noBarberMoveBody": "நீங்கள் மாற்றக்கூடிய நாட்களில் இவை எல்லாவற்றையும் சேர்த்துச் செய்யும் பார்பர் இங்கு யாரும் இல்லை. உங்கள் புக்கிங்கை அப்படியே வைத்திருங்கள், அல்லது அதை கேன்சல் செய்து சர்வீஸ்களைத் தனியாக புக் செய்யுங்கள்.",
   "backToBooking": "உங்கள் புக்கிங்கிற்குத் திரும்புங்கள்",
   "firstFreeDay": "{today} நிரம்பிவிட்டது: காலி நேரம் உள்ள முதல் நாள் {day} காட்டுகிறோம்.",
-  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
-  "loyaltyProgress": "{count} of {every} visits",
-  "loyaltyHow": "How it works",
-  "linkNotFound": "We couldn't find that salon."
+  "rewardTerms": "{salon}-இல் லாயல்டி: ஒவ்வொரு {nth} வருகைக்கும் {percent}% தள்ளுபடி. வருகை முடிந்த பிறகுதான் எண்ணப்படும், நாளுக்கு ஒன்று. வருகைகளும், நீங்கள் பெற்ற ரிவார்டும், உங்கள் கடைசி வருகைக்குப் பிறகு 12 மாதங்கள் வரை கணக்கில் இருக்கும். சலூன் இந்த ரிவார்டை நிறுத்திவிட்டால், நீங்கள் பெற்ற ரிவார்டு 30 நாட்கள் இருக்கும், பிறகு முடிந்துவிடும். சலூன் Clozest-இல் மூடப்பட்டால், அதன் ரிவார்டுகள் முடிந்துவிடும்.",
+  "loyaltyProgress": "{every} வருகைகளில் {count}",
+  "loyaltyHow": "இது எப்படி வேலை செய்கிறது",
+  "linkNotFound": "அந்தச் சலூனை எங்களால் கண்டுபிடிக்க முடியவில்லை."
 }
