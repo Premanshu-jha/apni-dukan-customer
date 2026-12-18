@@ -70,7 +70,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-11'
+export const POLICY_VERSION = '2026-12-17'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
@@ -439,6 +439,10 @@ export class MockApi {
    * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
    */
   loyaltyReward: number | null = null
+  /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
+  loyaltyRule: { every: number; percent: number; count: number; countedSince?: string | null } | null = null
+  /** An older backend: GET availability without the loyalty field at all */
+  loyaltyFieldMissing = false
   /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
   birthday: { month: number; day: number } | null = null
   /** How many times POST /bookings answered 409 PRICE_CHANGED. */
@@ -473,6 +477,14 @@ export class MockApi {
   phoneChangeCodes = new Map<string, { second: 'EMAIL' | 'PHONE'; phoneTries: number; secondTries: number }>()
   /** Phone-change sends today (5 at most, taken numbers included). */
   phoneChangeTries = 0
+  /** Set: the account isn't settled until then (a sign-in or an email verified under 24 hours ago): PHONE_CHANGE_TOO_SOON */
+  phoneChangeTooSoonUntil: string | null = null
+  /** 409 PHONE_CHANGE_TOO_SOON as AuthService.requireSettled answers it: retryAt, Retry-After, and the India-time words */
+  private tooSoon(ok: (status: number, json?: unknown, headers?: Record<string, string>) => Promise<void>) {
+    const at = this.phoneChangeTooSoonUntil!
+    const words = new Date(Date.parse(at) + 5.5 * 3_600_000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' }).replace(' am', ' AM').replace(' pm', ' PM')
+    return ok(409, { code: 'PHONE_CHANGE_TOO_SOON', message: `For your safety, you can change your number after ${words}.`, details: { retryAt: at } }, { 'Retry-After': String(Math.max(1, Math.round((Date.parse(at) - Date.now()) / 1000))) })
+  }
   /** The next phone change goes through but its answer is lost on the way back. */
   loseNextPhoneChange = false
   /** How many refreshes sent a token that had already been swapped (the backend would sign out everywhere). */
@@ -638,7 +650,13 @@ export class MockApi {
       ok(status, { code, message, details })
 
     // ---------- sign-in (public) ----------
-    if (p === '/auth/otp/send') return ok(202)
+    // AuthRequests.SendOtp (backend 3861623): phone, captchaToken and the optional app ("CUSTOMER" or "PARTNER": the
+    // SMS then carries that app's hash; missing or unknown: the plain SMS)
+    if (p === '/auth/otp/send') {
+      const unknown = Object.keys((body as Record<string, unknown> | undefined) ?? {}).find((k) => !['phone', 'captchaToken', 'app'].includes(k))
+      if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      return ok(202)
+    }
     if (p === '/auth/otp/verify') {
       if (body.code === '999999') return fail(400, 'CODE_EXPIRED', 'This code has expired. Ask for a new one.')
       if (body.code === '555555') return fail(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong tries. Ask for a new code.')
@@ -702,8 +720,11 @@ export class MockApi {
       const phone = normalize(body.newPhone)
       if (!phone) return fail(400, 'INVALID_PHONE', 'Enter a 10-digit Indian mobile number')
       if (phone === this.user.phone) return fail(400, 'SAME_PHONE', 'This is already your number.')
-      if (++this.phoneChangeTries > 5) return fail(429, 'TOO_MANY_CODES', "You've asked for codes to change your number 5 times today. Try again tomorrow.")
       if (this.takenPhones.has(phone)) return fail(409, 'PHONE_IN_USE', 'This phone number already has its own account')
+      // AuthService.requireSettled (backend 795da3f, Nikhil's follow-up): a sign-in, or an email verified, under 24 hours
+      // ago: not settled yet
+      if (this.phoneChangeTooSoonUntil) return this.tooSoon(ok)
+      if (++this.phoneChangeTries > 5) return fail(429, 'TOO_MANY_CODES', "You've asked for codes to change your number 5 times today. Try again tomorrow.")
       // The second code: to the verified email, else to the number the account has now
       const toEmail = this.user.emailVerified
       this.phoneChangeCodes.set(phone, { second: toEmail ? 'EMAIL' : 'PHONE', phoneTries: 0, secondTries: 0 })
@@ -712,6 +733,8 @@ export class MockApi {
         : { secondCodeTo: 'PHONE', sentTo: `ending ${this.user.phone.slice(6)}` })
     }
     if (p === '/auth/me/phone') {
+      // Checked again at step 2 (the codes may have been asked for before)
+      if (this.phoneChangeTooSoonUntil) return this.tooSoon(ok)
       if (!body.phoneCode || !body.secondCode) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { secondCode: 'must not be blank' })
       const phone = normalize(body.newPhone)
       if (!phone) return fail(400, 'INVALID_PHONE', 'Enter a 10-digit Indian mobile number')
@@ -980,7 +1003,8 @@ export class MockApi {
       return ok(200, { on: body.on })
     }
     if (p === '/salons/s1') {
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings })
+      // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1012,7 +1036,10 @@ export class MockApi {
       // Each start once, as the backend lists them (an extra time may also be a usual one, depending on the time of day)
       // BookingService.availability: the reward shown only for a new booking (a booking being moved keeps its own),
       // and only when there are times
-      const reward = moving ? null : this.loyaltyReward
+      // BookingService.availability (backend 823f1d6, Sneha M5): a booking being moved shows the reward it holds
+      // (Loyalty.heldToShow: its loyalty-priced lines' percent), and no rule (loyalty null); a new booking, the earned one
+      const held = moving ? ((moving.services as Array<{ pricedAs?: string; loyaltyPercent?: number | null }>).find((l) => l.pricedAs === 'LOYALTY')?.loyaltyPercent ?? null) : null
+      const reward = moving ? held : this.loyaltyReward
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
@@ -1040,7 +1067,7 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -1361,6 +1388,8 @@ export class MockApi {
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       heldUntil: new Date(start + 10 * 60_000).toISOString(),
+      // BookingView.rewardEnds (backend 97b396d): when the reward this booking holds stops being valid (tests set it)
+      rewardEnds: null as string | null,
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,

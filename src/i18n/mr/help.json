@@ -66,7 +66,7 @@
   "downloadTheFileAria": "फाईल डाउनलोड करा, {kind}, {size}",
   "fileName": "फाईल",
   "downloadMeta": "· {kind} · {size} · डाउनलोड करा",
-  "documentPdf": "Document.pdf",
+  "documentPdf": "डॉक्युमेंट.pdf",
   "opensNewTab": "(नवीन टॅबमध्ये उघडते)",
   "downloadNamed": "{name} डाउनलोड करा",
   "downloadThePdf": "PDF डाउनलोड करा",

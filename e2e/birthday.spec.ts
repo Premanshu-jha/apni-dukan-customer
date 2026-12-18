@@ -12,7 +12,7 @@ function text(lang: string, key: string): string {
   return (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, `${area}.json`), 'utf8')) as Record<string, string>)[name]
 }
 
-const birthdayRow = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Birthday (day and month, optional)' })
+const birthdayRow = (page: import('@playwright/test').Page) => page.getByRole('group', { name: 'Birthday (month and day, optional)' })
 
 test('add a birthday, change it to 29 Feb, then remove it: each saved on the account at once', async ({ page, context, api }) => {
   await signedIn(context, api)
@@ -148,6 +148,29 @@ for (const lang of ['ta', 'te'] as const) {
     const wide = await row.evaluate((g) => [g, ...g.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > 360.5).map((e) => e.tagName))
     expect(wide).toEqual([])
     expect(await note.evaluate((p) => p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight + 1)).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}
+
+for (const lang of ['en', 'hi', 'te']) {
+  test(`the birthday's Add sits on the right of its row, as Change on Name (Ananya's review); 360 px with 130% text in ${lang}`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    await signedIn(context, api)
+    await page.goto('/profile')
+    const row = page.getByRole('group', { name: text(lang, 'profile.birthdayLabel') })
+    const add = row.getByRole('button', { name: text(lang, 'common.add') })
+    const label = row.getByText(text(lang, 'profile.birthdayLabel'), { exact: true })
+    await expect(add).toBeVisible()
+    const a = (await add.boundingBox())!
+    const l = (await label.boundingBox())!
+    // On the right of the label, on its line (not wrapped below it), inside the screen
+    expect(a.x).toBeGreaterThan(l.x + l.width - 1)
+    expect(a.y).toBeLessThan(l.y + l.height + 24)
+    expect(a.x + a.width).toBeLessThanOrEqual(360.5)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }

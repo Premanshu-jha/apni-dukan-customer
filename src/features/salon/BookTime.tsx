@@ -94,6 +94,7 @@ export function BookTime() {
       />
       <SlotGrid
         salonId={id}
+        salonName={salon.data?.name ?? ''}
         serviceIds={draft.serviceIds}
         date={date}
         selected={draft.startAt}

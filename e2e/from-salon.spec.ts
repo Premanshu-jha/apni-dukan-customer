@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, languageKept, signedIn, test } from './helpers'
 
 /**
@@ -58,14 +60,36 @@ test('already signed in: Home opens that salon at once', async ({ page, context,
   await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
-test('a code no salon has: Home as usual, and it is forgotten', async ({ page, context, api }) => {
+test('a code no salon has: Home says so in one line, and it is forgotten', async ({ page, context, api }) => {
   await signedIn(context, api)
   await keptFromInstall(context, '9999')
   await page.goto('/')
   await expect.poll(() => api.byCodeAsked).toEqual(['9999'])
   await expect(page).toHaveURL(/\/$/)
+  // Ananya's review: never a link that silently does nothing
+  await expect(page.getByText("We couldn't find that salon.")).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('ad.fromSalon'))).toBeNull()
+  await page.reload()
+  await expect(page.getByText("We couldn't find that salon.")).toHaveCount(0)
 })
+
+for (const lang of ['en', 'hi', 'te']) {
+  test(`a code no salon has, at 360 px with 130% text in ${lang}: the line fits`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    await signedIn(context, api)
+    await keptFromInstall(context, '9999')
+    await page.goto('/')
+    await expect.poll(() => api.byCodeAsked).toEqual(['9999'])
+    // The line in that language (Lakshmi's words since 18 Dec)
+    const notFound = (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'salon.json'), 'utf8')) as Record<string, string>).linkNotFound
+    await expect(page.getByText(notFound)).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}
 
 test('the look-up fails (busy): Home as usual, and the salon opens the next time Home shows', async ({ page, context, api }) => {
   await signedIn(context, api)

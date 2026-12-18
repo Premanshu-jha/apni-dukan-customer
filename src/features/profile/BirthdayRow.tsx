@@ -194,12 +194,13 @@ function BirthdayInner() {
 
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <div className="min-w-0">
+      {/* Its Add or Change on the right, as Name, Mobile and Email have it (Ananya's review): never wrapped below */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
           {label}
           <p className="[overflow-wrap:anywhere]">{current ? shown(current) : t('profile.birthdayNone')}</p>
         </div>
-        <div className="flex gap-1">
+        <div className="flex shrink-0 gap-1">
           <button ref={rowButton} type="button" className="inline-flex min-h-12 items-center px-2 text-link" onClick={() => open(current)}>
             {current ? t('common.change') : t('common.add')}
           </button>

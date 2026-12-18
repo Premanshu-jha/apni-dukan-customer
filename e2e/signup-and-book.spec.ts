@@ -13,7 +13,8 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await page.getByLabel('Mobile number').fill('+91 98480 12345')
   await page.getByRole('button', { name: 'Send code' }).click()
   await expect(page).toHaveURL(/\/signin\/code$/)
-  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345' })
+  // The customer app names itself, so the SMS carries its hash (SMS Retriever fills the code in)
+  expect(api.calls.find((c) => c.path.endsWith('/otp/send'))?.body).toMatchObject({ phone: '9848012345', app: 'CUSTOMER' })
 
   await page.getByLabel('Code').fill('111111')
   await expect(page.getByText('That code is not right')).toBeVisible()
@@ -25,7 +26,7 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page.getByRole('button', { name: 'Agree and continue' })).toBeDisabled()
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()
-  expect(api.calls.find((c) => c.path.endsWith('/auth/me/consent'))?.body).toEqual({ version: '2026-12-11', adult: true })
+  expect(api.calls.find((c) => c.path.endsWith('/auth/me/consent'))?.body).toEqual({ version: '2026-12-17', adult: true })
 
   // No email step in sign-up any more: the name, then Home
   await expect(page).toHaveURL(/\/welcome\/name$/)

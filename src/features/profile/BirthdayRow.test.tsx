@@ -29,7 +29,7 @@ function show() {
       <BirthdayRow />
     </QueryClientProvider>,
   )
-  return screen.getByRole('group', { name: 'Birthday (day and month, optional)' })
+  return screen.getByRole('group', { name: 'Birthday (month and day, optional)' })
 }
 
 describe('the birthday on Profile', () => {

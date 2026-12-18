@@ -136,22 +136,39 @@ test('signed out: the times open only after sign-in, and nothing of a reward is 
   expect(api.calls.some((c) => c.path.includes('/availability'))).toBe(false)
 })
 
-test('moving a booking: the backend sends no reward, and none shows (the booking keeps its own)', async ({ page, context, api }) => {
+test('moving a booking that holds a reward: the times show its own reward (struck price), and no loyalty rule line (Sneha M5, backend 823f1d6)', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00'), undefined, 50))
-  api.loyaltyReward = 50
+  api.loyaltyReward = null
+  api.loyaltyRule = { every: 6, percent: 50, count: 3 }
   await page.goto('/bookings/b1')
   await expect(page.getByText('Booked with your loyalty reward: 50% off.')).toBeVisible()
   await page.getByRole('button', { name: 'Move to another time' }).click()
   await page.getByRole('button', { name: 'Tomorrow' }).click()
-  await expect(page.getByRole('button', { name: /^5:15 PM to 5:45 PM$/ })).toBeVisible()
-  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
+  // The reward the booking holds, on the times it lowers: ₹200 struck, ₹100
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
+  const five = page.getByRole('button', { name: /^5:15 PM to 5:45 PM ?, ₹100 with your reward, instead of ₹200$/ })
+  await expect(five.locator('s')).toHaveText('₹200')
+  // No rule while moving (loyalty null): no count, no How it works
+  await expect(page.getByText(/ of \d+ visits$/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'How it works' })).toHaveCount(0)
   expect(api.calls.filter((c) => c.path.includes('/availability')).every((c) => c.path.includes('moving=b1'))).toBe(true)
-  await page.getByRole('button', { name: /^5:15 PM to / }).click()
+  await five.click()
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   // Priced again at the new time, the reward still lowers it: kept by the booking
   expect(api.bookings[0].totalPricePaise).toBe(10000)
+})
+
+test('moving a booking without a reward: none shows, even with one earned (the booking keeps its own pricing)', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00')))
+  api.loyaltyReward = 50
+  await page.goto('/bookings/b1')
+  await page.getByRole('button', { name: 'Move to another time' }).click()
+  await page.getByRole('button', { name: 'Tomorrow' }).click()
+  await expect(page.getByRole('button', { name: /^5:15 PM to 5:45 PM$/ })).toBeVisible()
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
 })
 
 for (const lang of ['en', 'te', 'hi'] as const) {
@@ -245,3 +262,128 @@ test('the reward went meanwhile (used at the counter): Confirm showed ₹100, no
   await expect(page).toHaveURL(/\/bookings\/b1/)
   expect(api.bookings[0].totalPricePaise).toBe(20000)
 })
+
+// ---------- the salon's loyalty terms and the count toward it (Pooja's H2 (a); Arjun's availability `loyalty`, decided) ----------
+
+test('the loyalty terms open the first time the count shows for a salon, and stay one tap away after', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyRule = { every: 6, percent: 50, count: 2 }
+  await toTimes(page)
+  await expect(page.getByText('2 of 6 visits', { exact: true })).toBeVisible()
+  // Pooja's round 8b: the offer sentence too (a condition that uses up the reward)
+  const terms = "Loyalty at Shine Unisex Salon: every 6th visit 50% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end."
+  await expect(page.getByText(terms, { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'How it works' })).toHaveAttribute('aria-expanded', 'true')
+  // The next time: closed, and one tap opens it again
+  await toTimes(page)
+  await expect(page.getByText('2 of 6 visits', { exact: true })).toBeVisible()
+  await expect(page.getByText(terms, { exact: true })).toHaveCount(0)
+  await page.getByRole('button', { name: 'How it works' }).click()
+  await expect(page.getByText(terms, { exact: true })).toBeVisible()
+  // The ordinal in English: 1st, 2nd, 3rd, 11th, 21st
+  api.loyaltyRule = { every: 3, percent: 20, count: 0 }
+  await toTimes(page)
+  await page.getByRole('button', { name: 'How it works' }).click()
+  await expect(page.getByText(/^Loyalty at Shine Unisex Salon: every 3rd visit 20% off\./)).toBeVisible()
+})
+
+for (const c of [{ name: 'null (the salon’s loyalty isn’t running)', missing: false }, { name: 'missing (an older backend)', missing: true }]) {
+  test(`loyalty ${c.name}: nothing new shows`, async ({ page, context, api }) => {
+    await signedIn(context, api)
+    api.loyaltyRule = null
+    api.loyaltyFieldMissing = c.missing
+    await toTimes(page)
+    await expect(page.getByRole('button', { name: /^10:00 AM/ })).toBeVisible()
+    await expect(page.getByText(/ of \d+ visits$/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'How it works' })).toHaveCount(0)
+  })
+}
+
+for (const lang of ['en', 'hi', 'te']) {
+  test(`the loyalty count and terms at 360 px with 130% text in ${lang}: nothing past the edge`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    await signedIn(context, api)
+    api.loyaltyRule = { every: 6, percent: 50, count: 5 }
+    await page.goto('/salons/s1')
+    await page.locator('input[type="checkbox"]').nth(0).check()
+    await page.getByRole('button', { name: text(lang, 'salon.pickTime') }).click()
+    await expect(page).toHaveURL(/\/book$/)
+    const count = page.getByText(text(lang, 'salon.loyaltyProgress', { count: 5, every: 6 }), { exact: true })
+    await expect(count).toBeVisible()
+    const terms = page.getByText(/Shine Unisex Salon/).last()
+    await expect(terms).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    // The count, its button and the terms: inside the screen, nothing cut off
+    for (const el of [count, page.getByRole('button', { name: text(lang, 'salon.loyaltyHow') }), terms]) {
+      const box = (await el.boundingBox())!
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(360.5)
+      expect(await el.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+    }
+  })
+}
+
+// ---------- backend 97b396d (Arjun's fields for Kavya): myReward, countedSince, rewardEnds ----------
+
+test('Ananya 13: the salon page names an earned reward before any service is picked; none, nothing', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyReward = 50
+  await page.goto('/salons/s1')
+  await expect(page.getByText('You have 50% off your next visit here', { exact: true })).toBeVisible()
+  api.loyaltyReward = null
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' }).first()).toBeVisible()
+  await expect(page.getByText(/off your next visit here/)).toHaveCount(0)
+})
+
+test('the count says since when it counts (countedSince); without it, the count alone', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyRule = { every: 6, percent: 50, count: 2, countedSince: '2026-11-15' }
+  await toTimes(page)
+  await expect(page.getByText('2 of 6 visits, counted since 15 Nov', { exact: true })).toBeVisible()
+  api.loyaltyRule = { every: 6, percent: 50, count: 2 }
+  await toTimes(page)
+  await expect(page.getByText('2 of 6 visits', { exact: true })).toBeVisible()
+})
+
+test('Deepak: cancelling a booking whose reward has ended says it doesn’t come back; a reward still valid, nothing', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const b = api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00'), undefined, 50)
+  b.rewardEnds = new Date(Date.now() - 3_600_000).toISOString()
+  api.bookings.push(b)
+  await page.goto('/bookings/b1')
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Cancel this booking?' })
+  await expect(sheet.getByText("If you cancel, your 50% reward doesn't come back: it has ended.")).toBeVisible()
+  b.rewardEnds = new Date(Date.now() + 20 * 86_400_000).toISOString()
+  await page.reload()
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(page.getByRole('dialog', { name: 'Cancel this booking?' })).toBeVisible()
+  await expect(page.getByText(/reward doesn't come back/)).toHaveCount(0)
+})
+
+for (const lang of ['en', 'hi', 'te']) {
+  test(`the earned-reward line and the cancel line at 360 px with 130% text in ${lang}: nothing past the edge`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 780 })
+    await context.addInitScript((l) => {
+      localStorage.setItem('language', l)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+    }, lang)
+    await signedIn(context, api)
+    api.loyaltyReward = 50
+    await page.goto('/salons/s1')
+    await expect(page.getByText(text(lang, 'salon.myReward', { percent: 50 }), { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    const b = api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00'), undefined, 50)
+    b.rewardEnds = new Date(Date.now() - 3_600_000).toISOString()
+    api.bookings.push(b)
+    await page.goto('/bookings/b1')
+    await page.getByRole('button', { name: text(lang, 'bookings.cancelBooking') }).click()
+    await expect(page.getByText(text(lang, 'bookings.cancelRewardEnded', { percent: 50 }))).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })
+}

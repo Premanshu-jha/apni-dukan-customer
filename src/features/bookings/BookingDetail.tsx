@@ -353,6 +353,11 @@ export function BookingDetail() {
           ) : (
             <p className="text-muted">{t('bookings.cancelInfo')}</p>
           )}
+          {/* A reward this booking holds that has already ended (backend's rewardEnds in the past): cancelling doesn't
+              give it back, said before they cancel (Deepak). Still valid, or not known (an older backend): nothing */}
+          {rewardLine && b.rewardEnds && Date.parse(b.rewardEnds) <= Date.now() && (
+            <Banner tone="warn">{t('bookings.cancelRewardEnded', { percent: rewardLine.loyaltyPercent ?? '' })}</Banner>
+          )}
           {cancel.isError && <Banner tone="bad">{messageOf(cancel.error)}</Banner>}
           <Button
             variant="danger"

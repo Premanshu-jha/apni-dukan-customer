@@ -392,6 +392,8 @@ export function ConfirmBooking() {
       <p className="text-sm text-muted">
         {t('salon.payAtSalon')}
       </p>
+      {/* The policy's one line on the booking screen (privacy why2, auth agreePoint2): what the salon gets */}
+      <p className="text-sm text-muted">{t('salon.salonSeesYou')}</p>
     </Page>
   )
 }

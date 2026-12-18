@@ -156,6 +156,8 @@ export interface SalonDetails {
    * stay. Missing from older backends.
    */
   notTakingBookings?: boolean
+  /** The signed-in customer's earned reward here (backend 97b396d; this page only); null: none; missing: older backend */
+  myReward?: { percent: number } | null
   photoUrl: string | null
   /** How many days after today it takes online bookings (1–30, the owner's setting); missing from older backends. */
   maxDaysAhead?: number
@@ -219,6 +221,20 @@ export interface Slots {
   days?: DayLoad[]
   /** The customer's earned loyalty reward here, which this booking uses; null when none, or while moving a booking. */
   reward?: SlotsReward | null
+  /**
+   * The salon's loyalty rule and the customer's count toward it (Arjun's H2 (a), decided, not built yet); null while
+   * the salon's loyalty isn't running; missing from an older backend (then nothing new shows)
+   */
+  loyalty?: SlotsLoyalty | null
+}
+
+/** A salon's running loyalty: every {every}th visit {percent}% off; {count} visits counted since the last reward. */
+export interface SlotsLoyalty {
+  every: number
+  percent: number
+  count: number
+  /** The India day the count started here (backend 97b396d); missing from an older backend */
+  countedSince?: string | null
 }
 
 export type BookingStatus =
@@ -245,6 +261,11 @@ export interface ServiceLine {
 }
 
 export interface Booking {
+  /**
+   * A booking priced with a loyalty reward: when that reward stops being valid (backend 97b396d); null: none, or it
+   * doesn't end; missing from an older backend
+   */
+  rewardEnds?: string | null
   id: string
   bookingNo: string
   salonId: string

@@ -11,6 +11,7 @@ import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../com
 import { clock12, dayLabel, endTimeIst, nextDates } from '../../lib/ist'
 import type { CancelTerms, SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
+import { LoyaltyTerms } from './LoyaltyTerms'
 import { rupees } from '../../lib/money'
 
 export function DateChips({
@@ -67,7 +68,10 @@ export function SlotGrid({
   maxDaysAhead,
   closedDates,
   priceIsFrom = false,
+  salonName = '',
 }: {
+  /** The salon's name, for its loyalty terms */
+  salonName?: string
   /** A picked service's price is a "from" price: the reward's prices on the times say so too. */
   priceIsFrom?: boolean
   /** The salon's closed days ahead: never offered as "Try …". */
@@ -199,6 +203,8 @@ export function SlotGrid({
   return (
     <div className="flex flex-col gap-4">
       {stale}
+      {/* The salon's running loyalty (H2 (a)): the count, and its terms (open the first time) */}
+      {slots.data.loyalty && <LoyaltyTerms salonId={salonId} salonName={salonName} loyalty={slots.data.loyalty} />}
       {/* One short line naming the reward, only when it lowers the price at a time shown */}
       {anyReward && <p className="text-sm font-semibold text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
       {anyOffer && (

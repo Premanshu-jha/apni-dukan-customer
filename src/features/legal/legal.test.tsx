@@ -121,7 +121,7 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 11 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 17 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
@@ -220,7 +220,9 @@ describe('public pages', () => {
     for (const name of ['MSG91', 'Resend', 'Railway', 'Neon', 'Redis Cloud', 'Cloudflare R2', 'Google', 'Firebase']) {
       expect(text).toContain(name)
     }
-    expect(text).toMatch(/your mobile number until the booking is over/)
+    expect(text).toContain("After a visit, only the salon's owner sees your number, while you have a Clozest account.")
+    expect(text).not.toMatch(/until the booking is over/)
+    expect(text).toMatch(/your name, number, email, birthday and saved addresses are removed/)
     expect(text).toMatch(/locked, encrypted copy is kept for one year/)
     expect(text).toMatch(/only for people aged 18 or over/)
     expect(text).toMatch(/Data Protection Board of India as soon as we can/)
@@ -290,6 +292,18 @@ describe('public pages', () => {
       expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
       const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
       expect(keep.textContent).toMatch(/ticket|టికెట్|टिकट|டிக்கெட்|ಟಿಕೆಟ್|टिकिट/)
+      // Birthdays (owner only) and the walk-in section, which the first WhatsApp links to (#walk-in)
+      expect(screen.getByText(privacy.collectBirthday).tagName).toBe('LI')
+      const walkIn = screen.getByRole('heading', { level: 2, name: privacy.walkInTitle }).closest('section')!
+      expect(walkIn.id).toBe('walk-in')
+      expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3, privacy.walkIn4])
+      for (const s of [privacy.walkIn1, privacy.collectBirthday]) expect(s).toMatch(/12/)
+      expect(privacy.walkIn2).toMatch(/18/)
+      expect(privacy.walkIn2).toContain('360dialog')
+      expect(privacy.walkIn3).toMatch(/STOP.*START/)
+      expect(privacy.walkIn3.match(/\+91 63016 47629/g)).toHaveLength(2)
+      // Pooja's L6 (18 Dec): how a salon's record of the number is removed
+      expect(privacy.walkIn4).toContain('+91 63016 47629')
     },
   )
 })

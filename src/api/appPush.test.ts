@@ -22,6 +22,8 @@ const fake = vi.hoisted(() => {
     calls: [] as { method: string; path: string; body?: unknown }[],
     appPush: true,
     failDelete: false,
+    /** The next this many POST push-devices answer 429 (the new-device limit), Retry-After 1 */
+    limited: 0,
     unregister: vi.fn(async () => {}),
     createChannel: vi.fn(async () => {}),
     clear: vi.fn(async () => {}),
@@ -56,6 +58,11 @@ vi.mock('./client', () => ({
   api: async (method: string, path: string, opts?: { body?: unknown }) => {
     fake.calls.push({ method, path, body: opts?.body })
     if (method === 'DELETE' && fake.failDelete) throw new Error('offline')
+    if (method === 'POST' && path === '/api/v1/me/push-devices' && fake.limited > 0) {
+      fake.limited--
+      const { ApiError } = await import('./errors')
+      throw new ApiError(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many new devices' }, 1)
+    }
     if (path === '/api/v1/push/public-key') return { publicKey: '', appPush: fake.appPush }
     return undefined
   },
@@ -72,6 +79,7 @@ beforeEach(() => {
   fake.calls = []
   fake.appPush = true
   fake.failDelete = false
+  fake.limited = 0
   fake.unregister.mockReset()
   fake.unregister.mockImplementation(async () => {})
   fake.clear.mockClear()
@@ -87,6 +95,25 @@ describe('notifications in the Play Store app (Firebase)', () => {
     expect(localStorage.getItem(APP_TOKEN)).toBe('fcm-token-1')
     expect(await appPushOn()).toBe(true)
   })
+
+  it('the new-device limit (429, backend 795da3f): no error, the token kept; saved again after Retry-After, and at the next start', async () => {
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+    fake.permission = 'granted'
+    fake.limited = 1
+    expect(await turnOnAppPush()).toBe('on')
+    expect(localStorage.getItem(APP_TOKEN)).toBe('fcm-token-1')
+    const posts = () => fake.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/me/push-devices').length
+    expect(posts()).toBe(1)
+    // Retry-After (1 s here): saved again, by itself
+    await wait(1_200)
+    expect(posts()).toBe(2)
+    // Refused again at a start's claim: quiet, and tried again later as well
+    fake.limited = 1
+    await claimAppPush()
+    expect(posts()).toBe(3)
+    await wait(1_200)
+    expect(posts()).toBe(4)
+  }, 10_000)
 
   it('refused by the person, or later in Android’s settings: denied, nothing saved, and the switch shows Off', async () => {
     fake.afterAsk = 'denied'

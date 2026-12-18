@@ -9,7 +9,7 @@
   "emailNotVerified": "{email} · not verified",
   "notVerifiedYet": "Not verified yet",
   "verify": "Verify",
-  "birthdayLabel": "Birthday (day and month, optional)",
+  "birthdayLabel": "Birthday (month and day, optional)",
   "birthdayLine": "The owners of salons you visited in the last 12 months see it and can wish you on the day. Remove it any time.",
   "needHelp": "Need help?",
   "needHelpBody": "A problem with a booking, or a missed booking you think is wrong? Write to us with your booking number; we reply by email.",
@@ -92,5 +92,6 @@
   "salonOffersHint": "A message when a salon you've been to has a discount",
   "howToAnswers": "Quick answers: how booking, cancelling and the rest work",
   "pushNoToken": "This phone couldn't connect for notifications. Try again later; your bookings and messages still show in the app.",
-  "openSettings": "Open settings"
+  "openSettings": "Open settings",
+  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
 }

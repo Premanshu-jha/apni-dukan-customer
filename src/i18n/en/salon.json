@@ -24,6 +24,7 @@
   "earlierAlertLabel": "Tell me if an earlier time opens",
   "earlierAlertHint": "If someone cancels earlier that day, we'll send you a message. You choose whether to move.",
   "payAtSalon": "Pay at the salon. Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show. You can cancel or move it from My bookings.",
+  "salonSeesYou": "The salon sees your name and number.",
   "seeMyBookings": "See my bookings",
   "lookingForSalons": "Looking for salons near you…",
   "outsideIndiaTitle": "Clozest works only in India",
@@ -123,5 +124,11 @@
   "changeServices": "Change services",
   "noBarberMoveBody": "No barber here does all of these together on the days you can move to. Keep your booking as it is, or cancel it and book the services separately.",
   "backToBooking": "Back to your booking",
-  "firstFreeDay": "{today} is full: showing {day}, the first day with free times."
+  "firstFreeDay": "{today} is full: showing {day}, the first day with free times.",
+  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
+  "loyaltyProgress": "{count} of {every} visits",
+  "loyaltyHow": "How it works",
+  "linkNotFound": "We couldn't find that salon.",
+  "myReward": "You have {percent}% off your next visit here",
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
 }
