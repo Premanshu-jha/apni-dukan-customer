@@ -1,6 +1,7 @@
 import { isApp } from '../lib/platform'
 import { watchForUpdates } from '../lib/swUpdate'
 import { api } from './client'
+import { deviceLimited, retryAfterLimit } from './pushLimit'
 import { appPushBuilt, appPushOn, claimAppPush, clearAppNotifications, dropAppPush, turnOffAppPush, turnOnAppPush } from './appPush'
 
 /**
@@ -81,6 +82,11 @@ export async function turnOnPush(): Promise<PushResult> {
   try {
     await api<void>('POST', '/api/v1/me/push-subscriptions', { body: sub.toJSON() })
   } catch (e) {
+    // The new-device limit (429): no error, the subscription kept, saved again after Retry-After and at the next start
+    if (deviceLimited(e)) {
+      retryAfterLimit(e, claimSubscription)
+      return 'on'
+    }
     // The backend doesn't have it: drop it here too, so the switch never says On for a dead subscription
     await sub.unsubscribe().catch(() => false)
     throw e
@@ -110,7 +116,9 @@ export async function claimSubscription(): Promise<void> {
   try {
     const sub = await currentSubscription()
     if (sub) await api<void>('POST', '/api/v1/me/push-subscriptions', { body: sub.toJSON() })
-  } catch {
+  } catch (e) {
+    // The new-device limit: tried again after Retry-After (and at the next start); anything else, best effort
+    if (deviceLimited(e)) retryAfterLimit(e, claimSubscription)
     /* best effort: the switch on Profile shows the real state */
   }
 }

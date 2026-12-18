@@ -2,6 +2,7 @@ import { PushNotifications, type ActionPerformed, type PushNotificationSchema, t
 import { dropPushToken } from '../lib/appSettings'
 import { storage } from '../lib/storage'
 import { api } from './client'
+import { deviceLimited, retryAfterLimit } from './pushLimit'
 import type { PushResult } from './push'
 
 /**
@@ -86,7 +87,15 @@ export async function turnOnAppPush(): Promise<PushResult> {
   if (permission !== 'granted') return 'denied'
   await PushNotifications.createChannel({ id: CHANNEL, name: 'Clozest', importance: 5, vibration: true }).catch(() => {})
   const token = await nextToken()
-  await api<void>('POST', '/api/v1/me/push-devices', { body: { token } })
+  try {
+    await api<void>('POST', '/api/v1/me/push-devices', { body: { token } })
+  } catch (e) {
+    if (!deviceLimited(e)) throw e
+    // The new-device limit (429): no error; the token kept, so it is saved after Retry-After and at the next start
+    storage.set(APP_TOKEN, token)
+    retryAfterLimit(e, claimAppPush)
+    return 'on'
+  }
   storage.set(APP_TOKEN, token)
   return 'on'
 }
@@ -142,8 +151,9 @@ export async function claimAppPush(): Promise<void> {
     const token = await nextToken()
     await api<void>('POST', '/api/v1/me/push-devices', { body: { token } })
     storage.set(APP_TOKEN, token)
-  } catch {
-    /* best effort: the switch on More shows the real state */
+  } catch (e) {
+    // The new-device limit: tried again after Retry-After (and at the next start); anything else, best effort
+    if (deviceLimited(e)) retryAfterLimit(e, claimAppPush)
   }
 }
 

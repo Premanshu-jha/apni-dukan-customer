@@ -92,5 +92,6 @@
   "salonOffersHint": "तुम्ही गेलेल्या सलूनमध्ये डिस्काउंट असेल तेव्हा एक मेसेज",
   "howToAnswers": "छोटी उत्तरे: बुकिंग, रद्द करणे आणि बाकी सगळे कसे चालते",
   "pushNoToken": "हा फोन नोटिफिकेशनसाठी जोडला गेला नाही. नंतर पुन्हा प्रयत्न करा; तुमची बुकिंग आणि मेसेज तरीही ॲपमध्ये दिसतील.",
-  "openSettings": "सेटिंग्ज उघडा"
+  "openSettings": "सेटिंग्ज उघडा",
+  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
 }

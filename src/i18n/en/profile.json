@@ -92,5 +92,6 @@
   "salonOffersHint": "A message when a salon you've been to has a discount",
   "howToAnswers": "Quick answers: how booking, cancelling and the rest work",
   "pushNoToken": "This phone couldn't connect for notifications. Try again later; your bookings and messages still show in the app.",
-  "openSettings": "Open settings"
+  "openSettings": "Open settings",
+  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
 }
