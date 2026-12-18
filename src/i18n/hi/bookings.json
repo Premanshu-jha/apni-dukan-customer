@@ -96,5 +96,5 @@
   "refreshOneFailed": "यह बुकिंग ताज़ा नहीं हो सकी। जो दिख रहा है वह थोड़ा पुराना हो सकता है।",
   "backToMyBookings": "मेरी बुकिंग पर वापस जाएँ",
   "goneNow": "यह बुकिंग अब मौजूद नहीं है।",
-  "cancelRewardEnded": "If you cancel, your {percent}% reward doesn't come back: it has ended."
+  "cancelRewardEnded": "अगर आप कैंसल करते हैं, तो आपका {percent}% इनाम वापस नहीं आएगा: वह ख़त्म हो चुका है।"
 }

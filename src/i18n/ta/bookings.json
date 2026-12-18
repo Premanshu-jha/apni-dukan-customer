@@ -96,5 +96,5 @@
   "refreshOneFailed": "இந்த முன்பதிவைப் புதுப்பிக்க முடியவில்லை. நீங்கள் பார்ப்பது சற்று பழையதாக இருக்கலாம்.",
   "backToMyBookings": "என் முன்பதிவுகளுக்குத் திரும்பு",
   "goneNow": "இந்த முன்பதிவு இப்போது இல்லை.",
-  "cancelRewardEnded": "If you cancel, your {percent}% reward doesn't come back: it has ended."
+  "cancelRewardEnded": "நீங்கள் ரத்து செய்தால், உங்கள் {percent}% ரிவார்டு திரும்ப வராது: அது முடிந்துவிட்டது."
 }
