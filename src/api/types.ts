@@ -219,6 +219,18 @@ export interface Slots {
   days?: DayLoad[]
   /** The customer's earned loyalty reward here, which this booking uses; null when none, or while moving a booking. */
   reward?: SlotsReward | null
+  /**
+   * The salon's loyalty rule and the customer's count toward it (Arjun's H2 (a), decided, not built yet); null while
+   * the salon's loyalty isn't running; missing from an older backend (then nothing new shows)
+   */
+  loyalty?: SlotsLoyalty | null
+}
+
+/** A salon's running loyalty: every {every}th visit {percent}% off; {count} visits counted since the last reward. */
+export interface SlotsLoyalty {
+  every: number
+  percent: number
+  count: number
 }
 
 export type BookingStatus =

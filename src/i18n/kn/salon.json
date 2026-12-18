@@ -124,5 +124,8 @@
   "changeServices": "ಸೇವೆಗಳನ್ನು ಬದಲಿಸಿ",
   "noBarberMoveBody": "ನೀವು ಬದಲಾಯಿಸಬಹುದಾದ ದಿನಗಳಲ್ಲಿ ಇವೆಲ್ಲವನ್ನೂ ಒಟ್ಟಿಗೆ ಮಾಡುವ ಬಾರ್ಬರ್ ಇಲ್ಲಿ ಯಾರೂ ಇಲ್ಲ. ನಿಮ್ಮ ಬುಕಿಂಗ್ ಹಾಗೆಯೇ ಇಡಿ, ಅಥವಾ ಅದನ್ನು ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ ಸೇವೆಗಳನ್ನು ಬೇರೆಯಾಗಿ ಬುಕ್ ಮಾಡಿ.",
   "backToBooking": "ನಿಮ್ಮ ಬುಕಿಂಗ್‌ಗೆ ಹಿಂತಿರುಗಿ",
-  "firstFreeDay": "{today} ಭರ್ತಿಯಾಗಿದೆ: ಖಾಲಿ ಸಮಯವಿರುವ ಮೊದಲ ದಿನ {day} ತೋರಿಸುತ್ತಿದ್ದೇವೆ."
+  "firstFreeDay": "{today} ಭರ್ತಿಯಾಗಿದೆ: ಖಾಲಿ ಸಮಯವಿರುವ ಮೊದಲ ದಿನ {day} ತೋರಿಸುತ್ತಿದ್ದೇವೆ.",
+  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
+  "loyaltyProgress": "{count} of {every} visits",
+  "loyaltyHow": "How it works"
 }

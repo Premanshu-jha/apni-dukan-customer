@@ -439,6 +439,10 @@ export class MockApi {
    * after), its percent; null when none. A new booking it lowers holds it (gone from here); a cancel gives it back.
    */
   loyaltyReward: number | null = null
+  /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
+  loyaltyRule: { every: number; percent: number; count: number } | null = null
+  /** An older backend: GET availability without the loyalty field at all */
+  loyaltyFieldMissing = false
   /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
   birthday: { month: number; day: number } | null = null
   /** How many times POST /bookings answered 409 PRICE_CHANGED. */
@@ -1040,7 +1044,7 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null })
+      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
