@@ -36,7 +36,7 @@ const PENDING_LAKSHMI = new Set<string>([])
  * English changed and its translations not yet (sent to Lakshmi, 18 Dec: Pooja's round 8b, the offer sentence): the
  * other languages keep their earlier words meanwhile. Out of this list with her words.
  */
-const ENGLISH_CHANGED = new Set<string>(['salon.rewardTerms'])
+const ENGLISH_CHANGED = new Set<string>([])
 
 /** Words to translate in a text: what is left once the blanks ({x}) and everything but letters are taken out. */
 const words = (s: string) => s.replace(/\{\w+\}/g, '').replace(/[^\p{L}]/gu, '')
