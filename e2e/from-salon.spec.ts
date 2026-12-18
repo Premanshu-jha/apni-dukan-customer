@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, languageKept, signedIn, test } from './helpers'
 
 /**
@@ -82,7 +84,9 @@ for (const lang of ['en', 'hi', 'te']) {
     await keptFromInstall(context, '9999')
     await page.goto('/')
     await expect.poll(() => api.byCodeAsked).toEqual(['9999'])
-    await expect(page.getByText("We couldn't find that salon.")).toBeVisible()
+    // The line in that language (Lakshmi's words since 18 Dec)
+    const notFound = (JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'salon.json'), 'utf8')) as Record<string, string>).linkNotFound
+    await expect(page.getByText(notFound)).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }
