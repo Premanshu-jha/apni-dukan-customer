@@ -136,22 +136,39 @@ test('signed out: the times open only after sign-in, and nothing of a reward is 
   expect(api.calls.some((c) => c.path.includes('/availability'))).toBe(false)
 })
 
-test('moving a booking: the backend sends no reward, and none shows (the booking keeps its own)', async ({ page, context, api }) => {
+test('moving a booking that holds a reward: the times show its own reward (struck price), and no loyalty rule line (Sneha M5, backend 823f1d6)', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00'), undefined, 50))
-  api.loyaltyReward = 50
+  api.loyaltyReward = null
+  api.loyaltyRule = { every: 6, percent: 50, count: 3 }
   await page.goto('/bookings/b1')
   await expect(page.getByText('Booked with your loyalty reward: 50% off.')).toBeVisible()
   await page.getByRole('button', { name: 'Move to another time' }).click()
   await page.getByRole('button', { name: 'Tomorrow' }).click()
-  await expect(page.getByRole('button', { name: /^5:15 PM to 5:45 PM$/ })).toBeVisible()
-  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
+  // The reward the booking holds, on the times it lowers: ₹200 struck, ₹100
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
+  const five = page.getByRole('button', { name: /^5:15 PM to 5:45 PM ?, ₹100 with your reward, instead of ₹200$/ })
+  await expect(five.locator('s')).toHaveText('₹200')
+  // No rule while moving (loyalty null): no count, no How it works
+  await expect(page.getByText(/ of \d+ visits$/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'How it works' })).toHaveCount(0)
   expect(api.calls.filter((c) => c.path.includes('/availability')).every((c) => c.path.includes('moving=b1'))).toBe(true)
-  await page.getByRole('button', { name: /^5:15 PM to / }).click()
+  await five.click()
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   // Priced again at the new time, the reward still lowers it: kept by the booking
   expect(api.bookings[0].totalPricePaise).toBe(10000)
+})
+
+test('moving a booking without a reward: none shows, even with one earned (the booking keeps its own pricing)', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '10:00')))
+  api.loyaltyReward = 50
+  await page.goto('/bookings/b1')
+  await page.getByRole('button', { name: 'Move to another time' }).click()
+  await page.getByRole('button', { name: 'Tomorrow' }).click()
+  await expect(page.getByRole('button', { name: /^5:15 PM to 5:45 PM$/ })).toBeVisible()
+  await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toHaveCount(0)
 })
 
 for (const lang of ['en', 'te', 'hi'] as const) {
