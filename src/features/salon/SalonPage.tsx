@@ -1,6 +1,6 @@
 import { Directions } from '../bookings/Directions'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
 import { Banner, Button, ErrorState, Loading, Page, Switch } from '../../components/ui'
@@ -28,6 +28,8 @@ export function SalonPage() {
   const [now] = useState(() => Date.now())
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
+  const againBarber = params.get('barber')
+  const againName = (useLocation().state as { barberName?: string } | null)?.barberName ?? ''
   const offerLink = params.get('offer')
   const offerMessages = useSetOfferMessages(id)
   // The offer the page was opened for (the link's part goes once used); ended since the message: said, not nothing
@@ -43,10 +45,11 @@ export function SalonPage() {
     if (!again || !services.data) return
     const offered = new Set(services.data.map((x) => x.id))
     const picked = again.split(',').filter((x) => offered.has(x))
-    // None still offered: keep whatever the person had picked here
-    if (picked.length > 0) useDraft.getState().pickOnly(id, picked)
+    // None still offered: keep whatever the person had picked here. The barber asked for then comes along; Pick a time
+    // shows him chosen, or says he can't be booked here any more
+    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked } : null)
     setParams({}, { replace: true })
-  }, [again, id, services.data, setParams])
+  }, [again, againBarber, againName, id, services.data, setParams])
 
   // An offer message: the services it covers picked (those still offered; one for every service picks nothing),
   // then the link's part goes, as above

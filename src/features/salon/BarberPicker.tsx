@@ -1,0 +1,254 @@
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { isApiError, salonReadMessage } from '../../api/errors'
+import type { useSalonBarbers } from '../../api/salons'
+import type { BarberCard as Barber, BarberChoice, BestAt } from '../../api/types'
+import { LineIcon } from '../../components/LineIcon'
+import { Button, Sheet } from '../../components/ui'
+import { useT } from '../../i18n'
+import { serviceName } from '../../lib/serviceName'
+import { firstLetter } from '../../lib/firstLetter'
+
+/** From this many barbers a row to slide is too long: "See all" opens them as a wall of photos. */
+export const SEE_ALL_FROM = 7
+
+/** The photo, filling its box; none (or one that doesn't load): the first letter, large, never a grey blank. */
+export function BarberPhoto({ name, url, className = '' }: { name: string; url: string | null | undefined; className?: string }) {
+  // The link that failed: a fresh one (read again) is tried again
+  const [failed, setFailed] = useState<string | null>(null)
+  return (
+    <span className={`relative block overflow-hidden bg-linear-150 from-[#2a69bd] to-raised ${className}`}>
+      {url && failed !== url ? (
+        // The name is always written beside it
+        <img src={url} alt="" loading="lazy" onError={() => setFailed(url)} className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+      ) : (
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold text-white">
+          {firstLetter(name)}
+        </span>
+      )}
+    </span>
+  )
+}
+
+/** "Best at" in full words, with its rosette (a star always means rating). */
+export function BestAtLine({ bestAt }: { bestAt: BestAt[] }) {
+  const t = useT()
+  if (bestAt.length === 0) return null
+  return (
+    <span className="flex items-start gap-1 text-xs leading-snug text-muted">
+      <span className="mt-px text-accent">
+        <LineIcon name="best" size={14} />
+      </span>
+      <span className="min-w-0 break-words">{t('barber.bestAt', { services: bestAt.map((s) => serviceName(s.name)).join(', ') })}</span>
+    </span>
+  )
+}
+
+/** One of this booking's services first: what the customer is choosing him for. */
+function bookedFirst(bestAt: BestAt[], serviceIds: string[]): BestAt[] {
+  return [...bestAt.filter((s) => serviceIds.includes(s.serviceId)), ...bestAt.filter((s) => !serviceIds.includes(s.serviceId))]
+}
+
+/** Under the name in the row: the rosette and one service, then "+1" where it fits. Read out in full words. */
+function BestAtShort({ bestAt }: { bestAt: BestAt[] }) {
+  const t = useT()
+  if (bestAt.length === 0) return null
+  return (
+    <span className="flex items-start gap-1 text-xs text-muted">
+      <span className="sr-only">{t('barber.bestAt', { services: bestAt.map((s) => serviceName(s.name)).join(', ') })}</span>
+      <span className="mt-px text-accent">
+        <LineIcon name="best" size={13} />
+      </span>
+      {/* One line only: what doesn't fit ("+1" at large text) falls to a second line that isn't shown */}
+      <span aria-hidden="true" className="flex h-[1.5em] min-w-0 flex-1 flex-wrap gap-x-1 overflow-hidden leading-normal">
+        <span className="max-w-full truncate">{serviceName(bestAt[0].name)}</span>
+        {bestAt.length > 1 && <span>+{bestAt.length - 1}</span>}
+      </span>
+    </span>
+  )
+}
+
+/** One card to tap: a photo on top, who it is, and what he is best at. */
+function ChoiceCard({ on, name, picture, wall = false, onClick, children }: {
+  on: boolean
+  name: string
+  picture: ReactNode
+  /** In "See all": taller, two across */
+  wall?: boolean
+  onClick: () => void
+  children?: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`relative flex flex-col overflow-hidden rounded-2xl bg-surface text-left ${wall ? 'w-full' : `${name.length > 14 ? 'w-[138px]' : 'w-[112px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line'}`}
+    >
+      <span className={`relative block w-full ${wall ? 'h-[124px]' : 'h-[88px]'}`}>
+        {picture}
+        {on && (
+          <span className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-ink">
+            <LineIcon name="check" size={16} />
+          </span>
+        )}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 py-1.5">
+        <span className="text-sm leading-snug font-semibold break-words">{name}</span>
+        {children}
+      </span>
+    </button>
+  )
+}
+
+/** Anyone: the salon's own faces behind the sign for people. */
+function AnyonePicture({ barbers }: { barbers: Barber[] }) {
+  const faces = barbers.filter((b) => b.photoUrl).slice(0, 4)
+  return (
+    <span className="absolute inset-0 block bg-linear-150 from-[#2a69bd] to-raised">
+      {faces.length >= 2 && (
+        <span className={`absolute inset-0 grid ${faces.length === 4 ? 'grid-cols-2' : faces.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {faces.map((b) => (
+            <BarberPhoto key={b.id} name={b.name} url={b.photoUrl} className="h-full w-full" />
+          ))}
+        </span>
+      )}
+      {faces.length >= 2 && <span className="absolute inset-0 bg-brand-deep/45" />}
+      <span className="absolute inset-0 flex items-center justify-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-bg/85 text-white">
+          <LineIcon name="people" size={26} />
+        </span>
+      </span>
+    </span>
+  )
+}
+
+/** One working barber, or only one who does all of these services: nothing to choose, so nothing is shown. */
+export const canChoose = (list: BarberChoice | undefined): boolean => list !== undefined && list.choose && list.barbers.length > 1
+
+/** The least the picker needs to know of who is chosen. */
+export interface Chosen {
+  id: string
+  name: string
+}
+
+/**
+ * "Who would you like?": Anyone (chosen until they tap someone) and the barbers who do all the chosen services. Not
+ * shown at all when there is nobody to choose between. A list that can't be read never stops a booking: Anyone stays,
+ * with the person already chosen beside it.
+ */
+export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
+  list: ReturnType<typeof useSalonBarbers>
+  serviceIds: string[]
+  chosen: Chosen | null
+  onChoose: (barber: Chosen | null) => void
+}) {
+  const t = useT()
+  const title = useId()
+  const [seeAll, setSeeAll] = useState(false)
+  // Whoever is chosen is kept in sight (picked in "See all", or on a visit booked again, he can be far along the row)
+  const row = useRef<HTMLDivElement>(null)
+  const shown = list.data !== undefined
+  const chosenId = chosen?.id ?? null
+  useEffect(() => {
+    // Sideways only: the page itself never moves under the thumb
+    const box = row.current
+    const card = box?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!box || !card) return
+    const left = card.offsetLeft
+    if (left - 16 < box.scrollLeft) box.scrollLeft = left - 16
+    else if (left + card.offsetWidth + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = left + card.offsetWidth + 16 - box.clientWidth
+  }, [chosenId, shown])
+  const waiting = list.isPending && list.fetchStatus !== 'paused'
+
+  if (waiting) {
+    // The row's own size, so the times don't jump down under the thumb when it arrives
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-1.5">
+        <span className="my-1 h-4 w-40 rounded bg-raised" />
+        <span className="flex gap-2.5 overflow-hidden py-1">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="h-[136px] w-[112px] shrink-0 animate-pulse rounded-2xl bg-surface motion-reduce:animate-none" />
+          ))}
+        </span>
+      </div>
+    )
+  }
+
+  if (!list.data) {
+    // Nobody does them all together (the times below say so), no such list (an older backend) or salon: no choice
+    const couldCome = !isApiError(list.error) || list.error.status === 0 || list.error.status === 429 || list.error.status >= 500
+    if (!couldCome && !chosen) return null
+    return (
+      <section aria-labelledby={title} className="flex flex-col gap-1.5">
+        <h2 id={title} className="font-semibold">
+          {t('barber.title')}
+        </h2>
+        {chosen && (
+          <div role="group" aria-labelledby={title} className="flex gap-2.5 py-1">
+            <ChoiceCard on={false} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)} />
+            <ChoiceCard on name={chosen.name} picture={<BarberPhoto name={chosen.name} url={null} className="h-full w-full" />} onClick={() => onChoose(chosen)} />
+          </div>
+        )}
+        {couldCome && (
+          <p className="text-sm text-muted">
+            {isApiError(list.error) && list.error.status === 429 ? salonReadMessage(list.error) : t('barber.listFailed')}{' '}
+            <button type="button" className="inline-flex min-h-11 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
+              {t('common.retry')}
+            </button>
+          </p>
+        )}
+      </section>
+    )
+  }
+
+  const { barbers } = list.data
+  if (!canChoose(list.data)) return null
+
+  const anyone = (wall: boolean) => (
+    <ChoiceCard on={chosen === null} wall={wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} />} onClick={() => pick(null)}>
+      {wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
+    </ChoiceCard>
+  )
+  const card = (b: Barber, wall: boolean) => {
+    const best = bookedFirst(b.bestAt, serviceIds)
+    return (
+      <ChoiceCard key={b.id} on={chosen?.id === b.id} wall={wall} name={b.name} picture={<BarberPhoto name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+        {wall ? <BestAtLine bestAt={best} /> : <BestAtShort bestAt={best} />}
+      </ChoiceCard>
+    )
+  }
+  function pick(b: Barber | null) {
+    setSeeAll(false)
+    onChoose(b ? { id: b.id, name: b.name } : null)
+  }
+
+  return (
+    <section aria-labelledby={title} className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={title} className="min-w-0 font-semibold">
+          {t('barber.title')}
+        </h2>
+        {barbers.length >= SEE_ALL_FROM && (
+          <button type="button" className="-my-3 inline-flex min-h-12 shrink-0 items-center text-sm font-semibold whitespace-nowrap text-link underline underline-offset-4" onClick={() => setSeeAll(true)}>
+            {t('barber.seeAll', { count: barbers.length })}
+          </button>
+        )}
+      </div>
+      <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1">
+        {anyone(false)}
+        {barbers.map((b) => card(b, false))}
+      </div>
+      <Sheet open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
+        <div className="flex flex-col gap-4">
+          <div role="group" aria-label={t('barber.title')} className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">
+            {anyone(true)}
+            {barbers.map((b) => card(b, true))}
+          </div>
+          <Button variant="secondary" onClick={() => setSeeAll(false)}>
+            {t('common.close')}
+          </Button>
+        </div>
+      </Sheet>
+    </section>
+  )
+}

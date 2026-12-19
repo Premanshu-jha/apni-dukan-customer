@@ -8,6 +8,8 @@ import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { NotificationsPrompt } from '../profile/Notifications'
 import { Directions } from './Directions'
+import { BarberChanged } from './BarberChanged'
+import { BarberPhoto } from '../salon/BarberPicker'
 import { RateVisit } from '../ratings/RateVisit'
 import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
@@ -95,6 +97,8 @@ export function BookingDetail() {
   // A line priced with the customer's loyalty reward (its percent on it), if the booking used one
   const rewardLine = b.services.find((s) => s.pricedAs === 'LOYALTY' && typeof s.loyaltyPercent === 'number')
   const withinHour = minutesUntil(b.startsAt) < NO_MOVE_MIN
+  // The salon gave it to someone else than the one they chose, and they haven't answered
+  const changed = !gone && b.status === 'CONFIRMED' && b.barberChanged === true && !!b.barber && !!b.requestedBarber
   // From the booking's own lateCancelFrom: a booking made for soon is free to cancel for its first 10 minutes
   const late = cancelIsLate(b)
 
@@ -145,7 +149,8 @@ export function BookingDetail() {
                   busy={move.isPending}
                   onClick={() =>
                     move.mutate(
-                      { id: b.id, salonId: b.salonId, startAt: earlier },
+                      // A booking that asked for someone is told of his freed times only: it stays with him
+                      { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null },
                       {
                         onSuccess: (moved) => {
                           setNote(t('bookings.movedTo', { when: dateTimeIst(moved.startsAt) }))
@@ -166,6 +171,20 @@ export function BookingDetail() {
         </div>
       )}
 
+      {changed && (
+        <BarberChanged
+          booking={b}
+          now={b.barber!}
+          asked={b.requestedBarber!}
+          withinHour={withinHour}
+          onCancel={() => setAsking(true)}
+          onKept={(name) => {
+            focusNote.current = true
+            setNote(t('barber.kept', { name }))
+          }}
+        />
+      )}
+
       <Card className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -174,6 +193,13 @@ export function BookingDetail() {
           <StatusPill status={b.status} />
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
+        {/* Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks */}
+        {!changed && b.requestedBarber && b.barber && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
+          <div className="flex items-center gap-4 border-t border-line pt-3">
+            <BarberPhoto name={b.barber.name} url={b.barber.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
+            <p className="min-w-0 text-lg leading-snug font-semibold break-words">{t('barber.with', { name: b.barber.name })}</p>
+          </div>
+        )}
         {/* Done, cancelled or missed: the address only (no way there to show) */}
         {b.status !== 'CONFIRMED' && b.status !== 'IN_SERVICE' && <p className="text-sm text-muted">{b.salonAddress}</p>}
       </Card>
@@ -308,7 +334,8 @@ export function BookingDetail() {
         </Card>
       )}
 
-      {(b.canMove || b.canChange) && (
+      {/* While the salon's change waits for an answer, its card above has keep, move and cancel: not twice */}
+      {!changed && (b.canMove || b.canChange) && (
         <div className="flex flex-col gap-2">
           {b.canMove ? (
             <Button variant="secondary" onClick={() => navigate(`/bookings/${b.id}/move`)}>

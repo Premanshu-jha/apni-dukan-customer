@@ -5,6 +5,7 @@ import { useUpcomingBookings } from '../../api/bookings'
 import { daysShown, useSlots } from '../../api/salons'
 import type { DayLoad, Slot } from '../../api/types'
 import { BusyLegend, DayDot } from './busy'
+import { BarberPhoto } from './BarberPicker'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
@@ -19,7 +20,10 @@ export function DateChips({
   onChange,
   maxDaysAhead,
   days,
+  legend = true,
 }: {
+  /** false: the screen shows what the colours mean further down (the barbers' row needs the room, so times still show) */
+  legend?: boolean
   value: string
   onChange: (d: string) => void
   maxDaysAhead?: number
@@ -48,7 +52,7 @@ export function DateChips({
           </Chip>
         ))}
       </div>
-      {days && days.some((d) => d.level !== null) && <BusyLegend />}
+      {legend && days && days.some((d) => d.level !== null) && <BusyLegend />}
     </div>
   )
 }
@@ -69,7 +73,13 @@ export function SlotGrid({
   closedDates,
   priceIsFrom = false,
   salonName = '',
+  barber = null,
+  onAnyone,
 }: {
+  /** The barber chosen: only his free times; none: anyone's */
+  barber?: { id: string; name: string; photoUrl: string | null } | null
+  /** "Show anyone's times", when the barber chosen has none on this day. */
+  onAnyone?: () => void
   /** The salon's name, for its loyalty terms */
   salonName?: string
   /** A picked service's price is a "from" price: the reward's prices on the times say so too. */
@@ -101,7 +111,7 @@ export function SlotGrid({
   onSelectedGone?: () => void
 }) {
   const t = useT()
-  const slots = useSlots(salonId, serviceIds, date, moving)
+  const slots = useSlots(salonId, serviceIds, date, moving, barber?.id)
   // My own bookings (the cached list My bookings and Home use): times that clash with them are left out
   const mine = useUpcomingBookings({ staleTime: 30_000 })
   // The times shown: the backend's free ones, without the booking's own time when moving, nor any that clash with my
@@ -118,7 +128,8 @@ export function SlotGrid({
     if (selectedGone) onSelectedGone?.()
   }, [selectedGone, onSelectedGone])
 
-  if (slots.isPending) return <Loading label={t('salon.checkingTimes')} />
+  // He can't be booked here any more: the screen chooses Anyone and says so, and their times come next
+  if (slots.isPending || (barber && isApiError(slots.error, 'BARBER_NOT_AVAILABLE'))) return <Loading label={t('salon.checkingTimes')} />
   // A refresh that failed keeps the times already shown (with a note); only a first read that failed has nothing to show
   if (slots.isError && !slots.data) {
     if (isApiError(slots.error, 'OUTSIDE_WINDOW')) {
@@ -177,6 +188,32 @@ export function SlotGrid({
   const next =
     later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING') ??
     (slots.data.days ? later.find((d) => level(d) === undefined) : later[0])
+  if (starts.length === 0 && barber) {
+    // His day is full: anyone that day, or his own next free day (only a day known to have times), one tap each
+    const his = later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING')
+    return (
+      <>
+        {stale}
+        <div className="flex flex-col items-center gap-2 py-4 text-center">
+          <BarberPhoto name={barber.name} url={barber.photoUrl} className="h-20 w-20 rounded-full" />
+          <p className="mt-2 font-display text-lg leading-snug font-semibold">{t('barber.noneTitle', { name: barber.name })}</p>
+          {his && <p className="max-w-xs text-sm text-muted">{t('barber.noneBody', { name: barber.name })}</p>}
+          <div className="mt-3 flex w-full flex-col gap-2">
+            {onAnyone && (
+              <Button className="w-full" onClick={onAnyone}>
+                {t('barber.showAny')}
+              </Button>
+            )}
+            {his && onDate && (
+              <Button variant="secondary" className="w-full" onClick={() => onDate(his)}>
+                {t('barber.nextDay', { name: barber.name, day: dayLabel(his) })}
+              </Button>
+            )}
+          </div>
+        </div>
+      </>
+    )
+  }
   if (starts.length === 0) {
     return (
       <>

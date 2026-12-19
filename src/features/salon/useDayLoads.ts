@@ -5,10 +5,10 @@ import type { DayLoad, Slots } from '../../api/types'
 /**
  * How busy each day is for these services (the day buttons' colours), from the same free-times answer the times
  * below come from (the same query: no extra request). While another day's answer loads, the colours of an answer
- * already read for the same salon, services and move stay (every answer carries every day).
+ * already read for the same salon, services, move and barber stay (every answer carries every day).
  */
-export function useDayLoads(salonId: string, serviceIds: string[], date: string, moving?: string): DayLoad[] | undefined {
-  const slots = useSlots(salonId, serviceIds, date, moving)
+export function useDayLoads(salonId: string, serviceIds: string[], date: string, moving?: string, staffId?: string | null): DayLoad[] | undefined {
+  const slots = useSlots(salonId, serviceIds, date, moving, staffId)
   const client = useQueryClient()
   if (slots.data?.days) return slots.data.days
   // This day's answer failed (the salon paused, too many reads, no network): no colours rather than another day's
@@ -17,9 +17,9 @@ export function useDayLoads(salonId: string, serviceIds: string[], date: string,
   const sorted = [...serviceIds].sort()
   const other = client
     .getQueriesData<Slots>({ queryKey: ['salons', salonId, 'slots', sorted] })
-    // salonKeys.slots: ['salons', id, 'slots', services, date, moving]. The key filter matches by prefix (['s1']
+    // salonKeys.slots: ['salons', id, 'slots', services, date, moving, barber]. The key filter matches by prefix (['s1']
     // also finds ['s1', 's2']), so the services must be exactly these: another set is another visit length
-    .find(([key, data]) => sameList(key[3], sorted) && key[5] === (moving ?? null) && data?.days)
+    .find(([key, data]) => sameList(key[3], sorted) && key[5] === (moving ?? null) && key[6] === (staffId ?? null) && data?.days)
   return other?.[1]?.days
 }
 

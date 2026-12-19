@@ -1,0 +1,30 @@
+{
+  "title": "Who would you like?",
+  "any": "Anyone",
+  "anySub": "Most free times",
+  "bestAt": "Best at {services}",
+  "seeAll": "See all {count}",
+  "noneTitle": "No free time with {name} on this day",
+  "noneBody": "See times with anyone, or {name}'s next free day.",
+  "showAny": "Show anyone's times",
+  "nextDay": "{name}: {day}",
+  "taken": "Someone just booked that time with {name}. Pick another time, or anyone.",
+  "with": "With {name}",
+  "ifAway": "If the salon changes your barber, we tell you, and you choose what to do.",
+  "changedTitle": "The salon changed your barber to {now}, same time.",
+  "changedAgain": "The salon changed your barber again, to {now}. The time is the same.",
+  "youChose": "You chose {name}.",
+  "keep": "Keep it with {name}",
+  "another": "Another time with {name}",
+  "cancelFree": "Cancel (this won't count as a late cancel)",
+  "noAnswer": "If you don't answer, it stays with {name}.",
+  "tooClose": {
+    "one": "Your visit is in {count} minute, so it can't be moved now.",
+    "other": "Your visit is in {count} minutes, so it can't be moved now."
+  },
+  "kept": "Done. See you with {name}.",
+  "gone": "{name} isn't taking bookings here any more. We chose Anyone for you.",
+  "notAll": "{name} doesn't do all of these services. We chose Anyone for you.",
+  "timesChanged": "The times below changed.",
+  "listFailed": "We couldn't show who you can choose. You can still book with anyone."
+}

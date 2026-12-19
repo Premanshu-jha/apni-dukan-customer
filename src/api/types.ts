@@ -187,6 +187,35 @@ export interface SalonService {
   icon?: string | null
 }
 
+/** A service a barber is best at (the owner's choice, up to 3). */
+export interface BestAt {
+  serviceId: string
+  name: string
+}
+
+/** A barber who does all the chosen services (BookingResponses.BarberCard). */
+export interface BarberCard {
+  id: string
+  name: string
+  photoUrl: string | null
+  bestAt: BestAt[]
+  /** Whether he has any free time on the day asked; null when no day was asked (this app never asks one) */
+  freeThatDay: boolean | null
+}
+
+/** GET /salons/{id}/barbers: choose is false while the salon has fewer than two working barbers (no choice shown). */
+export interface BarberChoice {
+  choose: boolean
+  barbers: BarberCard[]
+}
+
+/** A booking's barber; photoUrl only on the one it is with, while the visit is ahead or under way. */
+export interface BarberShown {
+  id: string
+  name: string
+  photoUrl: string | null
+}
+
 export interface Slot {
   startAt: string
   /** "16:30", India time */
@@ -301,6 +330,14 @@ export interface Booking {
   rating: MyRating | null
   /** While set, I can rate the visit (or change my rating) until then: 14 days after a completed visit. */
   rateUntil: string | null
+  /** The barber it is with now. Missing from a backend before this round. */
+  barber?: BarberShown | null
+  /** The barber I asked for; null for anyone. */
+  requestedBarber?: BarberShown | null
+  /** I asked for someone, the salon gave it to another, and I haven't said I keep it: keep, move or cancel (never late). */
+  barberChanged?: boolean
+  /** The salon's photo, or null. */
+  salonPhotoUrl?: string | null
 }
 
 export interface MyRating {

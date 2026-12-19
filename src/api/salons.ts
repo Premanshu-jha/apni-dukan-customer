@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError, retryDelay, retryRead } from './errors'
-import type { SalonDetails, SalonService, SalonSummary, Slots } from './types'
+import type { BarberChoice, SalonDetails, SalonService, SalonSummary, Slots } from './types'
 
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 
@@ -16,8 +16,9 @@ export const salonKeys = {
   near: (lat: number, lng: number, q = '') => ['salons', 'near', round6(lat), round6(lng), q] as const,
   one: (id: string) => ['salons', id] as const,
   services: (id: string) => ['salons', id, 'services'] as const,
-  slots: (id: string, services: string[], date: string, moving?: string) =>
-    ['salons', id, 'slots', [...services].sort(), date, moving ?? null] as const,
+  slots: (id: string, services: string[], date: string, moving?: string, staffId?: string | null) =>
+    ['salons', id, 'slots', [...services].sort(), date, moving ?? null, staffId ?? null] as const,
+  barbers: (id: string, services: string[]) => ['salons', id, 'barbers', [...services].sort()] as const,
 }
 
 /** Salons per page from the backend (BookingService.SALONS_PAGE); a shorter page is the last one. */
@@ -117,14 +118,38 @@ export function useSalonServices(id: string) {
   })
 }
 
-/** @param moving a booking of mine being moved: the backend counts its own time as free */
-export function useSlots(id: string, services: string[], date: string, moving?: string) {
+/** How long a salon's barbers are kept before they are read again: names and photos hardly change (200 lists a day). */
+export const BARBERS_STALE_MS = 5 * 60_000
+
+/**
+ * The barbers who do all of these services, to choose from. Read without a day, so one answer serves every day (who is
+ * free is in the free times). Counts as a salon read, and 200 lists a day per person: kept 5 minutes. One who left in
+ * between is found by the free times (409 BARBER_NOT_AVAILABLE).
+ */
+export function useSalonBarbers(id: string, services: string[], enabled = true) {
+  const params = new URLSearchParams()
+  services.forEach((s) => params.append('services', s))
+  return useQuery({
+    queryKey: salonKeys.barbers(id, services),
+    queryFn: () => api<BarberChoice>('GET', `/api/v1/salons/${id}/barbers?${params.toString()}`),
+    enabled: enabled && id !== '' && services.length > 0,
+    staleTime: BARBERS_STALE_MS,
+  })
+}
+
+/**
+ * @param moving a booking of mine being moved: the backend counts its own time as free
+ * @param staffId only this barber's free times, the days coloured for him (409 BARBER_NOT_AVAILABLE when he left or
+ *                doesn't do them all); none: anyone's
+ */
+export function useSlots(id: string, services: string[], date: string, moving?: string, staffId?: string | null) {
   const params = new URLSearchParams()
   services.forEach((s) => params.append('services', s))
   params.set('date', date)
   if (moving) params.set('moving', moving)
+  if (staffId) params.set('staffId', staffId)
   return useQuery({
-    queryKey: salonKeys.slots(id, services, date, moving),
+    queryKey: salonKeys.slots(id, services, date, moving, staffId),
     queryFn: () => api<Slots>('GET', `/api/v1/salons/${id}/availability?${params.toString()}`),
     enabled: services.length > 0,
     staleTime: 15_000,

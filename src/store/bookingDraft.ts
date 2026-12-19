@@ -17,10 +17,20 @@ export interface Draft {
   terms?: CancelTerms | null
   /** The picked time's price from the free times (the salon's offer, if one applies there); only for that time. */
   price?: SlotPrice | null
+  /** The barber they chose; none: anyone (kept through Back, Confirm and a change of day). */
+  barber?: ChosenBarber | null
   /** One key per booking attempt, so a retried Book never makes two bookings. */
   idempotencyKey: string
   /** "Tell me if an earlier time opens", as set on Confirm (kept across a taken time or a sign-up step). */
   earlierAlert?: boolean
+}
+
+/** The name goes with it, so "Ravi isn't taking bookings here any more" can be said once he is gone from the list. */
+export interface ChosenBarber {
+  id: string
+  name: string
+  /** The services he was chosen for: with others picked since, he may simply not do them all */
+  services?: string[]
 }
 
 export interface CancelTerms {
@@ -49,11 +59,13 @@ interface DraftState {
   toggleService: (serviceId: string) => void
   pickDate: (date: string) => void
   pickSlot: (startAt: string | null, terms?: CancelTerms | null, price?: SlotPrice | null) => void
+  /** null: anyone. The day and time stay; the screen takes the time off once his free times say he isn't free then. */
+  pickBarber: (barber: ChosenBarber | null) => void
   setEarlierAlert: (on: boolean) => void
   /** Forgets picked services this salon no longer offers. */
   keepOnly: (salonId: string, serviceIds: string[]) => void
   /** Picks exactly these services at this salon (a "book again" link), with no day or time yet. */
-  pickOnly: (salonId: string, serviceIds: string[]) => void
+  pickOnly: (salonId: string, serviceIds: string[], barber?: ChosenBarber | null) => void
   /** A new key after an answer from the backend that is final for that attempt. */
   newAttempt: () => void
   clear: () => void
@@ -108,6 +120,7 @@ export const useDraft = create<DraftState>((set, get) => {
     },
     pickDate: (date) => update({ date, startAt: null }),
     pickSlot: (startAt, terms = null, price = null) => update({ startAt, terms, price }),
+    pickBarber: (barber) => update({ barber }),
     setEarlierAlert: (on) => update({ earlierAlert: on }),
     newAttempt: () => update({ idempotencyKey: crypto.randomUUID() }),
     keepOnly: (salonId, serviceIds) => {
@@ -116,9 +129,9 @@ export const useDraft = create<DraftState>((set, get) => {
       const kept = d.serviceIds.filter((s) => serviceIds.includes(s))
       if (kept.length !== d.serviceIds.length) update({ serviceIds: kept, startAt: null })
     },
-    pickOnly: (salonId, serviceIds) => {
+    pickOnly: (salonId, serviceIds, barber = null) => {
       get().open(salonId)
-      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null })
+      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null, barber })
     },
     clear: () => {
       save(null)
