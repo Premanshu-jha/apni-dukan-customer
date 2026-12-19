@@ -97,8 +97,9 @@ export function useMorePastAfterCap(after: AfterCursor | null) {
   })
 }
 
-export function useBooking(id: string) {
+export function useBooking(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: bookingKeys.one(id),
     queryFn: () => api<Booking>('GET', `/api/v1/bookings/${id}`),
     // Status changes at the salon (started, done, missed); keep it fresh while it can still change.

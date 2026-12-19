@@ -6,8 +6,8 @@ const API = 'https://api.example.com'
 const R2 = 'https://*.r2.cloudflarestorage.com'
 const TURNSTILE = 'https://challenges.cloudflare.com'
 // What this app may use (Permissions-Policy)
-const ALLOWED = ['geolocation=(self)']
-const DENIED = ['camera=()', 'microphone=()', 'payment=()']
+const ALLOWED = ['geolocation=(self)', 'microphone=(self)']
+const DENIED = ['camera=()', 'payment=()']
 
 const failures = []
 const check = (ok, what) => {

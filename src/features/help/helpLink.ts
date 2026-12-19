@@ -1,6 +1,7 @@
 import { useLocation } from 'react-router'
 import { signUpSteps, useSession } from '../../store/session'
-import { screenKey, validKey } from './openRequests'
+import type { ChatTopic } from '../../api/chat'
+import { screenKey, validKey } from './screenKey'
 
 /** The screens that are themselves the help: no Help button there (it would only open the same page again). */
 export function isHelpScreen(pathname: string): boolean {
@@ -8,9 +9,22 @@ export function isHelpScreen(pathname: string): boolean {
 }
 
 /**
- * What the screen is about, as the subject Need help starts with when it was opened from that screen's Help button
- * (a screen that knows more, such as a salon or a booking, says so itself). Only a starting point: whatever the person
- * already typed in Need help is never replaced (see NeedHelp's `keep`).
+ * The chat with support, opened ready: what it is about (`topic`, with one of their `booking`s), words to start with
+ * (`text`, never over what they already typed) and the screen it came from (a key).
+ */
+export function chatLink({ topic, booking, text, from }: { topic?: ChatTopic | string | null; booking?: string | null; text?: string | null; from?: string | null } = {}): string {
+  const params = new URLSearchParams()
+  if (topic) params.set('topic', topic)
+  if (booking) params.set('booking', booking)
+  if (text) params.set('text', text)
+  if (from) params.set('from', from)
+  const query = params.toString()
+  return query ? `/help/chat?${query}` : '/help/chat'
+}
+
+/**
+ * What the screen is about, as "WhatsApp us" starts with it when Help was opened from that screen (a screen that knows more,
+ * such as a salon or a booking, says so itself). In the chat the screen goes along as a key instead.
  */
 export function screenSubject(pathname: string, t: (key: string) => string): string | undefined {
   if (pathname === '/') return t('guide.aboutHome')
@@ -26,7 +40,7 @@ export function screenSubject(pathname: string, t: (key: string) => string): str
 }
 
 /**
- * Where help is for this person: signed in with the profile done, Need help (its answers, and writing to us); signed
+ * Where help is for this person: signed in with the profile done, Help (the chat, and its answers); signed
  * out or still giving the name, the public Contact page (Need help needs an account to reply to).
  */
 export function useHelpLink(about?: string, text?: string, screen?: string): string {
@@ -39,8 +53,6 @@ export function useHelpLink(about?: string, text?: string, screen?: string): str
   const params = new URLSearchParams()
   if (about) params.set('about', about)
   if (text) params.set('text', text)
-  // keep: fill only what is empty; a draft the person typed earlier stays as it is
-  if (about || text) params.set('keep', '1')
   if (from) params.set('from', from)
   const query = params.toString()
   return query ? `/help?${query}` : '/help'

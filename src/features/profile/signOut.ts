@@ -3,7 +3,7 @@ import { authApi } from '../../api/auth'
 import { refreshSettled } from '../../api/client'
 import { closeShownNotifications, turnOffPush } from '../../api/push'
 import { forgetAfterEmail, forgetReturn } from '../auth/flow'
-import { forgetHelpDrafts } from '../help/drafts'
+import { forgetChat } from '../chat/forget'
 import { useDraft } from '../../store/bookingDraft'
 import { forgetFromSalon } from '../../lib/fromSalon'
 import { useLocation } from '../../store/location'
@@ -34,7 +34,7 @@ export async function signOutHere(qc: QueryClient, opts: { everywhere?: boolean;
   // install referrer's "read" mark stays, so the same referrer is never read again for them
   forgetFromSalon()
   forgetAfterEmail()
-  forgetHelpDrafts()
+  forgetChat()
   useLocation.getState().clear()
   useDraft.getState().clear()
   qc.clear()

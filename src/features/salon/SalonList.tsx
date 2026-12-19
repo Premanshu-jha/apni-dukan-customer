@@ -8,6 +8,7 @@ import { todayIst } from '../../lib/ist'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useSalonSearch } from '../../store/salonSearch'
 import { useT } from '../../i18n'
+import { chatLink } from '../help/helpLink'
 import { SalonSearchBox } from './SalonSearchBox'
 import { BusyLabel } from './busy'
 
@@ -134,7 +135,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
             <ClearSearch onClear={onClearSearch} />
             <Link
               className="text-link underline"
-              to={`/help?${new URLSearchParams({ about: t('salon.searchHelpAbout', { q: shown }), text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }) })}`}
+              to={chatLink({ text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }), from: 'salons/search' })}
             >
               {t('salon.letUsKnow')}
             </Link>
@@ -153,7 +154,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
             <AnotherPlace />
             <Link
               className="text-link underline"
-              to={`/help?${new URLSearchParams({ about: t('salon.addSalonsHelpAbout'), text: t('salon.addSalonsHelpText', { lat: lat.toFixed(4), lng: lng.toFixed(4) }) })}`}
+              to={chatLink({ text: `${t('salon.addSalonsHelpAbout')}\n${t('salon.addSalonsHelpText', { lat: lat.toFixed(4), lng: lng.toFixed(4) })}`, from: 'salons' })}
             >
               {t('salon.letUsKnow')}
             </Link>

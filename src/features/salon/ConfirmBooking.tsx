@@ -18,6 +18,7 @@ import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { BOOKING_RULES } from '../guide/rules'
 import { CallUs } from '../help/CallUs'
+import { chatLink } from '../help/helpLink'
 
 /** A booking can't be moved within this many minutes of its start (the backend's LATE_CANCEL). */
 const LATE_CANCEL_MIN = 60
@@ -256,10 +257,11 @@ export function ConfirmBooking() {
               {' '}
               <Link
                 className="underline"
-                to={`/help?${new URLSearchParams({
-                  about: t('howto.missedSubject'),
+                to={chatLink({
+                  topic: 'BOOKING',
                   text: error.until ? t('salon.blockedHelpText', { time: dateTimeIst(error.until) }) : t('salon.blockedHelpTextNoTime'),
-                })}`}
+                  from: 'confirm',
+                })}
               >
                 {t('salon.blockedWriteToUs')}
               </Link>
@@ -310,10 +312,10 @@ export function ConfirmBooking() {
               {' '}
               <Link
                 className="underline"
-                to={`/help?${new URLSearchParams({
-                  about: salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : t('salon.confirmTitle'),
-                  text: t('salon.bookFailedText', { reason: error.message }),
-                })}`}
+                to={chatLink({
+                  text: `${salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : t('salon.confirmTitle')}\n${t('salon.bookFailedText', { reason: error.message })}`,
+                  from: 'confirm',
+                })}
               >
                 {t('salon.writeToUsAbout')}
               </Link>

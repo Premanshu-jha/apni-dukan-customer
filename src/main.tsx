@@ -11,7 +11,9 @@ import { claimSubscription, closeShownNotifications, dropBrowserSubscription, re
 import { isSlotsKey } from './api/salons'
 import { App } from './app/App'
 import { NativeBridge } from './app/NativeBridge'
-import { forgetHelpDrafts } from './features/help/drafts'
+import { chatKeys } from './api/chat'
+import { forgetChat } from './features/chat/forget'
+import { followConnection, openOutbox } from './features/chat/outbox'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdatePrompt } from './components/UpdatePrompt'
 import { forgetReturn } from './features/auth/flow'
@@ -51,7 +53,7 @@ whenSessionEnds(() => {
   void dropBrowserSubscription()
   void closeShownNotifications()
   forgetReturn()
-  forgetHelpDrafts()
+  forgetChat()
   useDraft.getState().clear()
   // A shared phone: the next person mustn't see this one's saved address or last GPS point
   useLocation.getState().clear()
@@ -63,6 +65,8 @@ whenSessionEnds(() => {
 // Each new sign-in claims this browser's notification address for the person now signed in.
 useSession.subscribe((now, before) => {
   if (now.status === 'signedIn' && before.status !== 'signedIn') void claimSubscription()
+  // Messages to support written without internet, or still going up when the app was closed, go on their way
+  if (now.status === 'signedIn' && now.user && now.user.id !== before.user?.id) openOutbox(queryClient, now.user.id)
   // Signed out in any way, also from another tab: this tab forgets the places too (its draft is its own)
   if (now.status === 'signedOut' && before.status === 'signedIn') useLocation.getState().clear()
 })
@@ -71,7 +75,7 @@ useSession.subscribe((now, before) => {
 // here does: their cached bookings, requests and salons, help drafts, where they were going, what they searched for
 followOtherTabs(() => {
   forgetReturn()
-  forgetHelpDrafts()
+  forgetChat()
   useSalonSearch.getState().clear()
   queryClient.clear()
 })
@@ -86,6 +90,9 @@ async function start() {
     if (!ok && useSession.getState().refreshToken) useSession.setState({ status: 'signedIn' })
   }
   void registerWorker()
+  followConnection()
+  const me = useSession.getState().user
+  if (useSession.getState().status === 'signedIn' && me) openOutbox(queryClient, me.id)
   // A message arrived while the app is open (the website: from the service worker; the Play Store app: from Firebase)
   navigator.serviceWorker?.addEventListener('message', (e: MessageEvent<{ kind?: string }>) => {
     if (e.data?.kind !== 'push') return
@@ -117,6 +124,8 @@ async function start() {
 function refreshForMessage() {
   void queryClient.invalidateQueries({ queryKey: ['inbox'] })
   void queryClient.invalidateQueries({ queryKey: ['bookings'] })
+  // Support may have answered: the open chat, and the count on Help
+  void queryClient.invalidateQueries({ queryKey: chatKeys.all })
   void queryClient.invalidateQueries({ predicate: (q) => isSlotsKey(q.queryKey) })
 }
 

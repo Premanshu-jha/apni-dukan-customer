@@ -5,6 +5,7 @@ import { fieldError, isApiError, messageOf } from '../../api/errors'
 import type { Booking, RatingTag } from '../../api/types'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
+import { chatLink } from '../help/helpLink'
 import { dateTimeIst } from '../../lib/ist'
 import { canRate, MAX_COMMENT, TAGS, tagText } from '../../lib/ratings'
 
@@ -60,10 +61,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             {t('ratings.badVisit')}{' '}
             <Link
               className="font-semibold text-link underline"
-              to={`/help?${new URLSearchParams({
-                about: t('ratings.badVisitAbout', { salon: booking.salonName }),
-                text: t('ratings.badVisitText', { no: booking.bookingNo, salon: booking.salonName }),
-              })}`}
+              to={chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo, salon: booking.salonName }) })}
             >
               {t('ratings.tellClozest')}
             </Link>

@@ -19,6 +19,8 @@ import { ServiceIcon } from '../../components/ServiceIcon'
 import { Hint } from '../guide/Hint'
 import { VisitTip } from '../guide/HomeGuide'
 import { CallUs } from '../help/CallUs'
+import { chatLink } from '../help/helpLink'
+import { LineIcon } from '../../components/LineIcon'
 
 /** The reason the backend gives a missed mark the salon took back (SalonDayService.undoNoShow). */
 const NO_SHOW_UNDONE = 'No-show undone'
@@ -247,10 +249,7 @@ export function BookingDetail() {
         <Banner tone="warn">
           {t('bookings.missedByMistake')}{' '}
           <Link
-            to={`/help?${new URLSearchParams({
-              about: t('howto.missedSubject'),
-              text: t('bookings.missedText', { no: b.bookingNo, when: dateTimeIst(b.startsAt), salon: b.salonName }),
-            })}`}
+            to={chatLink({ topic: 'BOOKING', booking: b.id, text: t('bookings.missedText', { no: b.bookingNo, when: dateTimeIst(b.startsAt), salon: b.salonName }) })}
             className="font-semibold underline"
           >
             {t('bookings.tellUs')}
@@ -264,10 +263,7 @@ export function BookingDetail() {
             {t('bookings.bookAnotherTime')}
           </Link>
           <Link
-            to={`/help?${new URLSearchParams({
-              about: t('bookings.helpAbout', { no: b.bookingNo }),
-              text: t('bookings.salonCancelledText', { no: b.bookingNo, salon: b.salonName }),
-            })}`}
+            to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id, text: t('bookings.salonCancelledText', { no: b.bookingNo, salon: b.salonName }) })}
             className="py-1 text-center text-sm text-link underline"
           >
             {t('bookings.tellUsWhatHappened')}
@@ -407,15 +403,25 @@ export function BookingDetail() {
           </Button>
         </div>
       </Sheet>
-      <Link
-        to={`/help?${new URLSearchParams({
-          about: t('bookings.helpAbout', { no: b.bookingNo }),
-          text: t('bookings.helpText', { no: b.bookingNo }),
-        })}`}
-        className="py-2 text-center text-sm text-link underline"
-      >
-        {t('bookings.needHelp')}
-      </Link>
+      {/* The chat with this visit already picked (the salon never sees it) */}
+      {b.status === 'COMPLETED' ? (
+        <Link to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id })} className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-raised">
+          <span className="text-link">
+            <LineIcon name="chat" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col break-words">
+            <span className="font-semibold">{t('chat.somethingWrong')}</span>
+            <span className="text-sm text-muted">{t('chat.tellUsChat')}</span>
+          </span>
+          <span aria-hidden className="text-xl text-muted">
+            ›
+          </span>
+        </Link>
+      ) : (
+        <Link to={chatLink({ topic: 'BOOKING', booking: b.id })} className="py-2 text-center text-sm text-link underline">
+          {t('bookings.needHelp')}
+        </Link>
+      )}
       <CallUs about={t('bookings.helpAbout', { no: b.bookingNo })} />
     </Page>
   )

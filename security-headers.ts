@@ -60,8 +60,9 @@ export function securityHeaders(env: HeaderSettings): Record<string, string> {
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Content-Type-Options': 'nosniff',
-    // Only the location is used (salons near you, a saved place's address); everything else is off, for this page and any frame in it
-    'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=()',
+    // The location (salons near you, a saved place's address) and the microphone (a voice message to support) are used, by
+    // this page only; everything else is off, for it and any frame in it
+    'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(self), payment=(), usb=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=()',
   }
 }
 

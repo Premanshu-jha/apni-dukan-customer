@@ -6,6 +6,7 @@ import { registerPlugin } from '@capacitor/core'
  */
 interface AppSettingsPlugin {
   openNotifications(): Promise<void>
+  openAppDetails(): Promise<void>
   dropPushToken(): Promise<void>
   nativeInfo(): Promise<NativeInfo>
 }
@@ -27,6 +28,11 @@ export const AppSettings = registerPlugin<AppSettingsPlugin>('AppSettings')
 /** Opens Android's notification settings for this app (turned off there: one tap instead of a menu path). */
 export async function openNotificationSettings(): Promise<void> {
   await AppSettings.openNotifications().catch(() => {})
+}
+
+/** Opens Android's page for this app, with its permissions (the microphone, refused for good, is allowed only there). */
+export async function openAppDetails(): Promise<void> {
+  await AppSettings.openAppDetails().catch(() => {})
 }
 
 /**
