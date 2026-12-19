@@ -4,10 +4,10 @@ import type { BrowserContext, Page } from '@playwright/test'
 import { addDays, istInstant, todayIst, type MockApi, type MockBarber } from './mockApi'
 import { expect, signedIn, test } from './helpers'
 
-/** A photo (a data: address, as small as a picture gets: the tests are about the card, not the face). */
-const FACE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="112" height="88"><rect width="112" height="88" fill="#7a4b2b"/></svg>')}`
-const RAVI: MockBarber = { id: 'r1', name: 'Ravi', photoUrl: FACE, bestAt: ['v3', 'v1'], busyAt: ['13:00', '17:15'] }
-const IMRAN: MockBarber = { id: 'r2', name: 'Imran', photoUrl: FACE, does: ['v1', 'v2'], bestAt: ['v2'] }
+/** A photo of this shape (a data: address; the tests are about the card, not the face). */
+const photo = (w: number, h: number) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#7a4b2b"/></svg>`)}`
+const RAVI: MockBarber = { id: 'r1', name: 'Ravi', photoUrl: photo(300, 530), bestAt: ['v3', 'v1'], busyAt: ['13:00', '17:15'] }
+const IMRAN: MockBarber = { id: 'r2', name: 'Imran', photoUrl: photo(640, 300), does: ['v1', 'v2'], bestAt: ['v2'] }
 const LONG: MockBarber = { id: 'r3', name: 'వెంకట సుబ్రహ్మణ్యం', photoUrl: null }
 const copy = (...b: MockBarber[]) => b.map((x) => ({ ...x }))
 
@@ -58,7 +58,7 @@ test('Anyone is chosen; a barber shows only his times, is on Confirm and the boo
   await expect(ravi).toHaveAttribute('aria-pressed', 'true')
   await expect(ravi).toBeFocused()
   await expect(time(page, '1:00 PM')).toHaveCount(0)
-  await expect(page.getByRole('status').filter({ hasText: 'With Ravi. The times below changed.' })).toBeAttached()
+  await expect(page.getByText('With Ravi. The times below changed.')).toBeAttached()
   await time(page, '3:45 PM').click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await expect(page.getByText('With Ravi')).toBeVisible()
@@ -99,7 +99,7 @@ test('only barbers who do every chosen service; one left: no choice; chosen befo
   await page.getByRole('button', { name: 'Back' }).click()
   await page.getByLabel(/Hair colour/).check()
   await page.getByRole('button', { name: 'Pick a time' }).click()
-  await expect(page.getByText("Imran doesn't do all of these services. We chose Anyone for you.")).toBeVisible()
+  await expect(page.getByText("Imran doesn't do all of these services. We chose 'Anyone' for you.")).toBeVisible()
   await expect(page.getByText('Who would you like?')).toHaveCount(0)
   await expect(time(page, '1:00 PM')).toBeVisible()
 })
@@ -139,7 +139,7 @@ test('someone takes his time meanwhile: he stays chosen, anyone free then is one
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/salons\/s1\/book$/)
-  await expect(page.getByText('Someone just booked that time with Ravi. Pick another time, or anyone.')).toBeVisible()
+  await expect(page.getByText('Someone just booked that time with Ravi. Pick another time, or choose \'Anyone\'.')).toBeVisible()
   await expect(who(page).getByRole('button', { name: /^Ravi/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(time(page, '3:45 PM')).toHaveCount(0)
   expect(api.bookings).toHaveLength(0)
@@ -162,7 +162,7 @@ test('he left before they booked: said plainly with Anyone chosen, from the list
   // Coming back later to the half-made booking
   api.barbers[0].off = true
   await page.reload()
-  await expect(page.getByText("Ravi isn't taking bookings here any more. We chose Anyone for you.")).toBeVisible()
+  await expect(page.getByText("Ravi isn't taking bookings here any more. We chose 'Anyone' for you.")).toBeVisible()
   await expect(who(page).getByRole('button', { name: 'Anyone' })).toHaveAttribute('aria-pressed', 'true')
   await expect(who(page).getByRole('button', { name: /^Ravi/ })).toHaveCount(0)
 
@@ -174,7 +174,7 @@ test('he left before they booked: said plainly with Anyone chosen, from the list
   api.barbers[1].off = true
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/salons\/s1\/book$/)
-  await expect(page.getByText("Imran isn't taking bookings here any more. We chose Anyone for you.")).toBeVisible()
+  await expect(page.getByText("Imran isn't taking bookings here any more. We chose 'Anyone' for you.")).toBeVisible()
   expect(api.bookings).toHaveLength(0)
 })
 
@@ -283,7 +283,7 @@ test('book again brings the same barber; gone since, it says so', async ({ page,
   await page.goto('/')
   await page.getByRole('link', { name: 'Book now' }).click()
   await page.getByRole('button', { name: 'Pick a time' }).click()
-  await expect(page.getByText("Ravi isn't taking bookings here any more. We chose Anyone for you.")).toBeVisible()
+  await expect(page.getByText("Ravi isn't taking bookings here any more. We chose 'Anyone' for you.")).toBeVisible()
 })
 
 /** How many rows of times are whole above the button, before any scrolling. */
@@ -294,7 +294,7 @@ const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   return new Set(tops.map((b) => Math.round(b.getBoundingClientRect().top))).size
 }, slot.source)
 
-for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2], ['hi', 130, 1], ['te', 130, 1], ['ta', 130, 1]] as const) {
+for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2], ['hi', 130, 2], ['te', 130, 2], ['ta', 130, 2], ['kn', 130, 2], ['mr', 130, 2], ['en', 130, 2]] as const) {
   test(`${lang} at ${zoom}% on a 360x640 phone: the times still show under the barbers, and no name is cut`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await withThree(context, api)
@@ -302,6 +302,8 @@ for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2]
       localStorage.setItem('language', l as string)
       document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${z}%` })
     }, [lang, zoom] as const)
+    // A usual morning, as full of times as a real salon's
+    api.extraTimes = ['10:15', '10:30', '10:45', '11:00', '11:15'].map((t) => ({ date: addDays(todayIst(), 1), time: t }))
     await page.goto('/salons/s1?services=v1,v2')
     await page.getByRole('button', { name: words(lang, 'salon').pickTime }).click()
     await page.getByRole('button', { name: new RegExp(`^${words(lang, 'misc').dayTomorrow}`) }).click()
@@ -313,6 +315,9 @@ for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2]
     expect(await rowsShown(page, /^1?\d:\d\d [AP]M/)).toBeGreaterThanOrEqual(rows)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     // Names wrap, never cut
+    // A face is never cut: the whole photo is inside its box, whatever its shape
+    const faces = await group.evaluate((g) => [...g.querySelectorAll('img[data-face]')].map((i) => getComputedStyle(i).objectFit))
+    expect(new Set(faces)).toEqual(new Set(['contain']))
     const cut = await group.evaluate((g) => [...g.querySelectorAll('button span.font-semibold')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent))
     expect(cut).toEqual([])
   })

@@ -164,7 +164,10 @@ export function Page({
   help,
   children,
   footer,
+  tight = false,
 }: {
+  /** Less room between the parts, for a screen that must show a lot; 'small': large text on a low phone, the bar and the button closer too */
+  tight?: boolean | 'small'
   title?: string
   back?: boolean | string
   /** With a string `back`: go there in place of this screen (no history entry), so Back can't loop */
@@ -215,7 +218,7 @@ export function Page({
           {/* A long title (a salon's name, a Tamil or Telugu one at large text) wraps onto as many lines as it needs, never
               cut, and never pushes Help off the screen */}
           {title && (
-            <h1 className={`min-w-0 flex-1 font-display text-lg font-semibold break-words ${back ? '' : 'px-2'}`}>{title}</h1>
+            <h1 className={`min-w-0 flex-1 font-display font-semibold break-words ${tight === 'small' ? 'text-base leading-snug' : 'text-lg'} ${back ? '' : 'px-2'}`}>{title}</h1>
           )}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">
@@ -224,9 +227,9 @@ export function Page({
           )}
         </header>
       )}
-      <main className="flex flex-1 flex-col gap-4 px-4 py-4">{children}</main>
+      <main className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>{children}</main>
       {footer && (
-        <div className="sticky bottom-0 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className={`sticky bottom-0 border-t border-line bg-bg/95 px-4 backdrop-blur ${tight === 'small' ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {footer}
         </div>
       )}

@@ -9,6 +9,6 @@
   "CONSENT_NEEDED": "Please agree to the privacy policy first.",
   "TICKET_CLOSED": "This request was closed a while ago. Start a new request instead.",
   "TOO_MANY_REOPENS": "This request was opened again several times today. Start a new request instead.",
-  "BARBER_NOT_AVAILABLE": "This person can't be booked for these services now. Choose someone else, or anyone.",
+  "BARBER_NOT_AVAILABLE": "This person can't be booked for these services now. Choose someone else, or 'Anyone'.",
   "BARBER_CHANGED": "The salon changed the barber again. See who it is now."
 }

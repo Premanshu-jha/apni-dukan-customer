@@ -154,9 +154,11 @@ export function MoveBooking() {
       )}
       {gone && <Banner tone="info">{t('barber.gone', { name: gone.name })}</Banner>}
       <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} />
-      <p role="status" className="sr-only">
-        {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
-      </p>
+      {canChoose(list.data) && (
+        <p aria-live="polite" className="sr-only">
+          {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
+        </p>
+      )}
       <DateChips
         legend={!withBarbers}
         days={dayLoads}

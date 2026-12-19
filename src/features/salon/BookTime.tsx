@@ -13,6 +13,7 @@ import { useBarberChoice } from './useBarberChoice'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
 import { serviceName } from '../../lib/serviceName'
+import { useTightScreen } from '../../lib/textSize'
 
 const NO_SERVICES: string[] = []
 
@@ -29,6 +30,7 @@ export function BookTime() {
   const ready = draft?.salonId === id && draft.serviceIds.length > 0
   const date = draft?.date ?? todayIst()
   // The picked time was taken by someone else while on screen (a refresh no longer lists it)
+  const tight = useTightScreen()
   const [taken, setTaken] = useState(false)
   // They picked a day or a barber themselves; and the full day the screen moved on from by itself
   const [chose, setChose] = useState(false)
@@ -96,6 +98,7 @@ export function BookTime() {
     <Page
       back={`/salons/${id}`}
       title={t('salon.pickTimeTitle')}
+      tight={tight ? 'small' : true}
       help={salon.data ? { about: t('guide.aboutPickTime', { salon: salon.data.name }) } : undefined}
       footer={
         <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
@@ -104,7 +107,7 @@ export function BookTime() {
       }
     >
       {/* Where and what was picked, to check before choosing a time: short, so the times still show on a small phone */}
-      <p className="text-sm leading-snug">
+      <p className={`${tight ? 'text-xs' : 'text-sm'} leading-snug`}>
         <span className="font-semibold">{salon.data?.name}</span>
         <span className="text-muted">
           {picked.length > 0 && ` · ${picked.join(', ')}`}
@@ -141,9 +144,11 @@ export function BookTime() {
         <Banner tone="info">{t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}</Banner>
       )}
       <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} />
-      <p role="status" className="sr-only">
-        {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
-      </p>
+      {withBarbers && (
+        <p aria-live="polite" className="sr-only">
+          {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
+        </p>
+      )}
       <DateChips
         legend={!withBarbers}
         value={date}

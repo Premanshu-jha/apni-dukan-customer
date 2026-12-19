@@ -14,6 +14,7 @@ import type { CancelTerms, SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
 import { LoyaltyTerms } from './LoyaltyTerms'
 import { rupees } from '../../lib/money'
+import { useTightScreen } from '../../lib/textSize'
 
 export function DateChips({
   value,
@@ -111,6 +112,7 @@ export function SlotGrid({
   onSelectedGone?: () => void
 }) {
   const t = useT()
+  const tight = useTightScreen()
   const slots = useSlots(salonId, serviceIds, date, moving, barber?.id)
   // My own bookings (the cached list My bookings and Home use): times that clash with them are left out
   const mine = useUpcomingBookings({ staleTime: 30_000 })
@@ -252,13 +254,13 @@ export function SlotGrid({
         </p>
       )}
       {groups.map((g) => (
-        <section key={g.id} aria-label={g.name} className="flex flex-col gap-2">
+        <section key={g.id} aria-label={g.name} className={`flex flex-col ${tight ? 'gap-1' : 'gap-2'}`}>
           <h3 className="text-sm font-medium text-muted">{g.name}</h3>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className={`grid grid-cols-3 sm:grid-cols-4 ${tight ? 'gap-x-2 gap-y-1.5' : 'gap-2'}`}>
             {g.list.map((s) => (
               <Chip compact key={s.startAt} selected={s.startAt === selected} onClick={() => onPick(s.startAt, termsOf(s), priceOf(s))}>
                 {/* The start, and under it when the visit ends (start + the picked services' time) */}
-                <span className="flex flex-col items-center py-1 leading-tight whitespace-nowrap">
+                <span className={`flex flex-col items-center leading-tight whitespace-nowrap ${tight ? '' : 'py-1'}`}>
                   <span>
                     {clock12(s.time)}
                     {s.listPricePaise != null && (

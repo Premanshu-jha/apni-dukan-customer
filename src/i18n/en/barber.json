@@ -8,7 +8,7 @@
   "noneBody": "See times with anyone, or {name}'s next free day.",
   "showAny": "Show anyone's times",
   "nextDay": "{name}: {day}",
-  "taken": "Someone just booked that time with {name}. Pick another time, or anyone.",
+  "taken": "Someone just booked that time with {name}. Pick another time, or choose 'Anyone'.",
   "with": "With {name}",
   "ifAway": "If the salon changes your barber, we tell you, and you choose what to do.",
   "changedTitle": "The salon changed your barber to {now}, same time.",
@@ -23,8 +23,8 @@
     "other": "Your visit is in {count} minutes, so it can't be moved now."
   },
   "kept": "Done. See you with {name}.",
-  "gone": "{name} isn't taking bookings here any more. We chose Anyone for you.",
-  "notAll": "{name} doesn't do all of these services. We chose Anyone for you.",
+  "gone": "{name} isn't taking bookings here any more. We chose 'Anyone' for you.",
+  "notAll": "{name} doesn't do all of these services. We chose 'Anyone' for you.",
   "timesChanged": "The times below changed.",
   "listFailed": "We couldn't show who you can choose. You can still book with anyone."
 }

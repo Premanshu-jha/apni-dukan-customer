@@ -7,21 +7,35 @@ import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { firstLetter } from '../../lib/firstLetter'
+import { useTightScreen } from '../../lib/textSize'
 
 /** From this many barbers a row to slide is too long: "See all" opens them as a wall of photos. */
 export const SEE_ALL_FROM = 7
 
-/** The photo, filling its box; none (or one that doesn't load): the first letter, large, never a grey blank. */
-export function BarberPhoto({ name, url, className = '' }: { name: string; url: string | null | undefined; className?: string }) {
+/**
+ * The photo, always whole: people choose by the face, and a tall or a wide photo cropped to the box would cut it. The
+ * room left beside it is the same photo, blurred. None (or one that doesn't load): the first letter, large, never a
+ * grey blank.
+ */
+export function BarberPhoto({ name, url, small = false, className = '' }: {
+  name: string
+  url: string | null | undefined
+  /** In a box under 60 px: a smaller letter */
+  small?: boolean
+  className?: string
+}) {
   // The link that failed: a fresh one (read again) is tried again
   const [failed, setFailed] = useState<string | null>(null)
   return (
     <span className={`relative block overflow-hidden bg-linear-150 from-[#2a69bd] to-raised ${className}`}>
       {url && failed !== url ? (
-        // The name is always written beside it
-        <img src={url} alt="" loading="lazy" onError={() => setFailed(url)} className="absolute inset-0 h-full w-full object-cover object-[50%_20%]" />
+        <>
+          <img src={url} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-125 object-cover opacity-70 blur-md" />
+          {/* The name is always written beside it */}
+          <img src={url} alt="" loading="lazy" onError={() => setFailed(url)} data-face className="absolute inset-0 h-full w-full object-contain" />
+        </>
       ) : (
-        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-4xl font-semibold text-white">
+        <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center font-display font-semibold text-white ${small ? 'text-xl' : 'text-4xl'}`}>
           {firstLetter(name)}
         </span>
       )}
@@ -68,12 +82,14 @@ function BestAtShort({ bestAt }: { bestAt: BestAt[] }) {
 }
 
 /** One card to tap: a photo on top, who it is, and what he is best at. */
-function ChoiceCard({ on, name, picture, wall = false, onClick, children }: {
+function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, children }: {
   on: boolean
   name: string
   picture: ReactNode
   /** In "See all": taller, two across */
   wall?: boolean
+  /** Large text on a low screen: a small square photo with the whole face, the name beside it, so the times still show */
+  tight?: boolean
   onClick: () => void
   children?: ReactNode
 }) {
@@ -82,17 +98,17 @@ function ChoiceCard({ on, name, picture, wall = false, onClick, children }: {
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative flex flex-col overflow-hidden rounded-2xl bg-surface text-left ${wall ? 'w-full' : `${name.length > 14 ? 'w-[138px]' : 'w-[112px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line'}`}
+      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[112px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line'}`}
     >
-      <span className={`relative block w-full ${wall ? 'h-[124px]' : 'h-[88px]'}`}>
+      <span className={`relative block ${wall ? 'h-[124px] w-full' : tight ? 'my-1.5 ml-1.5 h-14 w-14 shrink-0 overflow-hidden rounded-xl' : 'h-[88px] w-full'}`}>
         {picture}
-        {on && (
-          <span className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-ink">
-            <LineIcon name="check" size={16} />
-          </span>
-        )}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 py-1.5">
+      {on && (
+        <span className={`absolute flex items-center justify-center rounded-full bg-brand text-brand-ink ${tight ? 'top-0.5 left-0.5 h-5 w-5' : 'top-1.5 right-1.5 h-6 w-6'}`}>
+          <LineIcon name="check" size={tight ? 14 : 16} />
+        </span>
+      )}
+      <span className={`flex min-w-0 flex-1 flex-col gap-0.5 px-2.5 ${tight ? 'py-1' : 'py-1.5'}`}>
         <span className="text-sm leading-snug font-semibold break-words">{name}</span>
         {children}
       </span>
@@ -101,21 +117,21 @@ function ChoiceCard({ on, name, picture, wall = false, onClick, children }: {
 }
 
 /** Anyone: the salon's own faces behind the sign for people. */
-function AnyonePicture({ barbers }: { barbers: Barber[] }) {
+function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: boolean }) {
   const faces = barbers.filter((b) => b.photoUrl).slice(0, 4)
   return (
     <span className="absolute inset-0 block bg-linear-150 from-[#2a69bd] to-raised">
       {faces.length >= 2 && (
         <span className={`absolute inset-0 grid ${faces.length === 4 ? 'grid-cols-2' : faces.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {faces.map((b) => (
-            <BarberPhoto key={b.id} name={b.name} url={b.photoUrl} className="h-full w-full" />
+            <BarberPhoto key={b.id} small name={b.name} url={b.photoUrl} className="h-full w-full" />
           ))}
         </span>
       )}
-      {faces.length >= 2 && <span className="absolute inset-0 bg-brand-deep/45" />}
+      {faces.length >= 2 && <span className="absolute inset-0 bg-bg/40" />}
       <span className="absolute inset-0 flex items-center justify-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-bg/85 text-white">
-          <LineIcon name="people" size={26} />
+        <span className={`flex items-center justify-center rounded-full bg-bg/85 text-white ${tight ? 'h-7 w-7' : 'h-12 w-12'}`}>
+          <LineIcon name="people" size={tight ? 17 : 26} />
         </span>
       </span>
     </span>
@@ -145,6 +161,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
   const t = useT()
   const title = useId()
   const [seeAll, setSeeAll] = useState(false)
+  const tight = useTightScreen()
   // Whoever is chosen is kept in sight (picked in "See all", or on a visit booked again, he can be far along the row)
   const row = useRef<HTMLDivElement>(null)
   const shown = list.data !== undefined
@@ -205,14 +222,14 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
   if (!canChoose(list.data)) return null
 
   const anyone = (wall: boolean) => (
-    <ChoiceCard on={chosen === null} wall={wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} />} onClick={() => pick(null)}>
+    <ChoiceCard on={chosen === null} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
       {wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
     </ChoiceCard>
   )
   const card = (b: Barber, wall: boolean) => {
     const best = bookedFirst(b.bestAt, serviceIds)
     return (
-      <ChoiceCard key={b.id} on={chosen?.id === b.id} wall={wall} name={b.name} picture={<BarberPhoto name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+      <ChoiceCard key={b.id} on={chosen?.id === b.id} wall={wall} tight={tight && !wall} name={b.name} picture={<BarberPhoto small={tight && !wall} name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
         {wall ? <BestAtLine bestAt={best} /> : <BestAtShort bestAt={best} />}
       </ChoiceCard>
     )
@@ -229,7 +246,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
           {t('barber.title')}
         </h2>
         {barbers.length >= SEE_ALL_FROM && (
-          <button type="button" className="-my-3 inline-flex min-h-12 shrink-0 items-center text-sm font-semibold whitespace-nowrap text-link underline underline-offset-4" onClick={() => setSeeAll(true)}>
+          <button type="button" className={`-my-3 inline-flex min-h-12 shrink-0 items-center ${tight ? 'text-xs' : 'text-sm'} font-semibold whitespace-nowrap text-link underline underline-offset-4`} onClick={() => setSeeAll(true)}>
             {t('barber.seeAll', { count: barbers.length })}
           </button>
         )}
