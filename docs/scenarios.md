@@ -305,38 +305,38 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 294 | Email later | Browsing with the email pending: Home, a salon, My bookings, messages, choosing where to find salons | — | No detour | — | e2e:email-later "changing the name…" (browsing part) | OK-tested |
 | 295 | Email later | Back on the email screen | — | Leaves it for later (Home from a direct link) | — | e2e:email-later "the banner opens…" | OK-tested |
 | 296 | Email later | An old link to /welcome/email | — | Goes to /verify-email | — | e2e:email-later "an old sign-up link…" | OK-tested |
-| 297 | Need help | Send a question | `POST /helpdesk/tickets {app: CUSTOMER, subject?, message}` 201 `{number, sentTo}`; an email with the ticket number | "We've got it: ticket CLZ-1001… reply to {email}"; Back to Home | HelpdeskIT.aCustomersQuestionGoesToTheSupportPerson… | e2e:email-later "Need help…"; e2e:scenarios "no salons nearby…" | OK-tested |
-| 298 | Need help | Message too short or long | 400 VALIDATION_FAILED | Counted while typing; Send off with the reason under the box | HelpdeskIT.theMessageIsChecked… | e2e:email-later "Need help…" | OK-tested |
-| 299 | Need help | Many in an hour | 429 TOO_MANY_TICKETS | The backend's words; what was typed is kept | HelpdeskIT.theMessageIsChecked… | — | OK-untested (app) |
-| 300 | Need help | Leaving, reloading or a failed send | — | What was typed is kept until it's sent; a double tap sends once | — | e2e:email-later "Need help…" | OK-tested |
-| 301 | Need help | INCONVENIENCE: a mailto link opened a mail app the person may not use | — | Profile's "Write to support" opens the in-app form; the address is still shown to copy | — | e2e:email-later | OK-tested (fixed) |
-| 302 | Need help | INCONVENIENCE: the support address was on a domain we don't use (apnidukan.in) | — | support@clozest.in (`VITE_SUPPORT_EMAIL` default) | — | — | OK-untested (fixed; the e2e build uses its own address) |
+| 297 | Need help | Send a question | `POST /helpdesk/tickets {app: CUSTOMER, subject?, message}` 201 `{number, sentTo}`; an email with the ticket number | "We've got it: ticket CLZ-1001… reply to {email}"; Back to Home | HelpdeskIT.aCustomersQuestionGoesToTheSupportPerson… | e2e:email-later "Need help…"; e2e:scenarios "no salons nearby…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 298 | Need help | Message too short or long | 400 VALIDATION_FAILED | Counted while typing; Send off with the reason under the box | HelpdeskIT.theMessageIsChecked… | e2e:email-later "Need help…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 299 | Need help | Many in an hour | 429 TOO_MANY_TICKETS | The backend's words; what was typed is kept | HelpdeskIT.theMessageIsChecked… | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 300 | Need help | Leaving, reloading or a failed send | — | What was typed is kept until it's sent; a double tap sends once | — | e2e:email-later "Need help…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 301 | Need help | INCONVENIENCE: a mailto link opened a mail app the person may not use | — | Profile's "Write to support" opens the in-app form; the address is still shown to copy | — | e2e:email-later | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 302 | Need help | INCONVENIENCE: the support address was on a domain we don't use (apnidukan.in) | — | support@clozest.in (`VITE_SUPPORT_EMAIL` default) | — | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
 | 303 | Home | Categories not open yet | — | Hidden: no tabs while only Salon is live (`categories.ts`) | — | — | OK-untested |
 | 304 | Email later | Deleting the account with the email pending | — | Never asks for an email first | — | e2e:email-later "deleting the account never asks…" | OK-tested |
 | 305 | Email later | Back on the email screen, then verifying later from Home or Profile | — | Goes Home (the old detour is forgotten), with "Email verified" | — | e2e:email-later "Back on the email screen forgets the detour…" | OK-tested |
 | 306 | Email later | Someone else signs in on the phone, or two tabs | — | Where to go after verifying is kept per tab and per person, never inherited | — | session.test "after verifying…" | OK-tested |
 | 307 | Email later | Verified on the way to a booking or Need help | — | "Email verified. Your account is secured." on that screen | — | — | OK-untested |
 | 308 | Email later | The code never arrives | — | "No code after a few minutes? Email us at support@…" (a mail link) on the code step | — | — | OK-untested |
-| 309 | Need help | Two people on one phone | — | The unsent message is kept per person: the next person never sees it | — | — | OK-untested |
-| 310 | Need help | Help with a booking | — | "Need help with this booking?" on the booking opens the form with its number filled in | — | e2e:email-later "a booking has a help link…" | OK-tested |
-| 311 | Need help | A refused send (too short after cleaning, a one-letter subject) | 400 VALIDATION_FAILED names the field; a one-letter subject is replaced by the message's first words | The field in words ("Your message: …"); the count matches the backend's | HelpdeskIT | — | OK-tested (backend) |
-| 312 | Need help | Sent, with a screen reader | — | Focus moves to "Sent: ticket CLZ-…" | — | e2e:email-later | OK-tested |
+| 309 | Need help | Two people on one phone | — | The unsent message is kept per person: the next person never sees it | — | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 310 | Need help | Help with a booking | — | "Need help with this booking?" on the booking opens the form with its number filled in | — | e2e:email-later "a booking has a help link…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 311 | Need help | A refused send (too short after cleaning, a one-letter subject) | 400 VALIDATION_FAILED names the field; a one-letter subject is replaced by the message's first words | The field in words ("Your message: …"); the count matches the backend's | HelpdeskIT | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 312 | Need help | Sent, with a screen reader | — | Focus moves to "Sent: ticket CLZ-…" | — | e2e:email-later | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
 | 313 | Email later | Changing the mobile number with the email pending | `/auth/me/phone/send-code` 200 `{secondCodeTo: PHONE}` | No detour to the email screen: the second code goes to the number they have now; the banner stays after | AuthIT (second code to the current number) | e2e:email-later "changing the mobile number never waits…" | OK-tested |
-| 314 | My requests | See what I asked support | `GET /helpdesk/tickets` 200 (latest 30, newest activity first) | Profile → "My requests": number, subject, "With our support team" / "We replied" / "Resolved", when the last message was | HelpdeskIT.myRequestsShowOnlyMineAndICanAddToThem | e2e:my-requests | OK-tested |
-| 315 | My requests | Read support's reply in the app | `GET /helpdesk/tickets/{id}` (support's first name on its replies; never the internal history) | The conversation, "Clozest support · Neha"; re-read every 30 s (that re-read is untested) | HelpdeskIT.myRequests… | e2e:my-requests "after sending…" (on reload) | OK-tested |
-| 316 | My requests | Add to a request | `POST …/messages {message}` 200 → back to support (OPEN) | "Sent. Our support team will read it and reply."; a double tap sends once | HelpdeskIT.myRequests… | e2e:my-requests "after sending…" | OK-tested |
-| 317 | My requests | Write on a resolved request | reopened (OPEN) | Box label "Write again (opens it again)" | HelpdeskIT.myRequests… | e2e:my-requests "a resolved request…" | OK-tested |
-| 318 | My requests | Too many messages | 429 TOO_MANY_MESSAGES (20 of theirs an hour, new questions and emails included) | The backend's words; what was typed is kept | HelpdeskIT.addingFromTheAppIsLimitedAndASendRepeatedAfterALostAnswerIsKeptOnce | e2e:my-requests "a resolved request…" | OK-tested |
-| 319 | My requests | Someone else's request (a typed or shared link) | 404 NOT_FOUND | "Request not found" | HelpdeskIT.myRequests… | e2e:my-requests "no requests yet…" | OK-tested |
-| 320 | My requests | None yet | `[]` | "No requests yet" with "Write to support" | — | e2e:my-requests "no requests yet…" | OK-tested |
-| 321 | My requests | Leaving or reloading while typing | — | What was typed is kept per person and per request until sent | — | e2e:my-requests "after sending…" | OK-tested |
-| 322 | My requests | Offline while reading | — | The last answer stays with "Couldn't refresh" | — | — | OK-untested |
-| 323 | My requests | A message sent by email from an address we couldn't prove | not shown in the app (only proven ones and their own) | — | HelpdeskIT.anEmailWeCouldNotProveIsNeverShownInTheirApp | — | OK-tested (backend) |
-| 324 | My requests | INCONVENIENCE: after sending, nowhere to see the reply but email | — | "See it in My requests" after sending; Profile link "My requests (our replies and yours)" | — | e2e:my-requests | OK-tested (fixed) |
-| 325 | My requests | INCONVENIENCE: attachments | counted only | "📎 N files sent by email (they stay in that email)"; to send one, reply to our email | — | — | N/A-v1 (decided: files stay in email) |
-| 326 | My requests | The arrows | — | The list ← goes back where they came from (Profile, Need help), else Profile; a request ← goes to the list; never round in a loop | — | e2e:my-requests "the arrows never go round…" | OK-tested (fixed) |
-| 327 | My requests | The answer to Send is lost on a weak network and they send again | the same words within two minutes are kept once | One message | HelpdeskIT.addingFromTheApp…KeptOnce | e2e:my-requests "a send whose answer was lost…" | OK-tested |
-| 328 | My requests | A 30 s re-read lands after a Send | the older re-read is cancelled | The message just sent stays | — | — | OK-untested (by design: onMutate cancels) |
+| 314 | My requests | See what I asked support | `GET /helpdesk/tickets` 200 (latest 30, newest activity first) | Profile → "My requests": number, subject, "With our support team" / "We replied" / "Resolved", when the last message was | HelpdeskIT.myRequestsShowOnlyMineAndICanAddToThem | e2e:my-requests | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 315 | My requests | Read support's reply in the app | `GET /helpdesk/tickets/{id}` (support's first name on its replies; never the internal history) | The conversation, "Clozest support · Neha"; re-read every 30 s (that re-read is untested) | HelpdeskIT.myRequests… | e2e:my-requests "after sending…" (on reload) | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 316 | My requests | Add to a request | `POST …/messages {message}` 200 → back to support (OPEN) | "Sent. Our support team will read it and reply."; a double tap sends once | HelpdeskIT.myRequests… | e2e:my-requests "after sending…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 317 | My requests | Write on a resolved request | reopened (OPEN) | Box label "Write again (opens it again)" | HelpdeskIT.myRequests… | e2e:my-requests "a resolved request…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 318 | My requests | Too many messages | 429 TOO_MANY_MESSAGES (20 of theirs an hour, new questions and emails included) | The backend's words; what was typed is kept | HelpdeskIT.addingFromTheAppIsLimitedAndASendRepeatedAfterALostAnswerIsKeptOnce | e2e:my-requests "a resolved request…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 319 | My requests | Someone else's request (a typed or shared link) | 404 NOT_FOUND | "Request not found" | HelpdeskIT.myRequests… | e2e:my-requests "no requests yet…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 320 | My requests | None yet | `[]` | "No requests yet" with "Write to support" | — | e2e:my-requests "no requests yet…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 321 | My requests | Leaving or reloading while typing | — | What was typed is kept per person and per request until sent | — | e2e:my-requests "after sending…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 322 | My requests | Offline while reading | — | The last answer stays with "Couldn't refresh" | — | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 323 | My requests | A message sent by email from an address we couldn't prove | not shown in the app (only proven ones and their own) | — | HelpdeskIT.anEmailWeCouldNotProveIsNeverShownInTheirApp | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 324 | My requests | INCONVENIENCE: after sending, nowhere to see the reply but email | — | "See it in My requests" after sending; Profile link "My requests (our replies and yours)" | — | e2e:my-requests | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 325 | My requests | INCONVENIENCE: attachments | counted only | "📎 N files sent by email (they stay in that email)"; to send one, reply to our email | — | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 326 | My requests | The arrows | — | The list ← goes back where they came from (Profile, Need help), else Profile; a request ← goes to the list; never round in a loop | — | e2e:my-requests "the arrows never go round…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 327 | My requests | The answer to Send is lost on a weak network and they send again | the same words within two minutes are kept once | One message | HelpdeskIT.addingFromTheApp…KeptOnce | e2e:my-requests "a send whose answer was lost…" | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
+| 328 | My requests | A 30 s re-read lands after a Send | the older re-read is cancelled | The message just sent stays | — | — | REPLACED by the chat (rows CH1–CH34, 2026-12-21) |
 | 329 | My requests | The list fails to refresh after it was shown | — | The list stays with "Couldn't refresh…" | — | — | OK-untested |
 | 330 | My requests | After sending a first question | the list is re-read | It shows at once, never "No requests yet" | — | e2e:my-requests "after sending…" | OK-tested |
 | 331 | My requests | Keyboard or screen reader after Send | — | Focus stays in the box; "Sent…" is announced | — | e2e:my-requests "a send whose answer was lost…" | OK-tested |
@@ -939,6 +939,8 @@ the tab screens and the new support number. No API change: nothing new is asked 
 
 ## Write to support while a request is open — 2026-12-12 (rounds 2 and 3 after the review panel: backend #103 V114, V115)
 
+> **Replaced on 2026-12-21** by the chat with Clozest support (section "Round 2026-12" below): the Need help form, My requests and Write to us's open list no longer exist in this app (the backend still serves them to older apps). The rows here stay as the history of what older apps do.
+
 Opening "Write to us" while a request is still open (OPEN: with our team; WAITING: we replied) can add the message to it, so one problem stays one ticket. The list is `GET /api/v1/helpdesk/tickets?open=true` (TicketService.mineOpen: every open one, up to 100, with `source` and `dueBy`); the add is `POST /api/v1/helpdesk/tickets/{id}/messages {message, fileIds, about}`. Logic in `src/features/help/openRequests.ts` (where it goes) and `addToOpen.ts` (the safe add), cards in `OpenRequestPicker.tsx`, wired in `NeedHelp.tsx`. Unit tests: `openRequests.test.ts`, `addToOpen.test.ts`.
 
 | # | Journey | Scenario | API behaviour (status + code, from the code) | App behaviour (screen, from the code) | Backend test | App test | Verdict |
@@ -1099,3 +1101,62 @@ Checked against `SalonWhatsAppController` /me/birthday (75–89), `SalonWhatsApp
 | A-OTP | Sign-in | The code's SMS | POST /auth/otp/send takes `app` (backend 3861623): the SMS carries that app's hash; missing or unknown: the plain SMS | The customer app sends `app: "CUSTOMER"` with the number (SMS Retriever then fills the code in); the fake backend takes the field and refuses any other unknown one | — | e2e:signup-and-book | OK-tested |
 | A-PHONE | Change mobile number | Not settled yet: a sign-in or an email verified under 24 hours ago (backend 795da3f, api.md §12; Nikhil) | 409 PHONE_CHANGE_TOO_SOON with details.retryAt and Retry-After, at send-code and at the change | "For your safety, you can change your number after {time}." ({time}: retryAt in India time, in the app's language), at either step; no Add email (an attacker could add their own) | — | e2e:change-phone "not settled yet…" (360 px/130% en, hi, te) | OK-tested (English) |
 | A-PUSHLIMIT | Notifications | The 6th new device in an hour (backend 795da3f) | 429 TOO_MANY_REQUESTS with Retry-After on POST /me/push-devices and /me/push-subscriptions | Quiet: no error, the switch On, the token or subscription kept; saved again after Retry-After (at most an hour) and at the next start's claim | — | unit appPush ("the new-device limit…"), pushLimit | OK-tested |
+
+## Round 2026-12: choose a barber, chat with Clozest support — 2026-12-21 (backend feat/round-2026-12, api.md sections 1 and 2)
+
+Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec.md and api.md differ, api.md is followed.
+
+### Choose a barber
+
+| # | Area | Case | Backend | App | Backend test | App test | Status |
+|---|---|---|---|---|---|---|---|
+| BR1 | Pick a time | The salon has one barber (or one only does all the services) | `GET salons/{id}/barbers?services=` `{choose:false, barbers:[…]}` | No choice is shown and nothing about a barber is sent | — | e2e:barber "one barber in the salon…" | OK-tested |
+| BR2 | Pick a time | Several barbers do all the chosen services | `{choose:true, barbers:[{id,name,photoUrl,bestAt,freeThatDay}]}` | "Who would you like?": Anyone (chosen), then a card each: photo, name, "Best at" | — | e2e:barber "Anyone is chosen…" | OK-tested |
+| BR3 | Pick a time | Only barbers who do all the services | The list holds only those | Changing the services reads the list again (5 minutes cached per set) | — | e2e:barber "the list follows the services" | OK-tested |
+| BR4 | Pick a time | A barber is chosen | `availability?staffId=` | Only his times; his name on Confirm and the booking; `staffId` sent | — | e2e:barber | OK-tested |
+| BR5 | Pick a time | Nobody of him is free that day | `availability` empty | "Show anyone's times" and "{name}: {day}" (his next day) | — | e2e:barber "no free time that day" | OK-tested |
+| BR6 | Pick a time | The time is picked first, then a barber | — | The time stays if he has it; else the times of the day show again | — | e2e:barber "time picked first" | OK-tested |
+| BR7 | Book now | His time was taken | 409 SLOT_TAKEN `details.nearest`, `anyBarberFree` | His nearest times and, when someone is free, "Anyone" | — | e2e:barber "someone takes his time" | OK-tested |
+| BR8 | Book now | He left or stopped doing the services | 409 BARBER_NOT_AVAILABLE | Back to the times with "This barber can't be booked now", Anyone chosen | — | e2e:barber "he left" | OK-tested |
+| BR9 | Pick a time | The barber list can't be read | 503 / offline / 429 | The times still show for Anyone; no choice is offered | — | e2e:barber "list unreadable" | OK-tested |
+| BR10 | Pick a time | 7 or more barbers | — | The first 6 and "See all" (a sheet) | — | e2e:barber "See all" | OK-tested |
+| BR11 | Booking | The salon changed the barber | `barberChanged`, `requestedBarber`; notification BOOKING_YOUR_BARBER_CHANGED | A card: Keep, Another time, Cancel; the bell opens the booking | — | e2e:barber "keep", "another time" | OK-tested |
+| BR12 | Booking | Keep | `POST bookings/{id}/keep-barber`; 409 BARBER_CHANGED if it changed again | The card goes; the normal late-cancel rule counts again | — | e2e:barber "keep" | OK-tested |
+| BR13 | Booking | Cancel in the last hour while the change stands | `lateCancelFrom` = start | Never a late cancel (no strike words) | — | e2e:barber "cancel in the last hour" | OK-tested |
+| BR14 | Home | Book again with the same barber | — | The salon opens with him chosen (`?barber=`), Anyone if he is gone | — | e2e:barber "book again" | OK-tested |
+| BR15 | Small phone | 360 px, text 130%, en hi te ta kn mr; tall 300×530 and wide 640×300 photos; a long Telugu name | — | The face is whole (never cut); the card is a 56 px square beside the name; two rows of times above the footer | — | e2e:barber (6 large-text tests) | OK-tested |
+
+### Chat with Clozest support
+
+| # | Area | Case | Backend | App | Backend test | App test | Status |
+|---|---|---|---|---|---|---|---|
+| CH1 | Chat | Nobody wrote yet | `{messages:[], hasMore:false, request:null, events:[]}` | A greeting, three choices, "Our team replies 10 AM–7 PM" | — | e2e:chat "nobody wrote yet…" | OK-tested |
+| CH2 | Chat | Send a typed message | 201 `{outcome:STARTED, request, message}`; no email or name needed | The message at once, "Sent", "We've got your message" | — | e2e:chat; e2e:email-later "the email pending…" | OK-tested |
+| CH3 | Chat | More than one page | 30 newest; `before=` 30 more; `hasMore` | "Show older messages"; each message once; the place kept; no button at the start | — | e2e:chat "more than one page…"; unit chat "joining pages" | OK-tested |
+| CH4 | Chat | A catch-up | `after=` at most 100, a few given again | Each seq once, the later copy wins; over 500 behind: the newest page again | — | unit chat | OK-tested |
+| CH5 | Chat | Support answers | `fromSupport`, `supportName` | "Clozest support · Neha"; "New reply" above the first unread; read mark sent once | — | e2e:chat "support answers…" | OK-tested |
+| CH6 | Help button | Unread answers | `chat/state.unread` to 100 | A count on Help ("99+"); read once, not per screen (2 min stale, no timer) | — | e2e:chat "99+"; e2e:guide "Support replied…" | OK-tested |
+| CH7 | Chat | No internet | — | Written, "Waiting for internet", sent by itself when back, once | — | e2e:chat "no internet…" | OK-tested |
+| CH8 | Chat | The answer to a send is lost | The same `clientMessageId` → 200 REPEATED | Sent again with the same id, shown once | — | e2e:chat "the answer is lost…" | OK-tested |
+| CH9 | Chat | Too many messages | 429 TOO_MANY_MESSAGES + Retry-After | "Not sent", the words kept, Send again | — | e2e:chat "too many messages…" | OK-tested |
+| CH10 | Chat | Solved, opened again, a new question | `events` SOLVED / REOPENED / NEW_REQUEST; `writingReopens` | The three lines; the hint "Still not right?" only while writing reopens | — | e2e:chat "lines between messages…"; unit timeline | OK-tested |
+| CH11 | Chat | Seen | `seen` on theirs | "Seen" under their message | — | e2e:chat "lines between…" | OK-tested |
+| CH12 | Chat | After 7 PM India time | — | "Our team replies 10 AM–7 PM" on the page and in the confirmation; Call becomes a voice message | — | e2e:chat "after 7 p.m."; unit timeline | OK-tested |
+| CH13 | Chat | My booking: the visit | `bookingId`, `topic`; 404 BOOKING_NOT_FOUND | Upcoming and the latest 5 past visits, "Show older visits"; it goes with the message; a gone booking is dropped from the message | — | e2e:chat "My booking…", "a link from a finished booking…" | OK-tested |
+| CH14 | Chat | A voice message | `POST files/ticket/voice` (5 MB, 3 min); 400 EMPTY_FILE, UNSUPPORTED_FILE_TYPE; 413 FILE_TOO_LARGE, VOICE_TOO_LONG; 409 FILES_FULL; 429 TOO_MANY_UPLOADS | Record, Stop, listen first, Send or Delete; nothing is sent before Send; the recorder stops at 3 minutes, when a call comes and when the app goes to the background | — | e2e:chat "a voice message…", "deleted"; e2e (day's uploads) | OK-tested |
+| CH15 | Chat | An old voice message, or any audio file | `contentType` audio/* | A voice player, never "Document.pdf" | — | e2e:chat "…never Document.pdf" | OK-tested |
+| CH16 | Chat | The microphone is refused | — | A sheet: how to turn it on (Open settings in the app, the browser's words on the web); Type instead | — | e2e:chat "the microphone is off…" | OK-tested |
+| CH17 | Chat | Another app has the microphone | — | "The microphone can't be used now", not a permission lesson | — | e2e:chat "another app…" | OK-tested |
+| CH18 | Chat | A photo, a video, a file | `files/ticket`, `files/ticket/videos` | A preview first, words optional; a photo is shrunk and shown, a video plays, any other file is only downloaded | — | e2e:chat "a photo…", "a video…" | OK-tested |
+| CH19 | Chat | The day's uploads or the storage is full | 429 TOO_MANY_UPLOADS, 409 FILES_FULL | The words of error.json; they can still write | — | e2e:chat "the day's uploads…" | OK-tested |
+| CH20 | Chat | The chat can't be read | 503 / offline | The error with Try again, Call us and WhatsApp us; when there is a chat on screen: "Couldn't refresh" over what we had | — | e2e:chat "an unreadable chat…"; e2e:guide "/help when the chat can not be read" | OK-tested |
+| CH21 | Chat | Signing out | — | Drafts, recordings and the outbox are forgotten (a shared phone) | — | e2e:chat; unit draft | OK-tested |
+| CH22 | Chat | Words typed in the old form or in My requests before this update | — | They come into the chat's box once; nothing lost | — | unit draft | OK-tested |
+| CH23 | Help | Opened from a screen | `about` (a screen key) | The chat sends it with the first message; the WhatsApp text names the screen | — | e2e:guide, e2e:obvious-help | OK-tested |
+| CH24 | Help | A support notification with the old address `/help/requests/{id}` | — | Opens the chat | — | e2e:guide ("/help/requests") | OK-tested |
+| CH25 | Help | The email still to verify | — | Help and the chat work all the same; the email screen offers Call and WhatsApp | — | e2e:email-later, e2e:guide, e2e:obvious-help | OK-tested |
+| CH26 | Small phone | 360 px, text 130%, en hi te ta kn mr; a long Telugu name, a word with no spaces, a link | — | Nothing past the screen; the plus and the microphone 44 px or more and on screen | — | e2e:chat (7) | OK-tested |
+| CH27 | Chat | A complaint about a salon | — | Through Help and the chat (Problem with a salon, the visit picked); there is no report button | — | e2e:obvious-help "a bad rating…" | OK-tested |
+| CH28 | Chat | Load | 120 calls a minute shared with reading | One read when the chat opens, `after` every 15 s while it is open and visible, none in the background; the state when a screen opens | — | e2e:guide "one read, not one per screen" | OK-tested |
+| CH29 | Chat | Two phones, one account | One lock per person on the server | Each message once; the outbox sends from one tab at a time (a web lock) | — | e2e:chat "the answer is lost…" | OK-untested (two tabs) |
+| CH30 | Android | The voice message on an old app | — | An app below native level 6 keeps the old screens and cannot record | — | CI native-level check | OK-untested (needs an installed old app) |
