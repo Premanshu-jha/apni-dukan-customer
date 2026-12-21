@@ -313,7 +313,11 @@ export interface Booking {
    */
   rewardEnds?: string | null
   id: string
-  bookingNo: string
+  /**
+   * The booking's number; null on a walk-in visit the salon added for this phone number, which this account may only
+   * see and rate (api.md "How was your visit?"; never moved or cancelled).
+   */
+  bookingNo: string | null
   salonId: string
   salonName: string
   salonAddress: string

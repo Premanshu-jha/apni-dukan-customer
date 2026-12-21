@@ -718,6 +718,38 @@ export class MockApi {
     return this.bookings.find((b) => b.id === id)
   }
 
+  /**
+   * A walk-in visit the salon added for this phone number, which the backend asked this account to rate ("How was your
+   * visit?", BOOKING_RATE_VISIT, link /bookings/{id}?rate=1; api.md "How was your visit? at once", BookingService.mineOrAsked).
+   * Answered as BookingView does for it: `bookingNo` null (a walk-in has none), no start code, nothing to change or move,
+   * rateable for 14 days after it ended. Only that account may read and rate it; every other call on it (cancel, move,
+   * keep barber, earlier alert) and any other account's read is 404 NOT_FOUND "No such booking." It is in no list
+   * (/me/bookings only holds the account's own bookings). `mine: false` is somebody else's walk-in (another number).
+   */
+  walkInVisit(id = 'w1', { mine = true, endedMinutesAgo = 20 }: { mine?: boolean; endedMinutesAgo?: number } = {}) {
+    const end = Date.now() - endedMinutesAgo * 60_000
+    const start = end - 30 * 60_000
+    const base = this.makeBooking(id, ['v1'], new Date(start).toISOString())
+    const b = {
+      ...base,
+      bookingNo: null as string | null,
+      endsAt: new Date(end).toISOString(),
+      status: 'COMPLETED',
+      startCode: null,
+      canChange: false,
+      canMove: false,
+      barber: null,
+      rateUntil: new Date(end + 14 * 86400_000).toISOString(),
+    }
+    this.walkInVisits.push(b)
+    if (!mine) this.walkInsOfOthers.add(id)
+    return b
+  }
+
+  /** Walk-in visits this account was asked to rate (or, with `mine: false`, somebody else's): in no list. */
+  walkInVisits: Array<Record<string, any>> = []
+  walkInsOfOthers = new Set<string>()
+
   async attach(context: BrowserContext) {
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
@@ -1414,8 +1446,12 @@ export class MockApi {
     }
     const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber)?$/)
     if (one) {
-      const b = this.booking(one[1])
-      if (!b) return fail(404, 'NOT_FOUND', 'Booking not found')
+      const walkIn = this.walkInVisits.find((w) => w.id === one[1])
+      // A walk-in visit: only the account it was asked of may read and rate it; never cancel, move or keep a barber on it.
+      // The same 404 as a booking that isn't there or isn't theirs (BookingService.mine)
+      if (walkIn && (this.walkInsOfOthers.has(walkIn.id) || (one[2] && one[2] !== '/rating'))) return fail(404, 'NOT_FOUND', 'No such booking.')
+      const b = walkIn ?? this.booking(one[1])
+      if (!b) return fail(404, 'NOT_FOUND', 'No such booking.')
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
         const late = Date.now() > Date.parse(b.lateCancelFrom as string)

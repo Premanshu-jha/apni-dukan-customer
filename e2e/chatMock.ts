@@ -260,7 +260,7 @@ export class ChatMock {
     let visit: Visit | null = null
     if (typeof body.bookingId === 'string') {
       visit = this.visitOf(body.bookingId)
-      if (!visit) return fail(404, 'BOOKING_NOT_FOUND', 'Booking not found')
+      if (!visit) return fail(404, 'BOOKING_NOT_FOUND', 'No such booking.')
     }
     if (this.sentThisHour >= this.perHour) return fail(429, 'TOO_MANY_MESSAGES', "You've written a lot in the last hour. We'll read those first.", {}, { 'Retry-After': '600' })
     const taken = take(fileIds, this.userId())
