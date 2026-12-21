@@ -857,6 +857,20 @@ applies at once and keeps whatever was typed. The language code is the partner a
   microphone was refused). Web: `Permissions-Policy: microphone=(self)` (was `microphone=()`). Older installed apps keep
   their old screens (the native level gates this update) and so keep Need help and My requests, which the backend still
   serves; they cannot record. A phone or browser that cannot record shows no microphone button.
+- **Walk-in visits to rate** (needs backend feat/round-2026-12, api.md "How was your visit? at once"): a walk-in at a
+  salon whose phone number is on this account gets "How was your visit?" when the visit ends, with the link
+  `/bookings/{id}?rate=1`. The page opens that visit read-only as "Your visit": a line saying the salon added it, the
+  salon, services, date, "Done" and the stars (first star focused). A walk-in visit has no booking number (`bookingNo`
+  null), no start code and nothing to change (`canChange`, `canMove` false): no Move, Cancel, earlier-time switch or "Pay
+  at the salon"; rating, changing the rating for 14 days, and its refusals (`OWN_SALON`, `RATING_CLOSED`) work as for
+  a booking, in the six languages (the 14-days message is new in `server.json`). Another account, or a visit that isn't
+  there, gets 404 "No such booking.": the app says so in one plain message and leads back to My bookings. The visit is
+  in no list (My bookings stays as it was). The support chat can't link a walk-in (404 `BOOKING_NOT_FOUND`), so "Something
+  wrong with this visit?" and "Tell Clozest" open it without a `booking` and with the visit named in the first words.
+  Online bookings' rating request now comes when the visit ends (09:00-21:00), not 10 minutes later: nothing changes in
+  the app. Come-back reminders and birthday wishes may also reach these accounts from salons they walked into: the
+  types `BOOKING_COME_BACK` and `BOOKING_RATE_VISIT` were already in the app; `BOOKING_BIRTHDAY` gets its title in the
+  six languages. Scenarios WV1-WV10; `e2e/walk-in-visit.spec.ts`; fake backend `MockApi.walkInVisit`.
 - **Fake backend:** `e2e/chatMock.ts` answers the chat as the server does (pages of 30, `after` pages of at most 100
   with a few given again, events, unread to 100, the read mark that never moves back, `clientMessageId` repeats,
   topic, booking and file checks, the hourly limit with Retry-After); `e2e/ticketFiles.ts` takes voice
