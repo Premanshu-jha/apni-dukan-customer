@@ -45,6 +45,17 @@ test('WV1 the message in the bell opens the visit: salon, services, date; nothin
   expect((api.walkInVisits[0].rating as { stars: number }).stars).toBe(5)
 })
 
+test('WV1b the walk-in carries the barber the salon put on it (as the backend gives it): the page shows the visit as before, with no "With {barber}" line and nothing broken', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const w = api.walkInVisit('w1')
+  expect(w.barber).toMatchObject({ name: 'Suresh', photoUrl: null })
+  await page.goto('/bookings/w1?rate=1')
+  await expect(page.getByRole('heading', { name: 'Your visit' })).toBeVisible()
+  await expect(page.getByText(/With Suresh/)).toHaveCount(0)
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await expect(page.getByRole('radio')).toHaveCount(5)
+})
+
 test('WV2 the rating can be changed afterwards, like any visit', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.walkInVisit('w1')
@@ -181,7 +192,7 @@ test('WV9 Something wrong with this visit? opens the chat with the visit linked 
   await expect(page.getByText(/· Sent$/)).toBeVisible()
   expect(api.chat.received).toHaveLength(1)
   expect(api.chat.received[0]).toMatchObject({ topic: 'SALON_PROBLEM', bookingId: 'w1' })
-  expect(api.chat.lines[0].visit).toMatchObject({ bookingId: 'w1', bookingNo: null, salonName: 'Shine Unisex Salon' })
+  expect(api.chat.lines[0].visit).toMatchObject({ bookingId: 'w1', bookingNo: null, salonName: 'Shine Unisex Salon', barberName: 'Suresh' })
 })
 
 test('WV9b a bad rating of a walk-in visit: Tell Clozest links the visit too, with the words naming it', async ({ page, context, api }) => {

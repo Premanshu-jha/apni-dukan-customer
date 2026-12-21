@@ -741,7 +741,9 @@ export class MockApi {
       startCode: null,
       canChange: false,
       canMove: false,
-      barber: null,
+      // BookingService.views: the barber the salon put on the walk-in (name, no photo once it is over); none was asked for
+      barber: { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: null },
+      requestedBarber: null,
       rateUntil: new Date(end + 14 * 86400_000).toISOString(),
     }
     this.walkInVisits.push(b)
