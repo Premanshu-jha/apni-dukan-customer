@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { BrowserContext, Page } from '@playwright/test'
 import type { MockApi } from './mockApi'
 import { istInstant, todayIst } from './mockApi'
-import { expect, signedIn, test } from './helpers'
+import { expect, languageKept, signedIn, test } from './helpers'
 
 const words = (lang: string) => JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'chat.json'), 'utf8')) as Record<string, string>
 const box = (page: Page) => page.getByRole('textbox', { name: 'Type a message' })
@@ -197,15 +197,36 @@ test('an unreadable chat: says why, offers Try again, and Call and WhatsApp stay
 })
 
 test('signing out forgets what was waiting to be sent', async ({ page, context, api }) => {
+  await languageKept(context)
   await open(page, context, api)
+  // The same person's other tab, ready before the phone loses its internet (the sign-out button is on screen already)
+  const other = await context.newPage()
+  await other.goto('/profile')
+  await expect(other.getByRole('button', { name: 'Sign out', exact: true })).toBeVisible()
+  await page.bringToFront()
   await context.setOffline(true)
   await box(page).fill('Private words')
   await sendButton(page).click()
   await expect(page.getByText('Waiting for internet')).toBeVisible()
+  // The person signs out (here the other tab does it; the chat tab hears it as a sign-out). This tab's list lives in its
+  // memory as well as in storage: clearing only the storage (localStorage.clear()) fires no storage event in the same page,
+  // so the message stayed in memory and the `online` event sent it, by its own id, to the server.
+  await other.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await expect(page.getByText('Waiting for internet')).toBeHidden()
   await context.setOffline(false)
-  await page.evaluate(() => localStorage.clear())
+  // Someone signs in on this phone (the same person: the case where a kept message would come back and go)
+  await page.goto('/signin')
+  await expect(async () => {
+    await page.getByLabel('Mobile number').fill('9848012345')
+    await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 500 })
+  }).toPass()
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Code').fill('123456')
+  await expect(page).toHaveURL(/\/$/)
   await page.goto('/help/chat')
+  await expect(page.getByRole('heading', { name: 'Clozest support' })).toBeVisible()
   await expect(page.getByText('Private words')).toHaveCount(0)
+  expect(api.chat.received).toHaveLength(0)
 })
 
 // ---------- voice, photos, videos, files ----------
