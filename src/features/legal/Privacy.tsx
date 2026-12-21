@@ -47,6 +47,7 @@ export function Privacy() {
         <ul>
           <li>{t('privacy.why1')}</li>
           <li>{t('privacy.why2')}</li>
+          <li>{t('privacy.salonLine')}</li>
           <li>{t('privacy.why3')}</li>
         </ul>
         <p>{t('privacy.noSell')}</p>
@@ -69,6 +70,8 @@ export function Privacy() {
       <Section title={t('privacy.keepTitle')}>
         <p>{t('privacy.keepOpen')}</p>
         <p>{t('privacy.keepDelete', where)}</p>
+        <p>{t('privacy.keepChat')}</p>
+        <p>{t('privacy.keepDirect')}</p>
         <p>{t('privacy.keepLog')}</p>
       </Section>
 
@@ -77,6 +80,8 @@ export function Privacy() {
           <li>{t('privacy.walkIn1')}</li>
           <li>{t('privacy.walkIn2')}</li>
           <li>{t('privacy.walkIn3')}</li>
+          <li>{t('privacy.walkInAccount', where)}</li>
+          <li>{t('privacy.walkInBirthday')}</li>
           <li>{t('privacy.walkIn4')}</li>
         </ul>
       </Section>

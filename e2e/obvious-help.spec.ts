@@ -42,7 +42,7 @@ test('Help: the chat first, Call us and WhatsApp us under it, the WhatsApp messa
   await expect(call).toHaveAttribute('href', CALL)
   await expect(whatsApp).toHaveAttribute('href', WHATSAPP)
   expect(decodeURIComponent((await whatsApp.getAttribute('href'))!)).toContain('I need help with: My bookings')
-  await expect(page.getByText('Calls 10 AM–7 PM · WhatsApp anytime').first()).toBeVisible()
+  await expect(page.getByText('Calls 10 AM–7 PM · WhatsApp: we read it every day').first()).toBeVisible()
   await expect(page.getByRole('link', { name: 'Email us' })).toHaveAttribute('href', /^mailto:/)
   await page.getByRole('link', { name: 'Start chat' }).click()
   await box(page).fill('My booking shows the wrong time, please check.')

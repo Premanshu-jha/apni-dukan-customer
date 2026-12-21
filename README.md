@@ -625,9 +625,21 @@ app once the static website serves `/.well-known/assetlinks.json` with this app'
 key's, and Google Play's app signing key once on the Play Store). Permissions, each asked
 when first needed: location (salons near you), notifications and the microphone (a voice message to support: `RECORD_AUDIO`
 and `MODIFY_AUDIO_SETTINGS`, asked on the first tap on the microphone; a photo uses the phone's own camera app, so there
-is no camera permission); `allowBackup="false"`. For the data safety form: voice messages are sent to Clozest support only. Icons and start screens:
+is no camera permission); `allowBackup="false"`. Icons and start screens:
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
-(Profile › Delete account), the data safety form (phone, name, email, location, bookings).
+(in the app: You › Delete my account, and on the web), and the data safety form (Pooja's list, 21 Dec 2026):
+
+- **Personal info:** name, email address, phone number, other info (birthday, day and month).
+- **Location:** approximate and precise (salons near you; saved addresses).
+- **Messages:** other in-app messages (the support chat).
+- **Photos and videos:** sent in the support chat.
+- **Audio:** voice or sound recordings (voice messages to support, `RECORD_AUDIO`).
+- **Files and docs:** sent in the support chat.
+- **App activity:** other user-generated content (ratings).
+- **Device or other IDs:** the notification token.
+- All are collected and none shared (Google's form doesn't count service providers as sharing); none sold or used for
+  ads; encrypted in transit; deletion in the app (You › Delete my account) and on the web. Every type is required for
+  the app's function except birthday, photos, videos, audio and files, which are optional.
 
 ### Filling the SMS code (Android)
 
@@ -851,6 +863,18 @@ applies at once and keeps whatever was typed. The language code is the partner a
   the account that was asked to rate it): "Something wrong with this visit?" and "Tell Clozest" send `booking`, so support
   gets the visit card and the salon's phone. The fake backend's chat takes a walk-in visit (`bookingNo` null); the old test
   comment "the backend would refuse" is gone. Scenario WV8.
+- **Texts** (Pooja's final wording of 21 Dec, Lakshmi's translations in hi, te, kn, mr and ta; the policy's version and
+  date are not changed here: that is the release step, so everyone agrees again then): the privacy policy's
+  `collectAccount`, `collectBookings`, `collectBirthday`, `shareGoogle`, `shareWhatsApp` (MSG91, not 360dialog),
+  `keepDelete`, `walkIn2` (one thank-you, once for each salon, never to a number with an account) and `walkIn3`
+  (STOP stops all of them); new `salonLine`, `keepChat` (chat files 6 months after the request), `keepDirect` (emails and
+  WhatsApp chats with support: 12 months), `walkInAccount` and `walkInBirthday`; `profile.birthdayLine`. Contact:
+  complaints "within 7 days, with their number", "We reply in the chat" (no more email replies or "My requests"),
+  "WhatsApp: we read it every day"; `legal.contactHelpAfter` and `help.myRequestsTitle` are deleted. The lines that
+  say what the backend now does ship with it: the thank-you once for each salon, the come-back off switch for walk-in
+  visits, birthday wishes for a walk-in's account (needs backend feat/round-2026-12). The data safety list for Play is
+  in "Permissions" above. Te: `walkInAccount`'s `{tab}` has a space before its ending (the app's rule; the file had it
+  glued).
 - **Not done:** the walk-in visit can still be reached only from its message (FC7): the backend lists no walk-in in
   My bookings, so keeping it findable is a decision (the bell keeps the message, Past could list rated walk-in visits).
 

@@ -17,7 +17,6 @@
   "photo": "Photo",
   "fileName": "File",
   "documentPdf": "Document.pdf",
-  "myRequestsTitle": "My requests",
   "couldntRefresh": "Couldn't refresh: {reason} This is what we had.",
   "writeToSupport": "Write to support",
   "writeToUs": "Write to us",
@@ -25,7 +24,7 @@
   "whatsAppUs": "WhatsApp us",
   "whatsAppText": "Hi Clozest, I need help.",
   "whatsAppTextAbout": "Hi Clozest, I need help with: {about}",
-  "callHours": "Calls 10 AM–7 PM · WhatsApp anytime",
+  "callHours": "Calls 10 AM–7 PM · WhatsApp: we read it every day",
   "needOlder": "Need an older one?",
   "needOlderText": "I'm looking for an older one: "
 }

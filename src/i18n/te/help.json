@@ -17,7 +17,6 @@
   "photo": "ఫోటో",
   "fileName": "ఫైల్",
   "documentPdf": "డాక్యుమెంట్.pdf",
-  "myRequestsTitle": "నా రిక్వెస్ట్‌లు",
   "couldntRefresh": "రిఫ్రెష్ కాలేదు: {reason} మా దగ్గర ఉన్నది ఇదే.",
   "writeToSupport": "సపోర్ట్‌కి రాయండి",
   "writeToUs": "మాకు రాయండి",
@@ -25,7 +24,7 @@
   "whatsAppUs": "WhatsApp చేయండి",
   "whatsAppText": "హాయ్ Clozest, నాకు సహాయం కావాలి.",
   "whatsAppTextAbout": "హాయ్ Clozest, నాకు దీనిలో సహాయం కావాలి: {about}",
-  "callHours": "కాల్: ఉదయం 10 నుంచి సాయంత్రం 7 వరకు · WhatsApp ఎప్పుడైనా",
+  "callHours": "కాల్: ఉదయం 10 నుంచి సాయంత్రం 7 వరకు · WhatsApp: మేము రోజూ చదువుతాము",
   "needOlder": "పాతది కావాలా?",
   "needOlderText": "నాకు పాతది కావాలి: "
 }
