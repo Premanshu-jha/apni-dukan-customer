@@ -1562,7 +1562,8 @@ export class MockApi {
       }
       // A walk-in visit read by an account that works in that salon: `rateUntil` null, exactly when rating answers 409
       // OWN_SALON (api.md, "The walk-in visit as that account sees it")
-      if (walkIn && this.worksAt === walkIn.salonId) return ok(200, { ...b, rateUntil: null })
+      // The same when this account rated that salon (another visit) in the last 30 days and not this visit (BookingService.views)
+      if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
 

@@ -121,12 +121,23 @@ test('WV6 a salon the account works in: the backend gives no `rateUntil`, so the
   await expect(page.getByText(/rate the salon you work in/)).toHaveCount(0)
 })
 
-test('WV6b rated that salon in the last 30 days: the refusal is said in plain words, in every language, and the visit stays', async ({ page, context, api }) => {
+test('WV6b rated that salon in the last 30 days: the visit opens with no stars (the backend gives no `rateUntil`)', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.ratedSalonsRecently.add('s1')
   api.walkInVisit('w1')
   await page.goto('/bookings/w1?rate=1')
+  await expect(page.getByRole('heading', { name: 'Your visit' })).toBeVisible()
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await expect(page.getByRole('radio')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Send rating' })).toHaveCount(0)
+})
+
+test('WV6c rated that salon meanwhile (another phone) while the form is open: the refusal is said in plain words, and the visit stays', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.walkInVisit('w1')
+  await page.goto('/bookings/w1?rate=1')
   await page.getByRole('radio', { name: '3 stars' }).click()
+  api.ratedSalonsRecently.add('s1')
   await page.getByRole('button', { name: 'Send rating' }).click()
   await expect(page.getByText('You rated this salon in the last 30 days. You can rate it again later.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Your visit' })).toBeVisible()
