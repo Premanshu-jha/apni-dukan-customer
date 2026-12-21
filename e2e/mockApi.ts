@@ -724,8 +724,8 @@ export class MockApi {
    * visit?", BOOKING_RATE_VISIT, link /bookings/{id}?rate=1; api.md "How was your visit? at once", BookingService.mineOrAsked).
    * Answered as BookingView does for it: `bookingNo` null (a walk-in has none), no start code, nothing to change or move,
    * rateable for 14 days after it ended. Only that account may read and rate it; every other call on it (cancel, move,
-   * keep barber, earlier alert) and any other account's read is 404 NOT_FOUND "No such booking." It is in no list
-   * (/me/bookings only holds the account's own bookings). `mine: false` is somebody else's walk-in (another number).
+   * keep barber, earlier alert) and any other account's read is 404 NOT_FOUND "No such booking." It is in the past list only
+   * (/me/bookings?when=past lists it, read-only). `mine: false` is somebody else's walk-in (another number).
    */
   walkInVisit(id = 'w1', { mine = true, endedMinutesAgo = 20 }: { mine?: boolean; endedMinutesAgo?: number } = {}) {
     const end = Date.now() - endedMinutesAgo * 60_000
@@ -1443,7 +1443,9 @@ export class MockApi {
       const after = afterStart === null ? null : micros(afterStart)
       return ok(
         200,
-        this.bookings
+        // The walk-in visits this account was asked to rate are among its past ones (api.md, "In that account's own past
+        // list"); never another number's
+        [...this.bookings, ...this.walkInVisits.filter((w) => !this.walkInsOfOthers.has(w.id as string))]
           .filter((b) => !waiting(b))
           .sort((x, y) => at(y) - at(x) || byId(x, y))
           .filter((b) => after === null || at(b) < after || (at(b) === after && (b.id as string) > afterId!))

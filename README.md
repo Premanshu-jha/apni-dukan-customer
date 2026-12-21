@@ -875,8 +875,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   visits, birthday wishes for a walk-in's account (needs backend feat/round-2026-12). The data safety list for Play is
   in "Permissions" above. Te: `walkInAccount`'s `{tab}` has a space before its ending (the app's rule; the file had it
   glued).
-- **Not done:** the walk-in visit can still be reached only from its message (FC7): the backend lists no walk-in in
-  My bookings, so keeping it findable is a decision (the bell keeps the message, Past could list rated walk-in visits).
+- **Walk-in visits in My bookings › Past** (UX review FC7; needs backend feat/round-2026-12 at 3b9df3a or later, which
+  lists the walk-in visits the account was asked to rate in its past list, read-only): they show as ordinary past cards
+  and open the existing visit page (no number, no Move or Cancel), so a visit stays findable after its message in the
+  bell is gone. Not in Upcoming. The app needed no change: the list already shows what it is given; the fake backend's
+  past list now holds them, and "Book again" on Home may now be a walk-in salon. Scenarios WV3, FC7.
 
 ### Unreleased — round 2026-12, the customer app: choose a barber, chat with Clozest support (needs backend feat/round-2026-12)
 
@@ -909,7 +912,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
   at the salon"; rating, changing the rating for 14 days, and its refusals (`OWN_SALON`, `RATING_CLOSED`) work as for
   a booking, in the six languages (the 14-days message is new in `server.json`). Another account, or a visit that isn't
   there, gets 404 "No such booking.": the app says so in one plain message and leads back to My bookings. The visit is
-  in no list (My bookings stays as it was). The support chat links it (since 21 Dec the backend takes a walk-in visit id for the account that was asked
+  in My bookings › Past (read-only). The support chat links it (since 21 Dec the backend takes a walk-in visit id for the account that was asked
   to rate it), so "Something wrong with this visit?" and "Tell Clozest" send `booking`.
   Online bookings' rating request now comes when the visit ends (09:00-21:00), not 10 minutes later: nothing changes in
   the app. Come-back reminders and birthday wishes may also reach these accounts from salons they walked into: the

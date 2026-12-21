@@ -57,14 +57,29 @@ test('WV2 the rating can be changed afterwards, like any visit', async ({ page, 
   await expect(page.getByLabel('2 out of 5 stars')).toBeVisible()
 })
 
-test('WV3 the visit is in no list: My bookings, upcoming and past, stay as they were', async ({ page, context, api }) => {
+test('WV3 the visit is in My bookings, Past, read-only (never in Upcoming); it opens the visit page, which stays when the message in the bell is gone', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.walkInVisit('w1')
+  api.inbox.length = 0   // the "How was your visit?" message is gone
   api.completedVisit('b9')
   await page.goto('/bookings')
-  await page.getByRole('button', { name: 'Past' }).click()
-  await expect(page.getByText('★ Rate your visit')).toHaveCount(1) // the account's own booking only
   await expect(page.locator('a[href="/bookings/w1"]')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Past' }).click()
+  await expect(page.locator('a[data-index]')).toHaveCount(2)
+  const card = page.locator('a[href="/bookings/w1"]')
+  await expect(card).toContainText('Shine Unisex Salon')
+  await expect(card).toContainText('Rate your visit')
+  await card.click()
+  await expect(page.getByRole('heading', { name: 'Your visit' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Cancel|Move/ })).toHaveCount(0)
+  await page.getByRole('radio', { name: '4 stars' }).click()
+  await page.getByRole('button', { name: 'Send rating' }).click()
+  await expect(page.getByText('Thanks! The salon sees your rating.')).toBeVisible()
+  // Someone else's walk-in is in nobody else's list
+  api.walkInVisit('w2', { mine: false })
+  await page.goto('/bookings')
+  await page.getByRole('button', { name: 'Past' }).click()
+  await expect(page.locator('a[href="/bookings/w2"]')).toHaveCount(0)
 })
 
 test("WV4 someone else's walk-in (another number), or one that isn't there: one plain answer and the way back", async ({ page, context, api }) => {
