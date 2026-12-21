@@ -10,6 +10,7 @@
     "one": "{count} సెలూన్ చూపించండి",
     "other": "{count} సెలూన్లు చూపించండి"
   },
+  "showSome": "సెలూన్లు చూపించండి",
   "clear": "అన్నీ తీసేయండి",
   "noneTitle": "{km} km లోపు ఇవి లేవు: {filters}",
   "noneBody": {

@@ -62,9 +62,10 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             {t('ratings.badVisit')}{' '}
             <Link
               className="font-semibold text-link underline"
-              // A walk-in visit can't be linked in the chat (not one of their bookings): the words say which visit
+              // A walk-in visit the account was asked to rate is linked like a booking (the backend takes its id for that
+              // account); it has no number, so its words name the visit by salon and day
               to={isWalkInVisit(booking)
-                ? chatLink({ topic: 'SALON_PROBLEM', text: t('bookings.walkInHelpText', { salon: booking.salonName, when: dateTimeIst(booking.startsAt) }) })
+                ? chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('bookings.walkInHelpText', { salon: booking.salonName, when: dateTimeIst(booking.startsAt) }) })
                 : chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo ?? '', salon: booking.salonName }) })}
             >
               {t('ratings.tellClozest')}

@@ -104,3 +104,34 @@ test('the filter works at 360 px with large text in Telugu and nothing runs off 
   expect(box!.x).toBeGreaterThanOrEqual(0)
   expect(box!.x + box!.width).toBeLessThanOrEqual(360)
 })
+
+test('the filter: the new number is announced, and the focus stays when Clear all or the last chip takes itself away (Ananya M1 and Low)', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].category = 'UNISEX_SALON'
+  api.salons[1].category = 'MENS_SALON'
+  await page.goto('/')
+  await expect(cards(page)).toHaveCount(2)
+  // The number can't be had yet: the button says what it does ("Show salons"), not the sheet's title ("Show me") again
+  await page.route('**/salons/count**', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ code: 'SERVICE_BUSY', message: 'Busy' }) }))
+  await page.getByRole('button', { name: 'Filter', exact: true }).click()
+  const sheet = page.getByRole('dialog', { name: 'Show me' })
+  await expect(sheet.getByRole('button', { name: 'Show salons', exact: true })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Show me' })).toHaveCount(0)
+    await page.unroute('**/salons/count**')
+  await sheet.getByRole('button', { name: "Men's Salon" }).click()
+  await expect(sheet.getByRole('button', { name: 'Show 1 salon' })).toBeVisible()
+  await expect(sheet.getByRole('status')).toHaveText('Show 1 salon')
+  // Clear all goes away once nothing is on: the focus lands on the main button, not the page's top
+  await sheet.getByRole('button', { name: 'Clear all' }).click()
+  await expect(sheet.getByRole('button', { name: 'Clear all' })).toHaveCount(0)
+  await expect(sheet.getByRole('button', { name: /^Show/ })).toBeFocused()
+  // Two chips on the page: removing one moves the focus to the other; removing the last one, to the Filter button
+  await sheet.getByRole('button', { name: "Men's Salon" }).click()
+  await sheet.getByRole('button', { name: 'Premium' }).click()
+  await sheet.getByRole('button', { name: /^Show/ }).click()
+  await expect(page.getByRole('button', { name: /^Remove / })).toHaveCount(2)
+  await page.getByRole('button', { name: "Remove Men's Salon" }).click()
+  await expect(page.getByRole('button', { name: 'Remove Premium' })).toBeFocused()
+  await page.getByRole('button', { name: 'Remove Premium' }).click()
+  await expect(page.getByRole('button', { name: 'Filter', exact: true })).toBeFocused()
+})

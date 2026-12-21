@@ -19,7 +19,8 @@ export interface ChatFile extends RequestFile {
 /** The visit picked with a message. */
 export interface ChatVisit {
   bookingId: string
-  bookingNo: string
+  /** Null for a walk-in visit (it has no number) */
+  bookingNo: string | null
   salonId: string
   salonName: string
   startsAt: string

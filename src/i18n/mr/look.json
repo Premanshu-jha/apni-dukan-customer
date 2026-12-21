@@ -10,6 +10,7 @@
     "one": "{count} सलून दाखवा",
     "other": "{count} सलून दाखवा"
   },
+  "showSome": "सलून दाखवा",
   "clear": "सगळे काढा",
   "noneTitle": "{km} km च्या आत हे नाही: {filters}",
   "noneBody": {

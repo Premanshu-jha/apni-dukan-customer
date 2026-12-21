@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSalonCount } from '../../api/salons'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
@@ -61,8 +61,9 @@ export function FilterSheet({
   }, [open, draft])
   const count = useSalonCount(lat, lng, q, asked, open)
   const settled = asked === draft || JSON.stringify(asked) === JSON.stringify(draft)
-  const label =
-    count.data && settled && !count.data.more && !count.isError ? t('look.show', { count: count.data.count }) : t('look.filterTitle')
+  const known = Boolean(count.data && settled && !count.data.more && !count.isError)
+  const label = known && count.data ? t('look.show', { count: count.data.count }) : t('look.showSome')
+  const apply = useRef<HTMLButtonElement>(null)
 
   return (
     <Sheet open={open} title={t('look.filterTitle')} onClose={onClose}>
@@ -87,10 +88,21 @@ export function FilterSheet({
             ))}
           </div>
         </section>
+        {/* The new number is read out when a choice changes it (the button's own words change silently) */}
+        <p role="status" className="sr-only">
+          {known ? label : ''}
+        </p>
         <div className="flex flex-col gap-2">
-          <Button onClick={() => onApply(draft)}>{label}</Button>
+          <Button ref={apply} onClick={() => onApply(draft)}>{label}</Button>
           {filtersOn(draft) > 0 && (
-            <Button variant="secondary" onClick={() => setDraft(NO_FILTERS)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDraft(NO_FILTERS)
+                // Clear all goes away once nothing is on: the focus stays in the sheet, on its main button
+                apply.current?.focus()
+              }}
+            >
               {t('look.clear')}
             </Button>
           )}
@@ -103,19 +115,29 @@ export function FilterSheet({
 /** What is on, one tap to take each off: shown under the search box while a filter is on. */
 export function FilterChips({ filters, onChange }: { filters: Filters; onChange: (f: Filters) => void }) {
   const t = useT()
+  const row = useRef<HTMLDivElement>(null)
   const on = [
     ...KINDS.filter((k) => filters.kinds.includes(k.code)).map((k) => ({ code: k.code, words: `kind.${k.key}`, of: 'kinds' as const })),
     ...LEVELS.filter((l) => filters.levels.includes(l.code)).map((l) => ({ code: l.code, words: `level.${l.key}`, of: 'levels' as const })),
   ]
   if (on.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-2">
-      {on.map((f) => (
+    <div ref={row} className="flex flex-wrap gap-2">
+      {on.map((f, n) => (
         <button
           key={f.code}
           type="button"
+          data-filter-chip
           aria-label={t('look.removeFilter', { name: t(f.words) })}
-          onClick={() => onChange({ ...filters, [f.of]: filters[f.of].filter((c) => c !== f.code) })}
+          onClick={() => {
+            onChange({ ...filters, [f.of]: filters[f.of].filter((c) => c !== f.code) })
+            // This chip goes away: the focus moves to the next one, or the Filter button when it was the last
+            requestAnimationFrame(() => {
+              const left = row.current?.querySelectorAll<HTMLElement>('[data-filter-chip]') ?? []
+              const next = left.length > 0 ? left[Math.min(n, left.length - 1)] : document.querySelector<HTMLElement>('[data-filter-button]')
+              next?.focus()
+            })
+          }}
           className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand bg-brand-deep px-4 text-sm font-semibold text-brand-deep-ink"
         >
           {t(f.words)}

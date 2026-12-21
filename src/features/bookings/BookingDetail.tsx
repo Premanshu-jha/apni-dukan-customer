@@ -419,12 +419,10 @@ export function BookingDetail() {
       </Sheet>
       {/* The chat with this visit already picked (the salon never sees it) */}
       {b.status === 'COMPLETED' ? (
-        // A walk-in visit isn't one of their bookings: the chat can't link it (404 BOOKING_NOT_FOUND), so what it is about
-        // goes in the first words instead
+        // A walk-in visit this account was asked to rate is linked like a booking: the backend takes its id in the chat for
+        // that account (api.md, chat messages), so support gets the visit card and the salon's phone
         <Link
-          to={chatLink(walkIn
-            ? { topic: 'SALON_PROBLEM', text: t('bookings.walkInHelpText', { salon: b.salonName, when: dateTimeIst(b.startsAt) }) }
-            : { topic: 'SALON_PROBLEM', booking: b.id })}
+          to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id })}
           className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-raised">
           <span className="text-link">
             <LineIcon name="chat" />

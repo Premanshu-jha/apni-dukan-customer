@@ -111,7 +111,7 @@ test('no free time with him that day: anyone that day, or his next free day, one
   await toTimes(page)
   await who(page).getByRole('button', { name: /^Ravi/ }).click()
   await expect(page.getByText('No free time with Ravi on this day')).toBeVisible()
-  await page.getByRole('button', { name: /^Ravi: / }).click()
+  await page.getByRole('button', { name: /^See Ravi's times on / }).click()
   await expect(time(page, '10:00 AM')).toBeVisible()
   expect(api.calls.filter((c) => c.path.includes('/availability')).at(-1)!.path).toContain(`date=${day(3)}`)
   await page.getByRole('button', { name: 'Tomorrow' }).click()
@@ -126,7 +126,7 @@ test('he has no free time on any day: only anyone is offered', async ({ page, co
   await toTimes(page)
   await who(page).getByRole('button', { name: /^Ravi/ }).click()
   await expect(page.getByRole('button', { name: "Show anyone's times" })).toBeVisible()
-  await expect(page.getByRole('button', { name: /^Ravi: / })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^See Ravi's times on / })).toHaveCount(0)
 })
 
 test('someone takes his time meanwhile: he stays chosen, anyone free then is one tap away, and nothing is swapped', async ({ page, context, api }) => {

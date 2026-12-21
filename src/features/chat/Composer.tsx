@@ -43,6 +43,15 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
   const [able] = useState(canRecord)
   const kept = `voice:${userId}`
   const picking = useRef(0)
+  // A recording just made (not one found again after a reload) moves the focus to its "Listen first" line
+  const [justRecorded, setJustRecorded] = useState(false)
+  // After a panel closes the focus goes to the message box, once the box is back on screen
+  const wantBox = useRef(false)
+  const [, redraw] = useState(0)
+  const toBox = () => {
+    wantBox.current = true
+    redraw((n) => n + 1)
+  }
 
   // A recording made before the app closed still waits to be listened to
   useEffect(() => {
@@ -64,6 +73,7 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
       const made = { seconds, name: voiceName(blob), size: blob.size, type: blob.type }
       void keepBlob(kept, blob).then(() => {
         storage.setJson(voiceKey(userId), made)
+        setJustRecorded(true)
         setVoice(made)
       })
     },
@@ -76,6 +86,12 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
     startNow.current = false
     void start()
   }, [able, start])
+
+  useEffect(() => {
+    if (!wantBox.current || recorder.phase === 'recording' || voice || !box.current) return
+    wantBox.current = false
+    box.current.focus()
+  })
 
   const words = draft.text
   const length = cleanedLength(words)
@@ -117,6 +133,7 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
     if (!blob || !voice) return
     await send([{ blob, file: { kind: 'voice', name: voice.name, type: voice.type, size: voice.size, seconds: voice.seconds } }], false)
     await dropVoice()
+    toBox()
   }
 
   if (recorder.phase === 'recording') {
@@ -134,7 +151,14 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
           {t('chat.speakNow')} {t('chat.upTo', { minutes: VOICE_MAX_SECONDS / 60 })}.
         </p>
         <div className="grid grid-cols-[1fr_2fr] gap-2">
-          <Button variant="secondary" className="px-2" onClick={recorder.cancel}>
+          <Button
+            variant="secondary"
+            className="px-2"
+            onClick={() => {
+              recorder.cancel()
+              toBox()
+            }}
+          >
             {t('common.cancel')}
           </Button>
           <Button autoFocus onClick={recorder.stop}>
@@ -148,14 +172,14 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
   if (voice) {
     return (
       <Panel>
-        <p className="mb-3 text-center font-semibold">{t('chat.listenFirst')}</p>
+        <ListenHeading focus={justRecorded}>{t('chat.listenFirst')}</ListenHeading>
         <Listen blobKey={kept} seconds={voice.seconds} />
         <div className="grid grid-cols-[1fr_2fr] gap-2">
           <Button
             variant="secondary"
             className="px-2"
             onClick={() => {
-              void dropVoice().then(() => box.current?.focus())
+              void dropVoice().then(toBox)
             }}
           >
             {t('chat.delete')}
@@ -312,6 +336,19 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
 
 function Panel({ children }: { children: React.ReactNode }) {
   return <div className="sticky bottom-0 z-10 rounded-t-3xl border-t border-line bg-surface px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+}
+
+/** "Listen first, then send": read out as the panel opens when it came from a recording just made, so the screen reader never starts from the top. */
+function ListenHeading({ focus, children }: { focus: boolean; children: string }) {
+  const line = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (focus) line.current?.focus()
+  }, [focus])
+  return (
+    <p ref={line} tabIndex={-1} className="mb-3 text-center font-semibold outline-none">
+      {children}
+    </p>
+  )
 }
 
 function Listen({ blobKey, seconds }: { blobKey: string; seconds: number }) {

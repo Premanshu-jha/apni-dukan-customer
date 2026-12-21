@@ -22,7 +22,12 @@ test('the page shows the front and inside photos; a tap opens one large; Back cl
   await expect(big.getByRole('heading', { name: 'Photo 3 of 4' })).toBeVisible()
   await big.getByRole('button', { name: 'Next photo' }).click()
   await expect(big.getByRole('heading', { name: 'Photo 4 of 4' })).toBeVisible()
-  await expect(big.getByRole('button', { name: 'Next photo' })).toBeDisabled()
+  // The last photo: Next dims but keeps the focus it had (a disabled button drops it to the page's top), and does nothing
+  const next = big.getByRole('button', { name: 'Next photo' })
+  await expect(next).toHaveAttribute('aria-disabled', 'true')
+  await expect(next).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(big.getByRole('heading', { name: 'Photo 4 of 4' })).toBeVisible()
   await page.goBack()   // the phone's Back
   await expect(big).toHaveCount(0)
   await expect(page).toHaveURL(/\/salons\/s1$/)
@@ -44,7 +49,9 @@ test('a salon with only its front photo shows no counter and no small photos; no
   api.salonPhoto = pic(0)
   await page.goto('/salons/s1')
   await expect(page.getByText(/ \/ \d/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /^Photo 1 of 1/ })).toBeVisible()
+  // One photo: "Photo 1 of 1", never "See all 1 photos"
+  await expect(page.getByRole('button', { name: 'Photo 1 of 1', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /See all/ })).toHaveCount(0)
   api.salonPhoto = null
   await page.reload()
   await expect(page.getByRole('button', { name: /^Photo 1 of/ })).toHaveCount(0)

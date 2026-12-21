@@ -253,7 +253,14 @@ export function ChatScreen() {
             {!draft.visit && (
               <Mine
                 foot={
-                  <button type="button" onClick={() => change({ topic: null })} className="min-h-11 px-2 text-sm font-semibold text-link">
+                  <button type="button" 
+                    onClick={() => {
+                      change({ topic: null })
+                      // This line goes away and the choices come back: the focus goes to their greeting
+                      requestAnimationFrame(() => (document.getElementById('chat-hello') ?? box.current)?.focus())
+                    }}
+                    className="min-h-11 px-2 text-sm font-semibold text-link"
+                  >
                     {t('chat.change')}
                   </button>
                 }
@@ -307,7 +314,7 @@ function Choices({ name, large, tight, onChoose }: { name: string; large: boolea
   return (
     <section className="flex flex-col gap-2.5" aria-labelledby="chat-hello">
       <div className="mb-1 flex flex-col gap-1 px-1">
-        <p id="chat-hello" className={`font-display leading-snug font-semibold break-words ${large ? 'text-2xl' : 'text-lg'}`}>
+        <p id="chat-hello" tabIndex={-1} className={`font-display leading-snug font-semibold break-words outline-none ${large ? 'text-2xl' : 'text-lg'}`}>
           {t('chat.hello', { name })}
         </p>
         <p className="text-muted">{t('chat.helloHint')}</p>

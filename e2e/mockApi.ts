@@ -365,11 +365,12 @@ export class MockApi {
   chat = new ChatMock(
     () => this.user.id,
     (id) => {
-      const b = this.bookings.find((x) => x.id === id) as Record<string, unknown> | undefined
+      // Their own booking, or a walk-in visit this account was asked to rate (never another number's: 404 for both)
+      const b = (this.bookings.find((x) => x.id === id) ?? this.walkInVisits.find((x) => x.id === id && !this.walkInsOfOthers.has(id))) as Record<string, unknown> | undefined
       if (!b) return null
       const barber = b.barber as { name: string } | null
       return {
-        bookingId: String(b.id), bookingNo: String(b.bookingNo), salonId: String(b.salonId), salonName: String(b.salonName), startsAt: String(b.startsAt),
+        bookingId: String(b.id), bookingNo: b.bookingNo == null ? null : String(b.bookingNo), salonId: String(b.salonId), salonName: String(b.salonName), startsAt: String(b.startsAt),
         status: String(b.status), barberName: barber?.name ?? null, bookedAt: String(b.createdAt), startedAt: null,
         finishedAt: b.status === 'COMPLETED' ? String(b.endsAt) : null,
       }

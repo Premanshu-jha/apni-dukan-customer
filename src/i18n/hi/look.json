@@ -10,6 +10,7 @@
     "one": "{count} सैलून दिखाएँ",
     "other": "{count} सैलून दिखाएँ"
   },
+  "showSome": "सैलून दिखाएँ",
   "clear": "सब हटाएँ",
   "noneTitle": "{km} km के अंदर नहीं मिला: {filters}",
   "noneBody": {

@@ -369,3 +369,48 @@ test('the choices of a new chat, in Telugu at 130%, fit on a 360 px screen witho
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   expect(wide).toBeLessThanOrEqual(0)
 })
+
+// ---------- where the focus goes when a panel closes (Ananya M1, round 2026-12; scenario FC1-FC3) ----------
+
+test('after Stop the "Listen first" line has the focus; Send, Delete and Cancel hand it back to the message box (a screen reader never starts from the top)', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByText('Listen first, then send')).toBeFocused()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(box(page)).toBeFocused()
+  // Cancel while recording
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeFocused()
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await expect(box(page)).toBeFocused()
+  // Send
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByText('Listen first, then send')).toBeFocused()
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(box(page)).toBeFocused()
+})
+
+test('a recording kept from before a reload does not take the focus when the chat opens', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByText('Listen first, then send')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('Listen first, then send')).toBeVisible()
+  await expect(page.getByText('Listen first, then send')).not.toBeFocused()
+})
+
+test('"Change" on the topic line takes itself away: the focus goes to the choices', async ({ page, context, api }) => {
+  await open(page, context, api)
+  await page.getByRole('button', { name: /Something else/ }).click()
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
+  await expect(page.getByRole('button', { name: /Something else/ })).toBeVisible()
+  await expect(page.getByText(/^Hi/)).toBeFocused()
+})

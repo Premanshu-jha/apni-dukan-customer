@@ -10,6 +10,7 @@
     "one": "{count} ಸಲೂನ್ ತೋರಿಸಿ",
     "other": "{count} ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ"
   },
+  "showSome": "ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
   "clear": "ಎಲ್ಲಾ ತೆಗೆದುಹಾಕಿ",
   "noneTitle": "{km} km ಒಳಗೆ ಇವು ಇಲ್ಲ: {filters}",
   "noneBody": {

@@ -108,6 +108,7 @@ export function SalonSearchBox({
           type="button"
           aria-label={filtersOn > 0 ? t('look.filterOn', { count: filtersOn }) : t('look.filter')}
           aria-haspopup="dialog"
+          data-filter-button
           onClick={onFilter}
           className={`relative flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-surface hover:bg-raised ${filtersOn > 0 ? 'border-brand text-link' : 'border-edge text-muted'}`}
         >

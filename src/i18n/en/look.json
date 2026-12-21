@@ -10,6 +10,7 @@
     "one": "Show {count} salon",
     "other": "Show {count} salons"
   },
+  "showSome": "Show salons",
   "clear": "Clear all",
   "noneTitle": "No {filters} within {km} km",
   "noneBody": {

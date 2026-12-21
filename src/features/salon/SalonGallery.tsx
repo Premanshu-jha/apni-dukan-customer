@@ -34,7 +34,7 @@ export function SalonGallery({ urls, name, onOpen }: { urls: string[]; name: str
               key={u}
               type="button"
               onClick={() => onOpen(i)}
-              aria-label={`${t('look.photoOf', { at: i + 1, total })}. ${t('look.seeAll', { count: total })}`}
+              aria-label={total > 1 ? `${t('look.photoOf', { at: i + 1, total })}. ${t('look.seeAll', { count: total })}` : t('look.photoOf', { at: i + 1, total })}
               className="relative block h-64 w-full shrink-0 snap-center overflow-hidden bg-raised"
             >
               <img src={u} alt={i === 0 ? name : ''} loading={i === 0 ? 'eager' : 'lazy'} className="h-full w-full object-cover" />
@@ -149,11 +149,11 @@ export function PhotoViewer({ urls, name, index, onIndex, onClose }: { urls: str
         <img src={urls[i]} alt={i === 0 ? name : `${name}, ${t('look.photoOf', { at: i + 1, total })}`} className="max-h-full max-w-full object-contain" />
       </div>
       <div className="flex items-center justify-between gap-2 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <button type="button" aria-label={t('look.prevPhoto')} disabled={i === 0} onClick={() => step(-1)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-raised text-2xl text-ink disabled:opacity-40">
+        <button type="button" aria-label={t('look.prevPhoto')} aria-disabled={i === 0 || undefined} onClick={() => step(-1)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-raised text-2xl text-ink aria-disabled:opacity-40">
           ‹
         </button>
         <p className="min-w-0 text-center font-semibold break-words">{name}</p>
-        <button type="button" aria-label={t('look.nextPhoto')} disabled={i === total - 1} onClick={() => step(1)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-raised text-2xl text-ink disabled:opacity-40">
+        <button type="button" aria-label={t('look.nextPhoto')} aria-disabled={i === total - 1 || undefined} onClick={() => step(1)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-raised text-2xl text-ink aria-disabled:opacity-40">
           ›
         </button>
       </div>

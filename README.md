@@ -839,6 +839,20 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Every sheet scrolls** (UX review H1): the shared `Sheet` has a maximum height and scrolls inside itself, so at 130%
   text on a 360x640 phone the Filter sheet's title and first choices are on the screen and the last button can be
   reached (they were 221 px (English) and 294 px (Telugu) above the screen). Scenario SH1; `e2e/sheet-scroll.spec.ts`.
+- **Focus and screen readers** (UX review M1 and Lows): after Stop the "Listen first, then send" line has the focus, and
+  after Send, Delete or Cancel the message box; "Change" on the chat's topic line sends the focus to the choices; Clear
+  all in the Filter sheet keeps it in the sheet, and a filter chip that takes itself away passes it to the next chip or
+  the Filter button; the large photo's Next and Previous dim but keep the focus (`aria-disabled`, not `disabled`). The
+  Filter sheet reads out the new count, and its button says "Show salons" (not the title "Show me" again) while the
+  number is unknown. One photo reads "Photo 1 of 1" (no "See all 1 photos"). The barber's next-free-day button reads
+  "See Ravi's times on Tue 23 Dec" in all six languages (new text in `barber.nextDay`, `look.showSome`). Scenarios
+  FC1-FC6.
+- **Walk-in visit in the chat** (QA review L1; needs backend feat/round-2026-12, which now takes a walk-in visit id for
+  the account that was asked to rate it): "Something wrong with this visit?" and "Tell Clozest" send `booking`, so support
+  gets the visit card and the salon's phone. The fake backend's chat takes a walk-in visit (`bookingNo` null); the old test
+  comment "the backend would refuse" is gone. Scenario WV8.
+- **Not done:** the walk-in visit can still be reached only from its message (FC7): the backend lists no walk-in in
+  My bookings, so keeping it findable is a decision (the bell keeps the message, Past could list rated walk-in visits).
 
 ### Unreleased — round 2026-12, the customer app: choose a barber, chat with Clozest support (needs backend feat/round-2026-12)
 
@@ -871,8 +885,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   at the salon"; rating, changing the rating for 14 days, and its refusals (`OWN_SALON`, `RATING_CLOSED`) work as for
   a booking, in the six languages (the 14-days message is new in `server.json`). Another account, or a visit that isn't
   there, gets 404 "No such booking.": the app says so in one plain message and leads back to My bookings. The visit is
-  in no list (My bookings stays as it was). The support chat can't link a walk-in (404 `BOOKING_NOT_FOUND`), so "Something
-  wrong with this visit?" and "Tell Clozest" open it without a `booking` and with the visit named in the first words.
+  in no list (My bookings stays as it was). The support chat links it (since 21 Dec the backend takes a walk-in visit id for the account that was asked
+  to rate it), so "Something wrong with this visit?" and "Tell Clozest" send `booking`.
   Online bookings' rating request now comes when the visit ends (09:00-21:00), not 10 minutes later: nothing changes in
   the app. Come-back reminders and birthday wishes may also reach these accounts from salons they walked into: the
   types `BOOKING_COME_BACK` and `BOOKING_RATE_VISIT` were already in the app; `BOOKING_BIRTHDAY` gets its title in the

@@ -126,14 +126,33 @@ test("WV8 the backend closes it while the form is open: the words say so, the fo
   await expect(page.getByRole('button', { name: 'Send rating' })).toHaveCount(0)
 })
 
-test('WV9 Something wrong with this visit? opens the chat about the visit, without linking it as a booking (the backend would refuse)', async ({ page, context, api }) => {
+test('WV9 Something wrong with this visit? opens the chat with the visit linked as a booking is: the backend takes a walk-in visit id for that account', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.walkInVisit('w1')
   await page.goto('/bookings/w1')
   const link = page.getByRole('link', { name: /Something wrong with this visit\?/ })
   const href = (await link.getAttribute('href'))!
   expect(href).toContain('topic=SALON_PROBLEM')
-  expect(href).not.toContain('booking=')
+  expect(href).toContain('booking=w1')
+  await link.click()
+  // The visit is picked above the words, and goes with the message (support gets the visit card and the salon's phone)
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await page.getByRole('textbox', { name: 'Type a message' }).fill('The barber was rude')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible()
+  expect(api.chat.received).toHaveLength(1)
+  expect(api.chat.received[0]).toMatchObject({ topic: 'SALON_PROBLEM', bookingId: 'w1' })
+  expect(api.chat.lines[0].visit).toMatchObject({ bookingId: 'w1', bookingNo: null, salonName: 'Shine Unisex Salon' })
+})
+
+test('WV9b a bad rating of a walk-in visit: Tell Clozest links the visit too, with the words naming it', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.walkInVisit('w1')
+  await page.goto('/bookings/w1?rate=1')
+  await page.getByRole('radio', { name: '1 star' }).click()
+  await page.getByRole('button', { name: 'Send rating' }).click()
+  const href = (await page.getByRole('link', { name: 'Tell Clozest' }).getAttribute('href'))!
+  expect(href).toContain('booking=w1')
   expect(decodeURIComponent(href.replace(/\+/g, ' '))).toContain('text=About my visit at Shine Unisex Salon on ')
 })
 

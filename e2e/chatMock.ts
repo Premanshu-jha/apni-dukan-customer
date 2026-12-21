@@ -14,7 +14,8 @@ export interface ChatReply {
 
 interface Visit {
   bookingId: string
-  bookingNo: string
+  /** Null for a walk-in visit the account was asked to rate (api.md: such a visit has no number) */
+  bookingNo: string | null
   salonId: string
   salonName: string
   startsAt: string
