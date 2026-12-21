@@ -18,7 +18,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException;
 
 /**
  * "Continue with Google" on the email step: Google's own account window (Android's Credential Manager, "Sign in with
@@ -70,8 +69,8 @@ public class GoogleSignInPlugin extends Plugin {
                                 answer.put("idToken", token);
                                 call.resolve(answer);
                                 return;
-                            } catch (GoogleIdTokenParsingException e) {
-                                // falls through: not a token we can use
+                            } catch (Exception e) {
+                                // (GoogleIdTokenParsingException: Kotlin doesn't declare it) falls through: not a token we can use
                             }
                         }
                         call.reject("Not a Google token", "UNAVAILABLE");
