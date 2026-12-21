@@ -18,7 +18,7 @@ export const topicText = (topic: ChatTopic) => tr(TOPIC[topic])
 export function Mine({ children, foot, failed = false }: { children: ReactNode; foot?: ReactNode; failed?: boolean }) {
   return (
     <div className="ml-12 flex flex-col items-end gap-1">
-      <div className={`max-w-full rounded-2xl rounded-br-md px-4 py-2.5 [overflow-wrap:anywhere] ${failed ? 'border border-bad/60 bg-surface text-ink' : 'bg-brand-deep text-white'}`}>{children}</div>
+      <div className={`max-w-full rounded-2xl rounded-br-md px-4 py-2.5 [overflow-wrap:anywhere] ${failed ? 'border border-bad/60 bg-surface text-ink' : 'border border-brand bg-brand-deep text-brand-deep-ink'}`}>{children}</div>
       {foot}
     </div>
   )

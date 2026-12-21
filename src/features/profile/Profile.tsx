@@ -107,7 +107,8 @@ export function Profile() {
         <p className="font-medium">{t('profile.needHelp')}</p>
         <p className="text-sm text-muted">{t('chat.cardBody')}</p>
         <Link to="/help/chat" className="inline-flex min-h-11 items-center text-sm text-link underline">
-          {t('chat.cardTitle')}
+          {/* The name Contact gives it ("You → Write to support") */}
+          {t('help.writeToSupport')}
         </Link>
         <Link to="/help/answers" className="inline-flex min-h-11 items-center text-sm text-link underline">
           {t('profile.howToAnswers')}

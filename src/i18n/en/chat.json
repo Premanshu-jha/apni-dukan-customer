@@ -80,6 +80,5 @@
   "micWeb": "Allow the microphone for this website in your browser's settings. Then tap the microphone again.",
   "fileOnly": "A photo, video, voice message or file",
   "voiceMsg": "Voice message",
-  "unread": "{count} new",
   "notifyOff": "Notifications are off, so our reply won't ring this phone."
 }

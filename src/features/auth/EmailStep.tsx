@@ -84,9 +84,9 @@ export function EmailStep() {
         <Banner tone="info">
           <span className="font-semibold">{t('auth.emailForBookingLead')}</span> {t('auth.emailForBookingBody')}
         </Banner>
-      ) : reason === 'help' || reason === 'name' ? (
+      ) : reason === 'name' ? (
         <Banner tone="info">
-          <span className="font-semibold">{t(reason === 'help' ? 'auth.emailForHelpLead' : 'auth.emailForNameLead')}</span>{' '}
+          <span className="font-semibold">{t('auth.emailForNameLead')}</span>{' '}
           {t('auth.emailComesBack')}
         </Banner>
       ) : (

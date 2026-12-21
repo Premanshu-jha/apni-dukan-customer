@@ -100,7 +100,6 @@
   "searchLimited": "Too many searches. Wait a moment, then tap Try again.",
   "searchNoneTitle": "No salon within {km} km offers ‘{q}’ yet",
   "searchNoneBody": "Check the spelling, or try a shorter word. You can also search by a salon's name.",
-  "searchHelpAbout": "Couldn't find ‘{q}’ near me",
   "searchHelpText": "I searched for: {q}\nMy area: \nLocation: {lat}, {lng}",
   "searchResultsLabel": "Salons matching ‘{q}’",
   "searchHeadingMore": "Salons matching ‘{q}’ within {km} km, nearest first",

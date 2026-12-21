@@ -347,9 +347,9 @@ function Line({ item, onBroken }: { item: Item; onBroken: (seq: number) => void 
   if (item.kind === 'new') {
     return (
       <p id="chat-new" className="my-1 flex items-center gap-3 text-xs font-semibold text-accent">
-        <span className="h-px flex-1 bg-accent/45" />
+        <span className="h-px flex-1 bg-accent" />
         {t('chat.newReply')}
-        <span className="h-px flex-1 bg-accent/45" />
+        <span className="h-px flex-1 bg-accent" />
       </p>
     )
   }
