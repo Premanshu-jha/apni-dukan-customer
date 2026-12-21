@@ -8,6 +8,7 @@ import { LineIcon, type LineIconName } from '../../components/LineIcon'
 import { Banner, Button, ErrorState, Loading } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dayLabel, fullDate } from '../../lib/ist'
+import { useTightScreen } from '../../lib/textSize'
 import { useSession } from '../../store/session'
 import { validKey } from '../help/screenKey'
 import { RemindersLine } from '../profile/Notifications'
@@ -46,6 +47,7 @@ export function ChatScreen() {
   const state = useChatState(user.id)
   const waiting = useWaiting()
   const offline = useOffline()
+  const tight = useTightScreen()
   const { draft, open, change } = useChatDraft()
   const [choosing, setChoosing] = useState(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
@@ -195,7 +197,7 @@ export function ChatScreen() {
           <h1 ref={title} tabIndex={-1} className="font-display text-base leading-normal font-semibold break-words outline-none">
             {t('chat.title')}
           </h1>
-          <p className="pb-0.5 text-xs leading-snug text-muted">{t('chat.hours')}</p>
+          {!tight && <p className="pb-0.5 text-xs leading-snug text-muted">{t('chat.hours')}</p>}
         </div>
         <CallButton onSpeak={() => navigate('/help/chat', { replace: true, state: { speak: true } })} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-link hover:bg-raised">
           <LineIcon name="phone" />
@@ -244,7 +246,7 @@ export function ChatScreen() {
             <RemindersLine text={t('chat.notifyOff')} />
           </div>
         )}
-        {showChoices && <Choices name={user.name?.trim().split(/\s+/)[0] ?? ''} large={empty} onChoose={choose} />}
+        {showChoices && <Choices name={user.name?.trim().split(/\s+/)[0] ?? ''} large={empty} tight={tight} onChoose={choose} />}
         {/* What was tapped, and what helps us help: it goes with the next message */}
         {draft.topic && (
           <>
@@ -299,7 +301,7 @@ export function ChatScreen() {
 }
 
 /** The hello and the three choices. Its own part: whether there is a visit to pick is read only when it shows. */
-function Choices({ name, large, onChoose }: { name: string; large: boolean; onChoose: (topic: ChatTopic, hasVisits: boolean) => void }) {
+function Choices({ name, large, tight, onChoose }: { name: string; large: boolean; tight: boolean; onChoose: (topic: ChatTopic, hasVisits: boolean) => void }) {
   const t = useT()
   const hasVisits = useHasVisits()
   return (
@@ -309,6 +311,7 @@ function Choices({ name, large, onChoose }: { name: string; large: boolean; onCh
           {t('chat.hello', { name })}
         </p>
         <p className="text-muted">{t('chat.helloHint')}</p>
+        {tight && <p className="text-sm text-muted">{t('chat.hours')}</p>}
       </div>
       {CHOICES.map((c) => (
         <button
