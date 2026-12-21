@@ -875,6 +875,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
   visits, birthday wishes for a walk-in's account (needs backend feat/round-2026-12). The data safety list for Play is
   in "Permissions" above. Te: `walkInAccount`'s `{tab}` has a space before its ending (the app's rule; the file had it
   glued).
+- **Come-back wording** (Pooja's addendum, Lakshmi's section J): only salons on Grow and Pro send come-back reminders, so
+  `howto.comeBackA` says "many salons send you one message … (the salon decides whether, and how many days)" and
+  `guide.visitTipBody` "Many salons can message you …", in all 6 languages (needs backend 1901859 or later).
 - **Walk-in visits in My bookings › Past** (UX review FC7; needs backend feat/round-2026-12 at 3b9df3a or later, which
   lists the walk-in visits the account was asked to rate in its past list, read-only): they show as ordinary past cards
   and open the existing visit page (no number, no Move or Cancel), so a visit stays findable after its message in the
