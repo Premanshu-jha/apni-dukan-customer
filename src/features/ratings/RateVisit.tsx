@@ -119,7 +119,8 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
               setStars(next)
               ;(e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus()
             }}
-            className={`min-h-12 min-w-12 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
+            // Five equal shares of the card: at a 360 px phone with the text at 130%, five fixed 3 rem stars were wider than the screen
+            className={`min-h-12 min-w-0 flex-1 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
           >
             ★
           </button>

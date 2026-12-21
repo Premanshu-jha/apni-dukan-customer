@@ -164,6 +164,8 @@ for (const lang of ['en', 'hi', 'te', 'ta', 'kn', 'mr'] as const) {
     await expect(page.getByText(text(lang, 'bookings.walkInNote'))).toBeVisible()
     await expect(page.getByText(text(lang, 'ratings.howWasVisit'), { exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    // The five stars still share the card: each a full tap target (44 px) wide
+    for (const star of await page.getByRole('radio').all()) expect((await star.boundingBox())!.width).toBeGreaterThanOrEqual(44)
     // The plain answer for a visit that isn't theirs, in the language
     await page.goto('/bookings/nothing-here?rate=1')
     await expect(page.getByText(text(lang, 'bookings.notFoundHere'))).toBeVisible()
