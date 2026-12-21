@@ -2,6 +2,8 @@ import { expect, signedIn, test } from './helpers'
 import type { BrowserContext } from '@playwright/test'
 import { addDays, istInstant, todayIst, type MockApi } from './mockApi'
 
+const box = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: 'Type a message' })
+
 /** Signed in with a name but the email still pending (signed up after 2026-11-12). */
 async function emailPending(context: BrowserContext, api: MockApi) {
   await signedIn(context, api)
@@ -21,7 +23,8 @@ test('with the email verified there is no banner and no detour', async ({ page, 
   await expect(page.getByText('What do you need today?')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
   await page.goto('/help')
-  await expect(page.getByRole('heading', { name: 'Need help' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chat with us' })).toBeVisible()
 })
 
 test('the banner opens the email screen; Back leaves it for later; verifying says it worked and the banner goes', async ({ page, context, api }) => {
@@ -42,34 +45,24 @@ test('the banner opens the email screen; Back leaves it for later; verifying say
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
 })
 
-test('Need help with the email pending: it says why on the page, Call and WhatsApp stay, then verify and the form opens', async ({ page, context, api }) => {
+test('the email pending: writing to support needs nothing, with Call and WhatsApp one tap away', async ({ page, context, api }) => {
   await emailPending(context, api)
   await page.goto('/profile')
   await expect(page.getByText('Not verified yet')).toBeVisible()
   await page.getByRole('link', { name: 'Write to support' }).click()
-  // Not sent away to the email screen: Need help says what writing needs, with a person one tap away
-  await expect(page).toHaveURL(/\/help\?write=1$/)
-  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeVisible()
+  // No email screen in the way: the chat opens, and what is written is sent
+  await expect(page).toHaveURL(/\/help\/chat$/)
+  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toHaveCount(0)
+  await box(page).fill('My booking SB12 shows cancelled but the salon says it is fine.')
+  await page.reload()
+  await expect(box(page)).toHaveValue('My booking SB12 shows cancelled but the salon says it is fine.')
+  await page.getByRole('button', { name: 'Send', exact: true }).dblclick()
+  await expect(page.getByText(/· Sent$/)).toBeVisible()
+  expect(api.chat.lines).toHaveLength(1)
+  expect(api.calls.some((c) => c.path.includes('/verify-email'))).toBe(false)
+  await page.goto('/help')
   await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+916301647629')
   await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/916301647629\?text=/)
-  await page.getByRole('button', { name: 'Verify my email' }).click()
-  await expect(page).toHaveURL(/\/verify-email$/)
-  await expect(page.getByText('One step before you write to us.')).toBeVisible()
-  await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
-  await page.getByRole('button', { name: 'Send code' }).click()
-  await page.getByLabel('Code').fill('654321')
-  await expect(page).toHaveURL(/\/help\?write=1$/)
-  await expect(page.getByLabel('Your message')).toBeVisible()
-  await page.getByLabel('Your message').fill('short')
-  await expect(page.getByText('Tell us a little more (at least 10 characters).')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Send to support' })).toBeDisabled()
-  await page.getByLabel('Your message').fill('My booking SB12 shows cancelled but the salon says it is fine.')
-  await page.reload()
-  await expect(page.getByLabel('Your message')).toHaveValue('My booking SB12 shows cancelled but the salon says it is fine.')
-  await page.getByRole('button', { name: 'Send to support' }).dblclick()
-  await expect(page.getByRole('heading', { name: 'Sent: ticket CLZ-1001' })).toBeVisible()
-  await expect(page.getByText('riya@example.com')).toBeVisible()
-  expect(api.tickets).toHaveLength(1)
 })
 
 test('changing the name and booking wait for the email; saving a place and Need help do not', async ({ page, context, api }) => {
@@ -86,12 +79,10 @@ test('changing the name and booking wait for the email; saving a place and Need 
   await expect(page.getByLabel('Area')).toBeVisible()
   // Need help's answers don't wait either; Write to us says on the page what it needs (no loop to the email screen)
   await page.goto('/help')
-  await expect(page.getByRole('heading', { name: 'How do I…?' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /^My requests/ })).toBeHidden()
-  await page.getByRole('button', { name: 'Write to us' }).click()
-  await expect(page).toHaveURL(/\/help$/)
-  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeFocused()
-  await expect(page.getByRole('link', { name: 'Call us' }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Chat with us' })).toBeVisible()
+  await page.getByRole('link', { name: 'Start chat' }).click()
+  await expect(page).toHaveURL(/\/help\/chat$/)
+  await expect(box(page)).toBeVisible()
   // Browsing doesn't
   await page.goto('/salons/s1')
   await expect(page.getByText('Shine Unisex Salon')).toBeVisible()
@@ -131,9 +122,14 @@ test('a booking has a help link with its number filled in', async ({ page, conte
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), 1), '10:00')))
   await page.goto('/bookings/b1')
   await page.getByRole('link', { name: 'Need help with this booking?' }).click()
-  const no = String(api.bookings[0].bookingNo)
-  await expect(page.getByLabel("What's it about? (optional)")).toHaveValue(`Booking ${no}`)
-  await expect(page.getByLabel('Your message')).toHaveValue(`About my booking ${no}: `)
+  await expect(page).toHaveURL(/\/help\/chat/)
+  // The visit is already picked: nothing to explain
+  await expect(page.getByText('Your chat is about')).toBeVisible()
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await box(page).fill('The time is wrong')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect.poll(() => api.chat.received[0]?.bookingId).toBe('b1')
+  expect(api.chat.received[0].topic).toBe('BOOKING')
 })
 
 test('changing the mobile number never waits for the email: the second code goes to the number they have now', async ({ page, context, api }) => {

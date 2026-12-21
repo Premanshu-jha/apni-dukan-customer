@@ -1,6 +1,8 @@
 import { addDays, istInstant, todayIst } from './mockApi'
 import { expect, signedIn, test, languageKept } from './helpers'
 
+const box = (page: import('@playwright/test').Page) => page.getByRole('textbox', { name: 'Type a message' })
+
 /**
  * Getting help is the most obvious thing in the app (the usability round): Call us and WhatsApp us one tap away on
  * every help surface, with or without an email; nobody sent round in a loop; every dead end offers the next step.
@@ -31,7 +33,7 @@ async function toConfirm(page: import('@playwright/test').Page) {
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
 }
 
-test('Need help: Call us and WhatsApp us under Write to us, the WhatsApp message naming the screen it came from', async ({ page, context, api }) => {
+test('Help: the chat first, Call us and WhatsApp us under it, the WhatsApp message naming the screen it came from', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/bookings')
   await page.getByRole('link', { name: 'Help' }).click()
@@ -41,16 +43,14 @@ test('Need help: Call us and WhatsApp us under Write to us, the WhatsApp message
   await expect(whatsApp).toHaveAttribute('href', WHATSAPP)
   expect(decodeURIComponent((await whatsApp.getAttribute('href'))!)).toContain('I need help with: My bookings')
   await expect(page.getByText('Calls 10 AM–7 PM · WhatsApp anytime').first()).toBeVisible()
-  // Writing: a person is still offered, under the form
-  await page.getByRole('button', { name: 'Write to us' }).click()
-  await expect(page.getByText('Rather talk to someone?')).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Call us' })).toHaveCount(1)
-  await page.getByLabel('Your message').fill('My booking shows the wrong time, please check.')
-  await page.getByRole('button', { name: 'Send to support' }).click()
-  await expect(page.getByText('Our reply also shows in My requests and under the bell on Home.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Email us' })).toHaveAttribute('href', /^mailto:/)
+  await page.getByRole('link', { name: 'Start chat' }).click()
+  await box(page).fill('My booking shows the wrong time, please check.')
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText(/We've got your message/)).toBeVisible()
 })
 
-test('no loop: Help on the email screen opens Need help, whose Write to us explains it there with Call and WhatsApp', async ({ page, context, api }) => {
+test('no loop: Help on the email screen opens Help, whose chat needs no email; "Ask us instead" goes there too', async ({ page, context, api }) => {
   await emailPending(context, api)
   await page.goto('/verify-email')
   // The email screen itself offers a person, no email needed
@@ -58,30 +58,26 @@ test('no loop: Help on the email screen opens Need help, whose Write to us expla
   await expect(page.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', CALL)
   await page.getByRole('link', { name: 'Help' }).click()
   await expect(page).toHaveURL(/\/help\?/)
-  await page.getByRole('button', { name: 'Write to us' }).click()
-  await expect(page).toHaveURL(/\/help\?/)   // still here, not sent back to the email screen
-  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeVisible()
-  await expect(page.getByText("Can't do that now? Call us or WhatsApp us: no email needed.")).toBeVisible()
   await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', WHATSAPP)
+  await page.getByRole('link', { name: 'Start chat' }).click()
+  await expect(page).toHaveURL(/\/help\/chat/)
+  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toHaveCount(0)
+  await expect(box(page)).toBeVisible()
   // "Ask us instead" from the answers does the same
-  await page.reload()
+  await page.goto('/help/answers')
   await page.getByRole('searchbox', { name: 'Search the answers' }).fill('zzzz')
   await page.getByRole('button', { name: 'Ask us instead' }).click()
-  await expect(page.getByRole('heading', { name: 'Verify your email to write here' })).toBeFocused()
-  // An error's "Write to us" link (write=1) lands on the same page, with the words kept for after verifying
-  await page.goto(`/help?${new URLSearchParams({ write: '1', about: 'My booking', text: 'The page said: offline' })}`)
-  await expect(page).toHaveURL(/\/help\?/)
-  await page.getByRole('button', { name: 'Verify my email' }).click()
-  await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
-  await page.getByRole('button', { name: 'Send code' }).click()
-  await page.getByLabel('Code').fill('654321')
-  await expect(page.getByLabel('Your message')).toHaveValue('The page said: offline')
-  await expect(page.getByLabel(/What's it about/)).toHaveValue('My booking')
+  await expect(box(page)).toHaveValue('zzzz')
+  await box(page).fill('')
+  // An error's "Write to us" link lands in the chat with the words ready
+  await page.goto(`/help?${new URLSearchParams({ about: 'My booking', text: 'The page said: offline' })}`)
+  await page.getByRole('link', { name: 'Start chat' }).click()
+  await expect(box(page)).toHaveValue('The page said: offline')
 })
 
 test('the answers cover what stops people: the SMS code (with Call and WhatsApp right there), email, salon problems', async ({ page, context, api }) => {
   await signedIn(context, api)
-  await page.goto('/help')
+  await page.goto('/help/answers')
   await page.getByRole('searchbox', { name: 'Search the answers' }).fill('OTP')
   await expect(page.getByRole('button', { name: "The SMS code doesn't come. What can I do?" })).toHaveAttribute('aria-expanded', 'true')
   const answer = page.locator('li').filter({ hasText: "The SMS code doesn't come" })
@@ -145,7 +141,7 @@ test('a Book now refusal no form can fix: today\'s limit offers a call; the salo
   api.bookError = { status: 409, code: 'SOMETHING_NEW', message: 'A new kind of refusal.' }
   await page.getByRole('button', { name: 'Book now' }).click()
   await page.getByRole('alert').getByRole('link', { name: 'Write to us about it' }).click()
-  await expect(page.getByLabel('Your message')).toHaveValue('I tried to book and it said: A new kind of refusal.')
+  await expect(box(page)).toHaveValue('Booking at Shine Unisex Salon\nI tried to book and it said: A new kind of refusal.')
 })
 
 test('Pick a time names the services picked; a day with no free times offers the next day', async ({ page, context, api }) => {
@@ -170,8 +166,9 @@ test('a booking marked missed: "Tell us" right under it, with what happened writ
   await page.goto('/bookings/b1')
   await expect(page.getByText('Marked missed by mistake?')).toBeVisible()
   await page.getByRole('link', { name: 'Tell us', exact: true }).click()
-  await expect(page.getByLabel(/What's it about/)).toHaveValue('A booking marked missed')
-  await expect(page.getByLabel('Your message')).toHaveValue(/was marked missed, but I was there\./)
+  // The visit is picked, and what happened is written
+  await expect(page.getByText('Your chat is about')).toBeVisible()
+  await expect(box(page)).toHaveValue(/was marked missed, but I was there\./)
 
   Object.assign(api.booking('b1')!, { status: 'CANCELLED_BY_SALON', cancelReason: 'Closed for a family function' })
   await page.goto('/bookings/b1')
@@ -230,7 +227,8 @@ test('a bad rating says Clozest can act, with the booking filled in', async ({ p
   await page.getByRole('button', { name: 'Send rating' }).click()
   await expect(page.getByText('Something went wrong? Your comment goes to the salon only.')).toBeVisible()
   await page.getByRole('link', { name: 'Tell Clozest' }).click()
-  await expect(page.getByLabel(/What's it about/)).toHaveValue('My visit to Shine Unisex Salon')
+  await expect(page.getByText('Your chat is about')).toBeVisible()
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
   // A good rating: no such line
   api.completedVisit('b8')
   await page.goto('/bookings/b8?rate=1')
@@ -331,15 +329,15 @@ test('another tab follows a chip picked here', async ({ page, context, api }) =>
   await expect(other.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'true')
 })
 
-test('"Verify my email" from an answer comes back to Need help; the button is only for someone still to verify', async ({ page, context, api }) => {
+test('"Verify my email" from an answer comes back to the answers; the button is only for someone still to verify', async ({ page, context, api }) => {
   await emailPending(context, api)
-  await page.goto('/help')
+  await page.goto('/help/answers')
   await page.getByRole('searchbox', { name: 'Search the answers' }).fill('why verify')
   await page.getByRole('button', { name: 'Verify my email' }).click()
   await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('654321')
-  await expect(page).toHaveURL(/\/help$/)
+  await expect(page).toHaveURL(/\/help\/answers$/)
   await page.getByRole('searchbox', { name: 'Search the answers' }).fill('why verify')
   await expect(page.getByText(/It's how you get your account back/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Verify my email' })).toHaveCount(0)
