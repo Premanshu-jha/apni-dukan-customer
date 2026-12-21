@@ -127,6 +127,11 @@ export class ChatMock {
     return l
   }
 
+  /** The visit of one of their bookings, as the server shows it on a message. */
+  visitFor(bookingId: string): Visit | null {
+    return this.visitOf(bookingId)
+  }
+
   /** Support writes (the admin website): the request waits on them. */
   supportWrites(body: string, opts: { name?: string; files?: ShownFile[]; at?: string; resolves?: boolean } = {}): ChatLine {
     const req = this.request ?? this.open()

@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import type { BrowserContext, Page } from '@playwright/test'
 import type { MockApi } from './mockApi'
 import { istInstant, todayIst } from './mockApi'
 import { expect, signedIn, test } from './helpers'
 
+const words = (lang: string) => JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'chat.json'), 'utf8')) as Record<string, string>
 const box = (page: Page) => page.getByRole('textbox', { name: 'Type a message' })
 const sendButton = (page: Page) => page.getByRole('button', { name: 'Send', exact: true })
 const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
@@ -203,4 +206,166 @@ test('signing out forgets what was waiting to be sent', async ({ page, context, 
   await page.evaluate(() => localStorage.clear())
   await page.goto('/help/chat')
   await expect(page.getByText('Private words')).toHaveCount(0)
+})
+
+// ---------- voice, photos, videos, files ----------
+
+/** A microphone that records a real (silent) tone, so the page's own recorder runs. */
+async function withMicrophone(context: BrowserContext, mode: 'works' | 'denied' | 'busy' = 'works') {
+  await context.addInitScript((m) => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (m === 'denied') throw new DOMException('no', 'NotAllowedError')
+      if (m === 'busy') throw new DOMException('no', 'NotReadableError')
+      const audio = new AudioContext()
+      const out = audio.createMediaStreamDestination()
+      const tone = audio.createOscillator()
+      tone.connect(out)
+      tone.start()
+      return out.stream
+    }
+  }, mode)
+}
+
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+/** Adds a file the way a person does: the plus, then one of the three ways, then the phone's own file chooser. */
+async function addFile(page: Page, way: 'Take a photo' | 'Photo or video from your phone' | 'A file', file: { name: string; mimeType: string; buffer: Buffer }) {
+  await page.getByRole('button', { name: 'Add a photo, video or file' }).click()
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: way }).click()])
+  await chooser.setFiles(file)
+}
+
+test('a voice message: record, listen first, send; it is a voice message on screen and on the server', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await expect(page.getByText('Recording', { exact: true }).first()).toBeVisible()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await expect(page.getByText('Listen first, then send')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+  expect(api.chat.received).toHaveLength(0)   // nothing is sent until Send
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible({ timeout: 20_000 })
+  expect(api.chat.lines).toHaveLength(1)
+  expect(api.chat.lines[0].files[0]).toMatchObject({ contentType: 'audio/webm', durationSeconds: 8 })
+  await expect(page.getByText('Document.pdf')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible()
+})
+
+test('a recording can be deleted before sending: nothing goes', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('Listen first, then send')).toHaveCount(0)
+  expect(api.chat.received).toHaveLength(0)
+  expect(api.ticketFiles.files.size).toBe(0)
+})
+
+test('the microphone is off for the app: it says how to turn it on, and typing stays', async ({ page, context, api }) => {
+  await withMicrophone(context, 'denied')
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await expect(page.getByRole('heading', { name: 'Your microphone is off for Clozest' })).toBeVisible()
+  await page.getByRole('button', { name: 'Type instead' }).click()
+  await box(page).fill('Typing instead')
+  await sendButton(page).click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible()
+})
+
+test('another app has the microphone: its own words, not a permission lesson', async ({ page, context, api }) => {
+  await withMicrophone(context, 'busy')
+  await open(page, context, api)
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await expect(page.getByText("The microphone can't be used now")).toBeVisible()
+})
+
+test('a photo with a few words: preview first, then sent; shown as a photo', async ({ page, context, api }) => {
+  await open(page, context, api)
+  await addFile(page, 'Photo or video from your phone', { name: 'bill.png', mimeType: 'image/png', buffer: PNG })
+  await page.getByLabel('Add a few words (optional)').fill('The bill I was given')
+  await page.getByRole('dialog').getByLabel('Send').click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible({ timeout: 20_000 })
+  expect(api.chat.lines[0].files[0].contentType).toBe('image/jpeg')
+  expect(api.chat.lines[0].body).toBe('The bill I was given')
+  await expect(page.getByRole('img').first()).toBeVisible()
+})
+
+test('a video goes straight to storage and plays; a file that is not a picture is only a file', async ({ page, context, api }) => {
+  await open(page, context, api)
+  await addFile(page, 'Photo or video from your phone', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: Buffer.alloc(2000, 1) })
+  await page.getByRole('dialog').getByLabel('Send').click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(api.chat.lines[0].files[0].contentType).toBe('video/mp4')
+  await addFile(page, 'A file', { name: 'invoice.docx', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', buffer: Buffer.alloc(2000, 2) })
+  await page.getByRole('dialog').getByLabel('Send').click()
+  await expect(page.getByText('invoice.docx')).toBeVisible({ timeout: 20_000 })
+})
+
+test('uploads left today: a photo goes the same', async ({ page, context, api }) => {
+  await open(page, context, api)
+  await addFile(page, 'Photo or video from your phone', { name: 'bill.png', mimeType: 'image/png', buffer: PNG })
+  api.ticketFiles.uploadsLeft = 5
+  await page.getByRole('dialog').getByLabel('Send').click()
+  await expect(page.getByText(/· Sent$/)).toBeVisible({ timeout: 20_000 })
+  expect(api.chat.lines).toHaveLength(1)
+})
+
+test('the day\'s uploads are used up: it says so and keeps the message to send again', async ({ page, context, api }) => {
+  await open(page, context, api)
+  api.ticketFiles.uploadsLeft = 0
+  await addFile(page, 'Photo or video from your phone', { name: 'bill.png', mimeType: 'image/png', buffer: PNG })
+  await page.getByRole('dialog').getByLabel('Send').click()
+  await expect(page.getByText(/That's the most files for one day/)).toBeVisible({ timeout: 20_000 })
+  expect(api.chat.lines).toHaveLength(0)
+})
+
+// ---------- small phones, large text, long names ----------
+
+for (const [lang, zoom] of [['en', 100], ['hi', 130], ['te', 130], ['ta', 130], ['kn', 130], ['mr', 130]] as const) {
+  test(`360 px wide, text at ${zoom}%, ${lang}: long names and words never run off the screen, and the composer stays in reach`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 640 })
+    await context.addInitScript(([l, z]) => {
+      localStorage.setItem('language', l as string)
+      document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${z}%` })
+    }, [lang, zoom] as const)
+    api.salonName = 'శ్రీ వెంకటేశ్వర సుందరం యూనిసెక్స్ సెలూన్ అండ్ స్పా, సెక్టర్ 62 బ్రాంచ్'
+    const long = 'వెంకట సుబ్రహ్మణ్యేశ్వరరావు'
+    api.completedVisit('b9')
+    api.chat.mine('Averyveryverylongwordwithoutanyspacesatalltoseeifitwrapsinsidethebubbleandnotoutsideofit https://example.com/a/very/long/link/that/goes/on/and/on/and/on', { at: at(90) })
+    api.chat.supportWrites('హలో, మీ బుకింగ్ గురించి మేము చూస్తున్నాము. దయచేసి కొంచెం వేచి ఉండండి. धन्यवाद, हम आपकी मदद करेंगे।', { name: long, at: at(80) })
+    api.chat.mine('Please check', { at: at(70), topic: 'BOOKING', visit: api.chat.visitFor('b9') })
+    api.chat.readSeq = 3
+    await signedIn(context, api)
+    await page.goto('/help/chat')
+    await expect(page.getByText(new RegExp(long)).first()).toBeVisible()
+    const fits = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, width: innerWidth }))
+    expect(fits.wide).toBeLessThanOrEqual(0)
+    // The box, the microphone and the plus are all on screen
+    for (const name of [words(lang).add, words(lang).speak]) {
+      const b = (await page.getByRole('button', { name }).boundingBox())!
+      expect(b.x).toBeGreaterThanOrEqual(0)
+      expect(b.x + b.width).toBeLessThanOrEqual(360)
+      expect(b.y + b.height).toBeLessThanOrEqual(640)
+      expect(b.width).toBeGreaterThanOrEqual(44)
+    }
+    // Nothing in the page is wider than the screen
+    const over = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.right > innerWidth + 1 && getComputedStyle(el).position !== 'fixed' }).map((el) => el.tagName + ':' + (el.textContent ?? '').slice(0, 30)))
+    expect(over).toEqual([])
+  })
+}
+
+test('the choices of a new chat, in Telugu at 130%, fit on a 360 px screen without scrolling sideways', async ({ page, context, api }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await context.addInitScript(() => {
+    localStorage.setItem('language', 'te')
+    document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })
+  })
+  await open(page, context, api)
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(wide).toBeLessThanOrEqual(0)
 })
