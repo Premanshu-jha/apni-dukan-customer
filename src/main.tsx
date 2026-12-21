@@ -58,7 +58,7 @@ whenSessionEnds(() => {
   // A shared phone: the next person mustn't see this one's saved address or last GPS point
   useLocation.getState().clear()
   // Nor what this one searched for (the store's own sign-out watch may not be running yet at start-up)
-  useSalonSearch.getState().clear()
+  useSalonSearch.getState().reset()
   queryClient.clear()
 })
 
@@ -76,7 +76,7 @@ useSession.subscribe((now, before) => {
 followOtherTabs(() => {
   forgetReturn()
   forgetChat()
-  useSalonSearch.getState().clear()
+  useSalonSearch.getState().reset()
   queryClient.clear()
 })
 

@@ -78,7 +78,7 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/welcome/email` | Step 2 of 3: email and its code | `POST auth/email/send-code`, `auth/email/verify` |
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
 | `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then location and salons within 2 km, 30 at a time ("Show more salons") | `GET salons?lat&lng[&afterDistance&afterId]`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
-| `/salons/:id` | Salon: photo, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/salons/:id` | Salon: photos (front, inside, large view), level, kind, brand, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
 | `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
 | `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
@@ -421,6 +421,25 @@ offers **Keep** (`POST bookings/{id}/keep-barber`; 409 `BARBER_CHANGED` when it 
 move screen, same picker) or **Cancel**, which is never a late cancel while the change stands (`lateCancelFrom` is the
 start). A `BOOKING_YOUR_BARBER_CHANGED` notification opens the booking. The fake backend (`e2e/mockApi.ts`) answers all
 of this as the server does, including `UNKNOWN_FIELD` for any field the contract doesn't have.
+
+### Search in the city, filters, and the salon's photos (round 2026-12)
+
+- **A name finds a salon anywhere in the city.** `GET /salons?q=` returns the salons within 2 km first, then the rest of
+  the city found by name only, each with `farInCity` (the city's name; null on near ones). The list says "Near you"
+  and "Elsewhere in {city}" over the two parts and never "within 2 km" above far ones; with only far ones it says "None
+  near you, but here it is:"; with none, "No salon named ‘x’ in {city}" and a way to ask us to add it. A service word
+  (haircut) stays near you and a line says how to find one salon anywhere in the city. `GET /salons/city?lat&lng` gives
+  the city's name (`name` null when none; cached for the visit), only while a search is on.
+- **Filters** (`category`, `level` on the list): the Filter button beside the search box opens "Show me" with the kinds
+  (Men's, Beauty, Unisex, Spa, Other) and the levels (Neighbourhood, Premium, City Brand, Big Brand). Its button counts
+  the salons (`GET /salons/count`, `{count, more}`, one request after a 350 ms pause, a salon read like the list) and
+  says "Show 12 salons"; with more than 500 it says only "Show me". What is on shows as removable chips under the box,
+  is kept in the tab (`sessionStorage` `ad.salonFilters`) like the typed words, and goes at sign-out. A card shows
+  "Premium · Unisex" under its services. **The Licensed badge is gone** from cards and the salon page.
+- **The salon's page** shows its front photo, then the inside ones (`insidePhotoUrls`, the owner's order): swipe the
+  strip or tap a small photo; a tap on the big one opens it large (`?photo=N`, a history entry: the phone's Back and
+  Escape close the photo, not the salon; arrows, a swipe or the arrow keys move along). One photo alone: no counter,
+  no small photos. Level and kind sit beside the rating; a brand shows "Brand · branch · 12 branches".
 
 ### Chat with Clozest support (round 2026-12)
 
@@ -779,6 +798,10 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Choose a barber** (optional; "Anyone" is chosen from the start): photo cards, only barbers who do all the chosen
   services, "Best at", his own free times, "Anyone" offered when he has none that day; one barber, no choice; the booking
   shows him; when the salon changes him, Keep, Another time or Cancel (never late). See "Choosing a barber".
+- **Search in the city and filters:** a name finds a salon anywhere in the city (near ones first, then "Elsewhere in
+  {city}"); the Filter button (kind, level) with the count of salons on its button; level and kind on every card; the
+  Licensed badge is gone; the salon page shows the front and inside photos with a large view. See "Search in the city,
+  filters, and the salon's photos".
 - **Chat with Clozest support** replaces Need help (the request form) and My requests: one conversation, typing, a
   voice message, photos, videos, files, topics, the linked visit, Seen, the unread count on Help, "Our team replies 10
   AM-7 PM". No email is needed to write. A support notification that carries the old address `/help/requests/{id}`

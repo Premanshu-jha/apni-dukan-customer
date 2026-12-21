@@ -36,8 +36,14 @@
   "letUsKnow": "எங்களுக்குச் சொல்லுங்கள்",
   "salonsNearYou": "உங்கள் அருகில் உள்ள சலூன்கள்",
   "listHeadingMore": "{km} km-க்குள் உள்ள சலூன்கள், அருகில் உள்ளவை முதலில்",
-  "listHeadingCount": { "one": "{km} km-க்குள் {count} சலூன், அருகில் உள்ளவை முதலில்", "other": "{km} km-க்குள் {count} சலூன்கள், அருகில் உள்ளவை முதலில்" },
-  "salonsShown": { "one": "{count} சலூன்கள் காட்டப்படுகின்றன", "other": "{count} சலூன்கள் காட்டப்படுகின்றன" },
+  "listHeadingCount": {
+    "one": "{km} km-க்குள் {count} சலூன், அருகில் உள்ளவை முதலில்",
+    "other": "{km} km-க்குள் {count} சலூன்கள், அருகில் உள்ளவை முதலில்"
+  },
+  "salonsShown": {
+    "one": "{count} சலூன்கள் காட்டப்படுகின்றன",
+    "other": "{count} சலூன்கள் காட்டப்படுகின்றன"
+  },
   "licenceCheckedTitle": "இதன் டிரேட் லைசென்ஸை Clozest சரிபார்த்துள்ளது",
   "licensed": "லைசென்ஸ் உள்ளது",
   "kmAway": "{km} km தூரம்",
@@ -47,7 +53,10 @@
   "loadingMore": "மேலும் சலூன்கள் லோட் ஆகின்றன…",
   "showMore": "மேலும் சலூன்களைக் காட்டு",
   "notTakingOnline": "இப்போது ஆன்லைன் புக்கிங் இல்லை",
-  "servicesCount": { "one": "{count} சர்வீஸ்", "other": "{count} சர்வீஸ்கள்" },
+  "servicesCount": {
+    "one": "{count} சர்வீஸ்",
+    "other": "{count} சர்வீஸ்கள்"
+  },
   "aboutDurationStart": "சுமார் {duration}",
   "pickServices": "ஒன்று அல்லது அதற்கு மேற்பட்ட சர்வீஸ்களைத் தேர்ந்தெடுங்கள்",
   "refreshSalonFailed": "இந்த சலூனைப் புதுப்பிக்க முடியவில்லை: {message}",
@@ -103,7 +112,10 @@
   "searchHelpText": "நான் தேடியது: {q}\nஎன் ஏரியா: \nலொகேஷன்: {lat}, {lng}",
   "searchResultsLabel": "‘{q}’ உள்ள சலூன்கள்",
   "searchHeadingMore": "{km} km-க்குள் ‘{q}’ உள்ள சலூன்கள், அருகில் உள்ளவை முதலில்",
-  "searchHeadingCount": { "one": "{km} km-க்குள் ‘{q}’ உள்ள {count} சலூன்", "other": "{km} km-க்குள் ‘{q}’ உள்ள {count} சலூன்கள்" },
+  "searchHeadingCount": {
+    "one": "{km} km-க்குள் ‘{q}’ உள்ள {count} சலூன்",
+    "other": "{km} km-க்குள் ‘{q}’ உள்ள {count} சலூன்கள்"
+  },
   "backToSalon": "சலூனுக்குத் திரும்புங்கள்",
   "bookFailedText": "நான் புக் செய்ய முயன்றேன், இப்படி வந்தது: {reason}",
   "writeToUsAbout": "இதைப் பற்றி எங்களுக்கு எழுதுங்கள்",
@@ -129,5 +141,6 @@
   "loyaltyHow": "இது எப்படி வேலை செய்கிறது",
   "linkNotFound": "அந்தச் சலூனை எங்களால் கண்டுபிடிக்க முடியவில்லை.",
   "myReward": "இங்கே உங்கள் அடுத்த வருகைக்கு உங்களுக்கு {percent}% தள்ளுபடி உள்ளது",
-  "loyaltyProgressSince": "{every} வருகைகளில் {count}, {day} முதல் எண்ணப்பட்டவை"
+  "loyaltyProgressSince": "{every} வருகைகளில் {count}, {day} முதல் எண்ணப்பட்டவை",
+  "searchHeadingNeutral": "‘{q}’ உள்ள சலூன்கள், அருகில் உள்ளவை முதலில்"
 }

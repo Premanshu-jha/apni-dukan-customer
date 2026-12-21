@@ -36,8 +36,14 @@
   "letUsKnow": "आम्हाला कळवा",
   "salonsNearYou": "जवळची सलून",
   "listHeadingMore": "{km} km च्या आतली सलून, सर्वात जवळचे आधी",
-  "listHeadingCount": { "one": "{km} km च्या आत {count} सलून, सर्वात जवळचे आधी", "other": "{km} km च्या आत {count} सलून, सर्वात जवळचे आधी" },
-  "salonsShown": { "one": "{count} सलून दाखवले आहे", "other": "{count} सलून दाखवली आहेत" },
+  "listHeadingCount": {
+    "one": "{km} km च्या आत {count} सलून, सर्वात जवळचे आधी",
+    "other": "{km} km च्या आत {count} सलून, सर्वात जवळचे आधी"
+  },
+  "salonsShown": {
+    "one": "{count} सलून दाखवले आहे",
+    "other": "{count} सलून दाखवली आहेत"
+  },
   "licenceCheckedTitle": "Clozest ने याचे ट्रेड लायसन्स तपासले आहे",
   "licensed": "लायसन्स आहे",
   "kmAway": "{km} km दूर",
@@ -47,7 +53,10 @@
   "loadingMore": "आणखी सलून लोड होत आहेत…",
   "showMore": "आणखी सलून दाखवा",
   "notTakingOnline": "सध्या ऑनलाइन बुकिंग घेत नाही",
-  "servicesCount": { "one": "{count} सर्व्हिस", "other": "{count} सर्व्हिसेस" },
+  "servicesCount": {
+    "one": "{count} सर्व्हिस",
+    "other": "{count} सर्व्हिसेस"
+  },
   "aboutDurationStart": "साधारण {duration}",
   "pickServices": "एक किंवा जास्त सर्व्हिसेस निवडा",
   "refreshSalonFailed": "हे सलून रिफ्रेश झाले नाही: {message}",
@@ -103,7 +112,10 @@
   "searchHelpText": "मी शोधले: {q}\nमाझा एरिया: \nलोकेशन: {lat}, {lng}",
   "searchResultsLabel": "‘{q}’ असलेली सलून",
   "searchHeadingMore": "{km} km च्या आत ‘{q}’ असलेली सलून, सर्वात जवळचे आधी",
-  "searchHeadingCount": { "one": "{km} km च्या आत ‘{q}’ असलेले {count} सलून", "other": "{km} km च्या आत ‘{q}’ असलेली {count} सलून" },
+  "searchHeadingCount": {
+    "one": "{km} km च्या आत ‘{q}’ असलेले {count} सलून",
+    "other": "{km} km च्या आत ‘{q}’ असलेली {count} सलून"
+  },
   "backToSalon": "सलूनवर परत जा",
   "bookFailedText": "मी बुक करायचा प्रयत्न केला आणि हे आले: {reason}",
   "writeToUsAbout": "याबद्दल आम्हाला लिहा",
@@ -129,5 +141,6 @@
   "loyaltyHow": "हे कसं चालतं",
   "linkNotFound": "ते सलून आम्हाला सापडलं नाही.",
   "myReward": "इथे तुमच्या पुढच्या भेटीला तुम्हाला {percent}% सूट आहे",
-  "loyaltyProgressSince": "{every} भेटींपैकी {count}, {day} पासून मोजलेल्या"
+  "loyaltyProgressSince": "{every} भेटींपैकी {count}, {day} पासून मोजलेल्या",
+  "searchHeadingNeutral": "‘{q}’ असलेली सलून, सर्वात जवळचे आधी"
 }

@@ -5,11 +5,12 @@ import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
 import { Banner, Button, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, weekdayName } from '../../lib/ist'
-import { licenceDay, offerWhat, offerWhen, ratingText } from '../../lib/salonCard'
+import { offerWhat, offerWhen, ratingText } from '../../lib/salonCard'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceIcon } from '../../components/ServiceIcon'
-import { SalonPhoto } from './SalonList'
+import { LevelAndKind, SalonPhoto } from './SalonList'
+import { PhotoViewer, SalonGallery } from './SalonGallery'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { tagText } from '../../lib/ratings'
@@ -67,6 +68,19 @@ export function SalonPage() {
   useEffect(() => {
     if (known) useDraft.getState().keepOnly(id, known.map((x) => x.id))
   }, [id, known])
+
+  // The photos: front first, then the inside ones. A large one is `?photo=N` (1 based) and pushes a history entry, so
+  // Back closes the photo and not the salon; closing with the X goes back that entry
+  const photos = [salon.data?.photoUrl, ...(salon.data?.insidePhotoUrls ?? [])].filter((u): u is string => Boolean(u))
+  const photoParam = Number(params.get('photo'))
+  const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
+  const location = useLocation()
+  const openPhoto = (i: number) =>
+    setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
+  const closePhoto = () => {
+    if ((location.state as { photoOpened?: boolean } | null)?.photoOpened) navigate(-1)
+    else setParams((p) => { p.delete('photo'); return p }, { replace: true })
+  }
 
   if (salon.isPending || services.isPending) {
     return (
@@ -132,22 +146,31 @@ export function SalonPage() {
       )}
       {/* First visit to a salon's page: how to go on (once per account) */}
       {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
-      <SalonPhoto url={s.photoUrl} name={s.name} large />
+      {photos.length > 0 ? (
+        <SalonGallery urls={photos} name={s.name} onOpen={openPhoto} />
+      ) : (
+        <SalonPhoto url={s.photoUrl} name={s.name} large />
+      )}
+      {viewing !== null && photos.length > 0 && (
+        <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
+      )}
       <div className="flex flex-col gap-1">
         {/* A long name in full, once: the header keeps two lines of it (a short one fits there, so not repeated) */}
         {s.name.length > LONG_NAME && <p className="break-words text-lg font-semibold">{s.name}</p>}
-        {s.rating && (
-          <p className={s.rating.average !== null ? 'font-semibold text-accent' : 'text-sm text-muted'}>
-            {ratingText(s.rating)}
-            {s.rating.tags.length > 0 && (
-              <span className="font-normal text-muted"> · {s.rating.tags.map((tag) => `${tagText(tag.tag, tag.label)} (${tag.count})`).join(', ')}</span>
+        {(s.rating || s.level || s.category) && (
+          <p className="flex flex-wrap items-baseline gap-x-3">
+            {s.rating && (
+              <span className={s.rating.average !== null ? 'font-semibold text-accent' : 'text-sm text-muted'}>{ratingText(s.rating)}</span>
             )}
+            <LevelAndKind level={s.level} category={s.category} inline />
           </p>
         )}
-        {s.licensedUntil && (
-          <p className="text-sm">
-            <span className="mr-2 inline-block rounded-full border border-good px-2 text-xs font-medium text-good">{t('salon.licensed')}</span>
-            <span className="text-muted">{t('salon.licenceCheckedUntil', { date: licenceDay(s.licensedUntil) })}</span>
+        {s.rating && s.rating.tags.length > 0 && (
+          <p className="text-sm text-muted">{s.rating.tags.map((tag) => `${tagText(tag.tag, tag.label)} (${tag.count})`).join(', ')}</p>
+        )}
+        {s.brand && (
+          <p className="text-sm text-muted break-words">
+            {[s.brand.name, s.brand.branchName, s.brand.branches > 1 ? t('look.branchOf', { count: s.brand.branches }) : null].filter(Boolean).join(' · ')}
           </p>
         )}
         <Directions name={s.name} address={`${s.addressLine}, ${s.area}, ${s.city} ${s.pincode}`} mapLink={s.mapLink} quiet />

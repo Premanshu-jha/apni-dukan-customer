@@ -1160,3 +1160,20 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | CH28 | Chat | Load | 120 calls a minute shared with reading | One read when the chat opens, `after` every 15 s while it is open and visible, none in the background; the state when a screen opens | — | e2e:guide "one read, not one per screen" | OK-tested |
 | CH29 | Chat | Two phones, one account | One lock per person on the server | Each message once; the outbox sends from one tab at a time (a web lock) | — | e2e:chat "the answer is lost…" | OK-untested (two tabs) |
 | CH30 | Android | The voice message on an old app | — | An app below native level 6 keeps the old screens and cannot record | — | CI native-level check | OK-untested (needs an installed old app) |
+
+### Search in the city, filters and the salon's photos
+
+| # | Area | Case | Backend | App | Backend test | App test | Status |
+|---|---|---|---|---|---|---|---|
+| SF1 | Search | A name with salons near and far | Near first, then city salons with `farInCity` | "Near you" and "Elsewhere in {city}", the count of both, never "within 2 km" above far ones | — | e2e:salon-city-filters "a name search lists…" | OK-tested |
+| SF2 | Search | Only far ones; none at all | — | "None near you, but here it is:"; "No salon named ‘x’ in {city}" with how to ask us to add it | — | e2e:salon-city-filters "only far ones…" | OK-tested |
+| SF3 | Search | A service word | Near only | A line says how to find one salon anywhere in the city | — | e2e:salon-city-filters "a service search…" | OK-tested |
+| SF4 | Search | No city known (`name` null) | `GET /salons/city` → `{name:null}` | The plain "within 2 km" wording, no far part | — | unit:SalonList.test | OK-tested |
+| SF5 | Filter | Kind and level; the count on the button | `GET /salons/count` | "Show N salons" after a pause; "Show me" when unknown or over 500; chips; kept after opening a salon; cleared by Show all | — | e2e:salon-city-filters "the filter…" | OK-tested |
+| SF6 | Filter | Nothing matches the filter | — | "No {filters} within 2 km", how many others are near, Show all salons | — | e2e:salon-city-filters "the filter…" | OK-tested |
+| SF7 | Filter | Small phone | — | 360 px, text 130%, Telugu: the sheet and the list stay on the screen | — | e2e:salon-city-filters "…at 360 px" | OK-tested |
+| SF8 | Card | Level and kind; no Licensed badge | `registered` always false | "Premium · Unisex"; an older salon with neither shows nothing there | — | e2e:ratings, salon-city-filters | OK-tested |
+| SF9 | Salon page | Front and inside photos | `insidePhotoUrls` | Strip, counter, small photos; a tap opens one large; Back and Escape close the photo, not the salon; the X too | — | e2e:salon-photos | OK-tested |
+| SF10 | Salon page | Only a front photo, or none | — | No counter, no small photos, no empty boxes; none: the plain picture | — | e2e:salon-photos | OK-tested |
+| SF11 | Salon page | Brand | `brand {name, branchName, branches}` | "Brand · branch · 12 branches"; level beside the rating | — | e2e:salon-photos | OK-tested |
+| SF12 | Salon page | A link to one photo (`?photo=2`) | — | Opens it; a number outside the photos shows the page (by code, not tested) | — | e2e:salon-photos | OK-tested for a valid number |

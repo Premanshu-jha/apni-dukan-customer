@@ -112,7 +112,10 @@
   "searchHelpText": "నేను వెతికింది: {q}\nనా ఏరియా: \nలొకేషన్: {lat}, {lng}",
   "searchResultsLabel": "‘{q}’ ఉన్న సెలూన్‌లు",
   "searchHeadingMore": "{km} km లోపు ‘{q}’ ఉన్న సెలూన్‌లు, దగ్గరివి ముందు",
-  "searchHeadingCount": { "one": "{km} km లోపు ‘{q}’ ఉన్న {count} సెలూన్", "other": "{km} km లోపు ‘{q}’ ఉన్న {count} సెలూన్‌లు" },
+  "searchHeadingCount": {
+    "one": "{km} km లోపు ‘{q}’ ఉన్న {count} సెలూన్",
+    "other": "{km} km లోపు ‘{q}’ ఉన్న {count} సెలూన్‌లు"
+  },
   "backToSalon": "సెలూన్‌కి తిరిగి వెళ్లండి",
   "bookFailedText": "నేను బుక్ చేయడానికి ప్రయత్నించాను, ఇలా వచ్చింది: {reason}",
   "writeToUsAbout": "దీని గురించి మాకు రాయండి",
@@ -138,5 +141,6 @@
   "loyaltyHow": "ఇది ఎలా పనిచేస్తుంది",
   "linkNotFound": "ఆ సెలూన్ మాకు దొరకలేదు.",
   "myReward": "ఇక్కడ మీ తర్వాతి విజిట్‌కు మీకు {percent}% డిస్కౌంట్ ఉంది",
-  "loyaltyProgressSince": "{every} విజిట్‌లలో {count}, {day} నుంచి లెక్కించినవి"
+  "loyaltyProgressSince": "{every} విజిట్‌లలో {count}, {day} నుంచి లెక్కించినవి",
+  "searchHeadingNeutral": "‘{q}’ ఉన్న సెలూన్‌లు, దగ్గరివి ముందు"
 }

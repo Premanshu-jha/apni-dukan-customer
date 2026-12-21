@@ -9,7 +9,7 @@ test('the salon cards show the rating, the services with prices, whether it is o
   await expect(first).toContainText('Shop 12, Kondapur Main Road, Kondapur')
   await expect(first).toContainText('Haircut ₹200 · Beard trim ₹100 · Hair colour from ₹800 · +2 more')
   await expect(first).toContainText('Open · till midnight')
-  await expect(first).toContainText('Licensed')
+  await expect(first).not.toContainText('Licensed')   // the badge is gone (the server says registered false)
   const second = page.getByRole('link', { name: /Royal Cuts/ })
   await expect(second).toContainText('New · 2 ratings')
   await expect(second).toContainText('Closed today')
@@ -17,12 +17,9 @@ test('the salon cards show the rating, the services with prices, whether it is o
   await expect(second).not.toContainText('Unregistered')
 })
 
-test('the salon page says Licensed, and what that means, only for a checked licence', async ({ page, context, api }) => {
+test('the salon page has no Licensed badge', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await expect(page.getByText('Its trade licence was checked by Clozest (valid until 31 Mar 2027).')).toBeVisible()
-  api.licensedUntil = null
-  await page.reload()
   await expect(page.getByText('★ 4.6 (12)')).toBeVisible()
   await expect(page.getByText('Licensed', { exact: true })).toHaveCount(0)
 })
@@ -31,7 +28,7 @@ test('the salon page shows the rating, what customers liked and the holidays', a
   await signedIn(context, api)
   await page.goto('/salons/s1')
   await expect(page.getByText('★ 4.6 (12)')).toBeVisible()
-  await expect(page.getByText('· Clean (9), On time (4)')).toBeVisible()
+  await expect(page.getByText('Clean (9), On time (4)')).toBeVisible()
 })
 
 test('a done visit is rated from the message, then changed; the comment goes to the salon only', async ({ page, context, api }) => {

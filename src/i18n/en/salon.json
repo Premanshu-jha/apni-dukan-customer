@@ -36,8 +36,14 @@
   "letUsKnow": "Let us know",
   "salonsNearYou": "Salons near you",
   "listHeadingMore": "Salons within {km} km, nearest first",
-  "listHeadingCount": { "one": "{count} salon within {km} km, nearest first", "other": "{count} salons within {km} km, nearest first" },
-  "salonsShown": { "one": "{count} salons shown", "other": "{count} salons shown" },
+  "listHeadingCount": {
+    "one": "{count} salon within {km} km, nearest first",
+    "other": "{count} salons within {km} km, nearest first"
+  },
+  "salonsShown": {
+    "one": "{count} salons shown",
+    "other": "{count} salons shown"
+  },
   "licenceCheckedTitle": "Its trade licence was checked by Clozest",
   "licensed": "Licensed",
   "kmAway": "{km} km away",
@@ -47,7 +53,10 @@
   "loadingMore": "Loading more salons…",
   "showMore": "Show more salons",
   "notTakingOnline": "Not taking online bookings right now",
-  "servicesCount": { "one": "{count} service", "other": "{count} services" },
+  "servicesCount": {
+    "one": "{count} service",
+    "other": "{count} services"
+  },
   "aboutDurationStart": "About {duration}",
   "pickServices": "Pick one or more services",
   "refreshSalonFailed": "Couldn't refresh this salon: {message}",
@@ -103,7 +112,10 @@
   "searchHelpText": "I searched for: {q}\nMy area: \nLocation: {lat}, {lng}",
   "searchResultsLabel": "Salons matching ‘{q}’",
   "searchHeadingMore": "Salons matching ‘{q}’ within {km} km, nearest first",
-  "searchHeadingCount": { "one": "{count} salon matching ‘{q}’ within {km} km", "other": "{count} salons matching ‘{q}’ within {km} km" },
+  "searchHeadingCount": {
+    "one": "{count} salon matching ‘{q}’ within {km} km",
+    "other": "{count} salons matching ‘{q}’ within {km} km"
+  },
   "backToSalon": "Back to the salon",
   "bookFailedText": "I tried to book and it said: {reason}",
   "writeToUsAbout": "Write to us about it",
@@ -129,5 +141,6 @@
   "loyaltyHow": "How it works",
   "linkNotFound": "We couldn't find that salon.",
   "myReward": "You have {percent}% off your next visit here",
-  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}"
+  "loyaltyProgressSince": "{count} of {every} visits, counted since {day}",
+  "searchHeadingNeutral": "Salons matching ‘{q}’, nearest first"
 }

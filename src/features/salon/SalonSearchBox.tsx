@@ -1,4 +1,5 @@
 import { useRef, type RefObject } from 'react'
+import { LineIcon } from '../../components/LineIcon'
 import { ServiceIcon } from '../../components/ServiceIcon'
 import { SEARCH_CHIPS, SEARCH_MAX, SEARCH_MIN, chipOf, searchLength, tidySearch } from '../../lib/salonSearch'
 import { useT } from '../../i18n'
@@ -15,6 +16,8 @@ export function SalonSearchBox({
   onSubmit,
   onClear,
   inputRef,
+  filtersOn = 0,
+  onFilter,
 }: {
   text: string
   /** The chip tapped (its English word), null when the words were typed */
@@ -25,6 +28,9 @@ export function SalonSearchBox({
   onSubmit: () => void
   onClear: () => void
   inputRef?: RefObject<HTMLInputElement | null>
+  /** How many filters are on (the button shows it); the button is there when onFilter is */
+  filtersOn?: number
+  onFilter?: () => void
 }) {
   const t = useT()
   const own = useRef<HTMLInputElement | null>(null)
@@ -48,7 +54,8 @@ export function SalonSearchBox({
         input.current?.blur()
       }}
     >
-      <div className="relative">
+      <div className="flex items-stretch gap-2">
+      <div className="relative min-w-0 flex-1">
         <svg
           aria-hidden="true"
           focusable="false"
@@ -95,6 +102,23 @@ export function SalonSearchBox({
             </svg>
           </button>
         )}
+      </div>
+      {onFilter && (
+        <button
+          type="button"
+          aria-label={filtersOn > 0 ? t('look.filterOn', { count: filtersOn }) : t('look.filter')}
+          aria-haspopup="dialog"
+          onClick={onFilter}
+          className={`relative flex min-h-12 w-12 shrink-0 items-center justify-center rounded-xl border bg-surface hover:bg-raised ${filtersOn > 0 ? 'border-brand text-link' : 'border-edge text-muted'}`}
+        >
+          <LineIcon name="sliders" />
+          {filtersOn > 0 && (
+            <span aria-hidden className="absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-deep px-1 text-[11px] leading-none font-bold text-brand-deep-ink border border-brand">
+              {filtersOn}
+            </span>
+          )}
+        </button>
+      )}
       </div>
       {tooShort && (
         <p id="salon-search-hint" className="text-sm text-muted">

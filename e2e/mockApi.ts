@@ -164,6 +164,11 @@ const SALON = {
   photoUrl: null,
   maxDaysAhead: 7,
   closedDates: [] as string[],
+  // Round 2026-12: kind and level of every salon, the brand (null: none) and the photos of the inside
+  category: 'UNISEX_SALON' as string,
+  level: 'NEIGHBOURHOOD' as string,
+  brand: null as null | { name: string; branchName: string | null; branches: number },
+  insidePhotoUrls: [] as string[],
   rating: { count: 12, average: 4.6, tags: [{ tag: 'CLEAN', label: 'Clean', count: 9 }, { tag: 'ON_TIME', label: 'On time', count: 4 }] },
 }
 
@@ -177,7 +182,11 @@ function card(over: Record<string, unknown>) {
     today: null,
     openNow: null,
     closedToday: false,
-    registered: true,
+    registered: false,   // always false now: no Licensed badge
+    category: 'UNISEX_SALON',
+    level: 'NEIGHBOURHOOD',
+    brandName: null,
+    farInCity: null,
     // SalonLoads: null for a salon with no barber doing a service (a test sets a label with load: {...})
     load: null,
     ...over,
@@ -422,7 +431,7 @@ export class MockApi {
   /** The salon's booking window (its owner's setting, 1–30; GET /salons/{id} `maxDaysAhead`); undefined: not sent. */
   maxDaysAhead: number | undefined = 7
   /** GET /salons/{id} `licensedUntil`: its trade licence passed and is valid today (null: no badge). */
-  licensedUntil: string | null = '2027-03-31'
+  licensedUntil: string | null = null
   calls: Call[] = []
   /** Saved places (PlacesController), as the backend keeps them: Home, Work, then others as saved. */
   places: Array<Record<string, any>> = []
@@ -456,8 +465,33 @@ export class MockApi {
     }),
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
+  /**
+   * The customer's city for a name search (GET /salons/city: `{name}`, null when none is known), and the salons of it
+   * beyond 2 km, found by their NAME only: after the near ones, each with `farInCity` (BookingService.salonsNear).
+   */
+  cityName: string | null = 'Hyderabad'
+  farSalons: Array<Record<string, any>> = []
+  /** How many times GET /salons/city and /salons/count were asked. */
+  cityAsked = 0
+  countAsked: string[] = []
   /** s1's closed days (holidays) in its booking window, yyyy-MM-dd */
   closedDates: string[] = []
+  /**
+   * The salons a list or a count gives: the near ones (name or service matches q), then, for a name only, the rest of
+   * the city, nearest first; the kinds and levels asked for (a salon without one is left out while a filter is on).
+   * A string: the filter value the backend refuses.
+   */
+  listFor(q: string, url: URL): Array<Record<string, any>> | string {
+    const kinds = url.searchParams.getAll('category')
+    const levels = url.searchParams.getAll('level')
+    if (kinds.some((k) => !['MENS_SALON', 'BEAUTY_PARLOUR', 'UNISEX_SALON', 'SPA_WELLNESS', 'OTHER'].includes(k))) return 'unknown category'
+    if (levels.some((l) => !['NEIGHBOURHOOD', 'PREMIUM', 'CITY_BRAND', 'BIG_BRAND'].includes(l))) return 'unknown level'
+    const near: Array<Record<string, any>> = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
+    const far: Array<Record<string, any>> = q === '' || !this.cityName ? [] : this.farSalons.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())).map((s) => ({ ...s, farInCity: this.cityName }))
+    return [...near, ...far]
+      .filter((s) => (kinds.length === 0 || kinds.includes(s.category)) && (levels.length === 0 || levels.includes(s.level)))
+      .sort((a, b) => a.distanceMetres - b.distanceMetres)
+  }
   /** BookingService.salon: its subscription lapsed (no new online bookings; POST /bookings answers SALON_NOT_BOOKABLE). */
   notTakingBookings = false
   /** The salon this customer works in (owner, helper or barber), if any: its visits can't be rated (OWN_SALON). */
@@ -533,6 +567,11 @@ export class MockApi {
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
+  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
+  insidePhotos: string[] = []
+  salonCategory: string | null = 'UNISEX_SALON'
+  salonLevel: string | null = 'NEIGHBOURHOOD'
+  salonBrand: { name: string; branchName: string | null; branches: number } | null = null
   /** Each q the salon list was asked with, in order (tidied, as the backend reads it). */
   salonSearches: string[] = []
   /** How many searches (requests with a q) fail with a 500. */
@@ -1043,11 +1082,29 @@ export class MockApi {
         this.failSalonSearches -= 1
         return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
       }
-      const found = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
+      const found = this.listFor(q, url)
+      if (typeof found === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: found })
       const rest = afterId === null ? found : found.filter((s) =>
         s.distanceMetres > Number(afterDistance) || (s.distanceMetres === Number(afterDistance) && s.id > afterId))
       // searchServices is the fake's own (the backend's services table), never part of a card
       return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
+    }
+    // GET /salons/count (BookingController.count): the same salons as the list, up to 500; counted with the salon reads
+    if (p === '/salons/count' && method === 'GET') {
+      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
+      const now = Date.now()
+      this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
+      if (this.salonReads.length >= this.readsPerMinute) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once. Wait a few seconds and try again.', details: {} }, { 'Retry-After': '5' })
+      this.salonReads.push(now)
+      this.countAsked.push(url.search)
+      const list = this.listFor(q, url)
+      if (typeof list === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: list })
+      return ok(200, { count: Math.min(500, list.length), more: list.length > 500 })
+    }
+    // GET /salons/city (BookingController.city): the name of the city a name is searched in from this point, or null
+    if (p === '/salons/city' && method === 'GET') {
+      this.cityAsked++
+      return ok(200, { name: this.cityName })
     }
     // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
     // before it counts as a salon read
@@ -1090,7 +1147,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)

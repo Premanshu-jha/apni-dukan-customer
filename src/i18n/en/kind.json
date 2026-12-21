@@ -1,0 +1,12 @@
+{
+  "mens": "Men's Salon",
+  "beauty": "Beauty Parlour",
+  "unisex": "Unisex Salon",
+  "spa": "Spa & Wellness",
+  "other": "Other",
+  "mensShort": "Men's",
+  "beautyShort": "Beauty",
+  "unisexShort": "Unisex",
+  "spaShort": "Spa",
+  "otherShort": "Other"
+}

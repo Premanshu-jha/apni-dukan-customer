@@ -1,0 +1,26 @@
+{
+  "photoOf": "{total} पैकी फोटो {at}",
+  "seeAll": "सगळे {count} फोटो पहा",
+  "branchOf": "{count} शाखा",
+  "filter": "फिल्टर",
+  "filterTitle": "मला दाखवा",
+  "kind": "सलूनचा प्रकार",
+  "level": "लेव्हल",
+  "show": {
+    "one": "{count} सलून दाखवा",
+    "other": "{count} सलून दाखवा"
+  },
+  "clear": "सगळे काढा",
+  "noneTitle": "{km} km च्या आत हे नाही: {filters}",
+  "noneBody": {
+    "one": "तुमच्या जवळ आणखी {count} सलून आहे.",
+    "other": "तुमच्या जवळ आणखी {count} सलून आहेत."
+  },
+  "showAll": "सगळी सलून दाखवा",
+  "km": "{km} km",
+  "openTill": "{time} पर्यंत उघडे",
+  "filterOn": "फिल्टर, {count} चालू",
+  "removeFilter": "{name} काढा",
+  "prevPhoto": "आधीचा फोटो",
+  "nextPhoto": "पुढचा फोटो"
+}
