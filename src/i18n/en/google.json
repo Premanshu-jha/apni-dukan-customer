@@ -1,0 +1,17 @@
+{
+  "button": "Continue with Google",
+  "fast": "One tap. No code to type.",
+  "or": "or type your email",
+  "what": "We take only your email address from Google.",
+  "why": "Why we ask",
+  "whyBody": "If you lose your phone number, your email gets your account back.",
+  "waiting": "Checking with Google…",
+  "done": "Email checked: {email}",
+  "closed": "Nothing was shared with us. Try again, or type your email below.",
+  "taken": "{email} is already used by another Clozest account.",
+  "takenDo": "Use a different email. If that account is yours, get it back with your email.",
+  "getBack": "Get that account back",
+  "failed": "Google isn't answering on this phone. Type your email: we send a code.",
+  "stays": "You still sign in with your mobile number.",
+  "notProven": "Google can't confirm this email for us. Type it below: we send a code."
+}

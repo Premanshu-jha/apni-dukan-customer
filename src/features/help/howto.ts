@@ -2,7 +2,7 @@ import { inEnglish } from '../../i18n'
 
 /**
  * Need help's short answers (src/i18n/<lang>/howto.json: `<id>Q` the question, `<id>A` the answer), in the order a
- * first-time customer meets them. Each has "Take me there": the screen where it is done, or `write` for the form.
+ * first-time customer meets them. Each has "Take me there": the screen where it is done, or `write` for the chat.
  * The numbers in the answers are the backend's rules (BookingService): free to cancel until 1 hour before the start
  * and for 10 minutes after booking; 3 missed or late-cancelled bookings within 60 days pause online booking for 30
  * days; at most 2 upcoming bookings; no moving within the last hour; ratings open for 14 days after a visit.
@@ -10,12 +10,13 @@ import { inEnglish } from '../../i18n'
 export interface HowTo {
   id: string
   /**
-   * Where "Take me there" goes; 'write' opens Write to us here (with the topic's subject, if it has one); 'call'
+   * Where "Take me there" goes; 'write' opens the chat with support (with its topic or first words, if it has them); 'call'
    * shows Call us and WhatsApp us under the answer instead (for what a person sorts out faster than a form).
    */
   to: string | 'write' | 'call'
-  /** For 'write': the subject the form starts with (an i18n key), unless the person already typed one. */
-  subjectKey?: string
+  /** For 'write': what the chat is about, and the words it starts with (an i18n key) unless they typed some already. */
+  topic?: 'BOOKING'
+  textKey?: string
   /** The button's words (an i18n key), when not "Take me there". */
   buttonKey?: string
   /** Has extra search words (`howto.<id>K`), not shown. */
@@ -35,8 +36,8 @@ export const HOWTOS: readonly HowTo[] = [
   { id: 'pay', to: '/bookings' },
   { id: 'move', to: '/bookings' },
   { id: 'freeCancel', to: '/bookings' },
-  // A booking marked missed by mistake is put right by support: the form, with the subject already written
-  { id: 'missed', to: 'write', subjectKey: 'howto.missedSubject' },
+  // A booking marked missed by mistake is put right by support: the chat, and which booking
+  { id: 'missed', to: 'write', topic: 'BOOKING' },
   { id: 'earlier', to: '/bookings' },
   { id: 'comeBack', to: '/profile#messages' },
   { id: 'offers', to: '/profile#messages' },
@@ -47,7 +48,7 @@ export const HOWTOS: readonly HowTo[] = [
   { id: 'phoneEmail', to: '/profile' },
   { id: 'language', to: '/profile#language' },
   { id: 'delete', to: '/profile/delete' },
-  { id: 'noSalons', to: 'write', subjectKey: 'salon.addSalonsHelpAbout', buttonKey: 'howto.tellUs' },
+  { id: 'noSalons', to: 'write', textKey: 'salon.addSalonsHelpAbout', buttonKey: 'howto.tellUs' },
 ]
 
 /** Folded for matching: lower case, accents and look-alike forms made plain, spaces squeezed. */

@@ -21,6 +21,7 @@
   "typeBOOKING_EARLIER_SLOT": "ಮುಂಚಿನ ಸಮಯ ಖಾಲಿಯಾಗಿದೆ",
   "typeBOOKING_NO_SHOW_UNDONE": "ತಪ್ಪಿದ ಬುಕಿಂಗ್ ತೆಗೆದುಹಾಕಲಾಗಿದೆ",
   "typeBOOKING_BARBER_CHANGED": "ನಿಮ್ಮ ಬಾರ್ಬರ್ ಬದಲಾಗಿದ್ದಾರೆ",
+  "typeBOOKING_YOUR_BARBER_CHANGED": "ನಿಮ್ಮ ಬಾರ್ಬರ್ ಬದಲಾಗಿದ್ದಾರೆ",
   "typeBOOKING_REMINDER": "1 ಗಂಟೆಯಲ್ಲಿ ನಿಮ್ಮ ಬುಕಿಂಗ್ ಇದೆ",
   "typeBOOKING_RATE_VISIT": "ನಿಮ್ಮ ಭೇಟಿ ಹೇಗಿತ್ತು?",
   "typeBOOKING_COME_BACK": "ಮುಂದಿನ ಭೇಟಿಗೆ ಸಮಯ ಆಯಿತೇ?",
@@ -28,5 +29,6 @@
   "typeCUSTOMERHELP_REPLIED": "ಸಪೋರ್ಟ್ ಉತ್ತರಿಸಿದೆ",
   "olderFailed": "ಹಳೆಯ ಸಂದೇಶಗಳನ್ನು ಲೋಡ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ನಿಮ್ಮ ಸಂಪರ್ಕ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   "refreshFailed": "ನಿಮ್ಮ ಸಂದೇಶಗಳನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಲು ಆಗಲಿಲ್ಲ. ನೀವು ನೋಡುತ್ತಿರುವುದು ಸ್ವಲ್ಪ ಹಳೆಯದಾಗಿರಬಹುದು.",
-  "markFailed": "ಓದಿದ್ದು ಎಂದು ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+  "markFailed": "ಓದಿದ್ದು ಎಂದು ಗುರುತಿಸಲು ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "typeBOOKING_BIRTHDAY": "ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು!"
 }

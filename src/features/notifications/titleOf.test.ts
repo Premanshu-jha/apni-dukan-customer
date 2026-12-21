@@ -26,4 +26,15 @@ describe('words written by the backend, in the reader\'s language', () => {
     expect(tagText('ON_TIME', 'On time')).toBe(read('hi', 'ratings').tagOnTime)
     expect(tagText('NEW_TAG' as never, 'New tag')).toBe('New tag')
   })
+
+  it('the messages a walk-in\'s account gets (rate the visit, come back, birthday) have a title in every language', async () => {
+    for (const lang of ['hi', 'te', 'ta', 'kn', 'mr'] as const) {
+      await setLanguage(lang)
+      for (const type of ['BOOKING_RATE_VISIT', 'BOOKING_COME_BACK', 'BOOKING_BIRTHDAY']) {
+        // An older message written in English only shows its type's title in the reader's language
+        expect(titleOf({ type, title: 'Written in English' })).toBe(read(lang, 'notifications')[`type${type}`])
+        expect(read(lang, 'notifications')[`type${type}`]).toBeTruthy()
+      }
+    }
+  })
 })

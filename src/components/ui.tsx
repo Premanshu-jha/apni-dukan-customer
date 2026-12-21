@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
@@ -23,7 +23,7 @@ export function Button({
   children,
   disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type="button"
@@ -164,7 +164,10 @@ export function Page({
   help,
   children,
   footer,
+  tight = false,
 }: {
+  /** Less room between the parts, for a screen that must show a lot; 'small': large text on a low phone, the bar and the button closer too */
+  tight?: boolean | 'small'
   title?: string
   back?: boolean | string
   /** With a string `back`: go there in place of this screen (no history entry), so Back can't loop */
@@ -215,7 +218,7 @@ export function Page({
           {/* A long title (a salon's name, a Tamil or Telugu one at large text) wraps onto as many lines as it needs, never
               cut, and never pushes Help off the screen */}
           {title && (
-            <h1 className={`min-w-0 flex-1 font-display text-lg font-semibold break-words ${back ? '' : 'px-2'}`}>{title}</h1>
+            <h1 className={`min-w-0 flex-1 font-display font-semibold break-words ${tight === 'small' ? 'text-base leading-snug' : 'text-lg'} ${back ? '' : 'px-2'}`}>{title}</h1>
           )}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">
@@ -224,9 +227,9 @@ export function Page({
           )}
         </header>
       )}
-      <main className="flex flex-1 flex-col gap-4 px-4 py-4">{children}</main>
+      <main className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>{children}</main>
       {footer && (
-        <div className="sticky bottom-0 border-t border-line bg-bg/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur">
+        <div className={`sticky bottom-0 border-t border-line bg-bg/95 px-4 backdrop-blur ${tight === 'small' ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {footer}
         </div>
       )}
@@ -288,7 +291,7 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-t-3xl border-t border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <h2 className="mb-3 font-display text-lg font-semibold">{title}</h2>
         {children}

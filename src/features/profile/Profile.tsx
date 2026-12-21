@@ -105,18 +105,13 @@ export function Profile() {
       {/* Help first: someone stuck shouldn't have to scroll past their own details to find it */}
       <Card className="flex flex-col gap-1">
         <p className="font-medium">{t('profile.needHelp')}</p>
-        <p className="text-sm text-muted">
-          {t('profile.needHelpBody')}
-        </p>
-        {/* Straight to the form (the answers are one tap away under Help) */}
-        <Link to="/help?write=1" className="text-sm text-link underline">
-          {t('profile.writeToSupport')}
+        <p className="text-sm text-muted">{t('chat.cardBody')}</p>
+        <Link to="/help/chat" className="inline-flex min-h-11 items-center text-sm text-link underline">
+          {/* The name Contact gives it ("You → Write to support") */}
+          {t('help.writeToSupport')}
         </Link>
-        <Link to="/help" className="text-sm text-link underline">
+        <Link to="/help/answers" className="inline-flex min-h-11 items-center text-sm text-link underline">
           {t('profile.howToAnswers')}
-        </Link>
-        <Link to="/help/requests" state={{ from: true }} className="text-sm text-link underline">
-          {t('profile.myRequests')}
         </Link>
         <p className="text-sm text-muted">
           {t('profile.orEmail')}{' '}

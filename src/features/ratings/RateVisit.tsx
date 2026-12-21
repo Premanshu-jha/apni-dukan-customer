@@ -5,7 +5,9 @@ import { fieldError, isApiError, messageOf } from '../../api/errors'
 import type { Booking, RatingTag } from '../../api/types'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
+import { chatLink } from '../help/helpLink'
 import { dateTimeIst } from '../../lib/ist'
+import { isWalkInVisit } from '../bookings/walkIn'
 import { canRate, MAX_COMMENT, TAGS, tagText } from '../../lib/ratings'
 
 /** The key of the word for each number of stars (translated where shown). */
@@ -60,10 +62,11 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             {t('ratings.badVisit')}{' '}
             <Link
               className="font-semibold text-link underline"
-              to={`/help?${new URLSearchParams({
-                about: t('ratings.badVisitAbout', { salon: booking.salonName }),
-                text: t('ratings.badVisitText', { no: booking.bookingNo, salon: booking.salonName }),
-              })}`}
+              // A walk-in visit the account was asked to rate is linked like a booking (the backend takes its id for that
+              // account); it has no number, so its words name the visit by salon and day
+              to={isWalkInVisit(booking)
+                ? chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('bookings.walkInHelpText', { salon: booking.salonName, when: dateTimeIst(booking.startsAt) }) })
+                : chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo ?? '', salon: booking.salonName }) })}
             >
               {t('ratings.tellClozest')}
             </Link>
@@ -117,7 +120,8 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
               setStars(next)
               ;(e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus()
             }}
-            className={`min-h-12 min-w-12 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
+            // Five equal shares of the card: at a 360 px phone with the text at 130%, five fixed 3 rem stars were wider than the screen
+            className={`min-h-12 min-w-0 flex-1 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
           >
             ★
           </button>

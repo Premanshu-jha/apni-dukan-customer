@@ -23,7 +23,8 @@ npm run dev                    # http://localhost:5173
 | --- | --- | --- |
 | `VITE_API_URL` | The backend's address, no trailing slash | `http://localhost:8080` or `https://apni-dukan-backend-production.up.railway.app` |
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
-| `VITE_SUPPORT_EMAIL` | The support address shown under "Need help" (Profile and the form). Default `support@clozest.in` | `support@clozest.in` |
+| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
+| `VITE_SUPPORT_EMAIL` | The support address behind "Email us" on Help. Default `support@clozest.in` | `support@clozest.in` |
 | `VITE_MAP_TILES` | Map tiles for a saved place's pin. Default OpenStreetMap's, fine for low traffic (see its tile policy) | empty |
 
 All are public values baked into the page at build time. No secret ever goes in this app.
@@ -78,12 +79,15 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/welcome/email` | Step 2 of 3: email and its code | `POST auth/email/send-code`, `auth/email/verify` |
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
 | `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then location and salons within 2 km, 30 at a time ("Show more salons") | `GET salons?lat&lng[&afterDistance&afterId]`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
-| `/salons/:id` | Salon: photo, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
-| `/salons/:id/book` | Day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/availability?services&date` |
-| `/salons/:id/confirm` | Summary and Book now | `POST bookings` (with `Idempotency-Key`) |
+| `/salons/:id` | Salon: photos (front, inside, large view), level, kind, brand, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
+| `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
-| `/bookings/:id` | Start code, arrive-by time, services, Move, Cancel, notifications offer | `GET bookings/{id}`, `POST bookings/{id}/cancel` |
-| `/bookings/:id/move` | New day and time | `POST bookings/{id}/reschedule` |
+| `/bookings/:id` | Start code, arrive-by time, services, the barber, Move, Cancel, notifications offer; when the salon changed the barber you asked for: Keep, Another time or Cancel (never a late cancel then); a finished visit: "Something wrong with this visit? Tell us in a chat" | `GET bookings/{id}`, `POST bookings/{id}/cancel`, `POST bookings/{id}/keep-barber` |
+| `/bookings/:id/move` | New day and time, and the barber (the same picker) | `POST bookings/{id}/reschedule` (with `staffId` when chosen) |
+| `/help` | Help: the chat with Clozest support (with our newest reply and "New reply" when there is one), Call us, WhatsApp us, Email us, and Quick answers | `GET helpdesk/chat/state` |
+| `/help/chat` | Chat with Clozest support: typing, a voice message, photos, videos and files; quick topics and the visit it is about; Seen; lines for solved, opened again and a new question; older messages on request | `GET helpdesk/chat[?before|after]`, `GET helpdesk/chat/state`, `PUT helpdesk/chat/read`, `POST helpdesk/chat/messages`, `POST files/ticket`, `files/ticket/voice`, `files/ticket/videos` |
+| `/help/answers` | Quick answers: 18 searchable how-tos, each with "Take me there"; what isn't answered goes into the chat | — |
 | `/notifications` | Messages: newest first, unread marked, tap to open the booking, Mark all read, Show older | `GET me/notifications?app=customer`, `POST me/notifications/read` |
 | `/profile` | "Language: <name>" button at the top; name, mobile, email, notifications switch, come-back reminders and offers switches, Language, help email, sign out, sign out everywhere | `PATCH auth/me` (name; `language`), `PUT me/salon-preferences`, `POST auth/logout`, `auth/logout-all` |
 | `/profile/email` | Change email (SMS code first when the old email is verified) | `POST auth/email/change-phone-code`, `auth/email/send-code`, `auth/email/verify` |
@@ -118,16 +122,16 @@ language. So:
 No customer should need anyone to explain the app:
 
 - **Help on every screen.** `Page` puts "? Help" at the top right of every screen (Home: beside the bell). Signed
-  out it opens Contact. A dot says support replied and the reply hasn't been opened yet (the request's `lastReplyAt`
-  newer than when it was last opened, whatever its status: a reply that also resolved it counts): the same cached
-  read as My requests (2-minute stale time, on opening and on coming back to the app, no polling, never while signed
-  out or before the email is verified).
-- **The help page answers first:** "Write to us" (the existing form), My requests with counts, and 18 how-to answers
-  you can search (in the screen's language and English), each with "Take me there". The rules quoted are the
-  backend's own (free to cancel until 1 hour before and for 10 minutes after booking; 3 missed or late cancels in 60
-  days pause online booking for 30 days; 2 upcoming bookings at most). The answers can be read before the email is
-  verified; writing still asks for it first (said on the page, with Call us and WhatsApp us there). Opened from a screen, a question is already about it (`?about=…&keep=1`
-  never replaces a draft with a message).
+  out it opens Contact. The number of support's answers they haven't read stands on it ("99+" from 100), from
+  `GET helpdesk/chat/state`: asked when a screen opens or the app comes back (2-minute stale time, no timer), never
+  signed out or before the sign-up is finished.
+- **The help page puts the chat first:** "Chat with us" (or, when we replied and it isn't read, our reply itself with
+  "New reply"), then Call us, WhatsApp us and Email us (calls 10 AM-7 PM, WhatsApp anytime), then Quick answers (18
+  searchable how-tos, each with "Take me there"). The rules quoted are the backend's own (free to cancel until 1
+  hour before and for 10 minutes after booking; 3 missed or late cancels in 60 days pause online booking for 30
+  days; 2 upcoming bookings at most). Writing needs no email and no name. Opened from a screen, the chat knows it
+  (`from`, a key the backend keeps as `about`; a link may bring `topic`, `booking` and `text`, never over words
+  already typed).
 - **Every error offers support:** `ErrorState` adds "Still not working? Write to us", the error filled in.
 - **How booking works** on Home until the first booking: one line ("How booking works ›", with Got it) that opens to
   the 3 steps and the rules line, so on a 360×640 phone a new customer still sees the search box and the first salon
@@ -319,8 +323,8 @@ moment…", then one more try by itself after `Retry-After`, the words kept.
 - Accuracy worse than 1 km (usual on laptops) shows a warning that results may be off.
 - The backend returns approved salons within 2 km, nearest first, 30 at a time (found by a map index, so a dense
   city is as fast as a quiet one). "Show more salons" asks for the next 30 after the last one's distance and id,
-  until a shorter page comes back. None → "No salons near you yet" with "Let us know", which opens Need help with
-  the subject and the location filled in.
+  until a shorter page comes back. None → "No salons near you yet" with "Let us know", which opens the chat with
+  the words and the location filled in.
 
 ### Booking
 
@@ -400,6 +404,111 @@ moment…", then one more try by itself after `Retry-After`, the words kept.
   bookings and any free times on screen at once. Needs the backend's `GET /me/notifications` (backend PR #22).
 - An open booking refreshes every 30 s while it can still change (booked or in progress), then stops.
 
+### Choosing a barber (round 2026-12)
+
+`GET /salons/{id}/barbers?services=a,b` (no date: the app never asks who is free that day) gives
+`{choose, barbers:[{id, name, photoUrl, bestAt, freeThatDay}]}`: the barbers who do **all** the chosen services. The
+picker (`features/salon/BarberPicker.tsx`) shows **Anyone** (chosen from the start), then a card with the photo, the
+name and "Best at" for each; from 7 barbers a "See all" sheet. With one barber doing all of them there is no choice and
+nothing about a barber is sent (also when `choose` is true but only one fits). A barber's face is never cut: his photo
+is shown whole (`object-contain` on a blurred copy of itself) at any text size, language or photo shape; large text on a
+short phone uses the tight layout (`useTightScreen`, `lib/textSize.ts`): a 56 px square photo beside the name.
+Choosing him asks for his free times only (`availability?staffId=`); if nobody of his is free that day it offers "Show
+anyone's times" and his next day. `POST /bookings` carries `staffId` only for a chosen barber: 409 `SLOT_TAKEN` brings
+his nearest times and whether anyone is free (`details.nearest`, `details.anyBarberFree`); 409 `BARBER_NOT_AVAILABLE`
+(he left, or no longer does these services) goes back to the times with a line saying so. The booking shows the barber
+(`barber`), who was asked for (`requestedBarber`) and, if the salon changed him, `barberChanged`: then the booking
+offers **Keep** (`POST bookings/{id}/keep-barber`; 409 `BARBER_CHANGED` when it changed again), **Another time** (the
+move screen, same picker) or **Cancel**, which is never a late cancel while the change stands (`lateCancelFrom` is the
+start). A `BOOKING_YOUR_BARBER_CHANGED` notification opens the booking. The fake backend (`e2e/mockApi.ts`) answers all
+of this as the server does, including `UNKNOWN_FIELD` for any field the contract doesn't have.
+
+### Search in the city, filters, and the salon's photos (round 2026-12)
+
+- **A name finds a salon anywhere in the city.** `GET /salons?q=` returns the salons within 2 km first, then the rest of
+  the city found by name only, each with `farInCity` (the city's name; null on near ones). The list says "Near you"
+  and "Elsewhere in {city}" over the two parts and never "within 2 km" above far ones; with only far ones it says "None
+  near you, but here it is:"; with none, "No salon named ‘x’ in {city}" and a way to ask us to add it. A service word
+  (haircut) stays near you and a line says how to find one salon anywhere in the city. `GET /salons/city?lat&lng` gives
+  the city's name (`name` null when none; cached for the visit), only while a search is on.
+- **Filters** (`category`, `level` on the list): the Filter button beside the search box opens "Show me" with the kinds
+  (Men's, Beauty, Unisex, Spa, Other) and the levels (Neighbourhood, Premium, City Brand, Big Brand). Its button counts
+  the salons (`GET /salons/count`, `{count, more}`, one request after a 350 ms pause, a salon read like the list) and
+  says "Show 12 salons"; with more than 500 it says only "Show me". What is on shows as removable chips under the box,
+  is kept in the tab (`sessionStorage` `ad.salonFilters`) like the typed words, and goes at sign-out. A card shows
+  "Premium · Unisex" under its services. **The Licensed badge is gone** from cards and the salon page.
+- **The salon's page** shows its front photo, then the inside ones (`insidePhotoUrls`, the owner's order): swipe the
+  strip or tap a small photo; a tap on the big one opens it large (`?photo=N`, a history entry: the phone's Back and
+  Escape close the photo, not the salon; arrows, a swipe or the arrow keys move along). One photo alone: no counter,
+  no small photos. Level and kind sit beside the rating; a brand shows "Brand · branch · 12 branches".
+
+### Continue with Google, on the email step (round 2026-12)
+
+It proves the email of the person already signed in with their phone; it never signs anyone in and keeps only the email
+(no Google name, photo or id). `/verify-email` shows it first, then "or type your email" and the form, then "Why we ask"
+and "You still sign in with your mobile number." (words `google.*`, Lakshmi's).
+
+- **Flow:** `POST auth/email/google/start` gives a one-time `nonce` (10 minutes, one per person; asking again replaces
+  it, so the app asks once and keeps it for 9 minutes). Google's window gives an `idToken` made with that nonce;
+  `POST auth/email/google {idToken}` answers with the person as `auth/email/verify` does, and the app goes on to where
+  the person was (the booking still filled in) with "Email checked: {email}".
+- **The button is there only when Google can answer:** `VITE_GOOGLE_CLIENT_ID` set, the app at native level 6 or more
+  (`AppSettings.nativeInfo`), the script loaded (website), and `start` not 503 (`GOOGLE_SIGN_IN_OFF` while the backend has
+  no client ids, `SERVICE_BUSY`). Otherwise nothing shows and typing is as before. Offline: the same, silently.
+- **Website:** Google's own button (`accounts.google.com/gsi/client`, loaded only on this screen, "Continue with Google"
+  in the person's language). The CSP opens only Google's `/gsi/` paths, and only when the client id is set.
+- **Android app:** `GoogleSignInPlugin.java` (Credential Manager, "Sign in with Google"; adds the libraries
+  `androidx.credentials` 1.3.0 and `googleid` 1.1.0, no permission): our own light button drawn by Google's rules
+  (white, 1 px #747775 line, the G in its colours). Native level stays 6 (this round's; nothing of it is released yet).
+  An older app has no such plugin: no button.
+- **Words for each result:** closed window `google.closed`; Google not answering, `GOOGLE_TOKEN_INVALID`, off, busy:
+  `google.failed` (the button goes, except after a refused token, when it asks for a new number); `GOOGLE_EMAIL_NOT_PROVEN`:
+  `google.notProven`; `EMAIL_IN_USE`: `google.taken` with the email (read from the token for display only), what to do,
+  and "Get that account back", which ends this phone's own session and opens `/signin/recover`; `TOO_MANY_REQUESTS`
+  (20 an hour for both calls): today's words. `PHONE_CODE_REQUIRED` and the SMS code's own refusals: see Change email below.
+- **Change email has the same button** (`/profile/email`, design-spec 5, row 9: "after the SMS code, as today"). A person whose
+  email is already checked gets the phone's SMS code first, as before; on the next step Google comes first, then "or type
+  your email" and the form (no "Why we ask" there: they have an email already). The SMS code goes with the token
+  (`googleVerify(idToken, phoneCode)`), the person lands on Profile with "Email checked: {email}". The same `GoogleChoice`
+  and `GoogleNote` as the email step, so the same notes (taken, not proven, closed, not answering) and the same hiding
+  (no client id, backend off, old app: only the typed way). `PHONE_CODE_REQUIRED`, `WRONG_CODE`, `CODE_EXPIRED` and
+  `TOO_MANY_ATTEMPTS` from Google's call send the person back to the SMS code step, as the typed email does; the design
+  has no words of its own for them, so the SMS step's own line (`profile.changeEmailPhoneFirst`, six languages) is what is
+  shown, with no English server line for `PHONE_CODE_REQUIRED`. An email not checked yet has no SMS step: Google goes
+  straight through.
+- **What must be created before it works** (nothing is faked): in Google Cloud (one project, OAuth consent screen: app name
+  Clozest, the privacy policy link, scope `email` and `openid` only) a **Web application** OAuth client id, with the
+  website's address under "Authorized JavaScript origins"; an **Android** OAuth client for package `com.clozest.customer`
+  with the SHA-1 of the Play app-signing key and of the upload key (and of a debug key for test builds); then the Web
+  client id goes into `VITE_GOOGLE_CLIENT_ID` (build variable) and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS`.
+
+### Chat with Clozest support (round 2026-12)
+
+One conversation per person, shared with the partner app (backend `SupportChat`, api.md section 1; a view over their
+helpdesk requests, so older requests are in it and the old `/helpdesk/tickets` calls are no longer used by this app).
+No ticket is picked or shown: the backend finds the right request. Code: `src/api/chat.ts` (calls, joining pages, the
+refresh), `src/features/chat/*` (screen, composer, bubbles, outbox, recorder, files), `src/features/help/Help.tsx`.
+
+- **Reading:** the newest 30, then "Show older messages" (30 before the first one). An open chat asks for what is new
+  every 15 seconds with `after=<last seq>` (never in the background; a push asks at once); each `seq` is kept once, the
+  later copy wins (Seen, fresh file links). Far behind (over 500 messages), only the newest page is read again.
+- **Writing:** typing; a voice message (recorded here, up to 3 minutes and 5 MB, listened to before it is sent);
+  photos (shrunk on the phone), videos (up to 100 MB, straight to storage) and files (up to 10 MB, only downloaded). A
+  message may carry a topic (My booking, Problem with a salon, Something else) and the visit it is about (the next
+  visits and the latest 5 past ones, "Show older visits"), so nobody has to explain. Nothing typed or recorded is
+  lost: the draft is kept per person; **sending goes through an outbox** that survives closing the app. Every message
+  has its own `clientMessageId`, the same one on every retry, so a lost answer never sends twice (the server answers
+  `REPEATED`). Offline it says "Waiting for internet" and goes by itself; 429 `TOO_MANY_MESSAGES` shows "Not sent"
+  with Send again; one phone sends at a time (a web lock). Signing out forgets drafts, recordings and the outbox.
+- **What shows:** "Clozest support · first name" above our answers, Sent / Seen under theirs, day lines, "New reply"
+  above the first unread answer, and lines for **Solved**, **Opened again** (a message within 7 days of a solve) and
+  **New question** (after 7 days). An old voice message from before this update (or any `audio/*` file) is always a voice
+  player: never "Document.pdf". Outside 10 AM-7 PM India time the page says "Our team replies 10 AM-7 PM", the
+  confirmation says it too and Call becomes a voice message.
+- **Load:** one conversation read per open chat, the state read when a screen opens (2-minute stale time, no timer),
+  polling that stops when the app is hidden, the read mark sent once per newest message.
+- **Android:** the voice message needs the microphone. Its permissions, and what older apps do, are in the round 2026-12 changelog entry (native level 6).
+
 ## Deploying
 
 Railway (a service that builds from `main`). `railway.json` picks Railpack, which sees a Vite site
@@ -421,7 +530,7 @@ links point). Then add the site's address to the backend's `CORS_ALLOWED_ORIGINS
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `X-Content-Type-Options` | `nosniff` |
-| `Permissions-Policy` | `geolocation=(self)` (salons near you); camera, microphone, payment and the rest off |
+| `Permissions-Policy` | `geolocation=(self)` (salons near you), `microphone=(self)` (a voice message to support); camera, payment and the rest off |
 
 CI's `headers` job builds as for production, starts Caddy with the `Caddyfile` (the build at `/app/dist`, as on
 Railway) and checks every header on the app, a deep link, `sw.js`, the manifest and the offline page
@@ -514,9 +623,23 @@ once the upload key is set. CI's variables and secrets are the partner app's, wi
 `GOOGLE_SERVICES_JSON` (Firebase's file for `com.clozest.customer`) and upload key. Links to clozest.in open in the
 app once the static website serves `/.well-known/assetlinks.json` with this app's signing fingerprints (the upload
 key's, and Google Play's app signing key once on the Play Store). Permissions, each asked
-when first needed: location (salons near you) and notifications; `allowBackup="false"`. Icons and start screens:
+when first needed: location (salons near you), notifications and the microphone (a voice message to support: `RECORD_AUDIO`
+and `MODIFY_AUDIO_SETTINGS`, asked on the first tap on the microphone; a photo uses the phone's own camera app, so there
+is no camera permission); `allowBackup="false"`. Icons and start screens:
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
-(Profile › Delete account), the data safety form (phone, name, email, location, bookings).
+(in the app: You › Delete my account, and on the web), and the data safety form (Pooja's list, 21 Dec 2026):
+
+- **Personal info:** name, email address, phone number, other info (birthday, day and month).
+- **Location:** approximate and precise (salons near you; saved addresses).
+- **Messages:** other in-app messages (the support chat).
+- **Photos and videos:** sent in the support chat.
+- **Audio:** voice or sound recordings (voice messages to support, `RECORD_AUDIO`).
+- **Files and docs:** sent in the support chat.
+- **App activity:** other user-generated content (ratings).
+- **Device or other IDs:** the notification token.
+- All are collected and none shared (Google's form doesn't count service providers as sharing); none sold or used for
+  ads; encrypted in transit; deletion in the app (You › Delete my account) and on the web. Every type is required for
+  the app's function except birthday, photos, videos, audio and files, which are optional.
 
 ### Filling the SMS code (Android)
 
@@ -722,6 +845,99 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
+
+- **Every sheet scrolls** (UX review H1): the shared `Sheet` has a maximum height and scrolls inside itself, so at 130%
+  text on a 360x640 phone the Filter sheet's title and first choices are on the screen and the last button can be
+  reached (they were 221 px (English) and 294 px (Telugu) above the screen). Scenario SH1; `e2e/sheet-scroll.spec.ts`.
+- **Focus and screen readers** (UX review M1 and Lows): after Stop the "Listen first, then send" line has the focus, and
+  after Send, Delete or Cancel the message box; "Change" on the chat's topic line sends the focus to the choices; Clear
+  all in the Filter sheet keeps it in the sheet, and a filter chip that takes itself away passes it to the next chip or
+  the Filter button; the large photo's Next and Previous dim but keep the focus (`aria-disabled`, not `disabled`). The
+  Filter sheet reads out the new count, and its button says "Show salons" (not the title "Show me" again) while the
+  number is unknown. One photo reads "Photo 1 of 1" (no "See all 1 photos"). The barber's next-free-day button reads
+  "See Ravi's times on Tue 23 Dec" in all six languages (new text in `barber.nextDay`, `look.showSome`). Scenarios
+  FC1-FC6.
+- **Walk-in visit in the chat** (QA review L1; needs backend feat/round-2026-12, which now takes a walk-in visit id for
+  the account that was asked to rate it): "Something wrong with this visit?" and "Tell Clozest" send `booking`, so support
+  gets the visit card and the salon's phone. The fake backend's chat takes a walk-in visit (`bookingNo` null); the old test
+  comment "the backend would refuse" is gone. Scenario WV8.
+- **Texts** (Pooja's final wording of 21 Dec, Lakshmi's translations in hi, te, kn, mr and ta; the policy's version and
+  date are not changed here: that is the release step, so everyone agrees again then): the privacy policy's
+  `collectAccount`, `collectBookings`, `collectBirthday`, `shareGoogle`, `shareWhatsApp` (MSG91, not 360dialog),
+  `keepDelete`, `walkIn2` (one thank-you, once for each salon, never to a number with an account) and `walkIn3`
+  (STOP stops all of them); new `salonLine`, `keepChat` (chat files 6 months after the request), `keepDirect` (emails and
+  WhatsApp chats with support: 12 months), `walkInAccount` and `walkInBirthday`; `profile.birthdayLine`. Contact:
+  complaints "within 7 days, with their number", "We reply in the chat" (no more email replies or "My requests"),
+  "WhatsApp: we read it every day"; `legal.contactHelpAfter` and `help.myRequestsTitle` are deleted. The lines that
+  say what the backend now does ship with it: the thank-you once for each salon, the come-back off switch for walk-in
+  visits, birthday wishes for a walk-in's account (needs backend feat/round-2026-12). The data safety list for Play is
+  in "Permissions" above. Te: `walkInAccount`'s `{tab}` has a space before its ending (the app's rule; the file had it
+  glued).
+- **Last fixes of the round:** Delete on a voice recording has a 5 second Undo ("Voice message deleted", as the partner
+  app); leaving inside the window finishes the delete. The backend's `RATED_RECENTLY` sentence (a walk-in visit's salon
+  rated in the last 30 days) is translated into all six languages; the visit page shows no stars when the backend gives no
+  `rateUntil` (the account works in that salon); the fake backend answers both. Privacy `walkIn3` no longer says STOP is
+  "confirmed in one reply", and `walkInAccount` says the visit "may also show" in the account (Lakshmi, section L).
+  Terms: "or book with a parent or guardian" is gone, so they match the 18+ policy. Scenarios WV6, WV12, VU1, TX4, TX5.
+- **Come-back wording** (Pooja's addendum, Lakshmi's section J): only salons on Grow and Pro send come-back reminders, so
+  `howto.comeBackA` says "many salons send you one message … (the salon decides whether, and how many days)" and
+  `guide.visitTipBody` "Many salons can message you …", in all 6 languages (needs backend 1901859 or later).
+- **Walk-in visits in My bookings › Past** (UX review FC7; needs backend feat/round-2026-12 at 3b9df3a or later, which
+  lists the walk-in visits the account was asked to rate in its past list, read-only): they show as ordinary past cards
+  and open the existing visit page (no number, no Move or Cancel), so a visit stays findable after its message in the
+  bell is gone. Not in Upcoming. The app needed no change: the list already shows what it is given; the fake backend's
+  past list now holds them, and "Book again" on Home may now be a walk-in salon. Scenarios WV3, FC7.
+
+### Unreleased — round 2026-12, the customer app: choose a barber, chat with Clozest support (needs backend feat/round-2026-12)
+
+- **Choose a barber** (optional; "Anyone" is chosen from the start): photo cards, only barbers who do all the chosen
+  services, "Best at", his own free times, "Anyone" offered when he has none that day; one barber, no choice; the booking
+  shows him; when the salon changes him, Keep, Another time or Cancel (never late). See "Choosing a barber".
+- **Search in the city and filters:** a name finds a salon anywhere in the city (near ones first, then "Elsewhere in
+  {city}"); the Filter button (kind, level) with the count of salons on its button; level and kind on every card; the
+  Licensed badge is gone; the salon page shows the front and inside photos with a large view. See "Search in the city,
+  filters, and the salon's photos".
+- **Continue with Google** on the email step and on Change email (needs `VITE_GOOGLE_CLIENT_ID` and the backend's client
+  ids; none exist yet: the button stays hidden until they do). See "Continue with Google, on the email step".
+- **Chat with Clozest support** replaces Need help (the request form) and My requests: one conversation, typing, a
+  voice message, photos, videos, files, topics, the linked visit, Seen, the unread count on Help, "Our team replies 10
+  AM-7 PM". No email is needed to write. A support notification that carries the old address `/help/requests/{id}`
+  opens the chat. Complaints go through Help and the chat; there is no report button. See "Chat with Clozest support".
+- **Android permissions and the native level:** `android/native-level` 5 → 6. New: `RECORD_AUDIO` and
+  `MODIFY_AUDIO_SETTINGS` (Capacitor asks for both when the web view records, to send a voice message to support);
+  `<uses-feature android.hardware.microphone required="false">` (the Play Store still lists the app for phones
+  without one); `<queries>` for the camera intent (Android 11+, "Take a photo" uses the phone's own camera app, so
+  **no camera permission** is added); `AppSettingsPlugin.openAppDetails` (opens the app's settings page when the
+  microphone was refused). Web: `Permissions-Policy: microphone=(self)` (was `microphone=()`). Older installed apps keep
+  their old screens (the native level gates this update) and so keep Need help and My requests, which the backend still
+  serves; they cannot record. A phone or browser that cannot record shows no microphone button.
+- **Walk-in visits to rate** (needs backend feat/round-2026-12, api.md "How was your visit? at once"): a walk-in at a
+  salon whose phone number is on this account gets "How was your visit?" when the visit ends, with the link
+  `/bookings/{id}?rate=1`. The page opens that visit read-only as "Your visit": a line saying the salon added it, the
+  salon, services, date, "Done" and the stars (first star focused). A walk-in visit has no booking number (`bookingNo`
+  null), no start code and nothing to change (`canChange`, `canMove` false): no Move, Cancel, earlier-time switch or "Pay
+  at the salon"; rating, changing the rating for 14 days, and its refusals (`OWN_SALON`, `RATING_CLOSED`) work as for
+  a booking, in the six languages (the 14-days message is new in `server.json`). Another account, or a visit that isn't
+  there, gets 404 "No such booking.": the app says so in one plain message and leads back to My bookings. The visit is
+  in My bookings › Past (read-only). The support chat links it (since 21 Dec the backend takes a walk-in visit id for the account that was asked
+  to rate it), so "Something wrong with this visit?" and "Tell Clozest" send `booking`.
+  Online bookings' rating request now comes when the visit ends (09:00-21:00), not 10 minutes later: nothing changes in
+  the app. Come-back reminders and birthday wishes may also reach these accounts from salons they walked into: the
+  types `BOOKING_COME_BACK` and `BOOKING_RATE_VISIT` were already in the app; `BOOKING_BIRTHDAY` gets its title in the
+  six languages. The five rating stars now share the card (they were 3 rem each and ran past a 360 px screen at 130% text, on
+  every visit's page). Scenarios WV1-WV10; `e2e/walk-in-visit.spec.ts`; fake backend `MockApi.walkInVisit`.
+- **Fake backend:** `e2e/chatMock.ts` answers the chat as the server does (pages of 30, `after` pages of at most 100
+  with a few given again, events, unread to 100, the read mark that never moves back, `clientMessageId` repeats,
+  topic, booking and file checks, the hourly limit with Retry-After); `e2e/ticketFiles.ts` takes voice
+  (`POST /files/ticket/voice`: types, 5 MB, 3 minutes, 30 uploads a day, `FILES_FULL`).
+- **Tests:** e2e `barber`, `chat` (more than one page of messages; offline; a lost answer; Telugu and Hindi long names
+  at 360 px and 130% text in all 6 languages; voice, photo, video, file; night hours with a fixed clock), the old
+  help specs now go through the chat; unit `timeline`, `chat` (joining pages), `draft`.
+- **Texts:** all from the design branch's `strings.json` by script (6 languages), `barber.*` and `chat.*` new.
+- **Not done yet in this round** (own steps): search by salon name over the whole city and by category, Continue with
+  Google, the salon's photos, levels and brands.
 
 ### Unreleased — the privacy policy for walk-ins, birthdays and the salons' view of your number (17 December 2026)
 

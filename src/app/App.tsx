@@ -1,8 +1,8 @@
 import { Link, Navigate, Route, Routes } from 'react-router'
 import { CodeStep } from '../features/auth/CodeStep'
 import { EmailStep } from '../features/auth/EmailStep'
-import { NeedHelp } from '../features/help/NeedHelp'
-import { MyRequests, RequestDetail } from '../features/help/MyRequests'
+import { ChatScreen } from '../features/chat/ChatScreen'
+import { Answers, Help } from '../features/help/Help'
 import { AgreeStep } from '../features/auth/AgreeStep'
 import { NameStep } from '../features/auth/NameStep'
 import { PhoneStep } from '../features/auth/PhoneStep'
@@ -86,9 +86,10 @@ export function App() {
           {/* Changing the number never waits for an email: it can come before one is verified (the second code then
               goes to the number they have now) */}
           <Route path="/profile/phone" element={<ChangePhone />} />
-          {/* Reading and adding to my requests: only someone who verified an email ever has one */}
-          <Route path="/help/requests" element={<MyRequests />} />
-          <Route path="/help/requests/:id" element={<RequestDetail />} />
+          {/* One chat holds every request since the start: the old list and its pages (still the address in support's
+              notifications) open it, at the new answer */}
+          <Route path="/help/requests" element={<Navigate to="/help/chat" replace />} />
+          <Route path="/help/requests/:id" element={<Navigate to="/help/chat" replace />} />
           <Route element={<EmailVerifiedOnly />}>
             <Route path="/salons/:id/book" element={<BookTime />} />
             <Route path="/salons/:id/confirm" element={<ConfirmBooking />} />
@@ -96,9 +97,10 @@ export function App() {
           {/* Saving a place needs no email: browsing salons near an address works from the first day (booking still does) */}
           <Route path="/places/new" element={<EditPlace />} />
           <Route path="/places/:id" element={<EditPlace />} />
-          {/* Need help's answers, Call us and WhatsApp are for everyone signed in; writing to us still waits for the
-              email (NeedHelp says so on the page, with one tap to verify) */}
-          <Route path="/help" element={<NeedHelp />} />
+          {/* Help is for everyone signed in, the chat too: no email is needed to write */}
+          <Route path="/help" element={<Help />} />
+          <Route path="/help/answers" element={<Answers />} />
+          <Route path="/help/chat" element={<ChatScreen />} />
           <Route path="/bookings/:id" element={<BookingDetail />} />
           <Route path="/bookings/:id/move" element={<MoveBooking />} />
           <Route path="/notifications" element={<Inbox />} />

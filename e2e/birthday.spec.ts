@@ -19,7 +19,7 @@ test('add a birthday, change it to 29 Feb, then remove it: each saved on the acc
   await page.goto('/profile')
   const row = birthdayRow(page)
   await expect(row).toContainText('Not added')
-  await expect(row).toContainText('The owners of salons you visited in the last 12 months see it')
+  await expect(row).toContainText('Salons you visited in the last 12 months can wish you in the app on the day. Only the owners of salons you booked in the app see it.')
   await row.getByRole('button', { name: 'Add' }).click()
   await expect(page.getByLabel('Month', { exact: true })).toBeFocused()   // the month first
   await page.getByLabel('Month', { exact: true }).selectOption({ label: 'Jul' })

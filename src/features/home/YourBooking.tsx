@@ -9,7 +9,7 @@ import { BookingServiceIcons } from '../bookings/BookingServiceIcons'
 import { Directions } from '../bookings/Directions'
 import { StatusPill } from '../bookings/StatusPill'
 import { RemindersLine } from '../profile/Notifications'
-import { bookAgainLink } from './bookAgain'
+import { bookAgainLink, bookAgainState } from './bookAgain'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 
@@ -20,6 +20,7 @@ function BookAgainChip({ booking }: { booking: Booking }) {
   return (
     <Link
       to={bookAgainLink(booking)}
+      state={bookAgainState(booking)}
       className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line bg-surface px-4 py-1 text-sm font-medium break-words"
     >
       {booking.salonName}
@@ -86,6 +87,10 @@ export function YourBooking() {
             <p className="line-clamp-2 text-sm break-words text-muted">
               {next.services.map((s) => serviceName(s.name)).join(', ')} · {rupees(next.totalPricePaise, next.priceIsFrom)}
             </p>
+            {/* The salon gave it to someone else than the one they chose: seen here too, with notifications off */}
+            {next.barberChanged && next.barber && (
+              <p className="text-sm font-semibold break-words text-accent">{t('barber.changedTitle', { now: next.barber.name })}</p>
+            )}
             {next.status === 'CONFIRMED' && next.startCode && (
               <p className="text-sm">
                 {codeBefore}
@@ -122,6 +127,7 @@ export function YourBooking() {
           </div>
           <Link
             to={bookAgainLink(again)}
+            state={bookAgainState(again)}
             className="ml-auto flex min-h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-action px-4 font-semibold text-action-ink active:bg-action-deep"
           >
             {t('home.bookNow')}

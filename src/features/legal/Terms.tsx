@@ -26,7 +26,7 @@ export function Terms() {
       <Section title="Your account">
         <ul>
           <li>You sign in with your own mobile number, and keep your phone and codes safe.</li>
-          <li>The details you give must be true. You must be 18 or over, or book with a parent or guardian.</li>
+          <li>The details you give must be true. You must be 18 or over.</li>
           <li>You can delete your account any time from Profile.</li>
         </ul>
       </Section>

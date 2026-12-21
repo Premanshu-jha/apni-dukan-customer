@@ -200,6 +200,7 @@
   "You own a shop on Clozest. Close it or hand it over before deleting your account.": "You own a shop on Clozest. Close it or hand it over before deleting your account.",
   "You own this shop now. Close it or hand it over first.": "You own this shop now. Close it or hand it over first.",
   "You own this shop. Close it or hand it over instead.": "You own this shop. Close it or hand it over instead.",
+  "You rated this salon in the last 30 days. You can rate it again later.": "You rated this salon in the last 30 days. You can rate it again later.",
   "You work in another shop. Leave it first, then accept.": "You work in another shop. Leave it first, then accept.",
   "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.": "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.",
   "You've written a lot in the last hour. We'll read those first.": "You've written a lot in the last hour. We'll read those first.",
@@ -251,5 +252,6 @@
   "this barber doesn't do all of its services": "this barber doesn't do all of its services",
   "this barber doesn't do all of the chosen services": "this barber doesn't do all of the chosen services",
   "use closed days (/salon/closures) to close the whole salon": "use closed days (/salon/closures) to close the whole salon",
-  "was just deleted; upload the photo again": "was just deleted; upload the photo again"
+  "was just deleted; upload the photo again": "was just deleted; upload the photo again",
+  "Visits can be rated for 14 days. This one can't be rated any more.": "Visits can be rated for 14 days. This one can't be rated any more."
 }

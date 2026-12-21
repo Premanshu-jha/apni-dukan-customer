@@ -1,0 +1,27 @@
+{
+  "photoOf": "{total} में से फ़ोटो {at}",
+  "seeAll": "सभी {count} फ़ोटो देखें",
+  "branchOf": "{count} ब्रांच",
+  "filter": "फ़िल्टर",
+  "filterTitle": "मुझे दिखाएँ",
+  "kind": "सैलून का प्रकार",
+  "level": "लेवल",
+  "show": {
+    "one": "{count} सैलून दिखाएँ",
+    "other": "{count} सैलून दिखाएँ"
+  },
+  "showSome": "सैलून दिखाएँ",
+  "clear": "सब हटाएँ",
+  "noneTitle": "{km} km के अंदर नहीं मिला: {filters}",
+  "noneBody": {
+    "one": "आपके पास {count} और सैलून है।",
+    "other": "आपके पास {count} और सैलून हैं।"
+  },
+  "showAll": "सभी सैलून दिखाएँ",
+  "km": "{km} km",
+  "openTill": "{time} तक खुला",
+  "filterOn": "फ़िल्टर, {count} चालू",
+  "removeFilter": "{name} हटाएँ",
+  "prevPhoto": "पिछली फ़ोटो",
+  "nextPhoto": "अगली फ़ोटो"
+}

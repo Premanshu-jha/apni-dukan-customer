@@ -185,7 +185,7 @@ test('sent to verify the email from a booking: it says why, and goes back to the
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('654321')
   await expect(page).toHaveURL(/\/salons\/s1\/book$/)
-  await expect(page.getByText('Shine Unisex Salon · about 30 min')).toBeVisible()   // Haircut still picked
+  await expect(page.getByText('Shine Unisex Salon · Haircut · about 30 min')).toBeVisible()   // Haircut still picked
 })
 
 test('opened from the Home banner, the email screen says nothing about a booking', async ({ page, context, api }) => {

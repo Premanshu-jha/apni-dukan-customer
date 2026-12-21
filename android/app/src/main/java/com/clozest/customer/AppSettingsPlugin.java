@@ -56,6 +56,23 @@ public class AppSettingsPlugin extends Plugin {
     }
 
     /**
+     * This app's own page in Android's settings, where its permissions are: a microphone refused twice is never asked for
+     * again by Android, only allowed there.
+     */
+    @PluginMethod
+    public void openAppDetails(PluginCall call) {
+        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getContext().getPackageName(), null));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("Couldn't open the settings", "UNAVAILABLE");
+        }
+    }
+
+    /**
      * Sign-out: Firebase forgets this phone's token, and the promise says whether it really did (Capacitor's own
      * unregister answers before Firebase has, so a sign-out offline would look done). Rejected "OFFLINE" when Firebase
      * couldn't be reached: the app tries again at its next start.

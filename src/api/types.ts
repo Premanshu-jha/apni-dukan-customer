@@ -85,6 +85,17 @@ export interface SalonSummary {
    * backends.
    */
   load?: SalonLoad | null
+  /** Its kind as its owner said (SalonCategory); null until he picks one, missing from older backends. */
+  category?: string | null
+  /** Its level (SalonLevel), a brand's only once our team approved it; null for none. */
+  level?: string | null
+  /** The brand our team linked it to; null for none. */
+  brandName?: string | null
+  /**
+   * Found by its name beyond the near ones: the city it was looked for in ("Hyderabad"); null on the near ones, which
+   * always come first.
+   */
+  farInCity?: string | null
   /** When this app read it (ms; not from the backend): openNow is as of then. */
   readAt?: number
 }
@@ -173,6 +184,12 @@ export interface SalonDetails {
    * says "Licensed". Null otherwise, or missing from an older backend.
    */
   licensedUntil?: string | null
+  /** Its kind and level (as on the card), and the brand it belongs to; missing from older backends. */
+  category?: string | null
+  level?: string | null
+  brand?: { name: string; branchName: string | null; branches: number } | null
+  /** Its inside photos a person approved, in order (the front photo is `photoUrl`). */
+  insidePhotoUrls?: string[]
 }
 
 export interface SalonService {
@@ -185,6 +202,35 @@ export interface SalonService {
   offerPricePaise?: number | null
   /** Its picture (lib/serviceIcons); null for one saved before pictures (the one its name fits is drawn). */
   icon?: string | null
+}
+
+/** A service a barber is best at (the owner's choice, up to 3). */
+export interface BestAt {
+  serviceId: string
+  name: string
+}
+
+/** A barber who does all the chosen services (BookingResponses.BarberCard). */
+export interface BarberCard {
+  id: string
+  name: string
+  photoUrl: string | null
+  bestAt: BestAt[]
+  /** Whether he has any free time on the day asked; null when no day was asked (this app never asks one) */
+  freeThatDay: boolean | null
+}
+
+/** GET /salons/{id}/barbers: choose is false while the salon has fewer than two working barbers (no choice shown). */
+export interface BarberChoice {
+  choose: boolean
+  barbers: BarberCard[]
+}
+
+/** A booking's barber; photoUrl only on the one it is with, while the visit is ahead or under way. */
+export interface BarberShown {
+  id: string
+  name: string
+  photoUrl: string | null
 }
 
 export interface Slot {
@@ -267,7 +313,11 @@ export interface Booking {
    */
   rewardEnds?: string | null
   id: string
-  bookingNo: string
+  /**
+   * The booking's number; null on a walk-in visit the salon added for this phone number, which this account may only
+   * see and rate (api.md "How was your visit?"; never moved or cancelled).
+   */
+  bookingNo: string | null
   salonId: string
   salonName: string
   salonAddress: string
@@ -301,6 +351,14 @@ export interface Booking {
   rating: MyRating | null
   /** While set, I can rate the visit (or change my rating) until then: 14 days after a completed visit. */
   rateUntil: string | null
+  /** The barber it is with now. Missing from a backend before this round. */
+  barber?: BarberShown | null
+  /** The barber I asked for; null for anyone. */
+  requestedBarber?: BarberShown | null
+  /** I asked for someone, the salon gave it to another, and I haven't said I keep it: keep, move or cancel (never late). */
+  barberChanged?: boolean
+  /** The salon's photo, or null. */
+  salonPhotoUrl?: string | null
 }
 
 export interface MyRating {

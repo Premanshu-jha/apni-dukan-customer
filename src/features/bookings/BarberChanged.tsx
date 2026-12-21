@@ -1,0 +1,89 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useKeepBarber } from '../../api/bookings'
+import { messageOf } from '../../api/errors'
+import { useSalonBarbers } from '../../api/salons'
+import type { BarberShown, Booking } from '../../api/types'
+import { LineIcon } from '../../components/LineIcon'
+import { Banner, Button } from '../../components/ui'
+import { useT } from '../../i18n'
+import { minutesUntil } from '../../lib/ist'
+import { useSession } from '../../store/session'
+import { BarberPhoto } from '../salon/BarberPicker'
+import { changedAgain } from './barberSeen'
+
+/**
+ * The salon gave the booking to someone else than the one they chose: who it was and who it is now, and their three ways
+ * on. Nothing is chosen for them, and no answer keeps the time. Always about the latest change.
+ */
+export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKept }: {
+  booking: Booking
+  asked: BarberShown
+  now: BarberShown
+  /** Less than an hour to go: it can't be moved any more (today's rule); cancelling stays free here */
+  withinHour: boolean
+  /** Opens the same "Cancel this booking?" as the button lower down */
+  onCancel: () => void
+  onKept: (name: string) => void
+}) {
+  const t = useT()
+  const navigate = useNavigate()
+  const keep = useKeepBarber()
+  const userId = useSession((s) => s.user?.id ?? '')
+  // The booking names the one they chose without his photo: from the salon's list, if he can still be chosen there
+  const list = useSalonBarbers(booking.salonId, booking.services.map((s) => s.serviceId))
+  const askedPhoto = asked.photoUrl ?? list.data?.barbers.find((b) => b.id === asked.id)?.photoUrl ?? null
+  return (
+    <section aria-labelledby="barber-changed" className="rounded-3xl border border-l-4 border-accent/45 border-l-accent bg-surface p-5">
+      <div className="mb-4 flex items-center gap-3">
+        <BarberPhoto name={asked.name} url={askedPhoto} className="h-20 w-20 shrink-0 rounded-2xl opacity-60 grayscale" />
+        <span className="text-muted">
+          <LineIcon name="arrow" size={26} />
+        </span>
+        <BarberPhoto name={now.name} url={now.photoUrl} className="h-20 w-20 shrink-0 rounded-2xl ring-2 ring-brand" />
+      </div>
+      <ChangedTitle key={now.id} userId={userId} booking={booking.id} now={now} />
+      <p className="mt-1 text-muted">
+        {t('barber.youChose', { name: asked.name })}
+        {withinHour && ` ${t('barber.tooClose', { count: Math.max(1, minutesUntil(booking.startsAt)) })}`}
+      </p>
+      {keep.isError && (
+        <div className="mt-3">
+          <Banner tone="bad">{messageOf(keep.error)}</Banner>
+        </div>
+      )}
+      <div className="mt-4 flex flex-col gap-2">
+        <Button
+          variant="secondary"
+          className="w-full border-brand"
+          busy={keep.isPending}
+          onClick={() => keep.mutate({ id: booking.id, barberId: now.id }, { onSuccess: () => onKept(now.name) })}
+        >
+          {t('barber.keep', { name: now.name })}
+        </Button>
+        {booking.canMove && (
+          <Button variant="secondary" className="w-full" onClick={() => navigate(`/bookings/${booking.id}/move?barber=${encodeURIComponent(asked.id)}`)}>
+            {t('barber.another', { name: asked.name })}
+          </Button>
+        )}
+        {booking.canChange && (
+          <Button variant="secondary" className="w-full" onClick={onCancel}>
+            {t('barber.cancelFree')}
+          </Button>
+        )}
+      </div>
+      <p className="mt-3 text-sm text-muted">{t('barber.noAnswer', { name: now.name })}</p>
+    </section>
+  )
+}
+
+/** Its own component, keyed on who it is now: whether this is the first change or another is looked up once. */
+function ChangedTitle({ userId, booking, now }: { userId: string; booking: string; now: BarberShown }) {
+  const t = useT()
+  const [again] = useState(() => changedAgain(userId, booking, now.id))
+  return (
+    <h2 id="barber-changed" className="font-display text-lg leading-snug font-semibold break-words">
+      {t(again ? 'barber.changedAgain' : 'barber.changedTitle', { now: now.name })}
+    </h2>
+  )
+}

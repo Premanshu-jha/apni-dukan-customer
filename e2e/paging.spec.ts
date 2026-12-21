@@ -157,7 +157,7 @@ test('upcoming bookings come in one answer; the fake backend refuses cursors as 
 
 test('too many salon pages in a minute: "Too many tries — wait a minute", and nothing is retried by itself', async ({ page, context, api }) => {
   await signedIn(context, api)
-  api.readsPerMinute = 2 // the salon page and its services; the free times are the third
+  api.readsPerMinute = 3 // the salon page, its services and its barbers (BookingService.barbers counts too); the free times are the fourth
   await page.goto('/salons/s1')
   await page.getByLabel(/Haircut/).check()
   await page.getByRole('button', { name: 'Pick a time' }).click()

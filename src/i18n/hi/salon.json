@@ -36,8 +36,14 @@
   "letUsKnow": "हमें बताएँ",
   "salonsNearYou": "आपके पास के सैलून",
   "listHeadingMore": "{km} km के अंदर के सैलून, सबसे पास वाले पहले",
-  "listHeadingCount": { "one": "{km} km के अंदर {count} सैलून, सबसे पास वाले पहले", "other": "{km} km के अंदर {count} सैलून, सबसे पास वाले पहले" },
-  "salonsShown": { "one": "{count} सैलून दिख रहे हैं", "other": "{count} सैलून दिख रहे हैं" },
+  "listHeadingCount": {
+    "one": "{km} km के अंदर {count} सैलून, सबसे पास वाले पहले",
+    "other": "{km} km के अंदर {count} सैलून, सबसे पास वाले पहले"
+  },
+  "salonsShown": {
+    "one": "{count} सैलून दिख रहे हैं",
+    "other": "{count} सैलून दिख रहे हैं"
+  },
   "licenceCheckedTitle": "इसका ट्रेड लाइसेंस Clozest ने जाँचा है",
   "licensed": "लाइसेंस वाला",
   "kmAway": "{km} km दूर",
@@ -47,7 +53,10 @@
   "loadingMore": "और सैलून लोड हो रहे हैं…",
   "showMore": "और सैलून दिखाएँ",
   "notTakingOnline": "अभी ऑनलाइन बुकिंग नहीं ले रहा",
-  "servicesCount": { "one": "{count} सर्विस", "other": "{count} सर्विस" },
+  "servicesCount": {
+    "one": "{count} सर्विस",
+    "other": "{count} सर्विस"
+  },
   "aboutDurationStart": "क़रीब {duration}",
   "pickServices": "एक या ज़्यादा सर्विस चुनें",
   "refreshSalonFailed": "यह सैलून ताज़ा नहीं हो पाया: {message}",
@@ -100,11 +109,13 @@
   "searchLimited": "बहुत ज़्यादा खोज हो गई। थोड़ा रुकिए, फिर ‘फिर कोशिश करें’ दबाएँ।",
   "searchNoneTitle": "{km} km के अंदर अभी कोई सैलून ‘{q}’ नहीं देता",
   "searchNoneBody": "स्पेलिंग देख लें, या छोटा शब्द लिखकर देखें। सैलून के नाम से भी खोज सकते हैं।",
-  "searchHelpAbout": "मेरे पास ‘{q}’ नहीं मिला",
   "searchHelpText": "मैंने खोजा: {q}\nमेरा इलाक़ा: \nलोकेशन: {lat}, {lng}",
   "searchResultsLabel": "‘{q}’ वाले सैलून",
   "searchHeadingMore": "{km} km के अंदर ‘{q}’ वाले सैलून, सबसे पास वाले पहले",
-  "searchHeadingCount": { "one": "{km} km के अंदर ‘{q}’ वाला {count} सैलून", "other": "{km} km के अंदर ‘{q}’ वाले {count} सैलून" },
+  "searchHeadingCount": {
+    "one": "{km} km के अंदर ‘{q}’ वाला {count} सैलून",
+    "other": "{km} km के अंदर ‘{q}’ वाले {count} सैलून"
+  },
   "backToSalon": "सैलून पर वापस जाएँ",
   "bookFailedText": "मैंने बुक करने की कोशिश की और यह लिखा आया: {reason}",
   "writeToUsAbout": "इसके बारे में हमें लिखें",
@@ -130,5 +141,6 @@
   "loyaltyHow": "यह कैसे काम करता है",
   "linkNotFound": "हमें वह सैलून नहीं मिला।",
   "myReward": "यहाँ आपकी अगली विज़िट पर आपको {percent}% छूट है",
-  "loyaltyProgressSince": "{every} विज़िट में से {count}, {day} से गिनी गईं"
+  "loyaltyProgressSince": "{every} विज़िट में से {count}, {day} से गिनी गईं",
+  "searchHeadingNeutral": "‘{q}’ वाले सैलून, सबसे पास वाले पहले"
 }

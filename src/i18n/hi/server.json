@@ -200,6 +200,7 @@
   "You own a shop on Clozest. Close it or hand it over before deleting your account.": "Clozest पर आपकी एक दुकान है। अकाउंट डिलीट करने से पहले उसे बंद करें या किसी को सौंप दें।",
   "You own this shop now. Close it or hand it over first.": "अब आप इस दुकान के मालिक हैं। पहले इसे बंद करें या किसी को सौंप दें।",
   "You own this shop. Close it or hand it over instead.": "आप इस दुकान के मालिक हैं। इसकी जगह इसे बंद करें या किसी को सौंप दें।",
+  "You rated this salon in the last 30 days. You can rate it again later.": "आपने पिछले 30 दिनों में इस सैलून को रेटिंग दी है। आप बाद में फिर रेटिंग दे सकते हैं।",
   "You work in another shop. Leave it first, then accept.": "आप किसी दूसरी दुकान में काम करते हैं। पहले उसे छोड़ें, फिर मानें।",
   "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.": "पिछले एक घंटे में आपने कई रिक्वेस्ट भेजी हैं। हम पहले उनका जवाब देंगे; कुछ और जोड़ना हो तो हमारे ईमेल का जवाब दें।",
   "You've written a lot in the last hour. We'll read those first.": "पिछले एक घंटे में आपने बहुत कुछ लिखा है। हम पहले वह पढ़ेंगे।",
@@ -251,5 +252,6 @@
   "this barber doesn't do all of its services": "यह बार्बर इसकी सारी सर्विस नहीं करता",
   "this barber doesn't do all of the chosen services": "यह बार्बर चुनी हुई सारी सर्विस नहीं करता",
   "use closed days (/salon/closures) to close the whole salon": "पूरा सैलून बंद रखने के लिए \"बंद के दिन\" (/salon/closures) इस्तेमाल करें",
-  "was just deleted; upload the photo again": "अभी-अभी डिलीट हो गई; फ़ोटो फिर से अपलोड करें"
+  "was just deleted; upload the photo again": "अभी-अभी डिलीट हो गई; फ़ोटो फिर से अपलोड करें",
+  "Visits can be rated for 14 days. This one can't be rated any more.": "विज़िट को 14 दिन तक रेटिंग दी जा सकती है। इसे अब रेटिंग नहीं दी जा सकती।"
 }

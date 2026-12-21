@@ -8,13 +8,14 @@ import { formatPhone, looksLikeEmail } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
+import { GoogleChoice, type GoogleProblem } from '../auth/GoogleChoice'
+import { GoogleNote } from '../auth/GoogleNote'
+import { PHONE_CODE_ERRORS } from '../auth/phoneCodeErrors'
 
 /**
  * A verified email is how a lost phone is recovered, so replacing it needs proof of the phone first:
  * 1) SMS code to the phone, 2) new email + that code, 3) the code sent to the new email.
  */
-/** The backend's answers about the SMS code (OtpService), which send the person back to the phone step. */
-const PHONE_CODE_ERRORS = new Set(['WRONG_CODE', 'CODE_EXPIRED', 'TOO_MANY_ATTEMPTS', 'PHONE_CODE_REQUIRED'])
 
 export function ChangeEmail() {
   const t = useT()
@@ -29,6 +30,9 @@ export function ChangeEmail() {
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Continue with Google, beside typing the email: what happened, and whether the button is there at all
+  const [googleProblem, setGoogleProblem] = useState<GoogleProblem | null>(null)
+  const [googleOn, setGoogleOn] = useState(false)
   // The Android app: the SMS code from the SMS (the email codes are typed); a full code typed stays
   useSmsCode(6, (sms) => setPhoneCode((typed) => (typed.length === 6 ? typed : sms)))
 
@@ -42,6 +46,13 @@ export function ChangeEmail() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** The SMS code was not taken (wrong, used up, or missing): back to the phone step for a new one, as the typed way does. */
+  function phoneStepAgain(e: { code: string }) {
+    setPhoneCode('')
+    setPhoneSent(e.code !== 'TOO_MANY_ATTEMPTS' && e.code !== 'CODE_EXPIRED')
+    setStep('phone')
   }
 
   return (
@@ -67,6 +78,31 @@ export function ChangeEmail() {
       )}
       {step === 'email' && (
         <div className="flex flex-col gap-4">
+          {googleProblem && <GoogleNote problem={googleProblem} />}
+          <GoogleChoice
+            // The SMS code goes with Google's token, as it goes with the typed email
+            phoneCode={needsPhone ? phoneCode : undefined}
+            onDone={(person) => {
+              setUser(person)
+              navigate('/profile', { replace: true, state: { emailVerified: true, googleEmail: person.email } })
+            }}
+            onProblem={(p) => {
+              if (p?.kind === 'phone') {
+                // The phone step says what it needs; a wrong or used-up code says so as it does for the typed email
+                setGoogleProblem(null)
+                phoneStepAgain(p.error)
+                if (p.error.code !== 'PHONE_CODE_REQUIRED') setError(messageOf(p.error))
+              } else setGoogleProblem(p)
+            }}
+            onShown={setGoogleOn}
+          />
+          {googleOn && (
+            <p className="flex items-center gap-3 text-sm text-muted">
+              <span className="h-px flex-1 bg-line" />
+              {t('google.or')}
+              <span className="h-px flex-1 bg-line" />
+            </p>
+          )}
           <Field
             id="new-email"
             label={t('profile.newEmail')}
@@ -87,11 +123,7 @@ export function ChangeEmail() {
                   setStep('code')
                 } catch (e) {
                   // The SMS code is only checked here: if it was wrong or used up, go back and get a new one
-                  if (needsPhone && isApiError(e) && PHONE_CODE_ERRORS.has(e.code)) {
-                    setPhoneCode('')
-                    setPhoneSent(e.code !== 'TOO_MANY_ATTEMPTS' && e.code !== 'CODE_EXPIRED')
-                    setStep('phone')
-                  }
+                  if (needsPhone && isApiError(e) && PHONE_CODE_ERRORS.has(e.code)) phoneStepAgain(e)
                   throw e
                 }
               })
