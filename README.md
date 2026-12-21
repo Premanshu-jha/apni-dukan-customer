@@ -834,6 +834,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
+
+- **Every sheet scrolls** (UX review H1): the shared `Sheet` has a maximum height and scrolls inside itself, so at 130%
+  text on a 360x640 phone the Filter sheet's title and first choices are on the screen and the last button can be
+  reached (they were 221 px (English) and 294 px (Telugu) above the screen). Scenario SH1; `e2e/sheet-scroll.spec.ts`.
+
 ### Unreleased — round 2026-12, the customer app: choose a barber, chat with Clozest support (needs backend feat/round-2026-12)
 
 - **Choose a barber** (optional; "Anyone" is chosen from the start): photo cards, only barbers who do all the chosen
