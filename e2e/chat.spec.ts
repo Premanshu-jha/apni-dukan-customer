@@ -165,8 +165,8 @@ test('My booking: pick the visit, it goes with the message, and the topic too', 
   await box(page).fill('The price was different')
   await sendButton(page).click()
   await expect(page.getByText('The price was different')).toBeVisible()
-  expect(api.chat.received[0]).toMatchObject({ topic: 'BOOKING', bookingId: 'b9' })
-  expect(api.chat.lines[0].visit?.salonName).toBe('Shine Unisex Salon')
+  await expect.poll(() => api.chat.received[0]).toMatchObject({ topic: 'BOOKING', bookingId: 'b9' })
+  await expect.poll(() => api.chat.lines[0]?.visit?.salonName).toBe('Shine Unisex Salon')
 })
 
 test('a link from a finished booking opens the chat with that visit ready', async ({ page, context, api }) => {
