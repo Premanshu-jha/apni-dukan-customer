@@ -743,6 +743,11 @@ export class MockApi {
     }
     this.walkInVisits.push(b)
     if (!mine) this.walkInsOfOthers.add(id)
+    // VisitFollowUpJob.prompts: "How was your visit?" to the account, with the link /bookings/{id}?rate=1 (only to the
+    // account it is asked of)
+    if (mine) {
+      this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_RATE_VISIT', title: 'How was your visit?', body: `Rate your Haircut at ${SALON.name}. It helps others choose, and tells the salon what went well.`, url: `/bookings/${id}?rate=1`, sentAt: new Date().toISOString(), read: false })
+    }
     return b
   }
 
