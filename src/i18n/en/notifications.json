@@ -29,5 +29,6 @@
   "typeCUSTOMERHELP_REPLIED": "Support replied",
   "olderFailed": "Couldn't load older messages. Check your connection and try again.",
   "refreshFailed": "Couldn't refresh your messages. What you see may be a little out of date.",
-  "markFailed": "Couldn't mark them read. Try again."
+  "markFailed": "Couldn't mark them read. Try again.",
+  "typeBOOKING_BIRTHDAY": "Happy birthday!"
 }

@@ -251,5 +251,6 @@
   "this barber doesn't do all of its services": "हे बार्बर यातल्या सगळ्या सर्व्हिसेस करत नाहीत",
   "this barber doesn't do all of the chosen services": "हे बार्बर निवडलेल्या सगळ्या सर्व्हिसेस करत नाहीत",
   "use closed days (/salon/closures) to close the whole salon": "पूर्ण सलून बंद ठेवण्यासाठी \"बंदचे दिवस\" (/salon/closures) वापरा",
-  "was just deleted; upload the photo again": "आत्ताच डिलीट झाली; फोटो पुन्हा अपलोड करा"
+  "was just deleted; upload the photo again": "आत्ताच डिलीट झाली; फोटो पुन्हा अपलोड करा",
+  "Visits can be rated for 14 days. This one can't be rated any more.": "भेटीला 14 दिवसांपर्यंत रेटिंग देता येते. हिला आता रेटिंग देता येणार नाही."
 }

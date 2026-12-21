@@ -251,5 +251,6 @@
   "this barber doesn't do all of its services": "இந்த பார்பர் இதன் எல்லா சர்வீஸ்களையும் செய்வதில்லை",
   "this barber doesn't do all of the chosen services": "இந்த பார்பர் தேர்ந்தெடுத்த எல்லா சர்வீஸ்களையும் செய்வதில்லை",
   "use closed days (/salon/closures) to close the whole salon": "முழு சலூனையும் மூட, மூடும் நாட்களை (/salon/closures) பயன்படுத்துங்கள்",
-  "was just deleted; upload the photo again": "இப்போதுதான் நீக்கப்பட்டது; ஃபோட்டோவை மீண்டும் அப்லோட் செய்யுங்கள்"
+  "was just deleted; upload the photo again": "இப்போதுதான் நீக்கப்பட்டது; ஃபோட்டோவை மீண்டும் அப்லோட் செய்யுங்கள்",
+  "Visits can be rated for 14 days. This one can't be rated any more.": "வருகைக்கு 14 நாட்கள் வரை ரேட்டிங் கொடுக்கலாம். இதற்கு இனி ரேட்டிங் கொடுக்க முடியாது."
 }

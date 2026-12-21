@@ -95,5 +95,10 @@
   "refreshOneFailed": "Couldn't refresh this booking. What you see may be a little out of date.",
   "backToMyBookings": "Back to My bookings",
   "goneNow": "This booking isn't there any more.",
-  "cancelRewardEnded": "If you cancel, your {percent}% reward doesn't come back: it has ended."
+  "cancelRewardEnded": "If you cancel, your {percent}% reward doesn't come back: it has ended.",
+  "visitTitle": "Your visit",
+  "helpAboutVisit": "Visit at {salon}",
+  "walkInNote": "The salon added this visit when you walked in. You can rate it here. It can't be changed or cancelled.",
+  "walkInHelpText": "About my visit at {salon} on {when}: ",
+  "notFoundHere": "We can't show this here. It isn't on this phone number, or it is gone. If a message sent you here, sign in with the phone number you gave the salon."
 }

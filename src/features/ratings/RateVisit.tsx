@@ -7,6 +7,7 @@ import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
 import { dateTimeIst } from '../../lib/ist'
+import { isWalkInVisit } from '../bookings/walkIn'
 import { canRate, MAX_COMMENT, TAGS, tagText } from '../../lib/ratings'
 
 /** The key of the word for each number of stars (translated where shown). */
@@ -61,7 +62,10 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             {t('ratings.badVisit')}{' '}
             <Link
               className="font-semibold text-link underline"
-              to={chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo, salon: booking.salonName }) })}
+              // A walk-in visit can't be linked in the chat (not one of their bookings): the words say which visit
+              to={isWalkInVisit(booking)
+                ? chatLink({ topic: 'SALON_PROBLEM', text: t('bookings.walkInHelpText', { salon: booking.salonName, when: dateTimeIst(booking.startsAt) }) })
+                : chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo ?? '', salon: booking.salonName }) })}
             >
               {t('ratings.tellClozest')}
             </Link>
