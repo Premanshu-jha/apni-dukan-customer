@@ -508,6 +508,8 @@ export class MockApi {
   notTakingBookings = false
   /** The salon this customer works in (owner, helper or barber), if any: its visits can't be rated (OWN_SALON). */
   worksAt: string | null = null
+  /** Salons this account rated (another visit) in the last 30 days: a walk-in visit there answers 409 RATED_RECENTLY. */
+  ratedSalonsRecently = new Set<string>()
   /** GET /me/salon-preferences */
   comeBackReminders = true
   salonOffers = true
@@ -1504,6 +1506,9 @@ export class MockApi {
           return fail(409, 'RATING_CLOSED', "Visits can be rated for 14 days. This one can't be rated any more.")
         }
         if (this.worksAt === b.salonId) return fail(409, 'OWN_SALON', "You can't rate the salon you work in.")
+        // A walk-in visit: 409 RATED_RECENTLY when this account rated another visit of the salon in the last 30 days (changing
+        // the same rating is fine)
+        if (walkIn && !b.rating && this.ratedSalonsRecently.has(b.salonId as string)) return fail(409, 'RATED_RECENTLY', 'You rated this salon in the last 30 days. You can rate it again later.')
         // TextCleaner: a comment needs at least 2 letters or digits
         if (body.comment && (body.comment.match(/[\p{L}\p{N}]/gu) ?? []).length < 2) {
           return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { comment: 'must have at least 2 letters or digits' })
@@ -1555,6 +1560,9 @@ export class MockApi {
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         return ok(200, b)
       }
+      // A walk-in visit read by an account that works in that salon: `rateUntil` null, exactly when rating answers 409
+      // OWN_SALON (api.md, "The walk-in visit as that account sees it")
+      if (walkIn && this.worksAt === walkIn.salonId) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
 

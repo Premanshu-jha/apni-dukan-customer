@@ -62,6 +62,12 @@ describe('public pages', () => {
     expect(screen.getByText(/Too many late cancels or missed bookings can stop you booking for a while/)).toBeInTheDocument()
   })
 
+  it('Terms: the age rule is 18 or over, with no booking with a parent or guardian (the privacy policy says 18+)', () => {
+    at('/terms', <Terms />)
+    expect(document.body.textContent).toContain('You must be 18 or over.')
+    expect(document.body.textContent).not.toMatch(/parent or guardian/)
+  })
+
   it('Contact says where to write and that we reply in the chat: no email replies, no My requests (round 2026-12, Pooja M3)', () => {
     at('/contact', <Contact />)
     const help = screen.getByText(/^Signed in\? Use/).closest('p')!

@@ -875,6 +875,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
   visits, birthday wishes for a walk-in's account (needs backend feat/round-2026-12). The data safety list for Play is
   in "Permissions" above. Te: `walkInAccount`'s `{tab}` has a space before its ending (the app's rule; the file had it
   glued).
+- **Last fixes of the round:** Delete on a voice recording has a 5 second Undo ("Voice message deleted", as the partner
+  app); leaving inside the window finishes the delete. The backend's `RATED_RECENTLY` sentence (a walk-in visit's salon
+  rated in the last 30 days) is translated into all six languages; the visit page shows no stars when the backend gives no
+  `rateUntil` (the account works in that salon); the fake backend answers both. Privacy `walkIn3` no longer says STOP is
+  "confirmed in one reply", and `walkInAccount` says the visit "may also show" in the account (Lakshmi, section L).
+  Terms: "or book with a parent or guardian" is gone, so they match the 18+ policy. Scenarios WV6, WV12, VU1, TX4, TX5.
 - **Come-back wording** (Pooja's addendum, Lakshmi's section J): only salons on Grow and Pro send come-back reminders, so
   `howto.comeBackA` says "many salons send you one message … (the salon decides whether, and how many days)" and
   `guide.visitTipBody` "Many salons can message you …", in all 6 languages (needs backend 1901859 or later).

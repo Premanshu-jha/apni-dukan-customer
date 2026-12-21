@@ -18,6 +18,9 @@ import { BARS, canRecord, clockOf, useRecorder, voiceName } from './recorder'
 import { SalonThumb } from './VisitPicker'
 import { LiveWave, VoicePlayer } from './Voice'
 
+/** How long a deleted recording can be brought back. */
+const UNDO_MS = 5000
+
 /** The backend's most for one message (TicketService.MESSAGE_MAX). */
 const WORDS_MAX = 5000
 
@@ -41,6 +44,8 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
   const [mic, setMic] = useState<'denied' | 'busy' | null>(null)
   const [voice, setVoice] = useState<{ seconds: number; name: string; size: number; type: string } | null>(null)
   const [able] = useState(canRecord)
+  /** A recording just deleted, kept on the phone for a few seconds so "Undo" brings it back (a slip of the thumb isn't final). */
+  const [undo, setUndo] = useState<typeof voice>(null)
   const kept = `voice:${userId}`
   const picking = useRef(0)
   // A recording just made (not one found again after a reload) moves the focus to its "Listen first" line
@@ -56,7 +61,11 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
   // A recording made before the app closed still waits to be listened to
   useEffect(() => {
     const saved = storage.getJson<typeof voice>(voiceKey(userId))
-    if (!saved) return
+    if (!saved) {
+      // A recording deleted inside its Undo window and then the app left: the delete is finished now
+      void dropBlob(kept)
+      return
+    }
     let gone = false
     void readBlob(kept).then((blob) => {
       if (gone) return
@@ -74,6 +83,7 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
       void keepBlob(kept, blob).then(() => {
         storage.setJson(voiceKey(userId), made)
         setJustRecorded(true)
+        setUndo(null)
         setVoice(made)
       })
     },
@@ -128,6 +138,37 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
     await dropBlob(kept)
   }
 
+  /** Delete: the panel goes at once; the recording stays on the phone for 5 seconds, then it is erased. */
+  function deleteVoice() {
+    storage.remove(voiceKey(userId))
+    setUndo(voice)
+    setVoice(null)
+    toBox()
+  }
+  useEffect(() => {
+    if (!undo) return
+    const id = window.setTimeout(() => {
+      setUndo(null)
+      void dropBlob(kept)
+    }, UNDO_MS)
+    return () => window.clearTimeout(id)
+  }, [undo, kept])
+  // Leaving inside the window (another screen, the app closed) finishes the delete: nothing of it stays on the phone
+  const pending = useRef(false)
+  useEffect(() => {
+    pending.current = undo !== null
+  }, [undo])
+  useEffect(() => {
+    const finish = () => {
+      if (pending.current) void dropBlob(kept)
+    }
+    window.addEventListener('pagehide', finish)
+    return () => {
+      window.removeEventListener('pagehide', finish)
+      finish()
+    }
+  }, [kept])
+
   async function sendVoice() {
     const blob = await readBlob(kept)
     if (!blob || !voice) return
@@ -178,9 +219,7 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
           <Button
             variant="secondary"
             className="px-2"
-            onClick={() => {
-              void dropVoice().then(toBox)
-            }}
+            onClick={deleteVoice}
           >
             {t('chat.delete')}
           </Button>
@@ -195,6 +234,23 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
 
   return (
     <div className="sticky bottom-0 z-10 border-t border-line bg-surface px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      {undo && (
+        <div role="status" className="flex items-center justify-between gap-3 px-3 pb-2 text-sm">
+          <span>{t('chat.voiceDeleted')}</span>
+          <button
+            type="button"
+            className="min-h-11 px-3 font-semibold text-link underline"
+            onClick={() => {
+              storage.setJson(voiceKey(userId), undo)
+              setJustRecorded(true)
+              setVoice(undo)
+              setUndo(null)
+            }}
+          >
+            {t('chat.undo')}
+          </button>
+        </div>
+      )}
       {draft.visit && <About visit={draft.visit} onChange={onChangeVisit} />}
       {tooLong && (
         <p role="alert" className="px-3 pb-2 text-sm text-bad">

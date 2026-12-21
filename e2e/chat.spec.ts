@@ -286,6 +286,58 @@ test('a recording can be deleted before sending: nothing goes', async ({ page, c
   expect(api.ticketFiles.files.size).toBe(0)
 })
 
+
+/** How many recordings the phone still keeps (the chat's IndexedDB). */
+const keptRecordings = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const open = indexedDB.open('clozest-chat', 1)
+        open.onsuccess = () => {
+          const all = open.result.transaction('files', 'readonly').objectStore('files').getAllKeys()
+          all.onsuccess = () => resolve((all.result as string[]).filter((k) => String(k).startsWith('voice:')).length)
+        }
+        open.onerror = () => resolve(-1)
+      }),
+  )
+
+async function recordAndDelete(page: Page) {
+  await page.getByRole('button', { name: 'Record a voice message' }).click()
+  await page.waitForTimeout(1400)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+}
+
+test('Delete has a 5 second Undo (Ananya R3): the recording comes back to listen to; after 5 seconds it is erased', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await recordAndDelete(page)
+  await expect(page.getByText('Voice message deleted')).toBeVisible()
+  await expect(page.getByText('Listen first, then send')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(page.getByText('Listen first, then send')).toBeFocused()
+  await expect(page.getByText('Voice message deleted')).toHaveCount(0)
+  expect(await keptRecordings(page)).toBe(1)
+  // Delete again and let the 5 seconds pass: gone for good, from the screen and from the phone
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('Voice message deleted')).toBeVisible()
+  await expect(page.getByText('Voice message deleted')).toHaveCount(0, { timeout: 8000 })
+  expect(await keptRecordings(page)).toBe(0)
+  expect(api.chat.received).toHaveLength(0)
+})
+
+test('leaving inside the Undo window finishes the delete: after a reload nothing of the recording is on the phone', async ({ page, context, api }) => {
+  await withMicrophone(context)
+  await open(page, context, api)
+  await recordAndDelete(page)
+  await expect(page.getByText('Voice message deleted')).toBeVisible()
+  await page.reload()
+  await expect(box(page)).toBeVisible()
+  await expect(page.getByText('Listen first, then send')).toHaveCount(0)
+  await expect(page.getByText('Voice message deleted')).toHaveCount(0)
+  await expect.poll(() => keptRecordings(page)).toBe(0)
+})
+
 test('the microphone is off for the app: it says how to turn it on, and typing stays', async ({ page, context, api }) => {
   await withMicrophone(context, 'denied')
   await open(page, context, api)
