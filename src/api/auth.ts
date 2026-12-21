@@ -33,6 +33,11 @@ export const authApi = {
   /** phoneCode is needed only when replacing an email that is already verified. */
   sendEmailCode: (email: string, phoneCode?: string) =>
     api<void>('POST', `${A}/email/send-code`, { body: { email, phoneCode: phoneCode || null } }),
+  /** Continue with Google: a one-time number for this person (10 minutes); 503 GOOGLE_SIGN_IN_OFF while the server has no client id. */
+  googleStart: () => api<{ nonce: string; expiresAt: string }>('POST', `${A}/email/google/start`),
+  /** Google's idToken (made for that number) proves the email of the person signed in; the answer is as verifyEmail's. */
+  googleVerify: (idToken: string, phoneCode?: string) =>
+    api<User>('POST', `${A}/email/google`, { body: phoneCode ? { idToken, phoneCode } : { idToken } }),
   verifyEmail: (email: string, code: string) => api<User>('POST', `${A}/email/verify`, { body: { email, code } }),
   /** Sends a code to the person's phone, needed before changing a verified email. */
   sendChangeEmailPhoneCode: () => api<void>('POST', `${A}/email/change-phone-code`),

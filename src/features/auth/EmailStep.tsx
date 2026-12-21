@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { messageOf } from '../../api/errors'
+import { LineIcon } from '../../components/LineIcon'
 import { CodeInput } from '../../components/CodeInput'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { looksLikeEmail } from '../../lib/phone'
@@ -9,6 +11,8 @@ import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { CallUs } from '../help/CallUs'
+import { GoogleChoice, type GoogleProblem } from './GoogleChoice'
+import { signOutHere } from '../profile/signOut'
 import { emailReason, forgetAfterEmail, takeAfterEmail } from './flow'
 
 /**
@@ -31,6 +35,10 @@ export function EmailStep() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [wait, setWait] = useState(0)
+  // Continue with Google: what happened, and whether its work is going on (the typed email and code stay either way)
+  const [googleProblem, setGoogleProblem] = useState<GoogleProblem | null>(null)
+  const [googleOn, setGoogleOn] = useState(false)
+  const qc = useQueryClient()
   // Sent here by Pick a time / Confirm, Write to us or Edit name: say why, and that it carries on after
   const [reason] = useState(() => emailReason(userId))
 
@@ -94,6 +102,33 @@ export function EmailStep() {
           {t('auth.emailIntro')}
         </p>
       )}
+      {!sentTo && googleProblem && (
+        <GoogleNote
+          problem={googleProblem}
+          onGetBack={async () => {
+            // The address is another account's: this phone's own session ends, and the way back to that account opens
+            await signOutHere(qc, { everywhere: false }).catch(() => {})
+            navigate('/signin/recover', { replace: true })
+          }}
+        />
+      )}
+      {!sentTo && (
+        <GoogleChoice
+          onDone={(user) => {
+            setUser(user)
+            navigate(takeAfterEmail(userId), { replace: true, state: { emailVerified: true, googleEmail: user.email } })
+          }}
+          onProblem={setGoogleProblem}
+          onShown={setGoogleOn}
+        />
+      )}
+      {!sentTo && googleOn && (
+        <p className="flex items-center gap-3 text-sm text-muted">
+          <span className="h-px flex-1 bg-line" />
+          {t('google.or')}
+          <span className="h-px flex-1 bg-line" />
+        </p>
+      )}
       {!sentTo ? (
         <form onSubmit={send} className="flex flex-col gap-4" noValidate>
           <Field
@@ -147,9 +182,43 @@ export function EmailStep() {
           </p>
         </div>
       )}
+      {!sentTo && googleOn && (
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 text-link">
+            <LineIcon name="lock" size={22} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">{t('google.why')}</p>
+            <p className="text-sm text-muted">{t('google.whyBody')}</p>
+            <p className="mt-1 text-sm text-muted">{t('google.stays')}</p>
+          </div>
+        </div>
+      )}
       {/* Stuck here (no code, no email app): a person, without an email */}
       <p className="pt-2 text-sm text-muted">{t('auth.emailStuck')}</p>
       <CallUs about={t('guide.aboutVerifyEmail')} />
     </Page>
   )
+}
+
+/** What happened with Google, above the two ways (google.json): a calm line for a closed window, a warning for the rest. */
+function GoogleNote({ problem, onGetBack }: { problem: GoogleProblem; onGetBack: () => void }) {
+  const t = useT()
+  if (problem.kind === 'closed') return <Banner tone="info">{t('google.closed')}</Banner>
+  if (problem.kind === 'failed') return <Banner tone="warn">{t('google.failed')}</Banner>
+  if (problem.kind === 'notProven') return <Banner tone="info">{t('google.notProven')}</Banner>
+  if (problem.kind === 'taken') {
+    return (
+      <div className="flex flex-col gap-2">
+        <Banner tone="warn">
+          <p className="font-semibold [overflow-wrap:anywhere]">{t('google.taken', { email: problem.email })}</p>
+          <p className="text-muted">{t('google.takenDo')}</p>
+        </Banner>
+        <Button variant="ghost" onClick={onGetBack}>
+          <span className="underline">{t('google.getBack')}</span>
+        </Button>
+      </div>
+    )
+  }
+  return <Banner tone="bad">{messageOf((problem as { error: unknown }).error)}</Banner>
 }

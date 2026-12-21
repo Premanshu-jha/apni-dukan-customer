@@ -1177,3 +1177,19 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | SF10 | Salon page | Only a front photo, or none | — | No counter, no small photos, no empty boxes; none: the plain picture | — | e2e:salon-photos | OK-tested |
 | SF11 | Salon page | Brand | `brand {name, branchName, branches}` | "Brand · branch · 12 branches"; level beside the rating | — | e2e:salon-photos | OK-tested |
 | SF12 | Salon page | A link to one photo (`?photo=2`) | — | Opens it; a number outside the photos shows the page (by code, not tested) | — | e2e:salon-photos | OK-tested for a valid number |
+
+### Continue with Google
+
+| # | Area | Case | Backend | App | Backend test | App test | Status |
+|---|---|---|---|---|---|---|---|
+| GO1 | Email step | Tap Continue with Google | `google/start` then `google {idToken}` | Google first, "or type your email" under it; goes on to where the person was, "Email checked: …" | — | e2e:google "Google first…" | OK-tested (website, Google's script replaced by a stand-in) |
+| GO2 | Email step | Another account has the email | 409 `EMAIL_IN_USE` | The email named, what to do, Get that account back (ends this phone's session, opens recover); both ways stay | — | e2e:google "an email that is another account's…" | OK-tested |
+| GO3 | Email step | Not Gmail or Workspace | 400 `GOOGLE_EMAIL_NOT_PROVEN` | `google.notProven`; the typed way works | — | e2e:google "an email Google cannot vouch for…" | OK-tested |
+| GO4 | Email step | Not switched on, script not loading, old app, no client id | 503 `GOOGLE_SIGN_IN_OFF` / `SERVICE_BUSY` | No button, no "or", no "Why we ask"; typing as before | — | e2e:google, unit:GoogleChoice | OK-tested |
+| GO5 | Email step | Token refused | 400 `GOOGLE_TOKEN_INVALID` | `google.failed`; the next try asks for a new number; the typed email stays | — | e2e:google "a refused token…" | OK-tested |
+| GO6 | Email step | Closes Google's window (app) | — | `google.closed`, both ways stay | — | unit:GoogleChoice | OK-tested (the window itself: OK-untested, needs an installed app and real client ids) |
+| GO7 | Email step | Tap twice | — | One window, one request | — | unit:GoogleChoice | OK-tested |
+| GO8 | Email step | 20 tries an hour | 429 | Today's words | — | — | OK-untested |
+| GO9 | Email step | 360 px, 130% text, Telugu, the longest note | — | Nothing past the screen | — | e2e:google "at 360 px…" | OK-tested |
+| GO10 | Android | The account window | — | Credential Manager "Sign in with Google" with the web client id and the nonce | — | CI android build | OK-untested (needs real client ids) |
+

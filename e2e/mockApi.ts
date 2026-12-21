@@ -471,6 +471,14 @@ export class MockApi {
    */
   cityName: string | null = null
   farSalons: Array<Record<string, any>> = []
+  /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
+  googleOn = true
+  googleNonce: string | null = null
+  googleStarts = 0
+  googleTries = 0
+  googleVerifies: Array<Record<string, unknown>> = []
+  googleTaken: string[] = []
+  googleClientId = 'e2e-client.apps.googleusercontent.com'
   /** How many times GET /salons/city and /salons/count were asked. */
   cityAsked = 0
   countAsked: string[] = []
@@ -708,6 +716,9 @@ export class MockApi {
   }
 
   async attach(context: BrowserContext) {
+    // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
+    // which the email step takes as "Google can't answer here" and shows no button
+    await context.route('https://accounts.google.com/**', (route) => route.abort())
     await context.route(`${API}/**`, async (route) => {
       try {
         await this.handle(route)
@@ -907,6 +918,33 @@ export class MockApi {
         ...(nameSent ? { name: String(body.name).trim() } : {}),
         ...(languageSent ? { language: body.language ?? null } : {}),
       }
+      return ok(200, this.me())
+    }
+    // Continue with Google (GoogleEmail.java; api.md section 6): a one-time nonce for this person, then Google's token for it
+    if (p === '/auth/email/google/start' && method === 'POST') {
+      if (!this.googleOn) return fail(503, 'GOOGLE_SIGN_IN_OFF', "Continue with Google isn't available. Type your email instead.")
+      if (++this.googleTries > 20) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many tries. Try again later.', details: {} }, { 'Retry-After': '600' })
+      this.googleStarts++
+      this.googleNonce = `nonce-${this.googleStarts}`
+      return ok(200, { nonce: this.googleNonce, expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    }
+    if (p === '/auth/email/google' && method === 'POST') {
+      if (!this.googleOn) return fail(503, 'GOOGLE_SIGN_IN_OFF', "Continue with Google isn't available. Type your email instead.")
+      if (++this.googleTries > 20) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many tries. Try again later.', details: {} }, { 'Retry-After': '600' })
+      this.googleVerifies.push(body ?? {})
+      const invalid = () => fail(400, 'GOOGLE_TOKEN_INVALID', "That didn't work. Tap Continue with Google again, or type your email.")
+      let claims: { nonce?: string; email?: string; email_verified?: boolean; hd?: string; aud?: string } | null = null
+      try {
+        claims = JSON.parse(Buffer.from(String(body?.idToken).split('.')[1], 'base64url').toString('utf8'))
+      } catch {
+        return invalid()
+      }
+      if (!claims || claims.aud !== this.googleClientId || claims.email_verified !== true || !claims.email || !this.googleNonce || claims.nonce !== this.googleNonce) return invalid()
+      if (!(claims.email.endsWith('@gmail.com') || claims.hd)) return fail(400, 'GOOGLE_EMAIL_NOT_PROVEN', "Google can't vouch for this email. Type it in, and we'll send it a code.")
+      if (this.user.emailVerified && !body?.phoneCode) return fail(403, 'PHONE_CODE_REQUIRED', 'Enter the code sent to your phone.')
+      if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
+      this.googleNonce = null   // used up
+      this.user = { ...this.user, email: claims.email, emailVerified: true }
       return ok(200, this.me())
     }
     if (p === '/auth/email/send-code') return ok(202)

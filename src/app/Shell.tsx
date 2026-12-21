@@ -67,10 +67,12 @@ function Screen() {
   const { pathname, state } = useLocation()
   // Just verified the email on the way here (a booking, Need help, Home): say it worked, on whatever screen this is
   const verified = (state as { emailVerified?: boolean } | null)?.emailVerified === true
+  // Checked with Google: "Email checked: asha@…" in place of "Email verified"
+  const googleEmail = (state as { googleEmail?: string } | null)?.googleEmail
   const t = useT()
   return (
     <ErrorBoundary key={pathname}>
-      {verified && <VerifiedToast text={t('app.emailVerified')} />}
+      {verified && <VerifiedToast text={googleEmail ? t('google.done', { email: googleEmail }) : t('app.emailVerified')} />}
       <Outlet />
     </ErrorBoundary>
   )

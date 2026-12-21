@@ -23,6 +23,7 @@ npm run dev                    # http://localhost:5173
 | --- | --- | --- |
 | `VITE_API_URL` | The backend's address, no trailing slash | `http://localhost:8080` or `https://apni-dukan-backend-production.up.railway.app` |
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
+| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
 | `VITE_SUPPORT_EMAIL` | The support address behind "Email us" on Help. Default `support@clozest.in` | `support@clozest.in` |
 | `VITE_MAP_TILES` | Map tiles for a saved place's pin. Default OpenStreetMap's, fine for low traffic (see its tile policy) | empty |
 
@@ -441,6 +442,37 @@ of this as the server does, including `UNKNOWN_FIELD` for any field the contract
   Escape close the photo, not the salon; arrows, a swipe or the arrow keys move along). One photo alone: no counter,
   no small photos. Level and kind sit beside the rating; a brand shows "Brand · branch · 12 branches".
 
+### Continue with Google, on the email step (round 2026-12)
+
+It proves the email of the person already signed in with their phone; it never signs anyone in and keeps only the email
+(no Google name, photo or id). `/verify-email` shows it first, then "or type your email" and the form, then "Why we ask"
+and "You still sign in with your mobile number." (words `google.*`, Lakshmi's).
+
+- **Flow:** `POST auth/email/google/start` gives a one-time `nonce` (10 minutes, one per person; asking again replaces
+  it, so the app asks once and keeps it for 9 minutes). Google's window gives an `idToken` made with that nonce;
+  `POST auth/email/google {idToken}` answers with the person as `auth/email/verify` does, and the app goes on to where
+  the person was (the booking still filled in) with "Email checked: {email}".
+- **The button is there only when Google can answer:** `VITE_GOOGLE_CLIENT_ID` set, the app at native level 6 or more
+  (`AppSettings.nativeInfo`), the script loaded (website), and `start` not 503 (`GOOGLE_SIGN_IN_OFF` while the backend has
+  no client ids, `SERVICE_BUSY`). Otherwise nothing shows and typing is as before. Offline: the same, silently.
+- **Website:** Google's own button (`accounts.google.com/gsi/client`, loaded only on this screen, "Continue with Google"
+  in the person's language). The CSP opens only Google's `/gsi/` paths, and only when the client id is set.
+- **Android app:** `GoogleSignInPlugin.java` (Credential Manager, "Sign in with Google"; adds the libraries
+  `androidx.credentials` 1.3.0 and `googleid` 1.1.0, no permission): our own light button drawn by Google's rules
+  (white, 1 px #747775 line, the G in its colours). Native level stays 6 (this round's; nothing of it is released yet).
+  An older app has no such plugin: no button.
+- **Words for each result:** closed window `google.closed`; Google not answering, `GOOGLE_TOKEN_INVALID`, off, busy:
+  `google.failed` (the button goes, except after a refused token, when it asks for a new number); `GOOGLE_EMAIL_NOT_PROVEN`:
+  `google.notProven`; `EMAIL_IN_USE`: `google.taken` with the email (read from the token for display only), what to do,
+  and "Get that account back", which ends this phone's own session and opens `/signin/recover`; `TOO_MANY_REQUESTS`
+  (20 an hour for both calls): today's words. `PHONE_CODE_REQUIRED` (a checked email being replaced) shows today's words:
+  the replacing is done on Change email, which has no Google button yet.
+- **What must be created before it works** (nothing is faked): in Google Cloud (one project, OAuth consent screen: app name
+  Clozest, the privacy policy link, scope `email` and `openid` only) a **Web application** OAuth client id, with the
+  website's address under "Authorized JavaScript origins"; an **Android** OAuth client for package `com.clozest.customer`
+  with the SHA-1 of the Play app-signing key and of the upload key (and of a debug key for test builds); then the Web
+  client id goes into `VITE_GOOGLE_CLIENT_ID` (build variable) and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS`.
+
 ### Chat with Clozest support (round 2026-12)
 
 One conversation per person, shared with the partner app (backend `SupportChat`, api.md section 1; a view over their
@@ -802,6 +834,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   {city}"); the Filter button (kind, level) with the count of salons on its button; level and kind on every card; the
   Licensed badge is gone; the salon page shows the front and inside photos with a large view. See "Search in the city,
   filters, and the salon's photos".
+- **Continue with Google** on the email step (needs `VITE_GOOGLE_CLIENT_ID` and the backend's client ids; none exist yet:
+  the button stays hidden until they do). See "Continue with Google, on the email step".
 - **Chat with Clozest support** replaces Need help (the request form) and My requests: one conversation, typing, a
   voice message, photos, videos, files, topics, the linked visit, Seen, the unread count on Help, "Our team replies 10
   AM-7 PM". No email is needed to write. A support notification that carries the old address `/help/requests/{id}`
