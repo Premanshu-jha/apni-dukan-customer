@@ -469,7 +469,7 @@ export class MockApi {
    * The customer's city for a name search (GET /salons/city: `{name}`, null when none is known), and the salons of it
    * beyond 2 km, found by their NAME only: after the near ones, each with `farInCity` (BookingService.salonsNear).
    */
-  cityName: string | null = 'Hyderabad'
+  cityName: string | null = null
   farSalons: Array<Record<string, any>> = []
   /** How many times GET /salons/city and /salons/count were asked. */
   cityAsked = 0

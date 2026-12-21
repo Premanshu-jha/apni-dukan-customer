@@ -4,6 +4,10 @@ import type { MockApi } from './mockApi'
 
 /** Round 2026-12: a salon found by its name anywhere in the city, and the filters (kind of salon, level) with their count. */
 
+test.beforeEach(({ api }) => {
+  api.cityName = 'Hyderabad'
+})
+
 const box = (page: Page) => page.getByRole('searchbox', { name: 'Search salons' })
 const cards = (page: Page) => page.locator('a[data-index]')
 
