@@ -870,7 +870,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   Online bookings' rating request now comes when the visit ends (09:00-21:00), not 10 minutes later: nothing changes in
   the app. Come-back reminders and birthday wishes may also reach these accounts from salons they walked into: the
   types `BOOKING_COME_BACK` and `BOOKING_RATE_VISIT` were already in the app; `BOOKING_BIRTHDAY` gets its title in the
-  six languages. Scenarios WV1-WV10; `e2e/walk-in-visit.spec.ts`; fake backend `MockApi.walkInVisit`.
+  six languages. The five rating stars now share the card (they were 3 rem each and ran past a 360 px screen at 130% text, on
+  every visit's page). Scenarios WV1-WV10; `e2e/walk-in-visit.spec.ts`; fake backend `MockApi.walkInVisit`.
 - **Fake backend:** `e2e/chatMock.ts` answers the chat as the server does (pages of 30, `after` pages of at most 100
   with a few given again, events, unread to 100, the read mark that never moves back, `clientMessageId` repeats,
   topic, booking and file checks, the hourly limit with Retry-After); `e2e/ticketFiles.ts` takes voice
