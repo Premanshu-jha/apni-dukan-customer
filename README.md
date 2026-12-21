@@ -465,8 +465,17 @@ and "You still sign in with your mobile number." (words `google.*`, Lakshmi's).
   `google.failed` (the button goes, except after a refused token, when it asks for a new number); `GOOGLE_EMAIL_NOT_PROVEN`:
   `google.notProven`; `EMAIL_IN_USE`: `google.taken` with the email (read from the token for display only), what to do,
   and "Get that account back", which ends this phone's own session and opens `/signin/recover`; `TOO_MANY_REQUESTS`
-  (20 an hour for both calls): today's words. `PHONE_CODE_REQUIRED` (a checked email being replaced) shows today's words:
-  the replacing is done on Change email, which has no Google button yet.
+  (20 an hour for both calls): today's words. `PHONE_CODE_REQUIRED` and the SMS code's own refusals: see Change email below.
+- **Change email has the same button** (`/profile/email`, design-spec 5, row 9: "after the SMS code, as today"). A person whose
+  email is already checked gets the phone's SMS code first, as before; on the next step Google comes first, then "or type
+  your email" and the form (no "Why we ask" there: they have an email already). The SMS code goes with the token
+  (`googleVerify(idToken, phoneCode)`), the person lands on Profile with "Email checked: {email}". The same `GoogleChoice`
+  and `GoogleNote` as the email step, so the same notes (taken, not proven, closed, not answering) and the same hiding
+  (no client id, backend off, old app: only the typed way). `PHONE_CODE_REQUIRED`, `WRONG_CODE`, `CODE_EXPIRED` and
+  `TOO_MANY_ATTEMPTS` from Google's call send the person back to the SMS code step, as the typed email does; the design
+  has no words of its own for them, so the SMS step's own line (`profile.changeEmailPhoneFirst`, six languages) is what is
+  shown, with no English server line for `PHONE_CODE_REQUIRED`. An email not checked yet has no SMS step: Google goes
+  straight through.
 - **What must be created before it works** (nothing is faked): in Google Cloud (one project, OAuth consent screen: app name
   Clozest, the privacy policy link, scope `email` and `openid` only) a **Web application** OAuth client id, with the
   website's address under "Authorized JavaScript origins"; an **Android** OAuth client for package `com.clozest.customer`
@@ -834,8 +843,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   {city}"); the Filter button (kind, level) with the count of salons on its button; level and kind on every card; the
   Licensed badge is gone; the salon page shows the front and inside photos with a large view. See "Search in the city,
   filters, and the salon's photos".
-- **Continue with Google** on the email step (needs `VITE_GOOGLE_CLIENT_ID` and the backend's client ids; none exist yet:
-  the button stays hidden until they do). See "Continue with Google, on the email step".
+- **Continue with Google** on the email step and on Change email (needs `VITE_GOOGLE_CLIENT_ID` and the backend's client
+  ids; none exist yet: the button stays hidden until they do). See "Continue with Google, on the email step".
 - **Chat with Clozest support** replaces Need help (the request form) and My requests: one conversation, typing, a
   voice message, photos, videos, files, topics, the linked visit, Seen, the unread count on Help, "Our team replies 10
   AM-7 PM". No email is needed to write. A support notification that carries the old address `/help/requests/{id}`

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { messageOf } from '../../api/errors'
@@ -12,7 +11,7 @@ import { useSession } from '../../store/session'
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { CallUs } from '../help/CallUs'
 import { GoogleChoice, type GoogleProblem } from './GoogleChoice'
-import { signOutHere } from '../profile/signOut'
+import { GoogleNote } from './GoogleNote'
 import { emailReason, forgetAfterEmail, takeAfterEmail } from './flow'
 
 /**
@@ -38,7 +37,6 @@ export function EmailStep() {
   // Continue with Google: what happened, and whether its work is going on (the typed email and code stay either way)
   const [googleProblem, setGoogleProblem] = useState<GoogleProblem | null>(null)
   const [googleOn, setGoogleOn] = useState(false)
-  const qc = useQueryClient()
   // Sent here by Pick a time / Confirm, Write to us or Edit name: say why, and that it carries on after
   const [reason] = useState(() => emailReason(userId))
 
@@ -103,14 +101,7 @@ export function EmailStep() {
         </p>
       )}
       {!sentTo && googleProblem && (
-        <GoogleNote
-          problem={googleProblem}
-          onGetBack={async () => {
-            // The address is another account's: this phone's own session ends, and the way back to that account opens
-            await signOutHere(qc, { everywhere: false }).catch(() => {})
-            navigate('/signin/recover', { replace: true })
-          }}
-        />
+        <GoogleNote problem={googleProblem} />
       )}
       {!sentTo && (
         <GoogleChoice
@@ -199,26 +190,4 @@ export function EmailStep() {
       <CallUs about={t('guide.aboutVerifyEmail')} />
     </Page>
   )
-}
-
-/** What happened with Google, above the two ways (google.json): a calm line for a closed window, a warning for the rest. */
-function GoogleNote({ problem, onGetBack }: { problem: GoogleProblem; onGetBack: () => void }) {
-  const t = useT()
-  if (problem.kind === 'closed') return <Banner tone="info">{t('google.closed')}</Banner>
-  if (problem.kind === 'failed') return <Banner tone="warn">{t('google.failed')}</Banner>
-  if (problem.kind === 'notProven') return <Banner tone="info">{t('google.notProven')}</Banner>
-  if (problem.kind === 'taken') {
-    return (
-      <div className="flex flex-col gap-2">
-        <Banner tone="warn">
-          <p className="font-semibold [overflow-wrap:anywhere]">{t('google.taken', { email: problem.email })}</p>
-          <p className="text-muted">{t('google.takenDo')}</p>
-        </Banner>
-        <Button variant="ghost" onClick={onGetBack}>
-          <span className="underline">{t('google.getBack')}</span>
-        </Button>
-      </div>
-    )
-  }
-  return <Banner tone="bad">{messageOf((problem as { error: unknown }).error)}</Banner>
 }

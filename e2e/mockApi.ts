@@ -477,6 +477,9 @@ export class MockApi {
   googleStarts = 0
   googleTries = 0
   googleVerifies: Array<Record<string, unknown>> = []
+  changeEmailPhoneCodes = 0
+  /** The server says the phone's code is missing even though one was sent (the person's email was checked meanwhile) */
+  googlePhoneCodeRequired = false
   googleTaken: string[] = []
   googleClientId = 'e2e-client.apps.googleusercontent.com'
   /** How many times GET /salons/city and /salons/count were asked. */
@@ -941,11 +944,17 @@ export class MockApi {
       }
       if (!claims || claims.aud !== this.googleClientId || claims.email_verified !== true || !claims.email || !this.googleNonce || claims.nonce !== this.googleNonce) return invalid()
       if (!(claims.email.endsWith('@gmail.com') || claims.hd)) return fail(400, 'GOOGLE_EMAIL_NOT_PROVEN', "Google can't vouch for this email. Type it in, and we'll send it a code.")
-      if (this.user.emailVerified && !body?.phoneCode) return fail(403, 'PHONE_CODE_REQUIRED', 'Enter the code sent to your phone.')
+      if (this.googlePhoneCodeRequired || (this.user.emailVerified && !body?.phoneCode)) return fail(403, 'PHONE_CODE_REQUIRED', 'Enter the code sent to your phone.')
+      if (this.user.emailVerified && body.phoneCode !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right.')
       if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
       this.googleNonce = null   // used up
       this.user = { ...this.user, email: claims.email, emailVerified: true }
       return ok(200, this.me())
+    }
+    // Change email: the SMS code to the phone, before a checked email is replaced (typed or with Google)
+    if (p === '/auth/email/change-phone-code') {
+      this.changeEmailPhoneCodes++
+      return ok(202)
     }
     if (p === '/auth/email/send-code') return ok(202)
     if (p === '/auth/email/verify') {

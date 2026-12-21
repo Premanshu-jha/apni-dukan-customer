@@ -48,7 +48,7 @@ describe('Continue with Google in the app', () => {
     verify.mockResolvedValue(user)
     const { done, shown } = show()
     const button = await screen.findByRole('button', { name: 'Continue with Google' })
-    expect(shown).toHaveBeenLastCalledWith(true)
+    await waitFor(() => expect(shown).toHaveBeenLastCalledWith(true))
     expect(screen.getByText('One tap. No code to type. We take only your email address from Google.')).toBeInTheDocument()
     await userEvent.click(button)
     await waitFor(() => expect(done).toHaveBeenCalledWith(user))
@@ -114,5 +114,51 @@ describe('the email in a token', () => {
     expect(google.emailInToken('a.' + btoa(JSON.stringify({ email: 'x@y.in' })) + '.c')).toBe('x@y.in')
     expect(google.emailInToken('nonsense')).toBeNull()
     expect(google.emailInToken('a.e30.c')).toBeNull()
+  })
+})
+
+describe('Continue with Google on Change email (the phone code goes with the token)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    forgetGoogleNonce()
+    fits.mockResolvedValue(true)
+    start.mockResolvedValue({ nonce: 'n1', expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    token.mockResolvedValue('h.' + btoa(JSON.stringify({ email: 'new@gmail.com' })) + '.s')
+  })
+
+  function showWithPhone(phoneCode: string | undefined) {
+    const done = vi.fn()
+    const problem = vi.fn<(p: GoogleProblem | null) => void>()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <GoogleChoice onDone={done} onProblem={problem} onShown={vi.fn()} phoneCode={phoneCode} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+    return { done, problem }
+  }
+
+  it('sends the SMS code with the token', async () => {
+    verify.mockResolvedValue(user)
+    const { done } = showWithPhone('123456')
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(done).toHaveBeenCalledWith(user))
+    expect(verify).toHaveBeenCalledWith(expect.any(String), '123456')
+  })
+
+  it.each(['PHONE_CODE_REQUIRED', 'WRONG_CODE', 'CODE_EXPIRED', 'TOO_MANY_ATTEMPTS'])('%s: the phone step is asked again, with the error', async (code) => {
+    const error = new ApiError(code === 'PHONE_CODE_REQUIRED' ? 403 : 400, { code, message: 'x' })
+    verify.mockRejectedValue(error)
+    const { problem } = showWithPhone('123456')
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(problem).toHaveBeenCalledWith({ kind: 'phone', error }))
+  })
+
+  it('without a phone code (the email step), the same answers are not taken for the phone step', async () => {
+    verify.mockRejectedValue(new ApiError(403, { code: 'PHONE_CODE_REQUIRED', message: 'x' }))
+    const { problem } = showWithPhone(undefined)
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue with Google' }))
+    await waitFor(() => expect(problem).toHaveBeenCalledWith(expect.objectContaining({ kind: 'other' })))
   })
 })

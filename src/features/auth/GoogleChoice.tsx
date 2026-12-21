@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { authApi } from '../../api/auth'
-import { isApiError } from '../../api/errors'
+import { ApiError, isApiError } from '../../api/errors'
 import type { User } from '../../api/types'
 import { useLanguage, useT } from '../../i18n'
 import { emailInToken, GoogleClosed, googleFits, loadWebScript, nativeIdToken, renderWebButton } from '../../lib/googleSignIn'
 import { isApp } from '../../lib/platform'
 import { Spinner } from '../../components/ui'
+import { PHONE_CODE_ERRORS } from './phoneCodeErrors'
 
 /** What went wrong with Google, in the words of google.json (the screen shows them above the two ways). */
-export type GoogleProblem = { kind: 'closed' | 'failed' | 'notProven' } | { kind: 'taken'; email: string } | { kind: 'other'; error: unknown }
+export type GoogleProblem =
+  | { kind: 'closed' | 'failed' | 'notProven' }
+  | { kind: 'taken'; email: string }
+  /** Only where a phone code was given (Change email): the server did not take it (wrong, used up, or missing), so the phone step is asked again. */
+  | { kind: 'phone'; error: ApiError }
+  | { kind: 'other'; error: unknown }
 
 /** The one-time number, kept for the 9 minutes it is good (10 at the server) so coming back to the step asks nothing more. */
 let kept: { nonce: string; until: number } | null = null
@@ -38,8 +44,19 @@ export function forgetGoogleNonce() {
  * under it, and the work after a choice. Nothing shows while it is being found out whether Google can answer here, and
  * nothing at all when it can't (no client id, an app too old, the backend not switched on, Google down): typing the email
  * stays. A choice sends Google's token to the backend, which proves the address; `onDone` gets the person.
+ * `phoneCode` is given on Change email, where a checked email is being replaced and the phone's SMS code goes with the token.
  */
-export function GoogleChoice({ onDone, onProblem, onShown }: { onDone: (user: User) => void; onProblem: (p: GoogleProblem | null) => void; onShown: (shown: boolean) => void }) {
+export function GoogleChoice({
+  onDone,
+  onProblem,
+  onShown,
+  phoneCode,
+}: {
+  onDone: (user: User) => void
+  onProblem: (p: GoogleProblem | null) => void
+  onShown: (shown: boolean) => void
+  phoneCode?: string
+}) {
   const t = useT()
   const lang = useLanguage()
   const [state, setState] = useState<'checking' | 'ready' | 'off'>('checking')
@@ -48,9 +65,9 @@ export function GoogleChoice({ onDone, onProblem, onShown }: { onDone: (user: Us
   const [number, setNumber] = useState<string | null>(null)
   const box = useRef<HTMLDivElement>(null)
   // The latest callbacks, so the button isn't drawn again when the screen re-renders
-  const latest = useRef({ onDone, onProblem })
+  const latest = useRef({ onDone, onProblem, phoneCode })
   useEffect(() => {
-    latest.current = { onDone, onProblem }
+    latest.current = { onDone, onProblem, phoneCode }
   })
   // Whether the button is there: the screen draws "or type your email" under it only then
   useEffect(() => {
@@ -64,12 +81,13 @@ export function GoogleChoice({ onDone, onProblem, onShown }: { onDone: (user: Us
     setBusy(true)
     latest.current.onProblem(null)
     try {
-      const user = await authApi.googleVerify(idToken)
+      const user = await authApi.googleVerify(idToken, latest.current.phoneCode)
       forgetGoogleNonce()
       latest.current.onDone(user)
     } catch (e) {
       forgetGoogleNonce()   // used up or not good: the next try gets a new one
-      if (isApiError(e, 'EMAIL_IN_USE')) latest.current.onProblem({ kind: 'taken', email: emailInToken(idToken) ?? '' })
+      if (latest.current.phoneCode !== undefined && isApiError(e) && PHONE_CODE_ERRORS.has(e.code)) latest.current.onProblem({ kind: 'phone', error: e })
+      else if (isApiError(e, 'EMAIL_IN_USE')) latest.current.onProblem({ kind: 'taken', email: emailInToken(idToken) ?? '' })
       else if (isApiError(e, 'GOOGLE_EMAIL_NOT_PROVEN')) latest.current.onProblem({ kind: 'notProven' })
       else if (isApiError(e, 'GOOGLE_TOKEN_INVALID') || isApiError(e, 'GOOGLE_SIGN_IN_OFF') || isApiError(e, 'SERVICE_BUSY')) {
         latest.current.onProblem({ kind: 'failed' })
