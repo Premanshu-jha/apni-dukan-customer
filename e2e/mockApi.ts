@@ -1,3 +1,4 @@
+import { ChatMock, type ChatReply } from './chatMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
@@ -351,6 +352,20 @@ export class MockApi {
   tickets: MockTicket[] = []
   /** Support files (TicketFileService): photos and PDFs, videos to the fake R2. */
   ticketFiles = new TicketFilesMock(API, API)
+  /** The support chat (SupportChat: one conversation per person); a test seeds it and plays support with it. */
+  chat = new ChatMock(
+    () => this.user.id,
+    (id) => {
+      const b = this.bookings.find((x) => x.id === id) as Record<string, unknown> | undefined
+      if (!b) return null
+      const barber = b.barber as { name: string } | null
+      return {
+        bookingId: String(b.id), bookingNo: String(b.bookingNo), salonId: String(b.salonId), salonName: String(b.salonName), startsAt: String(b.startsAt),
+        status: String(b.status), barberName: barber?.name ?? null, bookedAt: String(b.createdAt), startedAt: null,
+        finishedAt: b.status === 'COMPLETED' ? String(b.endsAt) : null,
+      }
+    },
+  )
   /** Messages of theirs in the last hour, new questions included (TicketService: 429 TOO_MANY_MESSAGES past 20). */
   addedThisHour = 0
   /** The next N reads of My requests (GET /helpdesk/tickets) answer 503 SERVICE_BUSY, as the edge does when busy. */
@@ -860,6 +875,25 @@ export class MockApi {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
       this.user = { ...this.user, email: body.email, emailVerified: true }
       return ok(200, this.me())
+    }
+    // The support chat (api.md section 1)
+    if (p.startsWith('/helpdesk/chat')) {
+      const answer = async (r: ChatReply) => {
+        if (r.status === -1) return route.abort('connectionreset')
+        return method === 'GET'
+          ? ok(r.status, r.json, r.headers)
+          : route.fulfill({ status: r.status, headers: { ...this.cors(), 'Content-Type': 'application/json', ...(r.headers ?? {}) }, body: JSON.stringify(r.json) })
+      }
+      if (p === '/helpdesk/chat' && method === 'GET') {
+        if (this.chat.readDelayMs) await new Promise((r) => setTimeout(r, this.chat.readDelayMs))
+        return answer(this.chat.read(url))
+      }
+      if (p === '/helpdesk/chat/state' && method === 'GET') {
+        this.chat.reads.state++
+        return ok(200, this.chat.state())
+      }
+      if (p === '/helpdesk/chat/read' && method === 'PUT') return answer(this.chat.mark(body ?? {}))
+      if (p === '/helpdesk/chat/messages' && method === 'POST') return answer(this.chat.send(body ?? {}, (ids, owner) => this.ticketFiles.take(ids, owner)))
     }
     // "Need help" (TicketService.ask), in its order: the files and words (400), the screen key (400), a verified email
     // and a name (403), the same question with its files again (kept once), then 5 new ones an hour (429)
