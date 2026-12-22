@@ -518,13 +518,21 @@ refresh), `src/features/chat/*` (screen, composer, bubbles, outbox, recorder, fi
 
 ## Deploying
 
-Railway (a service that builds from `main`). `railway.json` picks Railpack, which sees a Vite site
-(no `start` script), runs `npm run build` and serves `dist/` with Caddy, using this repo's `Caddyfile` instead of its
-default: every address that isn't a file gets `index.html` (single-page app), `/health` answers 200, and every answer
-carries the security headers. Keep the service's Start Command empty in Railway's settings: a start command turns
-Caddy (and the headers) off. Set `VITE_API_URL` and `VITE_TURNSTILE_SITE_KEY` as the service's variables (they are
-read at build time), optionally `PHOTO_ORIGIN` (default `https://*.r2.cloudflarestorage.com`, where signed photo
-links point). Then add the site's address to the backend's `CORS_ALLOWED_ORIGINS`.
+**This app is not deployed on Railway.** Its Railway service was deleted on 22 December 2026. What replaced it:
+
+- **The website** (`clozest.in` and `www.clozest.in`) is a separate static website on
+  Cloudflare Pages. It never calls the API.
+- **The app** is the Android app (the APK; see [The Play Store app](#the-play-store-app-android)). After every merge to
+  `main`, CI's `android` job builds the screens, signs them and sends them to the backend as a
+  [screen update](#app-updates-screen-updates-and-the-update-prompt), which phones pick up. A change to the app's native
+  part needs a newer APK.
+
+Build settings (`VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_MAP_TILES`, `PHOTO_ORIGIN` and the others) are
+GitHub Actions variables and secrets, read at build time. The backend's `CORS_ALLOWED_ORIGINS` lists the app's address,
+`https://app.clozest.in`.
+
+CI still builds and tests the web build, but nothing serves it publicly. The `Caddyfile` stays because CI's `headers`
+job starts Caddy with it. `railway.json` is left over from the deleted service; nothing in CI reads it.
 
 ### Security headers
 
@@ -539,8 +547,9 @@ links point). Then add the site's address to the backend's `CORS_ALLOWED_ORIGINS
 | `X-Content-Type-Options` | `nosniff` |
 | `Permissions-Policy` | `geolocation=(self)` (salons near you), `microphone=(self)` (a voice message to support); camera, payment and the rest off |
 
-CI's `headers` job builds as for production, starts Caddy with the `Caddyfile` (the build at `/app/dist`, as on
-Railway) and checks every header on the app, a deep link, `sw.js`, the manifest and the offline page
+These are the web build's headers. The Android app gets the Content-Security-Policy as a meta tag instead.
+CI's `headers` job builds as for production, starts Caddy with the `Caddyfile` (the build at `/app/dist`) and
+checks every header on the app, a deep link, `sw.js`, the manifest and the offline page
 (`scripts/check-headers.mjs`). The dev server sends none (hot reload needs inline scripts).
 
 ### Installing and offline
@@ -598,10 +607,8 @@ The android job (`.github/workflows/ci.yml`) decides kirana for each build with 
   `true` and start a **new** run of `main`: merge anything, or push an empty commit
   (`git commit --allow-empty -m "Turn kirana on"` then `git push` on `main`). Its screens, with kirana on, reach
   phones as a screen update. Don't use "Re-run" on an old run: it keeps that run's build number, which was already
-  sent, so nothing new is sent. Set the Railway website's `VITE_KIRANA_ENABLED=true` the same day. Phones with a
+  sent, so nothing new is sent. Phones with a
   kirana test APK keep it until it is uninstalled.
-- The website on Railway doesn't follow branches: it is built from `main` with Railway's own `VITE_KIRANA_ENABLED`.
-  Until this change the android job didn't pass the switch at all (always off); it now follows the rule above.
 
 ## The Play Store app (Android)
 
