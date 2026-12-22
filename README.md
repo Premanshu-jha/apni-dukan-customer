@@ -11,7 +11,7 @@ this one.
 
 ## Run it on your laptop
 
-You need Node 22 and the backend running (on your laptop at `http://localhost:8080`, or on Railway).
+You need Node 22.12 or later and the backend running (on your laptop at `http://localhost:8080`, or on Railway).
 
 ```bash
 npm install
@@ -44,6 +44,13 @@ The backend must allow this app's address in `CORS_ALLOWED_ORIGINS` (it already 
 CI runs type-check, lint, unit tests, build, the end-to-end tests, the security-headers check (Caddy), `npm audit`
 (high and critical) and a gitleaks secret scan on every pull request. Dependabot proposes npm and GitHub Actions
 updates weekly.
+
+**The `plist` override.** `package.json` overrides `plist` to `^5.0.1` because of GHSA-rwwr-mcmf-whxp (no fixed 3.x).
+It is a build tool only, never in the app, and we use it only for Android. It breaks `native-run`'s pairing with an iOS
+device: `plist` 5 returns a `Uint8Array` where `usbmuxd.js:92` expects a `Buffer`.
+Whoever adds iOS must drop the override or add an audit exception. Without the override the advisory comes back, and CI
+here runs plain `npm audit`, so an exception needs a script like the partner app's `scripts/audit.mjs`.
+Remove the override once `@capacitor/cli` uses `plist` 5 itself.
 
 ### Tests
 
@@ -615,6 +622,9 @@ The Android project is in `android/`. It works as the partner app's does (see it
 | A salon's link (`https://clozest.in/salons/...`, shared on WhatsApp) | opens the website | opens that salon in the app once `assetlinks.json` is live |
 | Notifications turned off for the app | the browser's settings | "Open settings" goes straight to the app's notification settings (`AppSettingsPlugin.java`); a phone that gets no token from Firebase is told so plainly; a sign-out offline drops the token at the next start |
 | An old Android System WebView | — | one screen asking to update it in the Play Store (`appShellWithoutBridge`, the app's user agent mark `ClozestAndroidApp`), never the website inside the app |
+
+**Building it on a laptop** needs Node 22.12 or later (`node -v`): the Android build tools load `plist` 5, which older
+Node can't.
 
 `isApp()` (`src/lib/platform.ts`) is the one question. `npm run android` builds for the app (`APP_BUILD=true`: no
 `viewport-fit=cover`, no web manifest, the Content-Security-Policy as a meta tag) and copies it into `android/`; CI's
