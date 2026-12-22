@@ -1,9 +1,8 @@
 import { Link, useLocation } from 'react-router'
-import { useMyRequestsGlance } from '../../api/help'
+import { useChatState } from '../../api/chat'
 import { useT } from '../../i18n'
-import { needsEmail, signUpSteps, useSession } from '../../store/session'
+import { signUpSteps, useSession } from '../../store/session'
 import { screenSubject, useHelpLink } from './helpLink'
-import { hasUnreadReply } from './replied'
 
 function HelpIcon() {
   return (
@@ -17,8 +16,7 @@ function HelpIcon() {
 
 /**
  * The Help button at the top right of every screen ("?" and the word, so it is found without reading English): to
- * Need help, or signed out to Contact. A dot on it while support has replied to one of my requests and I haven't
- * opened the reply yet. `compact` for the tab screens' top bar: a round "?", the word read out but not shown.
+ * Help, or signed out to Contact. How many of support's answers they haven't read stands on it. `compact` for the tab screens' top bar: a round "?", the word read out but not shown.
  */
 export function HelpButton({
   about,
@@ -40,8 +38,6 @@ export function HelpButton({
   const { pathname } = useLocation()
   const to = useHelpLink(about ?? screenSubject(pathname, t), text, screen)
   const user = useSession((s) => (s.status === 'signedIn' ? s.user : null))
-  // Only someone who verified an email can have requests (Need help needs it): nobody else asks
-  const mayHaveRequests = user !== null && signUpSteps(user).length === 0 && !needsEmail(user)
   return (
     <Link
       to={to}
@@ -56,20 +52,28 @@ export function HelpButton({
           the usual text size; with the phone's text larger the word needs more room, so it shows on a wider bar only
           (the "?" alone otherwise, the word still read out) */}
       <span className={compact ? (wordFrom390 ? 'sr-only @min-[22.375rem]:not-sr-only' : 'sr-only') : undefined}>{t('ui.help')}</span>
-      {mayHaveRequests && <RepliedDot userId={user.id} />}
+      {user !== null && signUpSteps(user).length === 0 && <Unread userId={user.id} />}
     </Link>
   )
 }
 
-/** Its own component: the list is read only for someone who can have requests (and never in signed-out screens). */
-function RepliedDot({ userId }: { userId: string }) {
+/** Its own component: the chat is asked for only by someone signed in and set up (never on signed-out screens). */
+function Unread({ userId }: { userId: string }) {
   const t = useT()
-  const list = useMyRequestsGlance(true)
-  if (!hasUnreadReply(userId, list.data)) return null
+  const unread = useChatState(userId).data?.unread ?? 0
+  if (unread === 0) return null
+  const shown = unread > 99 ? '99+' : String(unread)
   return (
     <>
-      <span aria-hidden className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-bg bg-accent" />
-      <span className="sr-only">{t('ui.helpReplied')}</span>
+      <span
+        aria-hidden
+        className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] leading-none font-bold text-bg"
+      >
+        {shown}
+      </span>
+      <span className="sr-only">
+        {t('ui.helpReplied')} ({shown})
+      </span>
     </>
   )
 }

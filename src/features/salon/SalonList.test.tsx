@@ -21,12 +21,13 @@ const salon = (id: string, name: string) => ({
 /** Answers the list: every salon without q; with q, those whose name has it ("facial" finds "Facial Point"). */
 function answer(all = [salon('a', 'Raju Hair'), salon('b', 'Facial Point')]) {
   mocked.mockImplementation((_method: string, path: string) => {
+    if (path.startsWith('/salons/city')) return Promise.resolve({ name: null }) as never
     const q = new URL(path, 'http://x').searchParams.get('q')
     return Promise.resolve(q ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all) as never
   })
 }
 
-const searched = () => mocked.mock.calls.map((c) => new URL(c[1], 'http://x').searchParams.get('q'))
+const searched = () => mocked.mock.calls.filter((c) => c[1].startsWith('/api/v1/salons?')).map((c) => new URL(c[1], 'http://x').searchParams.get('q'))
 
 function show() {
   return render(

@@ -15,3 +15,10 @@ export const KIRANA_ENABLED = import.meta.env.VITE_KIRANA_ENABLED === 'true'
  * the "Kirana test build" label (components/TestBuildMark.tsx). False everywhere else.
  */
 export const KIRANA_TEST_BUILD = import.meta.env.VITE_KIRANA_TEST_BUILD === 'true'
+
+/**
+ * The Google "web" OAuth client id (public) for Continue with Google on the email step: the website's button and, in the
+ * Android app, the id Google's account picker is asked for (its idToken is made for this id; the backend's
+ * GOOGLE_SIGN_IN_CLIENT_IDS must list it). Empty = the button never shows.
+ */
+export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''

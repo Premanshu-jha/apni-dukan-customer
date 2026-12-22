@@ -97,8 +97,9 @@ export function useMorePastAfterCap(after: AfterCursor | null) {
   })
 }
 
-export function useBooking(id: string) {
+export function useBooking(id: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: bookingKeys.one(id),
     queryFn: () => api<Booking>('GET', `/api/v1/bookings/${id}`),
     // Status changes at the salon (started, done, missed); keep it fresh while it can still change.
@@ -126,6 +127,11 @@ function useRefreshSlotsOnTaken() {
     if (error instanceof ApiError && error.code === 'SLOT_TAKEN') {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
     }
+    // He left, or no longer does these services: who can be chosen is read again too
+    if (error instanceof ApiError && error.code === 'BARBER_NOT_AVAILABLE') {
+      void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
+      void qc.invalidateQueries({ queryKey: ['salons', salonId, 'barbers'] })
+    }
     // The price changed (an offer started or ended, a service's price, the reward): its prices are read again, so
     // Confirm shows the price the next Book is checked against
     if (error instanceof ApiError && error.code === 'PRICE_CHANGED') {
@@ -147,6 +153,8 @@ export function useBook() {
       earlierAlert: boolean
       /** The total Confirm showed: a different price now is 409 PRICE_CHANGED and nothing is booked (backend N3) */
       expectedPricePaise: number
+      /** Only this barber (409 SLOT_TAKEN, BARBER_NOT_AVAILABLE); none: anyone */
+      staffId?: string | null
     }) =>
       api<Booking>('POST', '/api/v1/bookings', {
         // Only when on: a backend from before V33 refuses an unknown field, so "off" is sent as nothing at all
@@ -156,11 +164,29 @@ export function useBook() {
           startAt: v.startAt,
           ...(v.earlierAlert ? { earlierAlert: true } : {}),
           expectedPricePaise: v.expectedPricePaise,
+          ...(v.staffId ? { staffId: v.staffId } : {}),
         },
         headers: { 'Idempotency-Key': v.idempotencyKey },
       }),
     onSuccess: refresh,
     onError: (e, v) => slotsGone(e, v.salonId),
+  })
+}
+
+/**
+ * "Keep it", after the salon gave my booking to another barber: `barberId` is the one I was shown. 409 BARBER_CHANGED
+ * when it is with yet another one by now: the booking is read again, so the card shows who.
+ */
+export function useKeepBarber() {
+  const refresh = useRefreshAfterChange()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; barberId: string }) =>
+      api<Booking>('POST', `/api/v1/bookings/${v.id}/keep-barber`, { body: { barberId: v.barberId } }),
+    onSuccess: refresh,
+    onError: (e, v) => {
+      if (e instanceof ApiError && e.status > 0) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
+    },
   })
 }
 
@@ -238,8 +264,9 @@ export function useMoveBooking() {
   const slotsGone = useRefreshSlotsOnTaken()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { id: string; salonId: string; startAt: string }) =>
-      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, { body: { startAt: v.startAt } }),
+    /** staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another */
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null }) =>
+      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, { body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}) } }),
     onSuccess: refresh,
     onError: (e, v) => {
       slotsGone(e, v.salonId)

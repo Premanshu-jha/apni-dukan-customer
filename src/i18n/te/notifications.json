@@ -29,6 +29,7 @@
   "typeBOOKING_EARLIER_SLOT": "ముందు టైమ్ ఖాళీ అయింది",
   "typeBOOKING_NO_SHOW_UNDONE": "మిస్ అయిన బుకింగ్ తీసేశారు",
   "typeBOOKING_BARBER_CHANGED": "మీ బార్బర్ మారారు",
+  "typeBOOKING_YOUR_BARBER_CHANGED": "మీ బార్బర్ మారారు",
   "typeBOOKING_REMINDER": "1 గంటలో మీ బుకింగ్ ఉంది",
   "typeBOOKING_RATE_VISIT": "మీ విజిట్ ఎలా ఉంది?",
   "typeBOOKING_COME_BACK": "మీ తదుపరి విజిట్‌కి టైమ్ అయిందా?",
@@ -36,5 +37,6 @@
   "typeCUSTOMERHELP_REPLIED": "సపోర్ట్ జవాబు ఇచ్చింది",
   "olderFailed": "పాత సందేశాలను లోడ్ చేయలేకపోయాము. మీ కనెక్షన్‌ను చూసి మళ్ళీ ప్రయత్నించండి.",
   "refreshFailed": "మీ సందేశాలను రిఫ్రెష్ చేయలేకపోయాము. మీరు చూస్తున్నది కొంచెం పాతది కావచ్చు.",
-  "markFailed": "చదివినట్లు గుర్తించలేకపోయాము. మళ్ళీ ప్రయత్నించండి."
+  "markFailed": "చదివినట్లు గుర్తించలేకపోయాము. మళ్ళీ ప్రయత్నించండి.",
+  "typeBOOKING_BIRTHDAY": "పుట్టినరోజు శుభాకాంక్షలు!"
 }

@@ -21,6 +21,7 @@
   "typeBOOKING_EARLIER_SLOT": "An earlier time is free",
   "typeBOOKING_NO_SHOW_UNDONE": "Missed booking removed",
   "typeBOOKING_BARBER_CHANGED": "Your barber changed",
+  "typeBOOKING_YOUR_BARBER_CHANGED": "Your barber changed",
   "typeBOOKING_REMINDER": "Your booking is in 1 hour",
   "typeBOOKING_RATE_VISIT": "How was your visit?",
   "typeBOOKING_COME_BACK": "Time for your next visit?",
@@ -28,5 +29,6 @@
   "typeCUSTOMERHELP_REPLIED": "Support replied",
   "olderFailed": "Couldn't load older messages. Check your connection and try again.",
   "refreshFailed": "Couldn't refresh your messages. What you see may be a little out of date.",
-  "markFailed": "Couldn't mark them read. Try again."
+  "markFailed": "Couldn't mark them read. Try again.",
+  "typeBOOKING_BIRTHDAY": "Happy birthday!"
 }

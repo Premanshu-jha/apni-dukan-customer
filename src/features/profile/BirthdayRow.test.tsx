@@ -40,7 +40,7 @@ describe('the birthday on Profile', () => {
     const row = show()
     expect(within(row).getByText('Loading…')).toBeInTheDocument()
     expect(await within(row).findByText('Not added')).toBeInTheDocument()
-    expect(within(row).getByText(/The owners of salons you visited in the last 12 months see it/)).toBeInTheDocument()
+    expect(within(row).getByText(/Salons you visited in the last 12 months can wish you in the app on the day. Only the owners of salons you booked in the app see it./)).toBeInTheDocument()
     expect(within(row).getByRole('button', { name: 'Add' })).toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: 'Remove' })).toBeNull()
   })

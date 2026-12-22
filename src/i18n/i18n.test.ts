@@ -24,6 +24,7 @@ const SAME_AS_ENGLISH = new Set([
   'help.sizeKb', 'help.sizeMb', // file sizes
   'misc.clockAm', 'misc.clockPm', // AM and PM after a time
   'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
+  'look.km', // "{km} km": the unit is written so in every language of the design
 ])
 
 /**
@@ -127,7 +128,8 @@ describe('languages', () => {
     for (const lang of readdirSync(root).filter((d) => !d.includes('.'))) {
       for (const f of readdirSync(join(root, lang)).filter((f) => f.endsWith('.json'))) {
         const text = readFileSync(join(root, lang, f), 'utf8')
-        for (const m of text.matchAll(/\{\w+\}\u200c?(?=[\p{L}\p{M}])(?=[\u0900-\u0cff])/gu)) glued.push(`${lang}/${f}: ${m[0]}`)
+        // {at}: the place of a photo in a row (3వది, 3ನೇದು): a number with its ordinal ending, never a Latin name
+        for (const m of text.matchAll(/\{\w+\}\u200c?(?=[\p{L}\p{M}])(?=[\u0900-\u0cff])/gu)) if (m[0] !== '{at}') glued.push(`${lang}/${f}: ${m[0]}`)
       }
     }
     expect(glued).toEqual([])

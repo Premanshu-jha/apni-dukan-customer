@@ -36,8 +36,14 @@
   "letUsKnow": "ನಮಗೆ ತಿಳಿಸಿ",
   "salonsNearYou": "ನಿಮ್ಮ ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳು",
   "listHeadingMore": "{km} km ಒಳಗಿನ ಸಲೂನ್‌ಗಳು, ಹತ್ತಿರದ್ದು ಮೊದಲು",
-  "listHeadingCount": { "one": "{km} km ಒಳಗೆ {count} ಸಲೂನ್, ಹತ್ತಿರದ್ದು ಮೊದಲು", "other": "{km} km ಒಳಗೆ {count} ಸಲೂನ್‌ಗಳು, ಹತ್ತಿರದ್ದು ಮೊದಲು" },
-  "salonsShown": { "one": "{count} ಸಲೂನ್ ತೋರಿಸಲಾಗಿದೆ", "other": "{count} ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ" },
+  "listHeadingCount": {
+    "one": "{km} km ಒಳಗೆ {count} ಸಲೂನ್, ಹತ್ತಿರದ್ದು ಮೊದಲು",
+    "other": "{km} km ಒಳಗೆ {count} ಸಲೂನ್‌ಗಳು, ಹತ್ತಿರದ್ದು ಮೊದಲು"
+  },
+  "salonsShown": {
+    "one": "{count} ಸಲೂನ್ ತೋರಿಸಲಾಗಿದೆ",
+    "other": "{count} ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಲಾಗಿದೆ"
+  },
   "licenceCheckedTitle": "ಇದರ ಟ್ರೇಡ್ ಲೈಸೆನ್ಸ್ ಅನ್ನು Clozest ಪರಿಶೀಲಿಸಿದೆ",
   "licensed": "ಲೈಸೆನ್ಸ್ ಇದೆ",
   "kmAway": "{km} km ದೂರ",
@@ -47,7 +53,10 @@
   "loadingMore": "ಇನ್ನಷ್ಟು ಸಲೂನ್‌ಗಳು ಲೋಡ್ ಆಗುತ್ತಿವೆ…",
   "showMore": "ಇನ್ನಷ್ಟು ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
   "notTakingOnline": "ಸದ್ಯಕ್ಕೆ ಆನ್‌ಲೈನ್ ಬುಕಿಂಗ್ ಇಲ್ಲ",
-  "servicesCount": { "one": "{count} ಸೇವೆ", "other": "{count} ಸೇವೆಗಳು" },
+  "servicesCount": {
+    "one": "{count} ಸೇವೆ",
+    "other": "{count} ಸೇವೆಗಳು"
+  },
   "aboutDurationStart": "ಸುಮಾರು {duration}",
   "pickServices": "ಒಂದು ಅಥವಾ ಹೆಚ್ಚು ಸೇವೆಗಳನ್ನು ಆರಿಸಿ",
   "refreshSalonFailed": "ಈ ಸಲೂನ್ ರಿಫ್ರೆಶ್ ಆಗಲಿಲ್ಲ: {message}",
@@ -100,11 +109,13 @@
   "searchLimited": "ತುಂಬಾ ಸಲ ಹುಡುಕಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ಕಾಯಿರಿ, ನಂತರ ‘ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ’ ಒತ್ತಿ.",
   "searchNoneTitle": "{km} km ಒಳಗೆ ಇನ್ನೂ ಯಾವ ಸಲೂನ್‌ನಲ್ಲೂ ‘{q}’ ಇಲ್ಲ",
   "searchNoneBody": "ಸ್ಪೆಲ್ಲಿಂಗ್ ನೋಡಿ, ಅಥವಾ ಚಿಕ್ಕ ಪದದಲ್ಲಿ ಹುಡುಕಿ. ಸಲೂನ್ ಹೆಸರಿನಿಂದಲೂ ಹುಡುಕಬಹುದು.",
-  "searchHelpAbout": "ನನ್ನ ಹತ್ತಿರ ‘{q}’ ಸಿಗಲಿಲ್ಲ",
   "searchHelpText": "ನಾನು ಹುಡುಕಿದ್ದು: {q}\nನನ್ನ ಏರಿಯಾ: \nಲೊಕೇಶನ್: {lat}, {lng}",
   "searchResultsLabel": "‘{q}’ ಇರುವ ಸಲೂನ್‌ಗಳು",
   "searchHeadingMore": "{km} km ಒಳಗೆ ‘{q}’ ಇರುವ ಸಲೂನ್‌ಗಳು, ಹತ್ತಿರದ್ದು ಮೊದಲು",
-  "searchHeadingCount": { "one": "{km} km ಒಳಗೆ ‘{q}’ ಇರುವ {count} ಸಲೂನ್", "other": "{km} km ಒಳಗೆ ‘{q}’ ಇರುವ {count} ಸಲೂನ್‌ಗಳು" },
+  "searchHeadingCount": {
+    "one": "{km} km ಒಳಗೆ ‘{q}’ ಇರುವ {count} ಸಲೂನ್",
+    "other": "{km} km ಒಳಗೆ ‘{q}’ ಇರುವ {count} ಸಲೂನ್‌ಗಳು"
+  },
   "backToSalon": "ಸಲೂನ್‌ಗೆ ವಾಪಸ್ ಹೋಗಿ",
   "bookFailedText": "ನಾನು ಬುಕ್ ಮಾಡಲು ಪ್ರಯತ್ನಿಸಿದೆ, ಹೀಗೆ ಬಂತು: {reason}",
   "writeToUsAbout": "ಇದರ ಬಗ್ಗೆ ನಮಗೆ ಬರೆಯಿರಿ",
@@ -130,5 +141,6 @@
   "loyaltyHow": "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
   "linkNotFound": "ಆ ಸಲೂನ್ ನಮಗೆ ಸಿಗಲಿಲ್ಲ.",
   "myReward": "ಇಲ್ಲಿ ನಿಮ್ಮ ಮುಂದಿನ ಭೇಟಿಗೆ ನಿಮಗೆ {percent}% ಕಡಿಮೆ ಇದೆ",
-  "loyaltyProgressSince": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}, {day} ರಿಂದ ಎಣಿಸಿದವು"
+  "loyaltyProgressSince": "{every} ಭೇಟಿಗಳಲ್ಲಿ {count}, {day} ರಿಂದ ಎಣಿಸಿದವು",
+  "searchHeadingNeutral": "‘{q}’ ಇರುವ ಸಲೂನ್‌ಗಳು, ಹತ್ತಿರದ್ದು ಮೊದಲು"
 }

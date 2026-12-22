@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { messageOf } from '../../api/errors'
+import { LineIcon } from '../../components/LineIcon'
 import { CodeInput } from '../../components/CodeInput'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { looksLikeEmail } from '../../lib/phone'
@@ -9,6 +10,8 @@ import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { CallUs } from '../help/CallUs'
+import { GoogleChoice, type GoogleProblem } from './GoogleChoice'
+import { GoogleNote } from './GoogleNote'
 import { emailReason, forgetAfterEmail, takeAfterEmail } from './flow'
 
 /**
@@ -31,6 +34,9 @@ export function EmailStep() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [wait, setWait] = useState(0)
+  // Continue with Google: what happened, and whether its work is going on (the typed email and code stay either way)
+  const [googleProblem, setGoogleProblem] = useState<GoogleProblem | null>(null)
+  const [googleOn, setGoogleOn] = useState(false)
   // Sent here by Pick a time / Confirm, Write to us or Edit name: say why, and that it carries on after
   const [reason] = useState(() => emailReason(userId))
 
@@ -84,14 +90,34 @@ export function EmailStep() {
         <Banner tone="info">
           <span className="font-semibold">{t('auth.emailForBookingLead')}</span> {t('auth.emailForBookingBody')}
         </Banner>
-      ) : reason === 'help' || reason === 'name' ? (
+      ) : reason === 'name' ? (
         <Banner tone="info">
-          <span className="font-semibold">{t(reason === 'help' ? 'auth.emailForHelpLead' : 'auth.emailForNameLead')}</span>{' '}
+          <span className="font-semibold">{t('auth.emailForNameLead')}</span>{' '}
           {t('auth.emailComesBack')}
         </Banner>
       ) : (
         <p className="text-muted">
           {t('auth.emailIntro')}
+        </p>
+      )}
+      {!sentTo && googleProblem && (
+        <GoogleNote problem={googleProblem} />
+      )}
+      {!sentTo && (
+        <GoogleChoice
+          onDone={(user) => {
+            setUser(user)
+            navigate(takeAfterEmail(userId), { replace: true, state: { emailVerified: true, googleEmail: user.email } })
+          }}
+          onProblem={setGoogleProblem}
+          onShown={setGoogleOn}
+        />
+      )}
+      {!sentTo && googleOn && (
+        <p className="flex items-center gap-3 text-sm text-muted">
+          <span className="h-px flex-1 bg-line" />
+          {t('google.or')}
+          <span className="h-px flex-1 bg-line" />
         </p>
       )}
       {!sentTo ? (
@@ -145,6 +171,18 @@ export function EmailStep() {
               {SUPPORT_EMAIL}
             </a>
           </p>
+        </div>
+      )}
+      {!sentTo && googleOn && (
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 text-link">
+            <LineIcon name="lock" size={22} />
+          </span>
+          <div className="min-w-0">
+            <p className="font-semibold">{t('google.why')}</p>
+            <p className="text-sm text-muted">{t('google.whyBody')}</p>
+            <p className="mt-1 text-sm text-muted">{t('google.stays')}</p>
+          </div>
         </div>
       )}
       {/* Stuck here (no code, no email app): a person, without an email */}

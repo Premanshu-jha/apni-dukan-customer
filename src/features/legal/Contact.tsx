@@ -58,9 +58,7 @@ export function Contact() {
         <p>
           {t('legal.contactHelpBefore')} <strong>{`${profile} → ${t('help.writeToSupport')}`}</strong>
           {spaceBefore(t('legal.contactHelpMiddle'))}
-          {t('legal.contactHelpMiddle')} <strong>{`${profile} → ${t('help.myRequestsTitle')}`}</strong>
-          {spaceBefore(t('legal.contactHelpAfter'))}
-          {t('legal.contactHelpAfter')}
+          {t('legal.contactHelpMiddle')}
         </p>
       </Section>
 

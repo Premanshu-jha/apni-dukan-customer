@@ -22,6 +22,8 @@ interface VideoLink {
 /** The backend's limits (TicketFileService). */
 export const FILE_MAX_BYTES = 10 * 1024 * 1024
 export const VIDEO_MAX_BYTES = 100 * 1024 * 1024
+/** A voice message's longest (TicketFileService.MAX_VOICE); the recorder stops by itself there. */
+export const VOICE_MAX_SECONDS = 180
 /** Files one message may carry (TicketService.MAX_FILES). */
 export const MAX_FILES = 5
 /** No upload progress for this long: the connection is taken as dropped. */
@@ -73,6 +75,12 @@ export const ticketFiles = {
     await put(link, file, onProgress, signal)
     onArrived?.(link.uploadId)
     return ticketFiles.complete(link.uploadId, signal)
+  },
+  /** A recorded voice message: at most 5 MB and 3 minutes (what it is and how long it plays are read from the file). */
+  voice: (file: Blob, name: string, signal?: AbortSignal) => {
+    const form = new FormData()
+    form.append('file', file, name)
+    return api<TicketFile & { durationSeconds: number }>('POST', '/api/v1/files/ticket/voice', { body: form, signal })
   },
   /** Checks a video that arrived in storage and records it (again: the same file). */
   complete: (uploadId: string, signal?: AbortSignal) =>

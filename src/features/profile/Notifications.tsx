@@ -101,7 +101,7 @@ export function NotificationsPrompt() {
  * On Home under the next booking, only while this phone can have notifications and they are off: one line saying
  * the reminder won't ring, and Turn on. Nothing once they are on (the bell still has every message).
  */
-export function RemindersLine() {
+export function RemindersLine({ text }: { /** What doesn't ring, when it isn't a booking's reminder */ text?: string } = {}) {
   const t = useT()
   const [on, setOn] = useSubscribed()
   const [busy, setBusy] = useState(false)
@@ -110,7 +110,7 @@ export function RemindersLine() {
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-warn/40 bg-warn/10 px-4 py-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm">{t('home.remindersOff')}</p>
+        <p className="text-sm">{text ?? t('home.remindersOff')}</p>
         <Button
           variant="secondary"
           busy={busy}

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { isApiError, messageOf } from '../../api/errors'
-import { SALONS_RADIUS_KM, isSearchLimited, useNearbySalons } from '../../api/salons'
+import { SALONS_RADIUS_KM, isSearchLimited, useNearbySalons, useSalonCount, useSearchCity } from '../../api/salons'
 import { Button, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { offerBadgeText, openText, ratingText, servicesText } from '../../lib/salonCard'
 import { todayIst } from '../../lib/ist'
-import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, searchQuery, tidySearch } from '../../lib/salonSearch'
+import { NO_FILTERS, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
+import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useSalonSearch } from '../../store/salonSearch'
 import { useT } from '../../i18n'
+import { chatLink } from '../help/helpLink'
+import { FilterChips, FilterSheet } from './FilterSheet'
 import { SalonSearchBox } from './SalonSearchBox'
 import { BusyLabel } from './busy'
 
@@ -30,7 +33,8 @@ interface Search {
  */
 export function SalonList({ lat, lng }: { lat: number; lng: number }) {
   const t = useT()
-  const { text: typed, chip, setText, clear } = useSalonSearch()
+  const { text: typed, chip, filters, setText, clear, setFilters } = useSalonSearch()
+  const [filtering, setFiltering] = useState(false)
   const input = useRef<HTMLInputElement | null>(null)
   // A chip tapped shows its label in the language showing now (tapped in Hindi, then switched to English: "Beard")
   const chipLabel = SEARCH_CHIPS.find((c) => c.q === chip)?.label
@@ -64,17 +68,50 @@ export function SalonList({ lat, lng }: { lat: number; lng: number }) {
         }}
         onSubmit={() => setSearch({ q: wantedQ, shown: wantedShown })}
         onClear={clearSearch}
+        filtersOn={filtersOn(filters)}
+        onFilter={() => setFiltering(true)}
+      />
+      <FilterChips filters={filters} onChange={setFilters} />
+      <FilterSheet
+        open={filtering}
+        filters={filters}
+        lat={lat}
+        lng={lng}
+        q={current.q}
+        onApply={(f) => {
+          setFilters(f)
+          setFiltering(false)
+        }}
+        onClose={() => setFiltering(false)}
       />
       {/* Keyed on the search: a new one starts afresh (no "You're offline" left from the last one's Show more) */}
-      <SalonResults key={current.q} lat={lat} lng={lng} search={current} onClearSearch={clearSearch} />
+      <SalonResults key={current.q} lat={lat} lng={lng} search={current} filters={filters} onClearSearch={clearSearch} onClearFilters={() => setFilters(NO_FILTERS)} />
     </>
   )
 }
 
-function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: number; search: Search; onClearSearch: () => void }) {
+function SalonResults({
+  lat,
+  lng,
+  search,
+  filters,
+  onClearSearch,
+  onClearFilters,
+}: {
+  lat: number
+  lng: number
+  search: Search
+  filters: Filters
+  onClearSearch: () => void
+  onClearFilters: () => void
+}) {
   const t = useT()
   const { q, shown } = search
-  const salons = useNearbySalons(lat, lng, q)
+  const salons = useNearbySalons(lat, lng, q, filters)
+  const city = useSearchCity(lat, lng, q !== '')
+  const noneMatch = filtersOn(filters) > 0 && !salons.isPending && !salons.data?.pages.flat().length
+  // Filters that match nothing: how many others there are (without them), for the words under the title
+  const others = useSalonCount(lat, lng, q, NO_FILTERS, noneMatch)
   const [offlineTap, setOfflineTap] = useState(false)
   const listRef = useRef<HTMLUListElement | null>(null)
   // Index of the first salon the next page brings (set when "Show more salons" is tapped)
@@ -124,6 +161,35 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
   const list = salons.data.pages.flat()
   const moreFailed = salons.isFetchNextPageError
   const refreshFailed = salons.isRefetchError && !salons.isFetchNextPageError
+  if (list.length === 0 && filtersOn(filters) > 0) {
+    const names = [...filters.kinds.map((c) => kindWords(c)), ...filters.levels.map((c) => levelWords(c))].filter((w): w is string => w !== null).map((w) => t(w))
+    return (
+      <EmptyState
+        title={t('look.noneTitle', { filters: names.join(', '), km: SALONS_RADIUS_KM })}
+        body={others.data && others.data.count > 0 ? t('look.noneBody', { count: others.data.count }) : undefined}
+        action={<Button onClick={onClearFilters}>{t('look.showAll')}</Button>}
+      />
+    )
+  }
+  if (list.length === 0 && q && city.data) {
+    return (
+      <EmptyState
+        title={t('city.noneTitle', { q: shown, city: city.data })}
+        body={t('city.noneBody')}
+        action={
+          <div className="flex flex-col items-center gap-3">
+            <Button onClick={onClearSearch}>{t('salon.clearSearchButton')}</Button>
+            <Link
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold text-link"
+              to={chatLink({ text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }), from: 'salons/search' })}
+            >
+              {t('city.tellUs')}
+            </Link>
+          </div>
+        }
+      />
+    )
+  }
   if (list.length === 0 && q) {
     return (
       <EmptyState
@@ -134,7 +200,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
             <ClearSearch onClear={onClearSearch} />
             <Link
               className="text-link underline"
-              to={`/help?${new URLSearchParams({ about: t('salon.searchHelpAbout', { q: shown }), text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }) })}`}
+              to={chatLink({ text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }), from: 'salons/search' })}
             >
               {t('salon.letUsKnow')}
             </Link>
@@ -153,7 +219,7 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
             <AnotherPlace />
             <Link
               className="text-link underline"
-              to={`/help?${new URLSearchParams({ about: t('salon.addSalonsHelpAbout'), text: t('salon.addSalonsHelpText', { lat: lat.toFixed(4), lng: lng.toFixed(4) }) })}`}
+              to={chatLink({ text: `${t('salon.addSalonsHelpAbout')}\n${t('salon.addSalonsHelpText', { lat: lat.toFixed(4), lng: lng.toFixed(4) })}`, from: 'salons' })}
             >
               {t('salon.letUsKnow')}
             </Link>
@@ -163,23 +229,37 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
     )
   }
 
+  // A name is looked for in the whole city: those beyond the near ones carry farInCity, after all the near ones
+  const firstFar = list.findIndex((s) => s.farInCity)
+  const cityName = list.find((s) => s.farInCity)?.farInCity ?? city.data ?? null
+  const looksLikeAService = q !== '' && firstFar === -1 && !list.some((s) => foldSearch(s.name).includes(foldSearch(q)))
+  const heading = (() => {
+    if (!q) {
+      return salons.hasNextPage
+        ? t('salon.listHeadingMore', { km: SALONS_RADIUS_KM })
+        : t('salon.listHeadingCount', { count: list.length, km: SALONS_RADIUS_KM })
+    }
+    // Never "within 2 km" over salons from the rest of the city, nor over a list that may go on into it
+    if (firstFar !== -1) {
+      return salons.hasNextPage || !cityName
+        ? t('salon.searchHeadingNeutral', { q: shown })
+        : t('city.foundName', { count: list.length, q: shown, city: cityName })
+    }
+    if (salons.hasNextPage) return cityName ? t('salon.searchHeadingNeutral', { q: shown }) : t('salon.searchHeadingMore', { q: shown, km: SALONS_RADIUS_KM })
+    return t('salon.searchHeadingCount', { count: list.length, q: shown, km: SALONS_RADIUS_KM })
+  })()
   return (
     <section aria-label={q ? t('salon.searchResultsLabel', { q: shown }) : t('salon.salonsNearYou')} className="flex flex-col gap-3">
-      <p className="text-sm text-muted">
-        {q
-          ? salons.hasNextPage
-            ? t('salon.searchHeadingMore', { q: shown, km: SALONS_RADIUS_KM })
-            : t('salon.searchHeadingCount', { count: list.length, q: shown, km: SALONS_RADIUS_KM })
-          : salons.hasNextPage
-            ? t('salon.listHeadingMore', { km: SALONS_RADIUS_KM })
-            : t('salon.listHeadingCount', { count: list.length, km: SALONS_RADIUS_KM })}
-      </p>
+      <p className="text-sm text-muted">{heading}</p>
+      {firstFar === 0 && <p className="text-base font-semibold">{t('city.onlyFar')}</p>}
       <p aria-live="polite" className="sr-only">
         {t('salon.salonsShown', { count: list.length })}
       </p>
       <ul ref={listRef} className="flex flex-col gap-3">
         {list.map((s, i) => (
           <li key={s.id}>
+            {firstFar > 0 && i === 0 && <h2 className="mb-2 text-base font-semibold">{t('city.near')}</h2>}
+            {firstFar > 0 && i === firstFar && s.farInCity && <h2 className="mt-3 mb-2 text-base font-semibold">{t('city.rest', { city: s.farInCity })}</h2>}
             <Link
               data-index={i}
               to={`/salons/${s.id}`}
@@ -208,16 +288,8 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
                 {s.topServices?.length > 0 && (
                   <p className="line-clamp-2 text-sm">{servicesText(s.topServices, s.serviceCount)}</p>
                 )}
+                <LevelAndKind level={s.level} category={s.category} />
                 <p className="text-sm">
-                  {/* Only a salon whose trade licence passed our check (and is still valid): no badge otherwise */}
-                  {s.registered && (
-                    <span
-                      className="mr-2 inline-block rounded-full border border-good px-2 text-xs font-medium text-good"
-                      title={t('salon.licenceCheckedTitle')}
-                    >
-                      {t('salon.licensed')}
-                    </span>
-                  )}
                   <span className="text-link">{t('salon.kmAway', { km: s.distanceKm.toFixed(1) })}</span>
                   {openText(s, hhmmIst(s.readAt ?? fallbackNow)) && (
                     <span className={s.openNow ? ' text-good' : ' text-muted'}> · {openText(s, hhmmIst(s.readAt ?? fallbackNow))}</span>
@@ -228,6 +300,15 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
           </li>
         ))}
       </ul>
+      {looksLikeAService && cityName && !salons.hasNextPage && (
+        <p className="flex items-start gap-2 text-sm text-muted">
+          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={20} height={20} className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <span>{t('city.serviceNear', { city: cityName })}</span>
+        </p>
+      )}
       {(moreFailed || offlineTap || refreshFailed) && (
         <p role="alert" className="text-sm text-bad">
           {offlineTap
@@ -258,6 +339,22 @@ function SalonResults({ lat, lng, search, onClearSearch }: { lat: number; lng: n
       )}
     </section>
   )
+}
+
+/** "Premium · Unisex" under a salon's name: its level and kind, each only when it has one (older salons have neither yet). */
+export function LevelAndKind({ level, category, inline = false }: { level?: string | null; category?: string | null; inline?: boolean }) {
+  const t = useT()
+  const l = levelWords(level)
+  const k = kindWords(category, true)
+  if (!l && !k) return null
+  const words = (
+    <>
+      {l && <span className="font-semibold text-link">{t(l)}</span>}
+      {l && k && <span className="text-muted"> · </span>}
+      {k && <span className="text-muted">{t(k)}</span>}
+    </>
+  )
+  return inline ? <span className="text-sm">{words}</span> : <p className="text-sm">{words}</p>
 }
 
 /** Back to all the salons near the point (from a search that found nothing). */

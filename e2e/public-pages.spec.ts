@@ -148,7 +148,7 @@ test('Contact and Privacy say who runs Clozest: the company, its CIN and registe
   await expect(page.getByText('Contact address')).toBeVisible()
   await expect(page.getByText(/^Clozest Network Private Limited \(Clozest\), G-10, A Block, G\.K\. Habitat Royale, Yapral/)).toBeVisible()
   await expect(page.getByText(/write to Premanshu Jha, Director, at/)).toBeVisible()
-  await expect(page.getByText('We acknowledge a complaint within 24 hours and resolve it within 15 days.')).toBeVisible()
+  await expect(page.getByText('We acknowledge a complaint within 24 hours, give you its number, and resolve it within 7 days.')).toBeVisible()
 
   await page.goto('/privacy')
   await expect(page.getByText(/Clozest Network Private Limited is the data fiduciary/)).toBeVisible()

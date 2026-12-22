@@ -1,0 +1,27 @@
+{
+  "photoOf": "{total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು",
+  "seeAll": "ಎಲ್ಲಾ {count} ಫೋಟೋ ನೋಡಿ",
+  "branchOf": "{count} ಬ್ರ್ಯಾಂಚ್‌ಗಳು",
+  "filter": "ಫಿಲ್ಟರ್",
+  "filterTitle": "ನನಗೆ ತೋರಿಸಿ",
+  "kind": "ಯಾವ ರೀತಿಯ ಸಲೂನ್",
+  "level": "ಲೆವೆಲ್",
+  "show": {
+    "one": "{count} ಸಲೂನ್ ತೋರಿಸಿ",
+    "other": "{count} ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ"
+  },
+  "showSome": "ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "clear": "ಎಲ್ಲಾ ತೆಗೆದುಹಾಕಿ",
+  "noneTitle": "{km} km ಒಳಗೆ ಇವು ಇಲ್ಲ: {filters}",
+  "noneBody": {
+    "one": "ನಿಮ್ಮ ಹತ್ತಿರ ಬೇರೆ {count} ಸಲೂನ್ ಇದೆ.",
+    "other": "ನಿಮ್ಮ ಹತ್ತಿರ ಬೇರೆ {count} ಸಲೂನ್‌ಗಳಿವೆ."
+  },
+  "showAll": "ಎಲ್ಲಾ ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "km": "{km} km",
+  "openTill": "{time} ವರೆಗೆ ತೆರೆದಿರುತ್ತದೆ",
+  "filterOn": "ಫಿಲ್ಟರ್, {count} ಆನ್",
+  "removeFilter": "{name} ತೆಗೆದುಹಾಕಿ",
+  "prevPhoto": "ಹಿಂದಿನ ಫೋಟೋ",
+  "nextPhoto": "ಮುಂದಿನ ಫೋಟೋ"
+}

@@ -37,7 +37,8 @@ for (const lang of ['en', 'te', 'hi']) {
       await page.goto('/privacy')
       await expect(page.getByText(privacy.why2)).toBeVisible()
       await expect(page.getByText(privacy.collectBirthday)).toBeVisible()
-      for (const k of ['walkIn1', 'walkIn2', 'walkIn3', 'walkIn4']) await expect(page.getByText(privacy[k])).toBeVisible()
+      for (const k of ['walkIn1', 'walkIn2', 'walkIn3', 'walkIn4', 'walkInBirthday', 'salonLine', 'keepChat', 'keepDirect']) await expect(page.getByText(privacy[k])).toBeVisible()
+      await expect(page.getByText(privacy.walkInAccount.replace('{tab}', read(lang, 'app').tabProfile))).toBeVisible()
       await nothingOverflows(page)
       await page.screenshot({ path: `test-results/policy/customer-privacy-${name}.png`, fullPage: true })
 

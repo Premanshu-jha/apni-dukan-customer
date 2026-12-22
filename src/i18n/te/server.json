@@ -200,6 +200,7 @@
   "You own a shop on Clozest. Close it or hand it over before deleting your account.": "Clozestలో మీకు ఒక షాప్ ఉంది. మీ అకౌంట్ డిలీట్ చేసే ముందు దాన్ని మూసివేయండి లేదా అప్పగించండి.",
   "You own this shop now. Close it or hand it over first.": "ఇప్పుడు ఈ షాప్ ఓనర్ మీరే. ముందు దాన్ని మూసివేయండి లేదా అప్పగించండి.",
   "You own this shop. Close it or hand it over instead.": "ఈ షాప్ ఓనర్ మీరే. దీని బదులు దాన్ని మూసివేయండి లేదా అప్పగించండి.",
+  "You rated this salon in the last 30 days. You can rate it again later.": "మీరు గత 30 రోజుల్లో ఈ సెలూన్‌కి రేటింగ్ ఇచ్చారు. తర్వాత మళ్లీ రేటింగ్ ఇవ్వవచ్చు.",
   "You work in another shop. Leave it first, then accept.": "మీరు వేరే షాప్‌లో పని చేస్తున్నారు. ముందు దాని నుండి వెళ్లిపోయి, తర్వాత ఒప్పుకోండి.",
   "You've sent several requests in the last hour. We'll answer those first; add anything more by replying to our email.": "గత గంటలో మీరు చాలా రిక్వెస్ట్‌లు పంపారు. ముందు వాటికి జవాబు ఇస్తాము; ఇంకేమైనా చెప్పాలంటే మా ఈమెయిల్‌కి రిప్లై ఇవ్వండి.",
   "You've written a lot in the last hour. We'll read those first.": "గత గంటలో మీరు చాలా రాశారు. ముందు అవి చదువుతాము.",
@@ -251,5 +252,6 @@
   "this barber doesn't do all of its services": "ఈ బార్బర్ దానిలోని అన్ని సర్వీస్‌లూ చేయరు",
   "this barber doesn't do all of the chosen services": "ఎంచుకున్న అన్ని సర్వీస్‌లూ ఈ బార్బర్ చేయరు",
   "use closed days (/salon/closures) to close the whole salon": "మొత్తం సెలూన్ మూసివేయడానికి సెలూన్ మూసి ఉండే రోజులు (/salon/closures) వాడండి",
-  "was just deleted; upload the photo again": "ఇప్పుడే డిలీట్ అయింది; ఫోటో మళ్లీ అప్‌లోడ్ చేయండి"
+  "was just deleted; upload the photo again": "ఇప్పుడే డిలీట్ అయింది; ఫోటో మళ్లీ అప్‌లోడ్ చేయండి",
+  "Visits can be rated for 14 days. This one can't be rated any more.": "విజిట్‌కి 14 రోజుల వరకు రేటింగ్ ఇవ్వవచ్చు. దీనికి ఇక రేటింగ్ ఇవ్వలేరు."
 }

@@ -15,4 +15,17 @@ describe('the security headers and the map tiles', () => {
     const csp = securityHeaders({ VITE_MAP_TILES: 'https://{s}.tiles.example.org/{z}/{x}/{y}.png' })['Content-Security-Policy']
     expect(directive(csp, 'img-src')).toContain('https://*.tiles.example.org')
   })
+
+  it("opens Google's sign-in (script, frame, requests, styles: its /gsi/ paths only) only when a Google client id is set", () => {
+    const off = securityHeaders({ VITE_API_URL: 'https://api.example.com' })['Content-Security-Policy']
+    expect(off).not.toContain('accounts.google.com')
+    expect(directive(off, 'frame-src')).toBe("frame-src 'none'")
+    const on = securityHeaders({ VITE_API_URL: 'https://api.example.com', VITE_GOOGLE_CLIENT_ID: 'x.apps.googleusercontent.com' })['Content-Security-Policy']
+    expect(directive(on, 'script-src')).toBe("script-src 'self' https://accounts.google.com/gsi/client")
+    expect(directive(on, 'frame-src')).toBe('frame-src https://accounts.google.com/gsi/')
+    expect(directive(on, 'connect-src')).toContain('https://accounts.google.com/gsi/')
+    expect(directive(on, 'style-src')).toBe("style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style")
+    const both = securityHeaders({ VITE_TURNSTILE_SITE_KEY: 'k', VITE_GOOGLE_CLIENT_ID: 'x' })['Content-Security-Policy']
+    expect(directive(both, 'frame-src')).toBe('frame-src https://challenges.cloudflare.com https://accounts.google.com/gsi/')
+  })
 })

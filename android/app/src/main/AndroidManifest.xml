@@ -65,6 +65,20 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Booking notifications (Android 13 and later ask) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Voice messages to Clozest support: asked for when the microphone in the chat is first tapped (Capacitor asks for
+         both together; the second is granted without a question) -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Phones without a microphone can still install the app (the chat takes typing, photos and files too) -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Phones without GPS can still install the app (a saved place or a typed address works too) -->
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <!-- "Take a photo" in the chat opens the phone's own camera app, so this app needs no camera permission; Android 11
+         and later must be told that it looks for one -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
 </manifest>

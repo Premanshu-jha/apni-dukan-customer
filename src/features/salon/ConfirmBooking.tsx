@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useBook } from '../../api/bookings'
 import { isApiError, messageOf, salonReadMessage } from '../../api/errors'
-import { useSalon, useSalonServices, useSlots } from '../../api/salons'
+import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api/salons'
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
@@ -12,11 +12,13 @@ import { useSession } from '../../store/session'
 import { authApi } from '../../api/auth'
 import { rememberAfterEmail, rememberReturn } from '../auth/flow'
 import { ServiceIcon } from '../../components/ServiceIcon'
+import { BarberPhoto, BestAtLine } from './BarberPicker'
 import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { BOOKING_RULES } from '../guide/rules'
 import { CallUs } from '../help/CallUs'
+import { chatLink } from '../help/helpLink'
 
 /** A booking can't be moved within this many minutes of its start (the backend's LATE_CANCEL). */
 const LATE_CANCEL_MIN = 60
@@ -24,6 +26,7 @@ const LATE_CANCEL_MIN = 60
 /** Answers from the backend that end this attempt: the next Book is a new booking, so it needs a new key. */
 const FINAL = new Set([
   'SLOT_TAKEN',
+  'BARBER_NOT_AVAILABLE',
   'OUTSIDE_WINDOW',
   'TOO_MANY_BOOKINGS',
   'BOOKING_BLOCKED',
@@ -61,7 +64,7 @@ export function ConfirmBooking() {
   const navigate = useNavigate()
   const salon = useSalon(id)
   const services = useSalonServices(id)
-  const { draft, pickSlot, newAttempt, clear, setEarlierAlert } = useDraft()
+  const { draft, pickSlot, pickBarber, newAttempt, clear, setEarlierAlert } = useDraft()
   const book = useBook()
   const qc = useQueryClient()
   const setUser = useSession((s) => s.setUser)
@@ -80,7 +83,9 @@ export function ConfirmBooking() {
   // The free times of the services actually sent, read again here (from the cache when fresh): the price at the
   // picked time as it is now, so an offer ended or published meanwhile, or a service gone, shows its real price
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
-  const slots = useSlots(id, draft?.date && draft.startAt ? liveIds : [], draft?.date ?? '')
+  const slots = useSlots(id, draft?.date && draft.startAt ? liveIds : [], draft?.date ?? '', undefined, draft?.barber?.id)
+  // The face they chose (the list Pick a time just read); without it, his first letter
+  const barbers = useSalonBarbers(id, draft?.serviceIds ?? [], Boolean(draft?.barber))
   // Once on opening, even if the times were read a moment ago: the price shown is the one asked for now
   const refetchSlots = slots.refetch
   const slotsOn = liveIds.length > 0 && Boolean(draft?.date)
@@ -115,6 +120,7 @@ export function ConfirmBooking() {
     )
   }
 
+  const barber = draft.barber ? barbers.data?.barbers.find((b) => b.id === draft.barber!.id) : undefined
   const chosen = (services.data ?? []).filter((s) => draft.serviceIds.includes(s.id))
   // A service the salon removed since it was picked: what is sent must be exactly what is shown
   const sendIds = chosen.map((s) => s.id)
@@ -164,7 +170,7 @@ export function ConfirmBooking() {
     setPriceChanged(false)
     book.mutate(
       // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise },
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, staffId: draft.barber?.id ?? null },
       {
         onSuccess: (booking) => {
           setLeaving(true)
@@ -176,7 +182,18 @@ export function ConfirmBooking() {
             setLeaving(true)
             pickSlot(null)
             newAttempt()
-            navigate(`/salons/${id}/book`, { replace: true, state: { slotTaken: true } })
+            // The barber stays chosen; that screen says his time went, with both ways on
+            navigate(`/salons/${id}/book`, { replace: true, state: { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) } })
+            return
+          }
+          if (draft.barber && isApiError(e, 'BARBER_NOT_AVAILABLE')) {
+            // He left, or no longer does these: nothing is booked with someone else unasked. Anyone is chosen and said
+            setLeaving(true)
+            const name = draft.barber.name
+            pickBarber(null)
+            pickSlot(null)
+            newAttempt()
+            navigate(`/salons/${id}/book`, { replace: true, state: { barberGone: name } })
             return
           }
           if (isApiError(e, 'PROFILE_INCOMPLETE')) {
@@ -240,10 +257,11 @@ export function ConfirmBooking() {
               {' '}
               <Link
                 className="underline"
-                to={`/help?${new URLSearchParams({
-                  about: t('howto.missedSubject'),
+                to={chatLink({
+                  topic: 'BOOKING',
                   text: error.until ? t('salon.blockedHelpText', { time: dateTimeIst(error.until) }) : t('salon.blockedHelpTextNoTime'),
-                })}`}
+                  from: 'confirm',
+                })}
               >
                 {t('salon.blockedWriteToUs')}
               </Link>
@@ -294,10 +312,10 @@ export function ConfirmBooking() {
               {' '}
               <Link
                 className="underline"
-                to={`/help?${new URLSearchParams({
-                  about: salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : t('salon.confirmTitle'),
-                  text: t('salon.bookFailedText', { reason: error.message }),
-                })}`}
+                to={chatLink({
+                  text: `${salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : t('salon.confirmTitle')}\n${t('salon.bookFailedText', { reason: error.message })}`,
+                  from: 'confirm',
+                })}
               >
                 {t('salon.writeToUsAbout')}
               </Link>
@@ -334,6 +352,15 @@ export function ConfirmBooking() {
           </p>
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(draft.startAt)}</p>
+        {draft.barber && (
+          <div className="flex items-center gap-4 border-t border-line pt-3">
+            <BarberPhoto name={draft.barber.name} url={barber?.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="text-lg leading-snug font-semibold break-words">{t('barber.with', { name: draft.barber.name })}</p>
+              {barber && <BestAtLine bestAt={barber.bestAt} />}
+            </div>
+          </div>
+        )}
         <ul className="flex flex-col gap-1 border-t border-line pt-3">
           {chosen.map((s) => (
             <li key={s.id} className="flex justify-between gap-3">
@@ -389,6 +416,7 @@ export function ConfirmBooking() {
           />
         </Card>
       )}
+      {draft.barber && <p className="text-sm text-muted">{t('barber.ifAway', { name: draft.barber.name })}</p>}
       <p className="text-sm text-muted">
         {t('salon.payAtSalon')}
       </p>

@@ -196,6 +196,7 @@ function BookingCard({ b, index }: { b: Booking; index: number }) {
           {b.services.map((s) => serviceName(s.name)).join(', ')} · {rupees(b.totalPricePaise, b.priceIsFrom)}
         </p>
       </div>
+      {b.barberChanged && b.barber && <p className="text-sm font-semibold break-words text-accent">{t('barber.changedTitle', { now: b.barber.name })}</p>}
       {!b.rating && canRate(b.rateUntil, now) && <p className="text-sm font-semibold text-link">{t('bookings.rateYourVisit')}</p>}
     </Link>
   )

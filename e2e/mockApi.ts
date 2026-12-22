@@ -1,3 +1,4 @@
+import { ChatMock, type ChatReply } from './chatMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
@@ -163,6 +164,11 @@ const SALON = {
   photoUrl: null,
   maxDaysAhead: 7,
   closedDates: [] as string[],
+  // Round 2026-12: kind and level of every salon, the brand (null: none) and the photos of the inside
+  category: 'UNISEX_SALON' as string,
+  level: 'NEIGHBOURHOOD' as string,
+  brand: null as null | { name: string; branchName: string | null; branches: number },
+  insidePhotoUrls: [] as string[],
   rating: { count: 12, average: 4.6, tags: [{ tag: 'CLEAN', label: 'Clean', count: 9 }, { tag: 'ON_TIME', label: 'On time', count: 4 }] },
 }
 
@@ -176,7 +182,11 @@ function card(over: Record<string, unknown>) {
     today: null,
     openNow: null,
     closedToday: false,
-    registered: true,
+    registered: false,   // always false now: no Licensed badge
+    category: 'UNISEX_SALON',
+    level: 'NEIGHBOURHOOD',
+    brandName: null,
+    farInCity: null,
     // SalonLoads: null for a salon with no barber doing a service (a test sets a label with load: {...})
     load: null,
     ...over,
@@ -249,6 +259,23 @@ export const SERVICES = [
   { id: 'v2', name: 'Beard trim', durationMinutes: 15, pricePaise: 10000, priceIsFrom: false },
   { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'OTHER' },
 ]
+
+/** A barber of the fake salon (SalonSetups.Barber): working, what he does, what he is best at, and his busy starts. */
+export interface MockBarber {
+  id: string
+  name: string
+  photoUrl: string | null
+  /** The services he does (default: all) */
+  does?: string[]
+  /** "Best at", service ids (at most 3) */
+  bestAt?: string[]
+  /** Switched off, or he left: never offered */
+  off?: boolean
+  /** India dates he has no free time on at all */
+  fullOn?: string[]
+  /** "HH:mm" starts he isn't free at, on any day */
+  busyAt?: string[]
+}
 
 export const TIMES = ['10:00', '11:30', '13:00', '15:45', '17:15', '18:30']
 /** BookingService: a cancel less than this before the start is late, except within FREE_CANCEL_MINUTES of booking. */
@@ -334,6 +361,21 @@ export class MockApi {
   tickets: MockTicket[] = []
   /** Support files (TicketFileService): photos and PDFs, videos to the fake R2. */
   ticketFiles = new TicketFilesMock(API, API)
+  /** The support chat (SupportChat: one conversation per person); a test seeds it and plays support with it. */
+  chat = new ChatMock(
+    () => this.user.id,
+    (id) => {
+      // Their own booking, or a walk-in visit this account was asked to rate (never another number's: 404 for both)
+      const b = (this.bookings.find((x) => x.id === id) ?? this.walkInVisits.find((x) => x.id === id && !this.walkInsOfOthers.has(id))) as Record<string, unknown> | undefined
+      if (!b) return null
+      const barber = b.barber as { name: string } | null
+      return {
+        bookingId: String(b.id), bookingNo: b.bookingNo == null ? null : String(b.bookingNo), salonId: String(b.salonId), salonName: String(b.salonName), startsAt: String(b.startsAt),
+        status: String(b.status), barberName: barber?.name ?? null, bookedAt: String(b.createdAt), startedAt: null,
+        finishedAt: b.status === 'COMPLETED' ? String(b.endsAt) : null,
+      }
+    },
+  )
   /** Messages of theirs in the last hour, new questions included (TicketService: 429 TOO_MANY_MESSAGES past 20). */
   addedThisHour = 0
   /** The next N reads of My requests (GET /helpdesk/tickets) answer 503 SERVICE_BUSY, as the edge does when busy. */
@@ -390,7 +432,7 @@ export class MockApi {
   /** The salon's booking window (its owner's setting, 1–30; GET /salons/{id} `maxDaysAhead`); undefined: not sent. */
   maxDaysAhead: number | undefined = 7
   /** GET /salons/{id} `licensedUntil`: its trade licence passed and is valid today (null: no badge). */
-  licensedUntil: string | null = '2027-03-31'
+  licensedUntil: string | null = null
   calls: Call[] = []
   /** Saved places (PlacesController), as the backend keeps them: Home, Work, then others as saved. */
   places: Array<Record<string, any>> = []
@@ -424,12 +466,50 @@ export class MockApi {
     }),
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
+  /**
+   * The customer's city for a name search (GET /salons/city: `{name}`, null when none is known), and the salons of it
+   * beyond 2 km, found by their NAME only: after the near ones, each with `farInCity` (BookingService.salonsNear).
+   */
+  cityName: string | null = null
+  farSalons: Array<Record<string, any>> = []
+  /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
+  googleOn = true
+  googleNonce: string | null = null
+  googleStarts = 0
+  googleTries = 0
+  googleVerifies: Array<Record<string, unknown>> = []
+  changeEmailPhoneCodes = 0
+  /** The server says the phone's code is missing even though one was sent (the person's email was checked meanwhile) */
+  googlePhoneCodeRequired = false
+  googleTaken: string[] = []
+  googleClientId = 'e2e-client.apps.googleusercontent.com'
+  /** How many times GET /salons/city and /salons/count were asked. */
+  cityAsked = 0
+  countAsked: string[] = []
   /** s1's closed days (holidays) in its booking window, yyyy-MM-dd */
   closedDates: string[] = []
+  /**
+   * The salons a list or a count gives: the near ones (name or service matches q), then, for a name only, the rest of
+   * the city, nearest first; the kinds and levels asked for (a salon without one is left out while a filter is on).
+   * A string: the filter value the backend refuses.
+   */
+  listFor(q: string, url: URL): Array<Record<string, any>> | string {
+    const kinds = url.searchParams.getAll('category')
+    const levels = url.searchParams.getAll('level')
+    if (kinds.some((k) => !['MENS_SALON', 'BEAUTY_PARLOUR', 'UNISEX_SALON', 'SPA_WELLNESS', 'OTHER'].includes(k))) return 'unknown category'
+    if (levels.some((l) => !['NEIGHBOURHOOD', 'PREMIUM', 'CITY_BRAND', 'BIG_BRAND'].includes(l))) return 'unknown level'
+    const near: Array<Record<string, any>> = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
+    const far: Array<Record<string, any>> = q === '' || !this.cityName ? [] : this.farSalons.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())).map((s) => ({ ...s, farInCity: this.cityName }))
+    return [...near, ...far]
+      .filter((s) => (kinds.length === 0 || kinds.includes(s.category)) && (levels.length === 0 || levels.includes(s.level)))
+      .sort((a, b) => a.distanceMetres - b.distanceMetres)
+  }
   /** BookingService.salon: its subscription lapsed (no new online bookings; POST /bookings answers SALON_NOT_BOOKABLE). */
   notTakingBookings = false
   /** The salon this customer works in (owner, helper or barber), if any: its visits can't be rated (OWN_SALON). */
   worksAt: string | null = null
+  /** Salons this account rated (another visit) in the last 30 days: a walk-in visit there answers 409 RATED_RECENTLY. */
+  ratedSalonsRecently = new Set<string>()
   /** GET /me/salon-preferences */
   comeBackReminders = true
   salonOffers = true
@@ -501,6 +581,11 @@ export class MockApi {
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
+  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
+  insidePhotos: string[] = []
+  salonCategory: string | null = 'UNISEX_SALON'
+  salonLevel: string | null = 'NEIGHBOURHOOD'
+  salonBrand: { name: string; branchName: string | null; branches: number } | null = null
   /** Each q the salon list was asked with, in order (tidied, as the backend reads it). */
   salonSearches: string[] = []
   /** How many searches (requests with a q) fail with a 500. */
@@ -552,6 +637,41 @@ export class MockApi {
   noServices = false
   /** GET availability answers 409 NO_BARBER_FOR_SERVICES (no single barber does the chosen services together). */
   noBarberForAll = false
+  /** The salon's barbers. One working barber: GET /barbers answers choose: false, and the app shows no choice. */
+  barbers: MockBarber[] = [{ id: 'r1', name: 'Suresh', photoUrl: null }]
+  /** Lists of barbers one person may ask in a day (BookingService.BARBER_LISTS_PER_DAY, 200); past it 429. */
+  barberListsLeft = 200
+  /** The salon gives a booking to another barber (SalonDayService.reassign), as the owner would: the customer is told. */
+  reassign(id: string, barberId: string) {
+    const b = this.booking(id)!
+    const to = this.barbers.find((x) => x.id === barberId)!
+    const asked = b.requestedBarber as { id: string; name: string } | null
+    const changed = asked !== null && asked.id !== to.id
+    Object.assign(b, {
+      barber: { id: to.id, name: to.name, photoUrl: to.photoUrl },
+      barberChanged: changed,
+      lateCancelFrom: changed ? b.startsAt : b.lateCancelFrom,
+    })
+    this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: changed ? 'BOOKING_YOUR_BARBER_CHANGED' : 'BOOKING_BARBER_CHANGED', title: 'Your barber changed', body: changed ? `You asked for ${asked.name} at ${SALON.name}. Your booking is now with ${to.name}. You can keep it, move it or cancel it.` : `Now with ${to.name}.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
+  }
+  /** The working barbers who do all of these services. */
+  private able(ids: string[]): MockBarber[] {
+    return this.barbers.filter((b) => !b.off && ids.every((s) => !b.does || b.does.includes(s)))
+  }
+  /** Whether this barber is free at this start (the booking being moved counts as free). */
+  private barberFree(b: MockBarber, date: string, time: string, startAt: string, except?: string): boolean {
+    return !b.fullOn?.includes(date) && !b.busyAt?.includes(time)
+      && !this.bookings.some((x) => x.id !== except && x.status === 'CONFIRMED' && x.requestedBarber && (x.barber as { id: string } | null)?.id === b.id && x.startsAt === startAt)
+  }
+  /** BookingService.hisSlotTaken: his own nearest free starts that day, and whether another barber is free then. */
+  private hisSlotTaken(him: MockBarber, ids: string[], startAt: string, except?: string) {
+    const ist = new Date(Date.parse(startAt) + IST).toISOString()
+    const date = ist.slice(0, 10)
+    const free = (b: MockBarber) => TIMES.map((t) => ({ t, at: istInstant(date, t) })).filter((x) => x.at !== startAt && !this.gone.has(x.at) && this.barberFree(b, date, x.t, x.at, except)).map((x) => x.at)
+    const nearest = free(him).sort((x, y) => Math.abs(Date.parse(x) - Date.parse(startAt)) - Math.abs(Date.parse(y) - Date.parse(startAt))).slice(0, 3).sort()
+    const anyBarberFree = this.able(ids).some((b) => b.id !== him.id && this.barberFree(b, date, ist.slice(11, 16), startAt, except))
+    return { nearest, anyBarberFree }
+  }
   /** GETs that answer 503 (a weak signal), by path and query: `times` more times, or -1 for as long as listed. */
   failReads: { path: RegExp; times: number }[] = []
 
@@ -601,7 +721,49 @@ export class MockApi {
     return this.bookings.find((b) => b.id === id)
   }
 
+  /**
+   * A walk-in visit the salon added for this phone number, which the backend asked this account to rate ("How was your
+   * visit?", BOOKING_RATE_VISIT, link /bookings/{id}?rate=1; api.md "How was your visit? at once", BookingService.mineOrAsked).
+   * Answered as BookingView does for it: `bookingNo` null (a walk-in has none), no start code, nothing to change or move,
+   * rateable for 14 days after it ended. Only that account may read and rate it; every other call on it (cancel, move,
+   * keep barber, earlier alert) and any other account's read is 404 NOT_FOUND "No such booking." It is in the past list only
+   * (/me/bookings?when=past lists it, read-only). `mine: false` is somebody else's walk-in (another number).
+   */
+  walkInVisit(id = 'w1', { mine = true, endedMinutesAgo = 20 }: { mine?: boolean; endedMinutesAgo?: number } = {}) {
+    const end = Date.now() - endedMinutesAgo * 60_000
+    const start = end - 30 * 60_000
+    const base = this.makeBooking(id, ['v1'], new Date(start).toISOString())
+    const b = {
+      ...base,
+      bookingNo: null as string | null,
+      endsAt: new Date(end).toISOString(),
+      status: 'COMPLETED',
+      startCode: null,
+      canChange: false,
+      canMove: false,
+      // BookingService.views: the barber the salon put on the walk-in (name, no photo once it is over); none was asked for
+      barber: { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: null },
+      requestedBarber: null,
+      rateUntil: new Date(end + 14 * 86400_000).toISOString(),
+    }
+    this.walkInVisits.push(b)
+    if (!mine) this.walkInsOfOthers.add(id)
+    // VisitFollowUpJob.prompts: "How was your visit?" to the account, with the link /bookings/{id}?rate=1 (only to the
+    // account it is asked of)
+    if (mine) {
+      this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_RATE_VISIT', title: 'How was your visit?', body: `Rate your Haircut at ${SALON.name}. It helps others choose, and tells the salon what went well.`, url: `/bookings/${id}?rate=1`, sentAt: new Date().toISOString(), read: false })
+    }
+    return b
+  }
+
+  /** Walk-in visits this account was asked to rate (or, with `mine: false`, somebody else's): in no list. */
+  walkInVisits: Array<Record<string, any>> = []
+  walkInsOfOthers = new Set<string>()
+
   async attach(context: BrowserContext) {
+    // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
+    // which the email step takes as "Google can't answer here" and shows no button
+    await context.route('https://accounts.google.com/**', (route) => route.abort())
     await context.route(`${API}/**`, async (route) => {
       try {
         await this.handle(route)
@@ -803,11 +965,63 @@ export class MockApi {
       }
       return ok(200, this.me())
     }
+    // Continue with Google (GoogleEmail.java; api.md section 6): a one-time nonce for this person, then Google's token for it
+    if (p === '/auth/email/google/start' && method === 'POST') {
+      if (!this.googleOn) return fail(503, 'GOOGLE_SIGN_IN_OFF', "Continue with Google isn't available. Type your email instead.")
+      if (++this.googleTries > 20) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many tries. Try again later.', details: {} }, { 'Retry-After': '600' })
+      this.googleStarts++
+      this.googleNonce = `nonce-${this.googleStarts}`
+      return ok(200, { nonce: this.googleNonce, expiresAt: new Date(Date.now() + 600_000).toISOString() })
+    }
+    if (p === '/auth/email/google' && method === 'POST') {
+      if (!this.googleOn) return fail(503, 'GOOGLE_SIGN_IN_OFF', "Continue with Google isn't available. Type your email instead.")
+      if (++this.googleTries > 20) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many tries. Try again later.', details: {} }, { 'Retry-After': '600' })
+      this.googleVerifies.push(body ?? {})
+      const invalid = () => fail(400, 'GOOGLE_TOKEN_INVALID', "That didn't work. Tap Continue with Google again, or type your email.")
+      let claims: { nonce?: string; email?: string; email_verified?: boolean; hd?: string; aud?: string } | null = null
+      try {
+        claims = JSON.parse(Buffer.from(String(body?.idToken).split('.')[1], 'base64url').toString('utf8'))
+      } catch {
+        return invalid()
+      }
+      if (!claims || claims.aud !== this.googleClientId || claims.email_verified !== true || !claims.email || !this.googleNonce || claims.nonce !== this.googleNonce) return invalid()
+      if (!(claims.email.endsWith('@gmail.com') || claims.hd)) return fail(400, 'GOOGLE_EMAIL_NOT_PROVEN', "Google can't vouch for this email. Type it in, and we'll send it a code.")
+      if (this.googlePhoneCodeRequired || (this.user.emailVerified && !body?.phoneCode)) return fail(403, 'PHONE_CODE_REQUIRED', 'Enter the code sent to your phone.')
+      if (this.user.emailVerified && body.phoneCode !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right.')
+      if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
+      this.googleNonce = null   // used up
+      this.user = { ...this.user, email: claims.email, emailVerified: true }
+      return ok(200, this.me())
+    }
+    // Change email: the SMS code to the phone, before a checked email is replaced (typed or with Google)
+    if (p === '/auth/email/change-phone-code') {
+      this.changeEmailPhoneCodes++
+      return ok(202)
+    }
     if (p === '/auth/email/send-code') return ok(202)
     if (p === '/auth/email/verify') {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
       this.user = { ...this.user, email: body.email, emailVerified: true }
       return ok(200, this.me())
+    }
+    // The support chat (api.md section 1)
+    if (p.startsWith('/helpdesk/chat')) {
+      const answer = async (r: ChatReply) => {
+        if (r.status === -1) return route.abort('connectionreset')
+        return method === 'GET'
+          ? ok(r.status, r.json, r.headers)
+          : route.fulfill({ status: r.status, headers: { ...this.cors(), 'Content-Type': 'application/json', ...(r.headers ?? {}) }, body: JSON.stringify(r.json) })
+      }
+      if (p === '/helpdesk/chat' && method === 'GET') {
+        if (this.chat.readDelayMs) await new Promise((r) => setTimeout(r, this.chat.readDelayMs))
+        return answer(this.chat.read(url))
+      }
+      if (p === '/helpdesk/chat/state' && method === 'GET') {
+        this.chat.reads.state++
+        return ok(200, this.chat.state())
+      }
+      if (p === '/helpdesk/chat/read' && method === 'PUT') return answer(this.chat.mark(body ?? {}))
+      if (p === '/helpdesk/chat/messages' && method === 'POST') return answer(this.chat.send(body ?? {}, (ids, owner) => this.ticketFiles.take(ids, owner)))
     }
     // "Need help" (TicketService.ask), in its order: the files and words (400), the screen key (400), a verified email
     // and a name (403), the same question with its files again (kept once), then 5 new ones an hour (429)
@@ -957,11 +1171,29 @@ export class MockApi {
         this.failSalonSearches -= 1
         return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
       }
-      const found = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
+      const found = this.listFor(q, url)
+      if (typeof found === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: found })
       const rest = afterId === null ? found : found.filter((s) =>
         s.distanceMetres > Number(afterDistance) || (s.distanceMetres === Number(afterDistance) && s.id > afterId))
       // searchServices is the fake's own (the backend's services table), never part of a card
       return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
+    }
+    // GET /salons/count (BookingController.count): the same salons as the list, up to 500; counted with the salon reads
+    if (p === '/salons/count' && method === 'GET') {
+      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
+      const now = Date.now()
+      this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
+      if (this.salonReads.length >= this.readsPerMinute) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once. Wait a few seconds and try again.', details: {} }, { 'Retry-After': '5' })
+      this.salonReads.push(now)
+      this.countAsked.push(url.search)
+      const list = this.listFor(q, url)
+      if (typeof list === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: list })
+      return ok(200, { count: Math.min(500, list.length), more: list.length > 500 })
+    }
+    // GET /salons/city (BookingController.city): the name of the city a name is searched in from this point, or null
+    if (p === '/salons/city' && method === 'GET') {
+      this.cityAsked++
+      return ok(200, { name: this.cityName })
     }
     // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
     // before it counts as a salon read
@@ -973,7 +1205,7 @@ export class MockApi {
     }
     // BookingService.requireReadsLeft: a salon page, its services and its free times (and a salon by its number) count
     // together, per person
-    if (byCode || /^\/salons\/[^/]+(\/services|\/availability)?$/.test(p)) {
+    if (byCode || /^\/salons\/[^/]+(\/services|\/availability|\/barbers)?$/.test(p)) {
       const now = Date.now()
       this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
       if (this.salonReads.length >= this.readsPerMinute) {
@@ -1004,7 +1236,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1012,6 +1244,23 @@ export class MockApi {
         const best = this.offers.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
         return { ...s, offerPricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : null }
       }))
+    }
+    // BookingService.barbers: the working ones who do all the chosen services; choose: at least two work here
+    if (p === '/salons/s1/barbers') {
+      if (this.barberListsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Book with any barber, or try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
+      this.barberListsLeft -= 1
+      const ids = url.searchParams.getAll('services').flatMap((s) => s.split(','))
+      if (ids.length === 0 || ids.some((s) => !SERVICES.some((x) => x.id === s))) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { services: 'choose 1 to 10 services' })
+      const able = this.able(ids)
+      if (this.noBarberForAll || able.length === 0) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No barber here does all of these services together. Try booking them separately.')
+      return ok(200, {
+        choose: this.barbers.filter((b) => !b.off).length > 1,
+        barbers: able.map((b) => ({
+          id: b.id, name: b.name, photoUrl: b.photoUrl,
+          bestAt: SERVICES.filter((s) => b.bestAt?.includes(s.id)).map((s) => ({ serviceId: s.id, name: s.name })),
+          freeThatDay: null,
+        })),
+      })
     }
     if (p === '/salons/s1/availability') {
       if (this.noBarberForAll) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No barber here does all of these services together. Try booking them separately.')
@@ -1029,6 +1278,10 @@ export class MockApi {
       if (moving && (moving.status !== 'CONFIRMED' || Date.parse(moving.startsAt as string) <= Date.now())) {
         return fail(409, 'WRONG_STATUS', "This booking can't be changed any more.")
       }
+      // With staffId: only his free times, and the days coloured for him
+      const staffId = url.searchParams.get('staffId')
+      const him = staffId === null ? null : this.able(ids).find((b) => b.id === staffId)
+      if (staffId !== null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
       const minutes = moving
         ? Math.round((Date.parse(moving.endsAt as string) - Date.parse(moving.startsAt as string)) / 60_000)
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
@@ -1043,7 +1296,7 @@ export class MockApi {
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
-        .filter((s) => !this.gone.has(s.startAt))
+        .filter((s) => !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
         .map((s) => {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
@@ -1064,13 +1317,16 @@ export class MockApi {
       const days = Array.from({ length: Math.min(this.maxDaysAhead ?? 7, 14) + 1 }, (_, i) => {
         const d = addDays(today, i)
         // SalonLoads.days: a closed day has no bookable time (null); a day without times is full
-        const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) ? 'FULL' : 'MANY'
+        const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) || him?.fullOn?.includes(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
       return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
+      // BookingRequests.Book; the backend refuses any other field
+      const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'staffId'].includes(k))
+      if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
       if (this.bookError) {
         const e = this.bookError
         this.bookError = null
@@ -1104,8 +1360,20 @@ export class MockApi {
       }
       if (this.takenOnce.has(body.startAt)) {
         this.takenOnce.delete(body.startAt)
-        this.gone.add(body.startAt)
-        return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
+        // With a barber only his time went; anyone's: nobody is free then
+        const him = this.barbers.find((b) => b.id === body.staffId)
+        if (him) him.busyAt = [...(him.busyAt ?? []), new Date(Date.parse(body.startAt) + IST).toISOString().slice(11, 16)]
+        else this.gone.add(body.startAt)
+        if (!him) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
+      }
+      // BookingService.book with staffId: only he is tried, never silently another
+      const asked = body.staffId == null ? null : this.able(body.serviceIds).find((b) => b.id === body.staffId)
+      if (body.staffId != null && !asked) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
+      if (asked) {
+        const ist = new Date(Date.parse(body.startAt) + IST).toISOString()
+        if (!this.barberFree(asked, ist.slice(0, 10), ist.slice(11, 16), body.startAt)) {
+          return fail(409, 'SLOT_TAKEN', "This barber isn't free at that time any more. Pick one of his nearest free times, or any barber.", this.hisSlotTaken(asked, body.serviceIds, body.startAt))
+        }
       }
       // Loyalty.price: the earned reward priced in where it lowers a line (then held by this booking), else kept
       const booking = this.makeBooking(`b${this.bookings.length + 1}`, body.serviceIds, body.startAt, undefined, this.loyaltyReward)
@@ -1113,6 +1381,10 @@ export class MockApi {
       booking.loyaltyKept = this.loyaltyReward !== null && held === null
       if (held !== null) this.loyaltyReward = null
       booking.earlierAlert = body.earlierAlert === true
+      if (asked) {
+        booking.barber = { id: asked.id, name: asked.name, photoUrl: asked.photoUrl }
+        booking.requestedBarber = { id: asked.id, name: asked.name, photoUrl: null }
+      }
       this.bookings.push(booking)
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
@@ -1175,17 +1447,23 @@ export class MockApi {
       const after = afterStart === null ? null : micros(afterStart)
       return ok(
         200,
-        this.bookings
+        // The walk-in visits this account was asked to rate are among its past ones (api.md, "In that account's own past
+        // list"); never another number's
+        [...this.bookings, ...this.walkInVisits.filter((w) => !this.walkInsOfOthers.has(w.id as string))]
           .filter((b) => !waiting(b))
           .sort((x, y) => at(y) - at(x) || byId(x, y))
           .filter((b) => after === null || at(b) < after || (at(b) === after && (b.id as string) > afterId!))
           .slice(0, PAST_PAGE),
       )
     }
-    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating)?$/)
+    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber)?$/)
     if (one) {
-      const b = this.booking(one[1])
-      if (!b) return fail(404, 'NOT_FOUND', 'Booking not found')
+      const walkIn = this.walkInVisits.find((w) => w.id === one[1])
+      // A walk-in visit: only the account it was asked of may read and rate it; never cancel, move or keep a barber on it.
+      // The same 404 as a booking that isn't there or isn't theirs (BookingService.mine)
+      if (walkIn && (this.walkInsOfOthers.has(walkIn.id) || (one[2] && one[2] !== '/rating'))) return fail(404, 'NOT_FOUND', 'No such booking.')
+      const b = walkIn ?? this.booking(one[1])
+      if (!b) return fail(404, 'NOT_FOUND', 'No such booking.')
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
         const late = Date.now() > Date.parse(b.lateCancelFrom as string)
@@ -1194,6 +1472,17 @@ export class MockApi {
         if (held !== null) this.loyaltyReward = held
         Object.assign(b, { status: 'CANCELLED_BY_CUSTOMER', startCode: null, canChange: false, canMove: false, cancelReason: 'Cancelled by you' })
         return ok(200, { booking: b, countedAsLate: late })
+      }
+      if (one[2] === '/keep-barber') {
+        // BookingService.keepBarber: 409 BARBER_CHANGED when it is with yet another one; nothing to keep: the same
+        if (typeof body?.barberId !== 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { barberId: 'must not be null' })
+        if (b.status !== 'CONFIRMED' || Date.parse(b.startsAt as string) <= Date.now()) return fail(409, 'WRONG_STATUS', "This booking can't be changed any more.")
+        if ((b.barber as { id: string } | null)?.id !== body.barberId) return fail(409, 'BARBER_CHANGED', 'The salon changed the barber again. See who it is now.')
+        if (b.barberChanged) {
+          b.barberChanged = false
+          b.lateCancelFrom = new Date(Math.max(Date.parse(b.startsAt as string) - LATE_CANCEL_MS, Date.parse(b.createdAt as string) + FREE_CANCEL_MINUTES * 60_000)).toISOString()
+        }
+        return ok(200, b)
       }
       if (one[2] === '/earlier-alert' && method === 'PUT') {
         // BookingService.earlierAlert: on only while it can still be moved; off any time
@@ -1219,6 +1508,9 @@ export class MockApi {
           return fail(409, 'RATING_CLOSED', "Visits can be rated for 14 days. This one can't be rated any more.")
         }
         if (this.worksAt === b.salonId) return fail(409, 'OWN_SALON', "You can't rate the salon you work in.")
+        // A walk-in visit: 409 RATED_RECENTLY when this account rated another visit of the salon in the last 30 days (changing
+        // the same rating is fine)
+        if (walkIn && !b.rating && this.ratedSalonsRecently.has(b.salonId as string)) return fail(409, 'RATED_RECENTLY', 'You rated this salon in the last 30 days. You can rate it again later.')
         // TextCleaner: a comment needs at least 2 letters or digits
         if (body.comment && (body.comment.match(/[\p{L}\p{N}]/gu) ?? []).length < 2) {
           return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { comment: 'must have at least 2 letters or digits' })
@@ -1236,6 +1528,16 @@ export class MockApi {
         return ok(200, b)
       }
       if (one[2] === '/reschedule') {
+        // BookingRequests.Reschedule; the backend refuses any other field
+        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId'].includes(k))
+        if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+        const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
+        const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
+        if (body.staffId != null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
+        const at = new Date(Date.parse(body.startAt) + IST).toISOString()
+        if (him && !this.barberFree(him, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)) {
+          return fail(409, 'SLOT_TAKEN', "This barber isn't free at that time any more. Pick one of his nearest free times, or any barber.", this.hisSlotTaken(him, bookedIds, body.startAt, b.id as string))
+        }
         // BookingService.requireInWindow: the salon's notice (30 minutes here)
         if (new Date(body.startAt).getTime() < Date.now() + 30 * 60_000) {
           return fail(400, 'OUTSIDE_WINDOW', 'That time is too soon or too far ahead for this salon.')
@@ -1249,10 +1551,21 @@ export class MockApi {
         // original booking time
         // Priced again at the new time: its own reward stays where it still lowers a line, else it is given back
         const held = heldReward(b)
-        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert })
+        const withNow = this.barbers.find((x) => x.id === (b.barber as { id: string } | null)?.id)
+        const stays = withNow !== undefined && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
+        Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
+          // Asked for someone now: he is the one asked for. Left out: the one it is with when free (the request stays),
+          // else another (the request is dropped: they chose the time over him)
+          ...(him
+            ? { barber: { id: him.id, name: him.name, photoUrl: him.photoUrl }, requestedBarber: { id: him.id, name: him.name, photoUrl: null } }
+            : stays ? { barber: b.barber, requestedBarber: b.requestedBarber, barberChanged: b.barberChanged } : {}) })
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         return ok(200, b)
       }
+      // A walk-in visit read by an account that works in that salon: `rateUntil` null, exactly when rating answers 409
+      // OWN_SALON (api.md, "The walk-in visit as that account sees it")
+      // The same when this account rated that salon (another visit) in the last 30 days and not this visit (BookingService.views)
+      if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
 
@@ -1403,6 +1716,11 @@ export class MockApi {
       rateUntil: null as string | null,
       /** The answer of a new booking only: an earned reward that lowered nothing stays for a later visit. */
       loyaltyKept: false,
+      // BookingView's barber (round 2026-12): the one it is with (the backend picks the least busy), nobody asked for
+      barber: (this.barbers[0] ? { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: this.barbers[0].photoUrl } : null) as { id: string; name: string; photoUrl: string | null } | null,
+      requestedBarber: null as { id: string; name: string; photoUrl: string | null } | null,
+      barberChanged: false,
+      salonPhotoUrl: this.salonPhoto,
     }
   }
 

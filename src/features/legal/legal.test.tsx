@@ -62,6 +62,20 @@ describe('public pages', () => {
     expect(screen.getByText(/Too many late cancels or missed bookings can stop you booking for a while/)).toBeInTheDocument()
   })
 
+  it('Terms: the age rule is 18 or over, with no booking with a parent or guardian (the privacy policy says 18+)', () => {
+    at('/terms', <Terms />)
+    expect(document.body.textContent).toContain('You must be 18 or over.')
+    expect(document.body.textContent).not.toMatch(/parent or guardian/)
+  })
+
+  it('Contact says where to write and that we reply in the chat: no email replies, no My requests (round 2026-12, Pooja M3)', () => {
+    at('/contact', <Contact />)
+    const help = screen.getByText(/^Signed in\? Use/).closest('p')!
+    expect(help.textContent).toBe("Signed in? Use You → Write to support and tap the visit it's about. We reply in the chat.")
+    expect(help.querySelectorAll('strong')).toHaveLength(1)
+    expect(document.body.textContent).not.toMatch(/My requests|We reply by email/)
+  })
+
   it('Contact gives an email, a phone to tap and the address', () => {
     at('/contact', <Contact />)
     expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
@@ -73,7 +87,7 @@ describe('public pages', () => {
     // The company runs Clozest; the grievance officer is a named person (IT Rules), with his role
     expect(screen.getByText(new RegExp(`^${BUSINESS.operator} \\(Clozest\\)`))).toBeInTheDocument()
     expect(document.body.textContent).toContain('write to Premanshu Jha, Director, at')
-    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours and resolve it within 15 days.')
+    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, give you its number, and resolve it within 7 days.')
     // The company's CIN and registered office, besides the contact address
     expect(screen.getByText('Contact address')).toBeInTheDocument()
     expect(screen.getByText('U62099TS2026PTC226997')).toBeInTheDocument()
@@ -273,14 +287,16 @@ describe('public pages', () => {
   )
 
   it.each(['en', 'hi', 'mr', 'te', 'ta', 'kn'] as Lang[])(
-    'in %s, the policy names WhatsApp: who gets the chats (Meta, 360dialog), messages collected, kept without details after deleting',
+    'in %s, the policy names WhatsApp: who gets the chats (Meta, MSG91), messages collected, kept without details after deleting',
     async (lang) => {
       const privacy = words(lang, 'privacy')
       expect(privacy.shareWhatsApp).toBeTruthy()
-      for (const name of ['Meta (WhatsApp)', '360dialog', 'WhatsApp Business']) expect(privacy.shareWhatsApp).toContain(name)
+      for (const name of ['Meta (WhatsApp)', 'MSG91', 'WhatsApp Business']) expect(privacy.shareWhatsApp).toContain(name)
+      // 360dialog is not our provider any more: no text of the policy names it
+      expect(JSON.stringify(privacy)).not.toContain('360dialog')
       expect(privacy.collectBookings).toContain('WhatsApp')
       // Latin brand names never take a case ending glued to them
-      for (const s of [privacy.shareWhatsApp, privacy.collectBookings]) expect(s).not.toMatch(/(Meta|WhatsApp|360dialog|Business)[^\s.,:;)]/)
+      for (const s of [privacy.shareWhatsApp, privacy.collectBookings]) expect(s).not.toMatch(/(Meta|WhatsApp|MSG91|Business)[^\s.,:;)]/)
       await act(async () => {
         await setLanguage(lang)
       })
@@ -291,15 +307,24 @@ describe('public pages', () => {
       expect(item.previousElementSibling).toHaveTextContent(privacy.shareOsm)
       expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
       const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
-      expect(keep.textContent).toMatch(/ticket|టికెట్|टिकट|டிக்கெட்|ಟಿಕೆಟ್|टिकिट/)
+      // The chat's files go 6 months after the request, and emails and WhatsApp chats with us have their own 12 months
+      // (round 2026-12, Pooja 1.7-1.9): the two paragraphs follow the deletion one
+      expect(keep.nextElementSibling).toHaveTextContent(privacy.keepChat)
+      expect(keep.nextElementSibling?.nextElementSibling).toHaveTextContent(privacy.keepDirect)
+      expect(privacy.keepChat).toMatch(/6/)
+      expect(privacy.keepDirect).toMatch(/12/)
+      expect(privacy.salonLine).toBeTruthy()
+      expect(screen.getByText(privacy.salonLine).tagName).toBe('LI')
       // Birthdays (owner only) and the walk-in section, which the first WhatsApp links to (#walk-in)
       expect(screen.getByText(privacy.collectBirthday).tagName).toBe('LI')
       const walkIn = screen.getByRole('heading', { level: 2, name: privacy.walkInTitle }).closest('section')!
       expect(walkIn.id).toBe('walk-in')
-      expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3, privacy.walkIn4])
+      expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3, privacy.walkInAccount.replaceAll('{tab}', words(lang, 'app').tabProfile), privacy.walkInBirthday, privacy.walkIn4])
       for (const s of [privacy.walkIn1, privacy.collectBirthday]) expect(s).toMatch(/12/)
       expect(privacy.walkIn2).toMatch(/18/)
-      expect(privacy.walkIn2).toContain('360dialog')
+      expect(privacy.walkIn2).toContain('MSG91')
+      // One thank-you only: no reminders or birthday wishes on WhatsApp any more
+      expect(privacy.walkIn2).not.toMatch(/360dialog/)
       expect(privacy.walkIn3).toMatch(/STOP.*START/)
       expect(privacy.walkIn3.match(/\+91 63016 47629/g)).toHaveLength(2)
       // Pooja's L6 (18 Dec): how a salon's record of the number is removed

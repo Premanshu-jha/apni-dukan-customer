@@ -8,6 +8,8 @@ import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { NotificationsPrompt } from '../profile/Notifications'
 import { Directions } from './Directions'
+import { BarberChanged } from './BarberChanged'
+import { BarberPhoto } from '../salon/BarberPicker'
 import { RateVisit } from '../ratings/RateVisit'
 import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
@@ -17,6 +19,9 @@ import { ServiceIcon } from '../../components/ServiceIcon'
 import { Hint } from '../guide/Hint'
 import { VisitTip } from '../guide/HomeGuide'
 import { CallUs } from '../help/CallUs'
+import { chatLink } from '../help/helpLink'
+import { LineIcon } from '../../components/LineIcon'
+import { isWalkInVisit } from './walkIn'
 
 /** The reason the backend gives a missed mark the salon took back (SalonDayService.undoNoShow). */
 const NO_SHOW_UNDONE = 'No-show undone'
@@ -79,7 +84,9 @@ export function BookingDetail() {
     return (
       <Page back="/bookings" title={t('bookings.bookingTitle')}>
         <ErrorState
-          message={messageOf(booking.error)}
+          // Not there, or not this account's (a walk-in visit asked of another number): one plain answer for both, with
+          // what to try, rather than the backend's "No such booking."
+          message={gone ? t('bookings.notFoundHere') : messageOf(booking.error)}
           onRetry={gone ? undefined : () => booking.refetch()}
           action={gone ? <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link> : undefined}
         />
@@ -91,15 +98,28 @@ export function BookingDetail() {
   // aren't offered as if they still worked
   const gone = booking.isError && booking.error instanceof ApiError && booking.error.status === 404
   const b = gone ? { ...booking.data, startCode: null, canMove: false, canChange: false } : booking.data
+  // A walk-in visit the salon added for this number: seen and rated, never changed (no number, no code, no Move or Cancel)
+  const walkIn = isWalkInVisit(b)
+  const no = b.bookingNo ?? ''
   const minutes = b.services.reduce((sum, s) => sum + s.durationMinutes, 0)
   // A line priced with the customer's loyalty reward (its percent on it), if the booking used one
   const rewardLine = b.services.find((s) => s.pricedAs === 'LOYALTY' && typeof s.loyaltyPercent === 'number')
   const withinHour = minutesUntil(b.startsAt) < NO_MOVE_MIN
+  // The salon gave it to someone else than the one they chose, and they haven't answered
+  const changed = !gone && b.status === 'CONFIRMED' && b.barberChanged === true && !!b.barber && !!b.requestedBarber
   // From the booking's own lateCancelFrom: a booking made for soon is free to cancel for its first 10 minutes
   const late = cancelIsLate(b)
 
   return (
-    <Page back="/bookings" title={t('bookings.bookingNo', { no: b.bookingNo })} help={{ about: t('bookings.helpAbout', { no: b.bookingNo }), screen: `bookings/${b.bookingNo.toLowerCase()}` }}>
+    <Page
+      back="/bookings"
+      title={walkIn ? t('bookings.visitTitle') : t('bookings.bookingNo', { no })}
+      help={walkIn
+        ? { about: t('bookings.helpAboutVisit', { salon: b.salonName }), screen: 'bookings/visit' }
+        : { about: t('bookings.helpAbout', { no }), screen: `bookings/${no.toLowerCase()}` }}
+    >
+      {/* Added by the salon, not booked here: what this page is for, in one line */}
+      {walkIn && <Banner tone="info">{t('bookings.walkInNote')}</Banner>}
       {/* Gone meanwhile (404 on a refresh): say so, and lead back, rather than keep an old start code as if valid */}
       {gone ? (
         <Banner tone="bad">
@@ -145,7 +165,8 @@ export function BookingDetail() {
                   busy={move.isPending}
                   onClick={() =>
                     move.mutate(
-                      { id: b.id, salonId: b.salonId, startAt: earlier },
+                      // A booking that asked for someone is told of his freed times only: it stays with him
+                      { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null },
                       {
                         onSuccess: (moved) => {
                           setNote(t('bookings.movedTo', { when: dateTimeIst(moved.startsAt) }))
@@ -166,6 +187,20 @@ export function BookingDetail() {
         </div>
       )}
 
+      {changed && (
+        <BarberChanged
+          booking={b}
+          now={b.barber!}
+          asked={b.requestedBarber!}
+          withinHour={withinHour}
+          onCancel={() => setAsking(true)}
+          onKept={(name) => {
+            focusNote.current = true
+            setNote(t('barber.kept', { name }))
+          }}
+        />
+      )}
+
       <Card className="flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -174,6 +209,13 @@ export function BookingDetail() {
           <StatusPill status={b.status} />
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
+        {/* Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks */}
+        {!changed && b.requestedBarber && b.barber && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
+          <div className="flex items-center gap-4 border-t border-line pt-3">
+            <BarberPhoto name={b.barber.name} url={b.barber.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
+            <p className="min-w-0 text-lg leading-snug font-semibold break-words">{t('barber.with', { name: b.barber.name })}</p>
+          </div>
+        )}
         {/* Done, cancelled or missed: the address only (no way there to show) */}
         {b.status !== 'CONFIRMED' && b.status !== 'IN_SERVICE' && <p className="text-sm text-muted">{b.salonAddress}</p>}
       </Card>
@@ -221,10 +263,7 @@ export function BookingDetail() {
         <Banner tone="warn">
           {t('bookings.missedByMistake')}{' '}
           <Link
-            to={`/help?${new URLSearchParams({
-              about: t('howto.missedSubject'),
-              text: t('bookings.missedText', { no: b.bookingNo, when: dateTimeIst(b.startsAt), salon: b.salonName }),
-            })}`}
+            to={chatLink({ topic: 'BOOKING', booking: b.id, text: t('bookings.missedText', { no, when: dateTimeIst(b.startsAt), salon: b.salonName }) })}
             className="font-semibold underline"
           >
             {t('bookings.tellUs')}
@@ -238,10 +277,7 @@ export function BookingDetail() {
             {t('bookings.bookAnotherTime')}
           </Link>
           <Link
-            to={`/help?${new URLSearchParams({
-              about: t('bookings.helpAbout', { no: b.bookingNo }),
-              text: t('bookings.salonCancelledText', { no: b.bookingNo, salon: b.salonName }),
-            })}`}
+            to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id, text: t('bookings.salonCancelledText', { no, salon: b.salonName }) })}
             className="py-1 text-center text-sm text-link underline"
           >
             {t('bookings.tellUsWhatHappened')}
@@ -286,7 +322,7 @@ export function BookingDetail() {
         {b.totalListPricePaise != null && (!rewardLine || b.services.some((s) => s.pricedAs === 'OFFER')) && (
           <p className="text-sm text-accent">{t('bookings.offerPrice')}</p>
         )}
-        <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>
+        {!walkIn && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
       </Card>
 
       {b.status === 'COMPLETED' && <RateVisit booking={b} focus={toRate} />}
@@ -308,7 +344,8 @@ export function BookingDetail() {
         </Card>
       )}
 
-      {(b.canMove || b.canChange) && (
+      {/* While the salon's change waits for an answer, its card above has keep, move and cancel: not twice */}
+      {!walkIn && !changed && (b.canMove || b.canChange) && (
         <div className="flex flex-col gap-2">
           {b.canMove ? (
             <Button variant="secondary" onClick={() => navigate(`/bookings/${b.id}/move`)}>
@@ -380,16 +417,30 @@ export function BookingDetail() {
           </Button>
         </div>
       </Sheet>
-      <Link
-        to={`/help?${new URLSearchParams({
-          about: t('bookings.helpAbout', { no: b.bookingNo }),
-          text: t('bookings.helpText', { no: b.bookingNo }),
-        })}`}
-        className="py-2 text-center text-sm text-link underline"
-      >
-        {t('bookings.needHelp')}
-      </Link>
-      <CallUs about={t('bookings.helpAbout', { no: b.bookingNo })} />
+      {/* The chat with this visit already picked (the salon never sees it) */}
+      {b.status === 'COMPLETED' ? (
+        // A walk-in visit this account was asked to rate is linked like a booking: the backend takes its id in the chat for
+        // that account (api.md, chat messages), so support gets the visit card and the salon's phone
+        <Link
+          to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id })}
+          className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-raised">
+          <span className="text-link">
+            <LineIcon name="chat" />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col break-words">
+            <span className="font-semibold">{t('chat.somethingWrong')}</span>
+            <span className="text-sm text-muted">{t('chat.tellUsChat')}</span>
+          </span>
+          <span aria-hidden className="text-xl text-muted">
+            ›
+          </span>
+        </Link>
+      ) : (
+        <Link to={chatLink({ topic: 'BOOKING', booking: b.id })} className="py-2 text-center text-sm text-link underline">
+          {t('bookings.needHelp')}
+        </Link>
+      )}
+      <CallUs about={walkIn ? t('bookings.helpAboutVisit', { salon: b.salonName }) : t('bookings.helpAbout', { no })} />
     </Page>
   )
 }

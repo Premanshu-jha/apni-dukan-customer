@@ -7,6 +7,8 @@
  * - its own scripts, styles, icons and service worker ('self');
  * - the backend (VITE_API_URL): every API call;
  * - Cloudflare Turnstile (only when VITE_TURNSTILE_SITE_KEY is set): its script and its frame;
+ * - Google's sign-in script, button and window (only when VITE_GOOGLE_CLIENT_ID is set, the website's "Continue with
+ *   Google"; Google's own list: script /gsi/client, frames and requests /gsi/, styles /gsi/style);
  * - salon photos: signed links to Cloudflare R2 (PHOTO_ORIGIN, default any *.r2.cloudflarestorage.com address);
  * - support files: a video sent straight to R2 with a one-time link (connect-src) and played from a signed link
  *   (media-src), photos shown from signed links (img-src);
@@ -16,11 +18,13 @@
 export interface HeaderSettings {
   VITE_API_URL?: string
   VITE_TURNSTILE_SITE_KEY?: string
+  VITE_GOOGLE_CLIENT_ID?: string
   PHOTO_ORIGIN?: string
   VITE_MAP_TILES?: string
 }
 
 const TURNSTILE = 'https://challenges.cloudflare.com'
+const GSI = 'https://accounts.google.com/gsi/'
 const R2 = 'https://*.r2.cloudflarestorage.com'
 const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
@@ -38,15 +42,16 @@ export function securityHeaders(env: HeaderSettings): Record<string, string> {
   // A tile template ({s}.tile.example.org) has its sub-domain filled in by the map: allow any of them
   const tiles = originOf((env.VITE_MAP_TILES || OSM_TILES).replace('{s}', 'sub-domain'), OSM_TILES).replace('//sub-domain.', '//*.')
   const turnstile = env.VITE_TURNSTILE_SITE_KEY ? ` ${TURNSTILE}` : ''
+  const google = Boolean(env.VITE_GOOGLE_CLIENT_ID)
   const photos = env.PHOTO_ORIGIN || R2
   const csp = [
     "default-src 'self'",
-    `script-src 'self'${turnstile}`,
-    `frame-src ${turnstile ? TURNSTILE : "'none'"}`,
-    `connect-src 'self' ${api} ${photos}`,
+    `script-src 'self'${turnstile}${google ? ` ${GSI}client` : ''}`,
+    `frame-src ${turnstile || google ? [turnstile.trim(), google ? GSI : ''].filter(Boolean).join(' ') : "'none'"}`,
+    `connect-src 'self' ${api} ${photos}${google ? ` ${GSI}` : ''}`,
     `img-src 'self' data: blob: ${photos} ${tiles}`,
     `media-src 'self' blob: ${photos}`,
-    "style-src 'self' 'unsafe-inline'",
+    `style-src 'self' 'unsafe-inline'${google ? ` ${GSI}style` : ''}`,
     "font-src 'self'",
     "manifest-src 'self'",
     "worker-src 'self'",
@@ -60,8 +65,9 @@ export function securityHeaders(env: HeaderSettings): Record<string, string> {
     'Strict-Transport-Security': 'max-age=63072000; includeSubDomains',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Content-Type-Options': 'nosniff',
-    // Only the location is used (salons near you, a saved place's address); everything else is off, for this page and any frame in it
-    'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(), payment=(), usb=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=()',
+    // The location (salons near you, a saved place's address) and the microphone (a voice message to support) are used, by
+    // this page only; everything else is off, for it and any frame in it
+    'Permissions-Policy': 'geolocation=(self), camera=(), microphone=(self), payment=(), usb=(), midi=(), accelerometer=(), gyroscope=(), magnetometer=()',
   }
 }
 

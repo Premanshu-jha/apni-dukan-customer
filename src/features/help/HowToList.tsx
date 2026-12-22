@@ -5,12 +5,13 @@ import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { HOWTOS, searchHowTos, type HowTo } from './howto'
 import { CallUs } from './CallUs'
+import { chatLink } from './helpLink'
 
 /**
  * "How do I…?": a search box and the short answers, each opened by tapping its question, with "Take me there". What
  * is typed in the search is only for this visit (nothing personal is kept).
  */
-export function HowToList({ onWrite }: { onWrite: (subject?: string) => void }) {
+export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
   const t = useT()
   const navigate = useNavigate()
   const id = useId()
@@ -22,11 +23,11 @@ export function HowToList({ onWrite }: { onWrite: (subject?: string) => void }) 
 
   function go(h: HowTo) {
     if (h.to === 'call') return
-    if (h.to === 'write') onWrite(h.subjectKey ? t(h.subjectKey) : undefined)
+    if (h.to === 'write') onWrite(chatLink({ topic: h.topic, text: h.textKey && `${t(h.textKey)}: ` }))
     else if (h.to === '/verify-email') {
-      // Verifying from an answer comes back to Need help (not an older detour's form)
+      // Verifying from an answer comes back to the answers (not an older detour)
       forgetAfterEmail()
-      rememberAfterEmail('/help', user?.id)
+      rememberAfterEmail('/help/answers', user?.id)
       navigate(h.to)
     } else navigate(h.to)
   }
@@ -52,7 +53,7 @@ export function HowToList({ onWrite }: { onWrite: (subject?: string) => void }) 
       {shown.length === 0 ? (
         <p role="status" className="text-sm text-muted">
           {t('howto.noMatch')}{' '}
-          <button type="button" className="min-h-11 font-semibold text-link underline" onClick={() => onWrite(query.trim() || undefined)}>
+          <button type="button" className="min-h-11 font-semibold text-link underline" onClick={() => onWrite(chatLink({ text: query.trim() }))}>
             {t('howto.writeInstead')}
           </button>
         </p>
