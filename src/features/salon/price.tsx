@@ -7,7 +7,7 @@ export function isCut(p: OfferPrice | null | undefined): p is OfferPrice & { low
   return Boolean(p?.lower && p.lowestPricePaise !== null)
 }
 
-/** "~~₹200~~ ₹160", read as "Was ₹200, now ₹160". `was` is always the backend's lowest, never a list price. */
+/** "~~₹200~~ ₹160", read as "Was ₹200, now ₹160". For an offer `was` is the backend's lowest, never a list price. */
 export function WasNow({ was, now, wasClass = 'text-sm font-normal text-muted' }: { was: string; now: string; wasClass?: string }) {
   const t = useT()
   return (
@@ -20,10 +20,13 @@ export function WasNow({ was, now, wasClass = 'text-sm font-normal text-muted' }
   )
 }
 
-/** "Lowest in the 30 days before this offer: ₹200"; nothing when there was no earlier price. */
-export function LowestLine({ price }: { price: OfferPrice }) {
+/**
+ * "Lowest in the 30 days before this offer: ₹200". Only beside a price that really is lower (else the price stands
+ * alone), except where two prices stand together (`beside`): then whenever there is a lowest price.
+ */
+export function LowestLine({ price, beside = false }: { price: OfferPrice; beside?: boolean }) {
   const t = useT()
-  if (price.lowestPricePaise === null || price.lowestPeriod === null) return null
+  if ((!price.lower && !beside) || price.lowestPricePaise === null || price.lowestPeriod === null) return null
   const key = price.lowestPeriod === 'BEFORE_OFFER' ? 'salon.lowestBefore' : 'salon.lowest30'
   return <span className="block text-right text-xs font-normal text-muted">{t(key, { price: rupees(price.lowestPricePaise, price.lowestPriceIsFrom) })}</span>
 }

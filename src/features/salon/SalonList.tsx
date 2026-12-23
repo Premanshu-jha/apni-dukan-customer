@@ -3,8 +3,9 @@ import { Link } from 'react-router'
 import { isApiError, messageOf } from '../../api/errors'
 import { SALONS_RADIUS_KM, isSearchLimited, useNearbySalons, useSalonCount, useSearchCity } from '../../api/salons'
 import { Button, EmptyState, ErrorState, Loading } from '../../components/ui'
-import { offerBadgeText, openText, ratingText, servicesText } from '../../lib/salonCard'
-import { todayIst } from '../../lib/ist'
+import { offerWhen, openText, ratingText, servicesText } from '../../lib/salonCard'
+import { rupees } from '../../lib/money'
+import { serviceName } from '../../lib/serviceName'
 import { NO_FILTERS, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useSalonSearch } from '../../store/salonSearch'
@@ -256,7 +257,13 @@ function SalonResults({
         {t('salon.salonsShown', { count: list.length })}
       </p>
       <ul ref={listRef} className="flex flex-col gap-3">
-        {list.map((s, i) => (
+        {list.map((s, i) => {
+          // A badge only for a really cheaper price: that service, what it costs then, and when. Its usual price is
+          // then left off the card (two prices side by side would need the 30-day lowest beside them)
+          const deal = s.offer?.lower ? (s.offer.service ?? null) : null
+          const top = (s.topServices ?? []).filter((x) => x.name !== deal?.name)
+          const count = s.serviceCount - ((s.topServices?.length ?? 0) - top.length)
+          return (
           <li key={s.id}>
             {firstFar > 0 && i === 0 && <h2 className="mb-2 text-base font-semibold">{t('city.near')}</h2>}
             {firstFar > 0 && i === firstFar && s.farInCity && <h2 className="mt-3 mb-2 text-base font-semibold">{t('city.rest', { city: s.farInCity })}</h2>}
@@ -278,16 +285,14 @@ function SalonResults({
                   {s.area}
                 </p>
                 {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
-                {s.offer && (
+                {deal && (
                   <p>
-                    <span className="inline-block rounded-full px-2 text-xs font-semibold text-accent ring-[1.5px] ring-accent/55 ring-inset">
-                      {offerBadgeText(s.offer, todayIst(new Date(s.readAt ?? fallbackNow)))}
+                    <span className="inline-block rounded-lg px-2 text-xs font-semibold text-accent ring-[1.5px] ring-accent/55 ring-inset">
+                      {t('misc.badge', { service: serviceName(deal.name), price: rupees(deal.price.offerPricePaise, deal.price.priceIsFrom), when: offerWhen(s.offer!) })}
                     </span>
                   </p>
                 )}
-                {s.topServices?.length > 0 && (
-                  <p className="line-clamp-2 text-sm">{servicesText(s.topServices, s.serviceCount)}</p>
-                )}
+                {top.length > 0 && <p className="line-clamp-2 text-sm">{servicesText(top, count)}</p>}
                 <LevelAndKind level={s.level} category={s.category} />
                 <p className="text-sm">
                   <span className="text-link">{t('salon.kmAway', { km: s.distanceKm.toFixed(1) })}</span>
@@ -298,7 +303,8 @@ function SalonResults({
               </div>
             </Link>
           </li>
-        ))}
+          )
+        })}
       </ul>
       {looksLikeAService && cityName && !salons.hasNextPage && (
         <p className="flex items-start gap-2 text-sm text-muted">

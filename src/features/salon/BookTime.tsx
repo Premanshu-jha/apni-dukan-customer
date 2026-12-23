@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { useSalon, useSalonServices } from '../../api/salons'
+import { useSalon, useSalonServices, useSlots } from '../../api/salons'
 import { Banner, Button, Page } from '../../components/ui'
 import { dayLabel, todayIst, timeIst } from '../../lib/ist'
-import { duration } from '../../lib/money'
+import { duration, rupees } from '../../lib/money'
 import { useDraft } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
@@ -65,6 +65,8 @@ export function BookTime() {
     pickBarber(next && ready ? { ...next, services: draft.serviceIds } : null)
   }
   const dayLoads = useDayLoads(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
+  // The same answer the times are drawn from (shared cache), for the picked time's price on the button
+  const slots = useSlots(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
   // A fresh draft starts on today. Declared before the jump below: effects run in order, so on a first render with the
   // colours already read the jump's day is the one that stays (not today again)
   useEffect(() => {
@@ -93,6 +95,8 @@ export function BookTime() {
     .reduce((sum, s) => sum + s.durationMinutes, 0)
 
   const withBarbers = canChoose(list.data)
+  const start = slots.data?.starts.find((s) => s.startAt === draft.startAt)
+  const startPaise = start && (slots.data?.reward && typeof start.rewardTotalPaise === 'number' ? start.rewardTotalPaise : start.pricePaise)
 
   return (
     <Page
@@ -102,7 +106,11 @@ export function BookTime() {
       help={salon.data ? { about: t('guide.aboutPickTime', { salon: salon.data.name }) } : undefined}
       footer={
         <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
-          {draft.startAt ? t('salon.continueWith', { time: timeIst(draft.startAt) }) : t('salon.pickTime')}
+          {!draft.startAt
+            ? t('salon.pickTime')
+            : typeof startPaise === 'number'
+              ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
+              : t('salon.continueWith', { time: timeIst(draft.startAt) })}
         </Button>
       }
     >
@@ -177,6 +185,7 @@ export function BookTime() {
         maxDaysAhead={salon.data?.maxDaysAhead}
         closedDates={salon.data?.closedDates}
         priceIsFrom={isFrom}
+        offers={salon.data?.offers}
         onDate={(d) => {
           setTaken(false)
           setChose(true)
