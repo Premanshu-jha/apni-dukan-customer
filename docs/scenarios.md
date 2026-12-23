@@ -1238,3 +1238,19 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | ST1 | Booking | Confirming a booking with a chosen person | Unchanged | "If {name} can't do it, we tell you, and you choose what to do." | — | unit/e2e of Confirm booking | OK-tested |
 | ST2 | Booking | The salon gives the booking to someone else | Unchanged | "{now} will serve you now, at the same time. The salon changed it." (again: "… changed it again.") | — | unit/e2e of the changed booking | OK-tested |
 | ST3 | Words | No one person does all the chosen services; the backend's own messages | Unchanged | "No one person does all of these"; refusals without "barber" | — | unit:i18n | OK-tested |
+
+## Save a salon, and stop one salon's messages (part B) — 2026-12-23
+
+| # | Area | What happens | API | What the screen shows | Backend test | App test | Verdict |
+|---|------|--------------|-----|-----------------------|--------------|----------|---------|
+| SV1 | Salon | Tap the heart, then Undo; a second tap while the first is on its way | `PUT`/`DELETE me/saved-salons/{id}` | "Saved" at once, a note with Undo (goes by itself after 10 seconds); one change at a time | — (backend part B) | e2e:saved "the heart on the salon page…", unit:saved "one salon's changes go one after another" | OK-tested |
+| SV2 | Salon | Opened from the salon's own link, nothing ticked, not saved | — | Save beside Book; Book says "Tick a service first." and goes to the services; nothing is saved by itself | — | e2e:saved "from the salon's own link…", unit:ownLink | OK-tested |
+| SV3 | Salon | Saving fails or the phone is offline | NETWORK | The heart goes back, "Couldn't save. Check your internet and try again." and Try again | — | e2e:saved "a save that fails…" | OK-tested |
+| SV4 | Salon | 100 salons saved already | 409 `TOO_MANY_SAVED` | "You can save up to 100 salons. Take one off, then save this one." (no Try again) | — | e2e:saved "TOO_MANY_SAVED", unit:saved "a refused save…" | OK-tested |
+| SV5 | Home | One or more saved | `GET me/saved-salons` | A row for the latest saved salon (not the one already named above) and the way to the Saved list; no "Book the same again at" line | — | e2e:saved "the heart on the salon page…" | OK-tested |
+| SV6 | Saved list | Open, paused, not taking bookings, left Clozest; take one off and Undo | `GET me/saved-salons` | Each state in words; a row taken off keeps its place for Undo; long names in full | — | e2e:saved "the saved list…" | OK-tested |
+| SV7 | Saved list | More than 30; nothing saved | `afterAt`, `afterId`, `more` | 30 at a time with Show more; the empty screen says how to save | — | e2e:saved "more than one page…" | OK-tested |
+| SV8 | Saved list | A saved salon whose page is gone | 404 `SALON_NOT_FOUND` | Says it is no longer on Clozest, with taking it off (found among the first 30 saved) | — | e2e:saved "a saved salon that is gone" | OK-tested |
+| SM1 | Salon | Stop messages from this salon, then Start again | `PUT salons/{id}/messages` | Stopped: the line says so and offers Start again; the offer switch isn't shown; You → "Salons you stopped" | — (backend part B) | e2e:saved "stop messages…" | OK-tested |
+| SM2 | Stopped salons | Offline; more than 30; a salon without a page | `GET me/stopped-salons` | Says it failed and changes nothing; 30 at a time; no link to a page that isn't there | — | e2e:saved "offline, stopping…" | OK-tested |
+| SV9 | Any | A backend from before saving | 404 on the calls, no `saved`/`messagesStopped` | No heart, row, stop line or "Salons you stopped"; nothing broken | — | e2e:saved "a backend from before saving…" | OK-tested |

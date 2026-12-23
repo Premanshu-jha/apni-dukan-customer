@@ -87,6 +87,8 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
 | `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then location and salons within 2 km, 30 at a time ("Show more salons") | `GET salons?lat&lng[&afterDistance&afterId]`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
 | `/salons/:id` | Salon: photos (front, inside, large view), level, kind, brand, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/saved` | Saved salons, the last saved first: book, take off and Undo, 30 at a time | `GET me/saved-salons`, `PUT`/`DELETE me/saved-salons/{id}` |
+| `/stopped-salons` | Salons whose messages are stopped, with Start again | `GET me/stopped-salons`, `PUT salons/{id}/messages` |
 | `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
 | `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
@@ -862,6 +864,17 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
+
+Needs the backend that has these calls; with an older one none of it shows.
+
+- **Save:** a heart on the salon page's photo, with Undo; on a salon's own link, Save beside Book. A saved row on Home
+  and the Saved list (`/saved`), 30 at a time.
+- **Stop messages from this salon** at the foot of the salon page, Start again, and **Salons you stopped** in You
+  (`/stopped-salons`). While stopped, the salon's offer switch isn't shown.
+- Calls: `GET/PUT/DELETE me/saved-salons`, `PUT salons/{id}/messages`, `GET me/stopped-salons`; `GET salons/{id}` also
+  answers `saved` and `messagesStopped`. Scenario rows SV1–SV9, SM1–SM2.
 
 ### Unreleased — "barber" no longer named (23 December 2026)
 
