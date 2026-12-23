@@ -6,6 +6,7 @@ import { isApiError, messageOf } from '../../api/errors'
 import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Loading, Sheet } from '../../components/ui'
 import { useLanguage, useT } from '../../i18n'
+import { fullDate } from '../../lib/ist'
 import { DrawFailed, Reason, Watch } from '../cards/CardViewer'
 import { Art } from '../cards/Picture'
 import { ShareButton } from '../cards/ShareButton'
@@ -31,7 +32,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
   const query = useOpenAd(id, lat, lng)
   const hide = useHiddenAds((s) => s.hide)
   const [telling, setTelling] = useState(false)
-  const [sent, setSent] = useState<AdReportReason | 'done' | null>(null)
+  const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [tellError, setTellError] = useState<string | null>(null)
   const [drawFailed, setDrawFailed] = useState(false)
@@ -47,6 +48,8 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
   const gone = unknown || open?.available === false
   const failed = (query.isError && !unknown) || drawFailed
   const input = ad ? adCardInput(ad, lang) : null
+  // The picture that leaves the app says the day of its prices: it stays in chats after they change
+  const shared = input && ad?.pricesOn ? { ...input, note: t('featured.pricesOn', { date: fullDate(ad.pricesOn) }) } : input
   const shown = ad ? ad.id : null
   useEffect(() => {
     if (shown) adSeen(shown, 'OPENED')
@@ -96,7 +99,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     setTellError(null)
     try {
       await featuredApi.hide(salonId)
-      hide(salonId)
+      hide(salonId, name)
       setTelling(false)
       void qc.invalidateQueries({ queryKey: featuredKeys.all })
       onClose()
@@ -118,7 +121,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
       // Gone for her at once: off Home and "See all" too
       if (reason === 'NOT_RIGHT') void qc.invalidateQueries({ queryKey: featuredKeys.all, predicate: (q) => q.queryKey[1] !== 'one' })
       setTelling(false)
-      setSent(reason)
+      setSent(true)
     } catch (e) {
       setTellError(messageOf(e))
     } finally {
@@ -134,9 +137,9 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
   const why = place ? t('featured.why', { place }) : t('featured.whyHere')
   const quiet = (
     <div className="flex flex-wrap items-center justify-center gap-x-4">
-      {input && !failed && salonId && <ShareButton card={input} title={name} url={salonLink(salonId)} quiet />}
-      <button type="button" className={small} onClick={() => (open?.reported ? setSent('done') : setTelling(true))}>
-        {t('cards.tellUs')}
+      {shared && !failed && salonId && <ShareButton card={shared} title={name} text={t('featured.shareText', { salon: name, link: salonLink(salonId) })} quiet />}
+      <button type="button" className={small} onClick={() => setTelling(true)}>
+        {t(open?.reported ? 'cards.tellUsMore' : 'cards.tellUs')}
       </button>
     </div>
   )
@@ -160,7 +163,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
             {t('cards.seeSalon')}
           </Button>
         ) : (
-          <Button variant="secondary" className="w-full" onClick={() => setSent(null)}>
+          <Button variant="secondary" className="w-full" onClick={() => setSent(false)}>
             {t('cards.backToCard')}
           </Button>
         )}

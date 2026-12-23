@@ -29,6 +29,8 @@ export interface AdView {
   prices: AdPrice[] | null
   photoUrl: string | null
   madeWithAi: boolean
+  /** Design 21: the day of the prices (yyyy-MM-dd, India), for the shared picture; an older server sends none */
+  pricesOn?: string | null
   seen: boolean
 }
 

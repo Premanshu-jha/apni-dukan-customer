@@ -133,6 +133,8 @@ function useRefreshAfterChange() {
     qc.setQueryData(bookingKeys.one(booking.id), booking)
     void qc.invalidateQueries({ queryKey: ['bookings'] })
     void qc.invalidateQueries({ queryKey: ['salons', booking.salonId, 'slots'] })
+    // The ads say "you haven't booked it": read again
+    void qc.invalidateQueries({ queryKey: ['featured'] })
   }
 }
 

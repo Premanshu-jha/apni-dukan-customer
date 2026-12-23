@@ -22,9 +22,24 @@ export function Terms() {
           and its quality.
         </p>
         <p>
-          The pictures, words and links on a salon&apos;s cards come from the salon. A link opens outside {BUSINESS.brand},
+          The salon chooses the pictures, words, prices and links on its cards and ads, and is responsible for them. Some
+          drawings and ready lines are made by {BUSINESS.brand}. A link opens outside {BUSINESS.brand},
           and we don&apos;t control that page. If something on a card isn&apos;t right, tap &quot;Tell us&quot; on it. Free
           times on a salon&apos;s web page can be taken by someone else; the app checks again when you book.
+        </p>
+        <p>
+          <strong>How salons are listed.</strong> Nearest first, from the place you choose. Salons that have paused
+          bookings, or whose access to Clozest has ended, aren&apos;t in the list. When you search, salons
+          further away in the city come up only by their own name. No salon can pay to move up. Its plan, its rating or
+          an ad changes nothing in this order.
+        </p>
+        <p>
+          <strong>&quot;Featured nearby&quot; is separate.</strong> These are ads, always marked &quot;Ad&quot;, from
+          salons within 2 km whose Clozest plan or free trial includes them. Home shows one at a time. Salons take
+          turns: first those whose ad you haven&apos;t seen, in an order drawn by lot, then the one you saw longest ago.
+          On Home, the first two salons in your list wait until no other ad is near, and a salon with no free time in
+          the coming days is passed over. A salon can&apos;t pay to be shown more often. An ad isn&apos;t a rating, an
+          award or our recommendation.
         </p>
       </Section>
 

@@ -88,7 +88,7 @@ test('"Don’t show me this ad" takes it off at once and another may come; Undo 
   await page.getByRole('button', { name: 'Tell us' }).click()
   await page.getByRole('button', { name: "Don't show me this ad" }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.getByText("You won't see this ad again.")).toBeVisible()
+  await expect(page.getByText(/You won't see ads from .+ again\./)).toBeVisible()
   await expect(card(page, 'a1')).toHaveCount(0)
   await expect(card(page, 'a2')).toBeVisible()
   expect([...api.featured.hidden]).toEqual(['s7'])

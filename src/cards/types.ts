@@ -68,4 +68,6 @@ export interface CardInput {
   salonKind?: CardSalonKind
   /** Design 21: one to three services at their usual prices */
   prices?: readonly CardPrice[]
+  /** A line under the picture file only ("Prices on ..."), never on the screen */
+  note?: string
 }

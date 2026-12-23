@@ -9,10 +9,10 @@ import { isApp } from '../../lib/platform'
 const FILE = 'clozest-card.png'
 
 /**
- * Share a card as a picture (a birthday card, or an ad with `url`, the salon's own page). It is drawn as soon as the button is on the screen, because a browser opens its
+ * Share a card as a picture (a birthday card, or an ad with `text`: whose it is and the salon's own page). It is drawn as soon as the button is on the screen, because a browser opens its
  * share sheet only straight after a tap. Where files can't be shared, the picture is saved instead.
  */
-export function ShareButton({ card, title: given, url: link, quiet = false, className = '' }: { card: CardInput; title?: string; url?: string; quiet?: boolean; className?: string }) {
+export function ShareButton({ card, title: given, text, quiet = false, className = '' }: { card: CardInput; title?: string; text?: string; quiet?: boolean; className?: string }) {
   const t = useT()
   const [picture, setPicture] = useState<Blob | 'failed' | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -42,13 +42,13 @@ export function ShareButton({ card, title: given, url: link, quiet = false, clas
     if (!picture) return
     const title = given ?? t('cards.happyBirthday')
     if (isApp()) {
-      if ((await sharePngInApp(picture, FILE, title, link)) === 'failed') setNote(t('cards.shareFailed'))
+      if ((await sharePngInApp(picture, FILE, title, text)) === 'failed') setNote(t('cards.shareFailed'))
       return
     }
     const files = [new File([picture], FILE, { type: 'image/png' })]
     if (typeof navigator.share === 'function' && navigator.canShare?.({ files })) {
       // Closed without sending: nothing to say
-      await navigator.share({ files, title, ...(link ? { text: link } : {}) }).catch(() => {})
+      await navigator.share({ files, title, ...(text ? { text } : {}) }).catch(() => {})
       return
     }
     const url = URL.createObjectURL(picture)

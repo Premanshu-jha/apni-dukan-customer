@@ -178,8 +178,8 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
               {t('cards.stopMessages')}
             </button>
           )}
-          <button type="button" className={small} onClick={() => (card?.reported ? setSent(true) : setTelling(true))}>
-            {t('cards.tellUs')}
+          <button type="button" className={small} onClick={() => setTelling(true)}>
+            {t(card?.reported ? 'cards.tellUsMore' : 'cards.tellUs')}
           </button>
         </div>
       )}

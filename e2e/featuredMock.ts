@@ -13,6 +13,7 @@ export interface MockAd {
   prices: { id: string; name: string; icon: string; durationMinutes: number; pricePaise: number; priceIsFrom: boolean; offer: null }[] | null
   photoUrl: string | null
   madeWithAi: boolean
+  pricesOn?: string | null
   seen: boolean
 }
 
@@ -25,7 +26,7 @@ export const adSalon = (over: Record<string, unknown> = {}) => ({
 })
 
 export const ad = (over: Partial<MockAd> = {}): MockAd => ({
-  id: 'a1', salon: adSalon(), salonKind: 'MEN', design: 21, line: null, words: null,
+  id: 'a1', salon: adSalon(), salonKind: 'MEN', design: 21, line: null, words: null, pricesOn: '2026-12-24',
   prices: [
     { id: 'p1', name: 'Haircut', icon: 'HAIRCUT', durationMinutes: 30, pricePaise: 20000, priceIsFrom: false, offer: null },
     { id: 'p2', name: 'Beard trim', icon: 'BEARD', durationMinutes: 15, pricePaise: 10000, priceIsFrom: false, offer: null },

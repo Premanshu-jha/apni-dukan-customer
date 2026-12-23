@@ -6,11 +6,11 @@ import { useT } from '../../i18n'
 import { Toast } from '../saved/Toast'
 import { useHiddenAds } from './hidden'
 
-/** "You won't see this ad again." with Undo, above the tabs, until Undo or leaving the screen. */
+/** "You won't see ads from {salon} again." with Undo, above the tabs, until Undo or leaving the screen. */
 export function HiddenToast() {
   const t = useT()
   const qc = useQueryClient()
-  const { undo, show, done } = useHiddenAds()
+  const { undo, name, show, done } = useHiddenAds()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => () => done(), [done])
@@ -35,7 +35,7 @@ export function HiddenToast() {
       <div className="pointer-events-auto">
         <Toast
           className="shadow-lg"
-          text={undo ? (error ?? t('featured.hidden')) : null}
+          text={undo ? (error ?? t('featured.hidden', { salon: name })) : null}
           act={t('cards.undo')}
           onAct={() => undo && void bringBack(undo)}
         />

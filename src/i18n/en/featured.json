@@ -4,7 +4,7 @@
   "seeAll": "See all",
   "seeAllLabel": "See all ads nearby",
   "pageTitle": "Ads nearby",
-  "intro": "These are ads. Salons get this space with some Clozest plans or in the free trial, each in turn. It isn't a rating or an award.",
+  "intro": "These are ads. Salons get this space with some Clozest plans or in the free trial, each in turn. On Home, the first two salons in your list wait until no other ad is near. It isn't a rating or an award.",
   "newToYou": "New to you",
   "seenBefore": "You've seen these",
   "none": "No salons are featured near {place} now",
@@ -19,10 +19,12 @@
   "dontShow": "Don't show me this ad",
   "orWrong": "Or is something wrong?",
   "notAsShown": "The price or the salon isn't as shown",
-  "hidden": "You won't see this ad again.",
+  "hidden": "You won't see ads from {salon} again.",
   "ourPrices": "Our prices",
   "madeWithAi": "Made with AI",
   "rated": "Rated",
   "noRatings": "No ratings yet",
-  "separate": "Ads are separate and always say Ad."
+  "separate": "Ads are separate and always say Ad.",
+  "pricesOn": "Prices on {date}",
+  "shareText": "{salon} on Clozest. Book your time before you come: {link}"
 }
