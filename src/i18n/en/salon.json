@@ -160,5 +160,12 @@
   "linkPaused": "This salon isn't taking bookings until {time}",
   "linkPausedBody": "You can still look at the salon's page.",
   "linkSeeSalon": "See the salon",
-  "linkDayRead": "Free times on {day}"
+  "linkDayRead": "Free times on {day}",
+  "regGst": "Business registration: GST, {number}",
+  "regUdyam": "Business registration: Udyam, {number}",
+  "regCompany": "Business registration: company, {number}",
+  "regTrade": "Trade licence: yes",
+  "regShop": "Shop registration: yes",
+  "regNone": "Business registration: none given by the salon",
+  "regNotTold": "Business registration: the salon hasn't told us yet"
 }

@@ -19,6 +19,7 @@ import { isApiError } from '../../api/errors'
 import { GoneSalon } from '../saved/GoneSalon'
 import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
 import { StopMessages } from '../saved/StopMessages'
+import { registrationLine } from '../../lib/registrationLine'
 import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
 import { useServicesLastHere } from '../../api/bookings'
 import { daysShown } from '../../api/salons'
@@ -341,6 +342,8 @@ export function SalonPage() {
         </section>
       )}
       <StopMessages key={id} id={id} stopped={s.messagesStopped} can={s.messagesStopped === true || salon.data.offerMessages != null} />
+      {/* The page's last line, always */}
+      <p className="text-sm text-muted break-words">{registrationLine(s.registration)}</p>
     </Page>
   )
 }

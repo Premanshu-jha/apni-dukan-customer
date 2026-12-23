@@ -194,6 +194,8 @@ export interface SalonDetails {
   saved?: boolean
   /** Whether I stopped all its reminders, wishes and offers. Missing from older backends: nothing is offered then. */
   messagesStopped?: boolean
+  /** The business registration the owner told us of, for the page's last line. Missing from older backends. */
+  registration?: { paper: string; number?: string | null }
 }
 
 export interface SalonService {
