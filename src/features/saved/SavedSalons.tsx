@@ -129,7 +129,7 @@ function SavedCard({ row, readAt, onTakeOff }: { row: SavedSalon; readAt: number
       <Link to={`/salons/${row.id}`} className="flex min-w-0 flex-1 gap-3">
         <SalonPhoto url={s.photoUrl} name={row.name} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="line-clamp-2 font-semibold break-words">{row.name}</span>
+          <span className="font-semibold break-words">{row.name}</span>
           <span className="truncate text-sm text-muted">{s.addressLine ? `${s.addressLine}, ` : ''}{s.area}</span>
           {row.state === 'PAUSED' && row.pausedUntil && <span className="text-sm text-warn">{t('salon.pausedUntil', { time: dateTimeIst(row.pausedUntil) })}</span>}
           {row.state === 'NOT_TAKING_BOOKINGS' && <span className="text-sm text-warn">{t('salon.notTakingOnline')}</span>}

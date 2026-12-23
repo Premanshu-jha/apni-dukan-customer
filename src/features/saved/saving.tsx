@@ -17,6 +17,9 @@ export function useSaveFailure() {
   }
 }
 
+/** How long "Saved. It's on your Home now." stays. */
+const SAVED_NOTE_MS = 10_000
+
 /**
  * Saving from a salon's page: the heart on the photo, and what it said last. `saved` is undefined with a backend that
  * can't save: no heart then.
@@ -28,6 +31,12 @@ export function useSalonSave(id: string, saved: boolean | undefined) {
   const heart = useRef<HTMLButtonElement>(null)
   // One salon's note never shows on another's page
   useEffect(() => setNote(null), [id])
+  // "Saved" goes by itself (the heart can still take it off), so it doesn't cover the page for good; a failure stays
+  useEffect(() => {
+    if (!note || !('done' in note)) return
+    const gone = window.setTimeout(() => setNote(null), SAVED_NOTE_MS)
+    return () => window.clearTimeout(gone)
+  }, [note])
   const set = (wanted: boolean) => {
     // A second tap while the first is on its way changes nothing
     if (save.isPending) return
