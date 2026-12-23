@@ -908,6 +908,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — privacy, Terms and agreement words for salon cards
+
+- The privacy policy, the agreement and the Terms say what is counted about salons' cards, who checks them and what
+  happens to them when an account is deleted. Six languages (the Terms in English). The policy date is set at release.
+
 ### Unreleased — a salon's own picture on its card
 
 - A salon's own photo (once checked) is shown whole, with its line or words under it and "Made with AI" where it
