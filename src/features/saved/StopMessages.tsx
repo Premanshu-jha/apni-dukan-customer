@@ -6,19 +6,23 @@ import { useT } from '../../i18n'
 
 /**
  * At the bottom of a salon's page: "Stop messages from this salon" (its reminders, wishes and offers only), or, once
- * stopped, that it is and "Start again". `stopped` is undefined with a backend that can't: nothing then.
+ * stopped, that it is and "Start again". `stopped` is undefined with a backend that can't: nothing then. `can`: the
+ * salon can message them (what shows the offer switch: a completed visit), or they stopped it already.
  */
-export function StopMessages({ id, stopped }: { id: string; stopped: boolean | undefined }) {
+export function StopMessages({ id, stopped, can }: { id: string; stopped: boolean | undefined; can: boolean }) {
   const t = useT()
   const messages = useSalonMessages()
   const [again, setAgain] = useState(false)
+  // Once shown it stays for this visit of the page, so "Start again" is still answered here
+  const [shown, setShown] = useState(can)
+  if (can && !shown) setShown(true)
   const box = useRef<HTMLElement>(null)
   const acted = useRef(false)
   // The button tapped goes away with the change: the focus stays with the part that answers it
   useEffect(() => {
     if (acted.current) box.current?.querySelector('button')?.focus()
   }, [stopped])
-  if (stopped === undefined) return null
+  if (stopped === undefined || !(can || shown)) return null
   const set = (on: boolean) => {
     if (messages.isPending) return
     acted.current = true

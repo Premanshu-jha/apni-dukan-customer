@@ -340,7 +340,7 @@ export function SalonPage() {
           )}
         </section>
       )}
-      <StopMessages id={id} stopped={s.messagesStopped} />
+      <StopMessages key={id} id={id} stopped={s.messagesStopped} can={s.messagesStopped === true || salon.data.offerMessages != null} />
     </Page>
   )
 }

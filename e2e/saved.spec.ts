@@ -160,6 +160,7 @@ test('stop messages from one salon, see it under You, and start again', async ({
 
 test('offline, stopping says so and changes nothing; stopped salons page, one without a page', async ({ page, context, api }) => {
   await signedIn(context, api)
+  api.visitedS1 = true
   await page.goto('/salons/s1')
   await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toBeVisible()
   await context.route(`${API}/api/v1/salons/s1/messages`, (route) => route.abort())
@@ -175,6 +176,14 @@ test('offline, stopping says so and changes nothing; stopped salons page, one wi
   await expect(items.first().getByRole('link')).toHaveCount(0)
   await page.getByRole('button', { name: 'Show more salons' }).click()
   await expect(items).toHaveCount(31)
+})
+
+test("a salon never visited can't message them: no stop line", async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.visitedS1 = false
+  await page.goto('/salons/s1')
+  await expect(page.getByLabel(/Haircut/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toHaveCount(0)
 })
 
 test('a backend from before saving: no heart, no row, no stop line, and nothing broken', async ({ page, context, api }) => {
