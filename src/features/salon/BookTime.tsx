@@ -70,6 +70,8 @@ export function BookTime() {
     pickBarber(next && ready ? { ...next, services: draft.serviceIds } : null)
   }
   const dayLoads = useDayLoads(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
+  // The same answer the times are drawn from (shared cache), for the picked time's price on the button
+  const slots = useSlots(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
   // The link's day is one the salon takes bookings for: it is shown as it is, even when nothing is free on it
   const lastDay = addDays(todayIst(), daysShown(salon.data?.maxDaysAhead) - 1)
   const onLinkDay = link !== null && !chose && date === link.asked && link.asked <= lastDay
@@ -93,8 +95,7 @@ export function BookTime() {
   }, [ready, barber, chose, jumpedFrom, dayLoads, date, onLinkDay, pickDate])
 
   // Why the link's day has nothing to book, if it hasn't
-  const linkSlots = useSlots(id, ready && link ? draft.serviceIds : [], date, undefined, barber?.id)
-  const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > linkSlots.dataUpdatedAt ? salon.data.pausedUntil : null
+  const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > slots.dataUpdatedAt ? salon.data.pausedUntil : null
   const weekday = ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
   const hours = salon.data?.hours.find((h) => h.weekday === weekday)
   const closed = salon.data ? salon.data.closedDates.includes(date) || (salon.data.hours.length > 0 && !hours) : false
@@ -106,12 +107,12 @@ export function BookTime() {
         ? null
         : closed
           ? { kind: 'closed' }
-          : !barber && linkSlots.data && linkSlots.data.starts.length === 0
+          : !barber && slots.data && slots.data.starts.length === 0
             ? { kind: 'full' }
             : null
   const first = useFirstFree(id, ready ? draft.serviceIds : [], date, dayLoads, blocked !== null && blocked.kind !== 'paused')
   const morningFull = onLinkDay && !blocked && date !== todayIst() && hours !== undefined && hours.open < '12:00' &&
-    (linkSlots.data?.starts.length ?? 0) > 0 && linkSlots.data!.starts.every((s) => s.time >= '12:00')
+    (slots.data?.starts.length ?? 0) > 0 && slots.data!.starts.every((s) => s.time >= '12:00')
 
   if (!ready) return <Navigate to={`/salons/${id}`} replace />
 
@@ -123,6 +124,8 @@ export function BookTime() {
 
   const withBarbers = canChoose(list.data)
   const price = (services.data ?? []).filter((x) => draft.serviceIds.includes(x.id)).reduce((sum, x) => sum + x.pricePaise, 0)
+  const start = slots.data?.starts.find((s) => s.startAt === draft.startAt)
+  const startPaise = start && (slots.data?.reward && typeof start.rewardTotalPaise === 'number' ? start.rewardTotalPaise : start.pricePaise)
 
   return (
     <Page
@@ -145,7 +148,11 @@ export function BookTime() {
           />
         ) : (
           <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
-            {draft.startAt ? t('salon.continueWith', { time: timeIst(draft.startAt) }) : t('salon.pickTime')}
+            {!draft.startAt
+              ? t('salon.pickTime')
+              : typeof startPaise === 'number'
+                ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
+                : t('salon.continueWith', { time: timeIst(draft.startAt) })}
           </Button>
         )
       }
@@ -260,6 +267,7 @@ export function BookTime() {
           maxDaysAhead={salon.data?.maxDaysAhead}
           closedDates={salon.data?.closedDates}
           priceIsFrom={isFrom}
+          offers={salon.data?.offers}
           onDate={(d) => {
             setTaken(false)
             setChose(true)

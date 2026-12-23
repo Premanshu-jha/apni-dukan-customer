@@ -1,11 +1,14 @@
 import { Directions } from '../bookings/Directions'
 import { useEffect, useRef, useState } from 'react'
+import type { Offer, OfferPrice } from '../../api/types'
+import { isCut, LowestLine } from './price'
+import { AboutSalon } from './AboutSalon'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
 import { Banner, Button, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, weekdayName } from '../../lib/ist'
-import { offerWhat, offerWhen, ratingText } from '../../lib/salonCard'
+import { offerWhen, ratingText } from '../../lib/salonCard'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceIcon } from '../../components/ServiceIcon'
@@ -19,12 +22,35 @@ import { isApiError } from '../../api/errors'
 import { GoneSalon } from '../saved/GoneSalon'
 import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
 import { StopMessages } from '../saved/StopMessages'
-import { registrationLine } from '../../lib/registrationLine'
 import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
 import { useServicesLastHere } from '../../api/bookings'
 import { daysShown } from '../../api/salons'
 import { todayIst, addDays } from '../../lib/ist'
 import { dayParam, type LinkDayState } from '../../lib/linkDay'
+
+/** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
+function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
+  const t = useT()
+  const now = rupees(price.offerPricePaise, price.priceIsFrom)
+  const [before, after = ''] = t('salon.priceOn', { when, price: '\u0000' }).split('\u0000')
+  const was = isCut(price) ? rupees(price.lowestPricePaise, price.lowestPriceIsFrom) : null
+  return (
+    <span className="block text-sm text-muted">
+      {before}
+      {was ? (
+        <>
+          <span aria-hidden>
+            <s>{was}</s> {now}
+          </span>
+          <span className="sr-only">{t('salon.wasNow', { was, now })}</span>
+        </>
+      ) : (
+        now
+      )}
+      {after}
+    </span>
+  )
+}
 
 /** From this many characters a name may not fit the header's two lines on a 360 px phone. */
 const LONG_NAME = 40
@@ -150,8 +176,15 @@ export function SalonPage() {
   const picked = draft?.salonId === id ? draft.serviceIds : []
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
-  const paise = chosen.reduce((sum, x) => sum + x.pricePaise, 0)
-  const isFrom = chosen.some((x) => x.priceIsFrom)
+  // With the chosen services' offer prices (only one offer's together, so the sum can really be had): "from", as an
+  // offer is only for its days and hours
+  const offerIds = new Set(chosen.flatMap((x) => (x.offerPrice && x.offerPrice.offerPricePaise < x.pricePaise ? [x.offerPrice.offerId] : [])))
+  const offered = offerIds.size === 1
+  const paise = chosen.reduce(
+    (sum, x) => sum + (offered && x.offerPrice && offerIds.has(x.offerPrice.offerId) ? Math.min(x.pricePaise, x.offerPrice.offerPricePaise) : x.pricePaise),
+    0,
+  )
+  const isFrom = offered || chosen.some((x) => x.priceIsFrom)
   const paused = s.pausedUntil !== null && Date.parse(s.pausedUntil) > now
   const off = s.notTakingBookings === true
   const names = new Map(services.data.map((x) => [x.id, serviceName(x.name)]))
@@ -159,6 +192,25 @@ export function SalonPage() {
   const ownLink = openedFromItsLink(location.pathname) || (location.state as { ownLink?: boolean } | null)?.ownLink === true
   const linkBar = ownLink && s.saved === false && !chosen.length && !off && !paused && services.data.length > 0
   const pill = s.saved !== undefined && !linkBar
+  // An older backend's offers carry no prices: nothing is said about them (never a "% off" the app can't stand behind)
+  // "Offers" lists only the services really cheaper; the rest of each offer's prices stand under "Different price"
+  const offers = (s.offers ?? []).filter((o) => o.prices?.length)
+  const part = (lower: boolean) =>
+    offers.map((o) => ({ o, prices: o.prices!.filter((p) => p.lower === lower) })).filter((x) => x.prices.length > 0)
+  const cheaper = part(true)
+  const other = part(false)
+  const offerCard = ({ o, prices }: { o: Offer; prices: OfferPrice[] }, lower: boolean) => {
+    const lines = prices.map((p) => `${names.get(p.serviceId) ?? ''} ${rupees(p.offerPricePaise, p.priceIsFrom)}`.trim())
+    const more = lines.length - 3
+    return (
+      <p key={o.id} className={`rounded-xl border bg-surface px-4 py-3 ${lower ? 'border-accent/45 border-l-4 border-l-accent' : 'border-line'}`}>
+        {lower && o.percentShown != null && <span className="font-semibold text-accent">{t('salon.percentOff', { percent: o.percentShown })} </span>}
+        <span className="font-medium">{[...lines.slice(0, 3), ...(more > 0 ? [t('misc.servicesMore', { count: more })] : [])].join(', ')}</span>
+        <span className="block text-sm text-muted">{t('salon.offerWhenNote', { when: offerWhen(o) })}</span>
+      </p>
+    )
+  }
+  const offersTitle = cheaper.length === 0 && other.length > 0 ? t('salon.differentPrice') : t('salon.offers')
 
   return (
     <Page
@@ -243,17 +295,14 @@ export function SalonPage() {
       {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward) */}
       {s.myReward && <p className="text-sm font-semibold text-accent">{t('salon.myReward', { percent: s.myReward.percent })}</p>}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}
-      {((s.offers?.length ?? 0) > 0 || (s.offerMessages ?? null) !== null) && (
+      {(offers.length > 0 || (s.offerMessages ?? null) !== null) && (
         <section aria-labelledby="offers-title" className="flex flex-col gap-2">
           <h2 id="offers-title" className="text-lg font-semibold">
-            {t('salon.offers')}
+            {offersTitle}
           </h2>
-          {(s.offers ?? []).map((o) => (
-            <p key={o.id} className="rounded-xl border border-accent/45 border-l-4 border-l-accent bg-surface px-4 py-3">
-              <span className="font-semibold text-accent">{t('salon.percentOff', { percent: o.percentOff })}</span> {offerWhat(o, names)}
-              <span className="block text-sm text-muted">{t('salon.offerWhenNote', { when: offerWhen(o) })}</span>
-            </p>
-          ))}
+          {cheaper.map((x) => offerCard(x, true))}
+          {cheaper.length > 0 && other.length > 0 && <h3 className="mt-1 font-semibold">{t('salon.differentPrice')}</h3>}
+          {other.map((x) => offerCard(x, false))}
           {(s.offerMessages ?? null) !== null && (
             <Switch
               label={t('salon.offerMessagesLabel')}
@@ -283,10 +332,14 @@ export function SalonPage() {
             {services.data.map((x) => {
               const on = picked.includes(x.id)
               const full = !on && picked.length >= MAX_SERVICES
+              const op = x.offerPrice
+              const offer = op ? s.offers?.find((o) => o.id === op.offerId) : undefined
+              // Its price at the offer's times, under the row: when it is cheaper, or simply not today's price
+              const at = op && offer && (isCut(op) || op.offerPricePaise !== x.pricePaise) ? op : null
               return (
                 <li key={x.id}>
                   <label
-                    className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 ${on ? 'border-brand bg-brand/10' : 'border-line bg-surface'} ${full ? 'opacity-50' : ''}`}
+                    className={`flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 ${on ? 'border-brand bg-brand/10' : 'border-line bg-surface'} ${full ? 'opacity-50' : ''}`}
                   >
                     <input
                       type="checkbox"
@@ -300,14 +353,16 @@ export function SalonPage() {
                       <span className="block font-medium">{serviceName(x.name)}</span>
                       <span className="text-sm text-muted">{duration(x.durationMinutes)}</span>
                     </span>
-                    {x.offerPricePaise != null ? (
-                      <span className="text-right">
-                        <s className="block text-sm text-muted">{rupees(x.pricePaise, x.priceIsFrom)}</s>
-                        <span className="font-semibold text-accent">{rupees(x.offerPricePaise, x.priceIsFrom)}</span>
-                        <span className="block text-xs text-muted">{t('salon.inOfferHours')}</span>
+                    {/* Today's price; an offer's price, for its days and hours, is on the line under it */}
+                    <span className="ml-auto text-right">
+                      <span aria-hidden={at ? true : undefined} className="font-semibold">{rupees(x.pricePaise, x.priceIsFrom)}</span>
+                      {at && <span className="sr-only">{t('salon.todayPrice', { price: rupees(x.pricePaise, x.priceIsFrom) })}</span>}
+                    </span>
+                    {at && (
+                      <span className="block basis-full text-right">
+                        <DatedPrice price={at} when={offerWhen(offer!)} />
+                        <LowestLine price={at} beside />
                       </span>
-                    ) : (
-                      <span className="font-semibold">{rupees(x.pricePaise, x.priceIsFrom)}</span>
                     )}
                   </label>
                 </li>
@@ -342,8 +397,7 @@ export function SalonPage() {
         </section>
       )}
       <StopMessages key={id} id={id} stopped={s.messagesStopped} can={s.messagesStopped === true || salon.data.offerMessages != null} />
-      {/* The page's last line, always */}
-      <p className="text-sm text-muted break-words">{registrationLine(s.registration)}</p>
+      <AboutSalon registration={s.registration} />
     </Page>
   )
 }

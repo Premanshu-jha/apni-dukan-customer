@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { storage } from '../lib/storage'
 import { todayIst } from '../lib/ist'
+import type { OfferPrice, RewardPrice, Slot, Slots } from '../api/types'
 
 const KEY = 'ad.draft'
 
@@ -50,6 +51,32 @@ export interface SlotPrice {
   rewardTotalPaise?: number | null
   /** The reward's percent (the free times' `reward`), when the customer has one here. */
   rewardPercent?: number | null
+  /** This time's offer lines, when an offer prices it (a draft saved before has none). */
+  lines?: OfferPrice[]
+  /** The total to cross out here; missing when nothing is really cheaper. */
+  lowestTotalPaise?: number
+  /** The services the reward prices at this time, when the backend says which (their offer lines are not in `lines`). */
+  rewardLines?: RewardPrice[]
+}
+
+/** A free time's price as the draft keeps it (nothing worked out here); null from a backend that sends no price. */
+export function slotPriceOf(slots: Slots, s: Slot): SlotPrice | null {
+  if (typeof s.pricePaise !== 'number') return null
+  const rewardPercent = slots.reward?.percent ?? null
+  const rewarded = rewardPercent !== null && typeof s.rewardTotalPaise === 'number' ? s.rewardServiceIds : undefined
+  const lines = s.offerIds?.length
+    ? slots.offerPrices?.filter((p) => p.offerId !== null && s.offerIds!.includes(p.offerId) && !rewarded?.includes(p.serviceId))
+    : undefined
+  return {
+    startAt: s.startAt,
+    pricePaise: s.pricePaise,
+    listPricePaise: s.listPricePaise ?? null,
+    rewardTotalPaise: rewardPercent === null ? null : (s.rewardTotalPaise ?? null),
+    rewardPercent,
+    ...(lines?.length ? { lines } : {}),
+    ...(rewarded ? { rewardLines: (slots.rewardPrices ?? []).filter((r) => rewarded.includes(r.serviceId)) } : {}),
+    ...(typeof s.lowestTotalPaise === 'number' ? { lowestTotalPaise: s.lowestTotalPaise } : {}),
+  }
 }
 
 interface DraftState {

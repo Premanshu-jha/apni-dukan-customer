@@ -889,6 +889,17 @@ So a parlour or a spa feels at home too. Words only: field names and the API are
 
 - The lines about who serves a booking now use the person's name or "someone", in all six languages. Scenario rows
   ST1–ST3.
+### Unreleased — the lowest price before an offer (needs backend `feat/part-a-2026-12`; the backend goes live first)
+
+- **A price is crossed out only when it is really lower** than the lowest of the 30 days before the offer, with that
+  price written under it (a rule from 1 January 2027). "% off" only when the backend says so. Salon list badge, salon
+  page, Pick a time, Confirm, Move; the booking page shows what each service costs.
+- **The price is on the Continue button**; times carry no offer mark.
+- **Moving sends the price shown**; if it changed, nothing moves and the new price is shown.
+- **End of the salon page:** how to complain, how salons are ordered, business registration.
+- **After review:** "Offers" lists only the services really cheaper; a salon-page row keeps today's price, with the
+  offer under it. Pick a time says one price for an offer's hours only when every time in them costs the same, and
+  crosses out no offer total. The registration line is on every salon.
 
 ### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
 

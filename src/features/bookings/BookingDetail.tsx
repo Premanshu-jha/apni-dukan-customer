@@ -22,6 +22,7 @@ import { CallUs } from '../help/CallUs'
 import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
+import { WasNow } from '../salon/price'
 
 /** The reason the backend gives a missed mark the salon took back (SalonDayService.undoNoShow). */
 const NO_SHOW_UNDONE = 'No-show undone'
@@ -104,6 +105,13 @@ export function BookingDetail() {
   const minutes = b.services.reduce((sum, s) => sum + s.durationMinutes, 0)
   // A line priced with the customer's loyalty reward (its percent on it), if the booking used one
   const rewardLine = b.services.find((s) => s.pricedAs === 'LOYALTY' && typeof s.loyaltyPercent === 'number')
+  // Her booking shows what she pays: an offer's price stands alone. Only the loyalty reward crosses out the price
+  // before it, and the total only when no offer is part of it
+  const offerBooked = b.services.filter((s) => s.pricedAs === 'OFFER' || s.offerPrice)
+  const struckTotal = rewardLine && offerBooked.length === 0 ? (b.totalListPricePaise ?? null) : null
+  // Some really cheaper and some not: the cheaper ones are named, up to two (all, none or more: the prices say it)
+  const cheaper = offerBooked.filter((s) => s.offerPrice?.lower)
+  const namedCheaper = cheaper.length < offerBooked.length && cheaper.length <= 2 ? cheaper : []
   const withinHour = minutesUntil(b.startsAt) < NO_MOVE_MIN
   // The salon gave it to someone else than the one they chose, and they haven't answered
   const changed = !gone && b.status === 'CONFIRMED' && b.barberChanged === true && !!b.barber && !!b.requestedBarber
@@ -301,8 +309,11 @@ export function BookingDetail() {
                 </span>
               </span>
               <span>
-                {s.listPricePaise != null && <s className="text-sm text-muted">{rupees(s.listPricePaise, s.priceIsFrom)}</s>}{' '}
-                <span className={s.listPricePaise != null ? 'text-accent' : ''}>{rupees(s.pricePaise, s.priceIsFrom)}</span>
+                {s.pricedAs === 'LOYALTY' && s.listPricePaise != null ? (
+                  <WasNow was={rupees(s.listPricePaise, s.priceIsFrom)} now={rupees(s.pricePaise, s.priceIsFrom)} />
+                ) : (
+                  rupees(s.pricePaise, s.priceIsFrom)
+                )}
               </span>
             </li>
           ))}
@@ -310,18 +321,19 @@ export function BookingDetail() {
         <div className="flex justify-between border-t border-line pt-2 font-semibold">
           <span>{t('bookings.totalAbout', { duration: duration(minutes) })}</span>
           <span>
-            {b.totalListPricePaise != null && (
-              <s className="font-normal text-muted">{rupees(b.totalListPricePaise, b.priceIsFrom)}</s>
-            )}{' '}
-            <span className={b.totalListPricePaise != null ? 'text-accent' : ''}>{rupees(b.totalPricePaise, b.priceIsFrom)}</span>
+            {struckTotal !== null ? (
+              <WasNow was={rupees(struckTotal, b.priceIsFrom)} now={rupees(b.totalPricePaise, b.priceIsFrom)} wasClass="font-normal text-muted" />
+            ) : (
+              rupees(b.totalPricePaise, b.priceIsFrom)
+            )}
           </span>
         </div>
-        {/* What lowered it: the loyalty reward (its lines say so), the salon's offer, or both (an older backend's lines
-            carry no pricedAs: an offer, as before) */}
         {rewardLine && <p className="text-sm text-accent">{t('bookings.rewardPrice', { percent: rewardLine.loyaltyPercent ?? '' })}</p>}
-        {b.totalListPricePaise != null && (!rewardLine || b.services.some((s) => s.pricedAs === 'OFFER')) && (
-          <p className="text-sm text-accent">{t('bookings.offerPrice')}</p>
-        )}
+        {namedCheaper.map((s) => (
+          <p key={s.serviceId} className="text-sm text-accent">
+            {t('salon.servicePriceAtTime', { service: serviceName(s.name), price: rupees(s.pricePaise, s.priceIsFrom) })}
+          </p>
+        ))}
         {!walkIn && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
       </Card>
 

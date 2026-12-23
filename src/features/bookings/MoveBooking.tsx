@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBooking, useMoveBooking } from '../../api/bookings'
-import { useSalon } from '../../api/salons'
+import { useSalon, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
-import type { ChosenBarber, SlotPrice } from '../../store/bookingDraft'
+import { serviceName } from '../../lib/serviceName'
+import { isCut, LowestLine, WasNow } from '../salon/price'
+import { slotPriceOf, type ChosenBarber, type SlotPrice } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from '../salon/SlotGrid'
 import { BarberPicker, canChoose, type Chosen } from '../salon/BarberPicker'
 import { BusyLegend } from '../salon/busy'
@@ -25,7 +27,7 @@ export function MoveBooking() {
   const [date, setDate] = useState<string | null>(null)
   const [startAt, setStartAt] = useState<string | null>(null)
   // The picked time's price (a move is priced again for its new time: the salon's offer there, or none)
-  const [price, setPrice] = useState<SlotPrice | null>(null)
+  const [pickedPrice, setPrice] = useState<SlotPrice | null>(null)
   const [taken, setTaken] = useState(false)
   // Someone else chosen after a time: a time he isn't free at is taken off, and nobody took it
   const switched = useRef(false)
@@ -58,6 +60,14 @@ export function MoveBooking() {
     if (!timesPending) switched.current = false
   }, [timesPending, barber?.id])
   const [chosenNow, setChosenNow] = useState(false)
+  // The free times as read now (the same read as the times below): a price changed meanwhile shows the new one
+  const slots = useSlots(loaded?.salonId ?? '', startAt ? serviceIds : [], shownDate, loaded?.id, barber?.id)
+  const fresh = slots.data?.starts.find((s) => s.startAt === startAt)
+  const price = fresh && slots.data ? slotPriceOf(slots.data, fresh) : pickedPrice
+  // What the booking would cost there, with the reward it holds
+  const newTotal = price && price.startAt === startAt ? (price.rewardTotalPaise ?? price.pricePaise) : undefined
+  // Refused for the price: Move waits until the prices are read again
+  const rereading = isApiError(move.error, 'PRICE_CHANGED') && slots.isFetching
   const dayLoads = useDayLoads(loaded?.salonId ?? '', serviceIds, shownDate, loaded?.id, barber?.id)
 
   if (booking.isPending) {
@@ -110,11 +120,12 @@ export function MoveBooking() {
         <Button
           className="w-full"
           disabled={!startAt || timesPending}
-          busy={move.isPending}
+          busy={move.isPending || rereading}
           onClick={() =>
             startAt &&
+            !rereading &&
             move.mutate(
-              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null },
+              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, expectedPricePaise: newTotal },
               {
                 // The booking page says it worked ("Moved to Tue 2 Dec, 5:30 PM"), at the top, in focus
                 onSuccess: (moved) => navigate(`/bookings/${id}`, { replace: true, state: { movedTo: moved.startsAt } }),
@@ -134,22 +145,47 @@ export function MoveBooking() {
         <span className="text-ink">{dateTimeIst(b.startsAt)}</span>
         {t('bookings.nowAfter', { salon: b.salonName })}
       </p>
-      {startAt && price && price.startAt === startAt && price.pricePaise !== b.totalPricePaise && (
-        <p role="status">
-          {t('bookings.priceAt', { time: timeIst(startAt) })}
-          <strong>{rupees(price.pricePaise, b.priceIsFrom)}</strong>{' '}
-          <span className="text-muted">{t('bookings.priceNow', { price: rupees(b.totalPricePaise, b.priceIsFrom) })}</span>{' '}
-          {price.listPricePaise !== null ? (
-            <span className="text-accent">{t('bookings.offerCovers')}</span>
-          ) : (
-            t('bookings.offerNotCovers')
-          )}
-        </p>
+      {startAt && price && newTotal !== undefined && newTotal !== b.totalPricePaise && (
+        <div role="status" className="flex flex-col gap-1">
+          <p>
+            {t('bookings.priceAt', { time: timeIst(startAt) })}
+            <strong>
+              {price.lowestTotalPaise !== undefined ? (
+                <WasNow was={rupees(price.lowestTotalPaise, b.priceIsFrom)} now={rupees(newTotal, b.priceIsFrom)} />
+              ) : (
+                rupees(newTotal, b.priceIsFrom)
+              )}
+            </strong>{' '}
+            <span className="text-muted">{t('bookings.priceNow', { price: rupees(b.totalPricePaise, b.priceIsFrom) })}</span>{' '}
+            {price.lowestTotalPaise !== undefined && <span className="text-accent">{t('bookings.offerCovers')}</span>}
+            {/* Said only when this booking was really cheaper with an offer that the new time is outside */}
+            {price.listPricePaise === null && !price.lines && b.services.some((s) => s.offerPrice?.lower) && t('bookings.offerNotCovers')}
+          </p>
+          {/* The new price stands beside what she pays today: each offer service with its 30-day lowest, crossed out
+              only when really cheaper */}
+          {price.lines?.filter((line) => line.lowestPricePaise !== null).map((line) => (
+            <p key={line.serviceId} className="flex flex-wrap justify-between gap-x-3 text-sm">
+              <span>{serviceName(b.services.find((s) => s.serviceId === line.serviceId)?.name ?? '')}</span>
+              <span className="ml-auto text-right">
+                {isCut(line) ? (
+                  <WasNow was={rupees(line.lowestPricePaise, line.lowestPriceIsFrom)} now={rupees(line.offerPricePaise, line.priceIsFrom)} />
+                ) : (
+                  rupees(line.offerPricePaise, line.priceIsFrom)
+                )}
+                <LowestLine price={line} beside />
+              </span>
+            </p>
+          ))}
+        </div>
       )}
       {taken && !startAt && !move.isError && <Banner tone="warn">{t('bookings.timeNotFree')}</Banner>}
       {move.isError && (
         <Banner tone="bad">
-          {isApiError(move.error, 'SLOT_TAKEN') ? (barber ? t('barber.taken', { name: barber.name }) : t('bookings.slotTaken')) : messageOf(move.error)}
+          {isApiError(move.error, 'SLOT_TAKEN')
+            ? (barber ? t('barber.taken', { name: barber.name }) : t('bookings.slotTaken'))
+            : isApiError(move.error, 'PRICE_CHANGED') && typeof move.error.details.pricePaise === 'number'
+              ? t('bookings.priceChanged', { price: rupees(move.error.details.pricePaise, b.priceIsFrom) })
+              : messageOf(move.error)}
         </Banner>
       )}
       {gone && <Banner tone="info">{t('barber.gone', { name: gone.name })}</Banner>}
@@ -172,6 +208,8 @@ export function MoveBooking() {
       />
       <SlotGrid
         salonId={b.salonId}
+        offers={salon.data?.offers}
+        priceIsFrom={b.priceIsFrom}
         serviceIds={serviceIds}
         barber={barber ? { ...barber, photoUrl: list.data?.barbers.find((x) => x.id === barber.id)?.photoUrl ?? (b.barber?.id === barber.id ? b.barber.photoUrl : null) } : null}
         onAnyone={() => choose(null)}

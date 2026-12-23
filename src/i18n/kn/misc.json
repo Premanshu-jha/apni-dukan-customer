@@ -41,12 +41,6 @@
   "monthNov": "ನವೆಂ",
   "monthDec": "ಡಿಸೆಂ",
   "shortDate": "{day} {month}",
-  "offerFrom": "{date} ರಿಂದ {percent}% ಕಡಿಮೆ",
-  "offerToday": "{percent}% ಕಡಿಮೆ · ಇಂದು",
-  "offerTill": "{percent}% ಕಡಿಮೆ · {date} ವರೆಗೆ",
-  "offerAllServices": "ಎಲ್ಲಾ ಸೇವೆಗಳಿಗೆ",
-  "offerOnServices": "{names} ಗೆ",
-  "offerSomeServices": "ಕೆಲವು ಸೇವೆಗಳಿಗೆ",
   "placeHome": "ಮನೆ",
   "placeWork": "ಆಫೀಸ್",
   "placeSaved": "ಸೇವ್ ಮಾಡಿದ ಜಾಗ",
@@ -107,5 +101,7 @@
   "monthShortSep": "ಸೆಪ್ಟೆಂ",
   "monthShortOct": "ಅಕ್ಟೋ",
   "monthShortNov": "ನವೆಂ",
-  "monthShortDec": "ಡಿಸೆಂ"
+  "monthShortDec": "ಡಿಸೆಂ",
+  "badge": "{service} {price} · {when}",
+  "dayTimes": "{date}, {from} ರಿಂದ {to} ವರೆಗೆ"
 }

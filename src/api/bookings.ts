@@ -279,8 +279,11 @@ export function useMoveBooking() {
   const qc = useQueryClient()
   return useMutation({
     /** staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null }) =>
-      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, { body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}) } }),
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; expectedPricePaise?: number }) =>
+      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
+        // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
+        body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
+      }),
     onSuccess: refresh,
     onError: (e, v) => {
       slotsGone(e, v.salonId)

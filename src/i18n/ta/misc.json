@@ -41,12 +41,6 @@
   "monthNov": "நவ",
   "monthDec": "டிச",
   "shortDate": "{day} {month}",
-  "offerFrom": "{date} முதல் {percent}% தள்ளுபடி",
-  "offerToday": "{percent}% தள்ளுபடி · இன்று",
-  "offerTill": "{percent}% தள்ளுபடி · {date} வரை",
-  "offerAllServices": "எல்லா சர்வீஸ்களுக்கும்",
-  "offerOnServices": "{names}-க்கு",
-  "offerSomeServices": "சில சர்வீஸ்களுக்கு",
   "placeHome": "வீடு",
   "placeWork": "வேலை இடம்",
   "placeSaved": "சேமித்த இடம்",
@@ -107,5 +101,7 @@
   "monthShortSep": "செப்",
   "monthShortOct": "அக்",
   "monthShortNov": "நவ",
-  "monthShortDec": "டிச"
+  "monthShortDec": "டிச",
+  "badge": "{service} {price} · {when}",
+  "dayTimes": "{date}, {from} முதல் {to} வரை"
 }

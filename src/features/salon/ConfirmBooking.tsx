@@ -7,7 +7,8 @@ import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
-import { useDraft } from '../../store/bookingDraft'
+import { slotPriceOf, useDraft } from '../../store/bookingDraft'
+import { isCut, LowestLine, WasNow } from './price'
 import { useSession } from '../../store/session'
 import { authApi } from '../../api/auth'
 import { rememberAfterEmail, rememberReturn } from '../auth/flow'
@@ -131,21 +132,13 @@ export function ConfirmBooking() {
   // made; an offer ended in the last seconds shows on the booking's page
   const fresh = slots.data?.starts.find((s) => s.startAt === draft.startAt)
   // With the customer's loyalty reward: the backend's total for this time with it (the app works nothing out)
-  const freshReward = slots.data?.reward?.percent ?? null
-  const freshPrice = fresh && typeof fresh.pricePaise === 'number'
-    ? {
-        startAt: fresh.startAt,
-        pricePaise: fresh.pricePaise,
-        listPricePaise: fresh.listPricePaise ?? null,
-        rewardTotalPaise: freshReward === null ? null : (fresh.rewardTotalPaise ?? null),
-        rewardPercent: freshReward,
-      }
-    : null
+  const freshPrice = fresh && slots.data ? slotPriceOf(slots.data, fresh) : null
   const picked = draft.price && draft.price.startAt === draft.startAt && liveIds.length === draft.serviceIds.length ? draft.price : null
   // Read again and the time isn't there any more (taken, or now too soon): no price is claimed for it
   const timeGone = Boolean(slots.data) && !slots.isError && !fresh
   const slotPrice = slots.data ? freshPrice : picked
-  const offer = slotPrice !== null && slotPrice.listPricePaise !== null
+  // An offer prices this time (its total is the time's price, not the services' usual ones)
+  const offer = slotPrice !== null && (slotPrice.listPricePaise !== null || Boolean(slotPrice.lines))
   // The reward lowers this time's price: the time's price struck, and the total the booking will charge beside it
   const rewardPercent = slotPrice?.rewardPercent ?? null
   const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
@@ -153,8 +146,17 @@ export function ConfirmBooking() {
   // Earned, but it lowers nothing at this time: it stays for a later visit (said, so it isn't thought lost)
   const rewardKept = rewardPercent !== null && !reward
   const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
-  const struck = reward ? slotPrice!.pricePaise : offer ? slotPrice.listPricePaise! : null
+  // Crossed out: only the backend's 30-day total, never the list price; a reward where no offer is really lower: the time's price
+  const struck = reward ? (slotPrice!.lowestTotalPaise ?? slotPrice!.pricePaise) : (offer ? slotPrice.lowestTotalPaise ?? null : null)
   const isFrom = chosen.some((s) => s.priceIsFrom)
+  // Which services the reward prices here (an older backend doesn't say: the reward is then only in the total)
+  const rewardLines = reward ? slotPrice?.rewardLines : undefined
+  const split = !reward || rewardLines !== undefined
+  // The offer's lines among the services chosen
+  const offerLines = offer && split ? (slotPrice.lines ?? []).filter((l) => chosen.some((s) => s.id === l.serviceId)) : []
+  const cut = offerLines.filter(isCut)
+  // An older backend says an offer applies but not what each service costs: no line prices, so none looks cut
+  const pricesUnknown = offer && !reward && offerLines.length === 0
   const terms = termsFor(draft.startAt, draft.terms)
   const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
   // A booking within the hour can't be moved, so no earlier time could be offered (the backend leaves it off too)
@@ -362,35 +364,67 @@ export function ConfirmBooking() {
           </div>
         )}
         <ul className="flex flex-col gap-1 border-t border-line pt-3">
-          {chosen.map((s) => (
-            <li key={s.id} className="flex justify-between gap-3">
-              <span className="flex items-center gap-2">
-                <ServiceIcon service={s} size={18} className="text-link" />
-                <span>
-                  {serviceName(s.name)} <span className="text-sm text-muted">· {duration(s.durationMinutes)}</span>
+          {chosen.map((s) => {
+            const line = offerLines.find((l) => l.serviceId === s.id)
+            const byReward = rewardLines?.find((l) => l.serviceId === s.id)
+            return (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3">
+                <span className="flex items-center gap-2">
+                  <ServiceIcon service={s} size={18} className="text-link" />
+                  <span>
+                    {serviceName(s.name)} <span className="text-sm text-muted">· {duration(s.durationMinutes)}</span>
+                  </span>
                 </span>
-              </span>
-              <span>{rupees(s.pricePaise, s.priceIsFrom)}</span>
-            </li>
-          ))}
+                {!pricesUnknown && (
+                  <span className="ml-auto">
+                    {byReward ? (
+                      <WasNow was={rupees(byReward.listPricePaise, s.priceIsFrom)} now={rupees(byReward.pricePaise, s.priceIsFrom)} />
+                    ) : isCut(line) ? (
+                      <WasNow was={rupees(line.lowestPricePaise, line.lowestPriceIsFrom)} now={rupees(line.offerPricePaise, line.priceIsFrom)} />
+                    ) : line ? (
+                      rupees(line.offerPricePaise, line.priceIsFrom)
+                    ) : (
+                      rupees(s.pricePaise, s.priceIsFrom)
+                    )}
+                  </span>
+                )}
+                {isCut(line) && (
+                  <span className="block basis-full">
+                    <LowestLine price={line} />
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
-        {/* The lines are each service's usual price; the offer is worked out on the total (as the salon prices it) */}
-        {(offer || reward) && (
-          <p className="text-xs text-muted">{t(reward ? 'salon.rewardPricesNote' : 'salon.usualPricesNote')}</p>
-        )}
+        {!split && <p className="text-xs text-muted">{t('salon.rewardPricesNote')}</p>}
         <div className="flex justify-between border-t border-line pt-3 font-semibold">
           <span>{t('salon.totalAbout', { duration: duration(minutes) })}</span>
           <span>
-            {struck !== null && (
-              <>
-                <s className="font-normal text-muted">{rupees(struck, isFrom)}</s>{' '}
-              </>
+            {struck !== null ? (
+              <WasNow was={rupees(struck, isFrom)} now={rupees(paise, isFrom)} wasClass="font-normal text-muted" />
+            ) : (
+              rupees(paise, isFrom)
             )}
-            <span className={struck !== null ? 'text-accent' : ''}>{rupees(paise, isFrom)}</span>
           </span>
         </div>
         {reward && <p className="text-sm text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
-        {offer && !reward && <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>}
+        {offerLines.length > 0 &&
+          (cut.length === offerLines.length && !rewardLines?.length ? (
+            <p className="text-sm text-accent">{t('salon.offerPriceAtTime')}</p>
+          ) : cut.length === 0 ? (
+            <p className="text-sm text-muted">{t('salon.priceAtThisTime')}</p>
+          ) : cut.length > 2 ? null : (
+            // Only one or two are named: more would repeat the prices above
+            cut.map((l) => (
+              <p key={l.serviceId} className="text-sm text-accent">
+                {t('salon.servicePriceAtTime', {
+                  service: serviceName(chosen.find((s) => s.id === l.serviceId)!.name),
+                  price: rupees(l.offerPricePaise, l.priceIsFrom),
+                })}
+              </p>
+            ))
+          ))}
         {rewardKept && <p className="text-sm text-muted">{t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&

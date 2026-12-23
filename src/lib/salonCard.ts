@@ -1,4 +1,4 @@
-import type { Offer, OfferBadge, PriceLine, RatingSummary, SalonSummary } from '../api/types'
+import type { PriceLine, RatingSummary, SalonSummary } from '../api/types'
 import { t } from '../i18n'
 import { clock12 } from './ist'
 import { rupees } from './money'
@@ -38,24 +38,10 @@ export function shortDate(date: string): string {
   return t('misc.shortDate', { day: String(d), month: t(MONTHS[m - 1]) })
 }
 
-/** The card's badge: "20% off · today", "20% off · till 16 Nov", or "20% off from 14 Nov" while still to come. */
-export function offerBadgeText(b: OfferBadge, today: string): string {
-  const percent = b.percentOff
-  if (b.startsOn > today) return t('misc.offerFrom', { percent, date: shortDate(b.startsOn) })
-  return b.endsOn === today ? t('misc.offerToday', { percent }) : t('misc.offerTill', { percent, date: shortDate(b.endsOn) })
-}
-
-/** "12 Nov – 14 Nov, 12:00–16:00", "12 Nov" for one day; the hours only when set. The same text as the message. */
-export function offerWhen(o: Pick<Offer, 'startsOn' | 'endsOn' | 'from' | 'until'>): string {
+/** "29 Dec, 10:00 AM to 12:00 PM", "12 Nov – 14 Nov"; the hours only when set. */
+export function offerWhen(o: { startsOn: string; endsOn: string; from?: string | null; until?: string | null }): string {
   const days = o.startsOn === o.endsOn ? shortDate(o.startsOn) : `${shortDate(o.startsOn)} – ${shortDate(o.endsOn)}`
-  return o.from && o.until ? `${days}, ${o.from}–${o.until}` : days
-}
-
-/** "on all services", or "on Haircut, Beard trim" (the salon's services it still offers; others are left out). */
-export function offerWhat(o: Pick<Offer, 'allServices' | 'serviceIds'>, names: Map<string, string>): string {
-  if (o.allServices) return t('misc.offerAllServices')
-  const known = o.serviceIds.map((id) => names.get(id)).filter((n): n is string => !!n)
-  return known.length ? t('misc.offerOnServices', { names: known.join(', ') }) : t('misc.offerSomeServices')
+  return o.from && o.until ? t('misc.dayTimes', { date: days, from: clock12(o.from), to: clock12(o.until) }) : days
 }
 
 /** "31 Mar 2027" from "2027-03-31". */

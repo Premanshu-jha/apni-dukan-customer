@@ -52,8 +52,8 @@ test('the reward on the times it lowers, not on those where the offer is lower; 
   const ten = page.getByRole('button', { name: /^10:00 AM to 10:30 AM ?, ₹100 with your reward, instead of ₹200$/ })
   await expect(ten.locator('s')).toHaveText('₹200')
   await expect(ten).toContainText('₹100')
-  // The offer's times: no reward price (it lowers nothing there), the offer's mark as before
-  const one = page.getByRole('button', { name: /^1:00 PM to 1:30 PM ?, offer price$/ })
+  // The offer's times: no reward price (it lowers nothing there)
+  const one = page.getByRole('button', { name: /^1:00 PM to 1:30 PM$/ })
   await expect(one).not.toContainText('₹')
 
   await ten.click()
@@ -61,9 +61,10 @@ test('the reward on the times it lowers, not on those where the offer is lower; 
   await expect(page).toHaveURL(/\/confirm$/)
   // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
   await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
-  await expect(page.locator('s', { hasText: '₹200' })).toBeVisible()
+  // The service's own line and the total: each ₹200 crossed out beside ₹100
+  await expect(page.locator('s', { hasText: '₹200' })).toHaveCount(2)
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
-  await expect(page.getByText('Usual prices above; your reward is in the total.')).toBeVisible()
+  await expect(page.getByText('Usual prices above; your reward is in the total.')).toHaveCount(0)
   await expect(page.getByText("The salon's offer price at this time.")).toHaveCount(0)
   const total = page.locator('div').filter({ hasText: /^Total · about/ }).last()
   await expect(total).toContainText('₹100')
@@ -91,25 +92,29 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   await expect(page).toHaveURL(/\/bookings\/b1/)
   expect(api.bookings[0].totalPricePaise).toBe(8000)
   expect(api.loyaltyReward).toBe(50)   // kept
-  await expect(page.getByText("Booked at the salon's offer price.")).toBeVisible()
   await expect(page.getByText(/loyalty reward/)).toHaveCount(0)
 
   // Haircut and beard trim at 3:45 PM: the haircut at its offer (₹80), the trim with the reward (₹50): ₹130 in all
   await toTimes(page, [/Haircut/, /Beard trim/])
-  const t = page.getByRole('button', { name: /^3:45 PM to 4:30 PM ?, offer price ?, ₹130 with your reward, instead of ₹180$/ })
+  // An offer is in this time's price: the total alone, nothing crossed out on the time (no 30-day line on that screen)
+  const t = page.getByRole('button', { name: /^3:45 PM to 4:30 PM ₹130$/ })
+  await expect(t.locator('s')).toHaveCount(0)
   await t.click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await expect(page).toHaveURL(/\/confirm$/)
   // The times screen can still be drawn for a moment after the address changes: Confirm's own button first
   await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
-  await expect(page.locator('s', { hasText: '₹180' })).toBeVisible()
+  // Crossed out: the backend's total with the haircut at its 30-day lowest (₹200) and the trim at what is paid (₹50)
+  await expect(page.locator('s', { hasText: '₹250' })).toBeVisible()
+  await expect(page.getByText('Lowest in the 30 days before this offer: ₹200')).toBeVisible()
+  // The trim is the reward's line: ₹100 crossed out, ₹50, and no 30-day line for it
+  await expect(page.locator('li', { hasText: 'Beard trim' }).locator('s')).toHaveText('₹100')
+  await expect(page.locator('li', { hasText: 'Beard trim' })).not.toContainText('Lowest')
   await expect(page.getByText('Your loyalty reward: 50% off', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b2/)
   expect(api.bookings[1].totalPricePaise).toBe(13000)
-  // Both lowered it: both said
   await expect(page.getByText('Booked with your loyalty reward: 50% off.')).toBeVisible()
-  await expect(page.getByText("Booked at the salon's offer price.")).toBeVisible()
 })
 
 test('no reward: no line and no prices on the times, Confirm as before', async ({ page, context, api }) => {
@@ -206,12 +211,13 @@ for (const lang of ['en', 'te', 'hi'] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 
     await chips.first().click()
-    const [before, after] = text(lang, 'salon.continueWith').split('{time}')
-    await page.getByRole('button', { name: new RegExp(`^${before}.+${after}$`) }).click()
+    const [before] = text(lang, 'salon.continueWithPrice').split('{time}')
+    await page.getByRole('button', { name: new RegExp(`^${before}.* · .*₹`) }).click()
     await expect(page).toHaveURL(/\/confirm$/)
     await expect(page.getByRole('button', { name: text(lang, 'salon.bookNow') })).toBeVisible()
     await expect(page.getByText(text(lang, 'salon.rewardLine', { percent: 50 }), { exact: true })).toBeVisible()
-    await expect(page.getByText(text(lang, 'salon.rewardPricesNote'))).toBeVisible()
+    // Each service's own line shows the reward: its price crossed out
+    await expect(page.locator('li s')).toHaveCount(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }
