@@ -1,5 +1,5 @@
 import { Directions } from '../bookings/Directions'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
@@ -19,7 +19,11 @@ import { isApiError } from '../../api/errors'
 import { GoneSalon } from '../saved/GoneSalon'
 import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
 import { StopMessages } from '../saved/StopMessages'
-import { openedFromItsLink } from '../auth/flow'
+import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
+import { useServicesLastHere } from '../../api/bookings'
+import { daysShown } from '../../api/salons'
+import { todayIst, addDays } from '../../lib/ist'
+import { dayParam, type LinkDayState } from '../../lib/linkDay'
 
 /** From this many characters a name may not fit the header's two lines on a 360 px phone. */
 const LONG_NAME = 40
@@ -44,6 +48,35 @@ export function SalonPage() {
   useEffect(() => {
     open(id)
   }, [id, open])
+
+  // A "free times" link (?day=): straight on to Pick a time, on that day, with what they had here last time (else the
+  // first service). The salon's page stays underneath for Back. Not taking bookings, or no services: the page stays
+  const asked = dayParam(params.get('day'))
+  const lastHere = useServicesLastHere(id, asked !== null)
+  const here = useLocation()
+  const [joined] = useState(() => (here.state as { joined?: boolean } | null)?.joined === true || cameThroughSignIn(here.pathname + here.search))
+  const sent = useRef(false)
+  const toTimes = asked !== null && !salon.data?.notTakingBookings && !(services.data && services.data.length === 0)
+  useEffect(() => {
+    if (sent.current || asked === null || !salon.data || !services.data || lastHere.isPending) return
+    sent.current = true
+    const bare = { pathname: here.pathname }
+    if (!toTimes) {
+      navigate(bare, { replace: true })
+      return
+    }
+    const offered = new Set(services.data.map((x) => x.id))
+    const last = (lastHere.data ?? []).filter((x) => offered.has(x))
+    useDraft.getState().pickOnly(id, last.length ? last : [services.data[0].id])
+    const final = addDays(todayIst(), daysShown(salon.data.maxDaysAhead) - 1)
+    useDraft.getState().pickDate(asked >= todayIst() && asked <= final ? asked : todayIst())
+    navigate(bare, { replace: true })
+    navigate(`/salons/${id}/book`, { state: { linkDay: { asked, joined } satisfies LinkDayState } })
+  }, [asked, toTimes, salon.data, services.data, lastHere.isPending, lastHere.data, id, here.pathname, joined, navigate])
+  // A ?day= that isn't a date is dropped
+  useEffect(() => {
+    if (params.has('day') && asked === null) navigate({ pathname: here.pathname }, { replace: true })
+  }, [params, asked, here.pathname, navigate])
 
   // "Book again" (the come-back message): those services picked, once the salon's list says which it still offers;
   // then the link's part goes, so a reload or Back doesn't pick them again over the person's own changes
@@ -88,7 +121,7 @@ export function SalonPage() {
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
-  if (salon.isPending || services.isPending) {
+  if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
     return (
       <Page back="/">
         <Loading />

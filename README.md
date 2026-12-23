@@ -868,6 +868,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — part B screens (23 December 2026)
 
 - **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has no picture yet.
+A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over, the morning is gone or bookings are paused, and offers the first free time. The day is kept through sign-in and through an install (`ReferrerCode.java` also reads `day=`). The website's Download still has to send it (websites round).
 
 ### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
 

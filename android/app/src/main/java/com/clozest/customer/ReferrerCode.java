@@ -15,7 +15,18 @@ final class ReferrerCode {
     /** {@code from=<4 to 12 digits>} as one of the referrer's {@code &}-separated parts. */
     private static final Pattern FROM = Pattern.compile("(?:\\A|&)from=([0-9]{4,12})(?:&|\\z)");
 
+    /** {@code day=2026-12-29}: the day a salon's "free times" link named. The page checks it is a real date. */
+    private static final Pattern DAY = Pattern.compile("(?:\\A|&)day=([0-9]{4}-[0-9]{2}-[0-9]{2})(?:&|\\z)");
+
     private ReferrerCode() {
+    }
+
+    static String dayFrom(String referrer) {
+        if (referrer == null || referrer.length() > 512) {
+            return null;
+        }
+        Matcher m = DAY.matcher(referrer);
+        return m.find() ? m.group(1) : null;
     }
 
     static String codeFrom(String referrer) {

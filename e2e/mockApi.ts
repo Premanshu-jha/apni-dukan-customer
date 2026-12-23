@@ -637,6 +637,8 @@ export class MockApi {
   bookError: { status: number; code: string; message: string } | null = null
   /** Days with no free times at all (every start taken). */
   noTimesOn = new Set<string>()
+  /** The salon paused its online bookings until this instant (GET /salons/s1 pausedUntil). */
+  salonPausedUntil: string | null = null
   /**
    * BookingResponses.Slots.days (SalonLoads.days): each day's level for the day buttons, by date. A day not listed is
    * FULL when it has no times (noTimesOn) and MANY otherwise; null: can't be booked that day.
@@ -1253,7 +1255,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1') })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1') })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)

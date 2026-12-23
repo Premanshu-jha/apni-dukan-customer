@@ -62,6 +62,20 @@ export function useOtherRecentSalons({ enabled }: { enabled: boolean }) {
   })
 }
 
+/**
+ * What they had at this salon last time (the latest completed visit on the first page of past bookings): for a salon's
+ * free-times link, which opens straight on the times. Same query as useLastVisit.
+ */
+export function useServicesLastHere(salonId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['bookings', 'past-latest'] as const,
+    queryFn: () => api<Booking[]>('GET', '/api/v1/me/bookings?when=past'),
+    select: (page: Booking[]) => page.find((b) => b.salonId === salonId && b.status === 'COMPLETED')?.services.map((s) => s.serviceId) ?? [],
+    enabled,
+    staleTime: 60_000,
+  })
+}
+
 /** Past bookings per page (BookingService.PAST_PAGE); a shorter page is the last one. */
 export const PAST_PAGE = 30
 /**

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { salonByCode } from '../../api/salons'
 import { isApiError } from '../../api/errors'
-import { forgetFromSalon, onFromSalon, waitingFromSalon } from '../../lib/fromSalon'
+import { forgetFromSalon, onFromSalon, waitingDay, waitingFromSalon } from '../../lib/fromSalon'
 import { Banner } from '../../components/ui'
 import { useT } from '../../i18n'
 
@@ -33,8 +33,11 @@ export function FromSalonOpener() {
     asked.current = code
     salonByCode(code).then(
       ({ id }) => {
+        const named = waitingDay()
         forgetFromSalon()
-        navigate(`/salons/${encodeURIComponent(id)}`, { state: { ownLink: true } })
+        navigate(`/salons/${encodeURIComponent(id)}${named ? `?day=${named.day}` : ''}`, {
+          state: { ownLink: true, ...(named?.installed ? { joined: true } : {}) },
+        })
       },
       (e) => {
         // No such salon (a mistyped link, a salon that left, one hidden from customers), or any 400 (the backend's
