@@ -874,6 +874,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **After review:** "Offers" lists only the services really cheaper; a salon-page row keeps today's price, with the
   offer under it. Pick a time says one price for an offer's hours only when every time in them costs the same, and
   crosses out no offer total. The registration line is on every salon.
+- **Policy date 23 December 2026** (`policiesUpdated`; the backend's `app.policy.customer-version` is the same day): everyone
+  is asked to agree once more. The policy texts are the ones of 21 December; only the date is new.
 
 ### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
 

@@ -135,7 +135,7 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 17 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 23 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 

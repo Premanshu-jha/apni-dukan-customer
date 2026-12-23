@@ -71,7 +71,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-17'
+export const POLICY_VERSION = '2026-12-23'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
