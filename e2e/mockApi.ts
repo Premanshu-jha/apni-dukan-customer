@@ -1,4 +1,5 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { FeaturedMock } from './featuredMock'
 import { CardsMock } from './cardsMock'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
@@ -574,6 +575,8 @@ export class MockApi {
   visitedS1 = false
   /** Salon cards sent to this customer (cardsMock.ts) */
   cards = new CardsMock()
+  /** Ads of salons nearby (featuredMock.ts) */
+  featured = new FeaturedMock()
   mutedS1 = false
   /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
   walkInS1 = false
@@ -1185,6 +1188,8 @@ export class MockApi {
     if (p === '/push/public-key') return ok(200, { publicKey: null })
 
     if (p === '/salons') {
+      // With ads on, the list answers a moment after them (an ad that comes later than the list waits for next time)
+      if (this.featured.ads.length) await new Promise((done) => setTimeout(done, 150))
       const lat = Number(url.searchParams.get('lat'))
       if (lat < 6 || lat > 37.6) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { lat: 'the point must be in India' })
       // Keyset pages of 30 after (distance, id), as the backend does
@@ -1637,6 +1642,9 @@ export class MockApi {
       if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
+
+    const featured = this.featured.handle(method, p, url, body)
+    if (featured) return ok(featured.status, featured.json)
 
     const card = this.cards.handle(method, p, body)
     if (card) return ok(card.status, card.json)

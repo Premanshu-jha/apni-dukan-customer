@@ -9,10 +9,10 @@ import { isApp } from '../../lib/platform'
 const FILE = 'clozest-card.png'
 
 /**
- * Share a birthday card as a picture. It is drawn as soon as the button is on the screen, because a browser opens its
+ * Share a card as a picture (a birthday card, or an ad with `url`, the salon's own page). It is drawn as soon as the button is on the screen, because a browser opens its
  * share sheet only straight after a tap. Where files can't be shared, the picture is saved instead.
  */
-export function ShareButton({ card }: { card: CardInput }) {
+export function ShareButton({ card, title: given, url: link, quiet = false, className = '' }: { card: CardInput; title?: string; url?: string; quiet?: boolean; className?: string }) {
   const t = useT()
   const [picture, setPicture] = useState<Blob | 'failed' | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -40,15 +40,15 @@ export function ShareButton({ card }: { card: CardInput }) {
       return setAttempt((n) => n + 1)
     }
     if (!picture) return
-    const title = t('cards.happyBirthday')
+    const title = given ?? t('cards.happyBirthday')
     if (isApp()) {
-      if ((await sharePngInApp(picture, FILE, title)) === 'failed') setNote(t('cards.shareFailed'))
+      if ((await sharePngInApp(picture, FILE, title, link)) === 'failed') setNote(t('cards.shareFailed'))
       return
     }
     const files = [new File([picture], FILE, { type: 'image/png' })]
     if (typeof navigator.share === 'function' && navigator.canShare?.({ files })) {
       // Closed without sending: nothing to say
-      await navigator.share({ files, title }).catch(() => {})
+      await navigator.share({ files, title, ...(link ? { text: link } : {}) }).catch(() => {})
       return
     }
     const url = URL.createObjectURL(picture)
@@ -62,10 +62,16 @@ export function ShareButton({ card }: { card: CardInput }) {
 
   return (
     <>
-      <Button variant="secondary" className="w-full" busy={picture === null} onClick={() => void share()}>
-        <LineIcon name="share" />
-        {t('cards.share')}
-      </Button>
+      {quiet ? (
+        <button type="button" className={`min-h-12 px-3 text-sm text-link ${className}`} aria-busy={picture === null} onClick={() => void share()}>
+          {t('cards.share')}
+        </button>
+      ) : (
+        <Button variant="secondary" className="w-full" busy={picture === null} onClick={() => void share()}>
+          <LineIcon name="share" />
+          {t('cards.share')}
+        </Button>
+      )}
       {note && (
         <p role="status" className="pt-1 text-center text-sm text-muted">
           {note}

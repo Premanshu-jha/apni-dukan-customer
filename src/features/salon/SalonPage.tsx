@@ -308,7 +308,7 @@ export function SalonPage() {
           urls={photos}
           name={s.name}
           onOpen={openPhoto}
-          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} />, onOpen: openCard, low: pill, own: drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined } : undefined}
+          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} small />, onOpen: openCard, low: pill, own: drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined } : undefined}
           video={
             card?.link
               ? {

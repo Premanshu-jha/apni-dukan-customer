@@ -1327,3 +1327,22 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | OP8 | A birthday card made with AI is shared | The picture carries the mark | unit promises.test | OK-tested |
 | OP9 | A card below the screen; then scrolled to | "Shown" is counted only once it is on the screen | unit promises.test | OK-tested |
 | OP10 | A tap on the link or Call; the app left with counts waiting | Sent at once, not after three seconds | unit cards.test "a tap on the link or Call…" | OK-tested |
+
+## Ads of salons nearby — 2026-12-24 (backend `feat/part-d-2026-12`)
+
+| Scenario | API | Screen | Proof |
+|---|---|---|---|
+| Home with an ad in reach | GET /featured → ad, more | One ad under search and filters, above the list, "Ad" before the title and under the picture; "See all" only when `more` | featured.spec: one ad on Home |
+| No ad, a server without ads (404), 429 or no internet | ad null, or an error | Nothing about ads and no message; the list as before. Offline: what was kept | featured.spec: no ad, or a server from before ads |
+| The ad's answer comes after the list | — | Not drawn now (nothing moves under her thumb); drawn on the next opening | Featured.tsx |
+| She types in the search box | — | The ad is not shown | featured.spec: one ad on Home |
+| Half the picture on screen for 3 seconds | POST /featured/seen SHOWN | Counted once; scrolled away, app in the background or ad opened over it: the 3 seconds start again | featured.spec: shown is counted |
+| Ad opened | GET /featured/{id} | Large card, why it is shown, Book, video or page, Call, Share, Tell us; Back returns to the same place | featured.spec: the ad opened |
+| Changed, stopped or taken off meanwhile | available false, or 404 CARD_NOT_FOUND | "This card isn't available now." and "See the salon" | featured.spec: an ad changed or stopped |
+| Opened with no internet | no answer | "The picture didn't load." and "Try again" | AdViewer.tsx |
+| "Don't show me this ad", then Undo | PUT, DELETE /featured/hidden/{salonId} | Off at once, another ad may take its place; Undo brings it back. A failed Undo says why and keeps the button | featured.spec: Don't show me this ad |
+| Tell us: picture not right / price or salon not as shown | POST /featured/{id}/report; 429 TOO_MANY_REPORTS, TOO_MANY_MESSAGES | Not right: gone for her at once, "See the salon". Others: thanks, and back to the card | featured.spec: a picture that isn't right |
+| See all, more than one page | GET /featured/all, after and asOf; 400 after a day | 20 at a time, unseen first; headings only when both kinds are on screen; "Show more salons"; a day later it starts again | featured.spec: See all: 20 a page |
+| See all with nothing left | ads empty | "No salons are featured near … now" and "See all salons" | featured.spec: See all with nothing left |
+| Many at once: two phones, a double tap on Tell us or Show more | — | One request at a time from a screen; counts are safe to send again | AdViewer.tsx, FeaturedPage.tsx |
+| A salon card she reports as not right to show | POST /me/cards/{id}/report NOT_RIGHT | The card is gone for her at once; "See the salon" | CardViewer.tsx |

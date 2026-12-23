@@ -908,6 +908,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — ads of salons nearby ("Featured nearby")
+
+- Home shows one ad from a salon within 2 km, under search and filters, always marked "Ad". "See all" lists the others.
+- Opened, the ad offers Book, the salon's video or page, Call, Share and "Tell us", with "Don't show me this ad" and Undo.
+- An ad counts as shown only after half its picture has been on the screen for 3 seconds. A server without ads shows nothing.
+- The place bar on Home is one line. A card she says isn't right to show is gone for her at once, ads and salon cards alike.
+- Small pictures say "AI"; the opened picture says "Made with AI".
+
 ### Unreleased — salon cards: a reminder opens on the card
 
 - A salon page opened from a card starts on the card, also when the salon has photos and the card answers after them.
