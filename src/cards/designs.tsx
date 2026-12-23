@@ -28,6 +28,8 @@ export interface Words {
   kind?: CardSalonKind
   title?: string
   prices?: readonly CardPrice[]
+  /** "My salon" with no photo to show: the salon's first letter stands in its place */
+  bare?: boolean
 }
 export interface Design {
   under: ReactNode

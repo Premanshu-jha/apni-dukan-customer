@@ -64,7 +64,7 @@ test('the focus is on what is shown after Tell us and Stop messages; Book brings
   await expect(title).toBeFocused()
   expect(await title.evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('none')
   await card.getByRole('button', { name: 'Tell us' }).click()
-  await page.getByRole('button', { name: /isn't right to show/ }).click()
+  await page.getByRole('button', { name: 'Something else' }).click()
   await expect(card.getByRole('heading', { name: 'Tell us' })).toBeFocused()
   await card.getByRole('button', { name: 'Back to the card' }).click()
   await expect(title).toBeFocused()

@@ -116,7 +116,7 @@ async function cardCanvas(card: CardInput, photo: CardPhoto | null, width: numbe
   }
 
   const happy = name === 'marigold' || name === 'vanity' || name === 'poles' || name === 'gold' ? words.happy : ''
-  const content = { salon: card.salon, area: card.area, words: name === 'salon' && !salonCardWords(card.salonKind) ? '' : cardLine(card, name), happy, kind: card.salonKind, title: words.prices, prices: card.prices }
+  const content = { salon: card.salon, area: card.area, words: name === 'salon' && !salonCardWords(card.salonKind) ? '' : cardLine(card, name), happy, kind: card.salonKind, title: words.prices, prices: card.prices, bare: photo === null }
   await loadCardFonts(design(name, content, 'p').boxes)
   // Laid out after the letters are in: the men's card sizes the name's place by measuring it
   const drawing: Design = design(name, content, 'p')

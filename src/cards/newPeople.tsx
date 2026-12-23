@@ -19,7 +19,7 @@ export const salonCardWords = (kind: CardSalonKind | undefined) => lookOf(kind) 
 const GOLD = ['#c98a2b', '#f0b445', '#ffd68a', '#fff3d6']
 const firstOf = (s: string) => [...s.trim()][0] ?? ''
 
-/** The salon's first letter, under the photo: seen only when there is no photo to show. */
+/** The salon's first letter, where the photo would be when there is none to show. */
 const letter = (salon: string, x: number, y: number, size: number, color: string) => (
   <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fill={color} opacity=".75" style={{ fontFamily: 'sans-serif', fontWeight: 700, fontSize: size }}>
     {firstOf(salon)}
@@ -71,7 +71,7 @@ export function mySalon(d: Words, u: (s: string) => string): Design {
             return <circle key={i} cx={200 + Math.cos(t) * 141} cy={170 + Math.sin(t) * 157} r="13" fill={`url(#${u('l')})`} />
           })}
           <ellipse cx="200" cy="170" rx="138" ry="154" fill="#2a1746" />
-          {letter(d.salon, 200, 170, 130, '#ffd3df')}
+          {d.bare && letter(d.salon, 200, 170, 130, '#ffd3df')}
         </>
       ),
       photo: { x: 74, y: 28, w: 252, h: 300, clip: { kind: 'path', d: oval } },
@@ -97,7 +97,7 @@ export function mySalon(d: Words, u: (s: string) => string): Design {
       under: (
         <>
           <rect width="400" height="500" fill="#071733" />
-          {letter(d.salon, 200, 190, 170, '#f3d9a4')}
+          {d.bare && letter(d.salon, 200, 190, 170, '#f3d9a4')}
         </>
       ),
       photo: { x: 0, y: 0, w: 400, h: 430, clip: { kind: 'rect', r: 0 } },
@@ -120,7 +120,7 @@ export function mySalon(d: Words, u: (s: string) => string): Design {
     under: (
       <>
         <rect width="400" height="500" fill="#0a1f44" />
-        {letter(d.salon, 200, 165, 170, '#6fb2ff')}
+        {d.bare && letter(d.salon, 200, 165, 170, '#6fb2ff')}
       </>
     ),
     photo: { x: 0, y: 0, w: 400, h: 400, clip: { kind: 'rect', r: 0 } },
