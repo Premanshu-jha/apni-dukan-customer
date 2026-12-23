@@ -42,7 +42,7 @@
   "rightsTitle": "Your rights",
   "rights1": "See and correct your details in {tab}, and delete your account from the app at any time.",
   "rights2": "Withdraw your consent at any time by deleting your account: we then stop using your data, as above.",
-  "rights3": "Ask what data we hold about you, or name someone to act for you if you can't. If your face or your child's is in a salon's picture and you don't want it there, tell us and we take the picture off.",
+  "rights3": "Ask what data we hold about you, or name someone to act for you if you can't. If your face or your child's is in a salon's picture and you don't want it there, tell us and we take the picture off Clozest.",
   "rights4": "Complain to us first, and then to the Data Protection Board of India.",
   "rightsWriteBefore": "Write to {operator} at",
   "rightsWriteSee": "(see",
@@ -55,6 +55,6 @@
   "changesTitle": "Changes",
   "changes": "When this policy changes, the date at the top changes and the app asks you to read it and agree again.",
   "languageNote": "This policy is shown in your language for easy reading. If a translation differs, the English version applies.",
-  "collectAds": "Ads of salons near you: which salons' ads you saw, opened or tapped (the link or the Call button), and the last time you did. We keep this until 90 days after you last saw that salon's ad, without your location. If you tell us about an ad, we keep that for 90 days too. If you hide a salon's ads, we keep that until you tap Undo, the salon closes or you delete your account.",
-  "adsLine": "The app also shows ads of salons on Clozest near you, always marked \"Ad\". They are from salons within 2 km of the place you chose, or of your phone's location if you use it. To choose which ads you get, we use that place, the filters you set, the salons you booked, saved, stopped, work at, hid or told us about, and the ads you have already seen. We don't use your birthday, what you searched for, which services you booked or what you paid. A salon sees only rounded totals of how many people saw, opened or tapped its ad and then booked, never who. To hide a salon's ads, open its ad, tap \"Tell us\", then \"Don't show me this ad\"."
+  "collectAds": "Ads of salons near you: which salons' ads you saw, opened or tapped (the link or the Call button), and when: only the last two times, on different days. We keep this until 90 days after you last saw that salon's ad, without your location. If you tell us about an ad, we keep that for 90 days too. If you hide a salon's ads, we keep that until you tap Undo, the salon closes or you delete your account.",
+  "adsLine": "The app also shows ads of salons on Clozest near you, always marked \"Ad\". They are from salons within 2 km of the place you chose, or of your phone's location if you use it. To choose which ads you get, we use that place, the filters you set, the salons you booked, saved, stopped, work at, hid or told us about, and the ads you have already seen. We don't use your birthday, what you searched for, which services you booked or what you paid. A salon sees only rounded totals of how many people saw, opened or tapped its ad and then booked, never who. To hide a salon's ads, open its ad, tap \"Hide or report\", then \"Don't show me this ad\"."
 }

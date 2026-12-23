@@ -21,8 +21,11 @@ export function HiddenToast() {
     setError(null)
     try {
       await featuredApi.unhide(salonId)
+      const { adId } = useHiddenAds.getState()
       show(salonId)
       await qc.invalidateQueries({ queryKey: featuredKeys.all })
+      // "Undo" is gone with the tap: on to the ad it brought back, else the title
+      window.setTimeout(() => (document.querySelector<HTMLElement>(`button[data-ad="${adId}"]`) ?? document.getElementById('featured-title'))?.focus())
     } catch (e) {
       setError(messageOf(e))
     } finally {
@@ -32,7 +35,7 @@ export function HiddenToast() {
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-20 z-20 mx-auto max-w-lg px-4">
-      <div className="pointer-events-auto">
+      <div data-undo className="pointer-events-auto">
         <Toast
           className="shadow-lg"
           text={undo ? (error ?? t('featured.hidden', { salon: name })) : null}

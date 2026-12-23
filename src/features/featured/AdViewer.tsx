@@ -12,13 +12,25 @@ import { Art } from '../cards/Picture'
 import { ShareButton } from '../cards/ShareButton'
 import { AdPill } from './AdPill'
 import { useHiddenAds } from './hidden'
-import { adCardInput, adSeen } from './model'
+import { adCardInput, adSeen, adWords } from './model'
 
 /** Where a salon's own page is on the web: what "Share" sends with the picture (nothing about her). */
 export const salonLink = (salonId: string) => `https://clozest.in/salons/${salonId}`
 
 const half = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-raised px-2 py-1.5 text-sm font-semibold'
 const small = 'min-h-12 px-3 text-sm text-link'
+
+/**
+ * The ad is closed: the focus goes to "Undo" if she just hid it, else back to what opened it (also when the list was
+ * drawn again meanwhile), else to the "Featured nearby" title.
+ */
+function focusBack(before: HTMLElement | null, id: string) {
+  // Opened again at once (another ad, or React's second mount while developing)
+  if (document.querySelector('[aria-labelledby="ad-title"]')) return
+  const undo = useHiddenAds.getState().undo ? document.querySelector<HTMLElement>('[data-undo] button') : null
+  const back = before && before !== document.body && before.isConnected ? before : null
+  ;(undo ?? back ?? document.querySelector<HTMLElement>(`button[data-ad="${CSS.escape(id)}"]`) ?? document.getElementById('featured-title'))?.focus()
+}
 
 /**
  * An ad, large, over Home or "See all". `place` is the saved place she is looking near (null: her current location),
@@ -31,6 +43,8 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
   const qc = useQueryClient()
   const query = useOpenAd(id, lat, lng)
   const hide = useHiddenAds((s) => s.hide)
+  const quieten = useHiddenAds((s) => s.quieten)
+  const bookedHere = useHiddenAds((s) => s.booked)
   const [telling, setTelling] = useState(false)
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -82,8 +96,11 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      before?.focus()
+      // After the screen under it is drawn again
+      window.setTimeout(() => focusBack(before, id))
     }
+    // Once for each opened ad (the parent keys it by its id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const again = () => {
@@ -92,6 +109,8 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     void query.refetch()
   }
   const see = () => salonId && navigate(`/salons/${salonId}`)
+  // "Book" takes her to the services, where booking starts
+  const book = () => salonId && navigate(`/salons/${salonId}`, { state: { toServices: true } })
 
   async function dontShow() {
     if (busy || !salonId) return
@@ -99,7 +118,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     setTellError(null)
     try {
       await featuredApi.hide(salonId)
-      hide(salonId, name)
+      hide(salonId, name, id)
       setTelling(false)
       void qc.invalidateQueries({ queryKey: featuredKeys.all })
       onClose()
@@ -119,6 +138,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
       const goneNow = reason === 'NOT_RIGHT' ? { available: false, ad: null, link: null, phone: null } : {}
       if (open) qc.setQueryData(featuredKeys.one(id), { ...open, ...goneNow, reported: true })
       // Gone for her at once: off Home and "See all" too
+      if (reason === 'NOT_RIGHT' && salonId) quieten(salonId)
       if (reason === 'NOT_RIGHT') void qc.invalidateQueries({ queryKey: featuredKeys.all, predicate: (q) => q.queryKey[1] !== 'one' })
       setTelling(false)
       setSent(true)
@@ -139,7 +159,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     <div className="flex flex-wrap items-center justify-center gap-x-4">
       {shared && !failed && salonId && <ShareButton card={shared} title={name} text={t('featured.shareText', { salon: name, link: salonLink(salonId) })} quiet />}
       <button type="button" className={small} onClick={() => setTelling(true)}>
-        {t(open?.reported ? 'cards.tellUsMore' : 'cards.tellUs')}
+        {t('featured.hideOrReport')}
       </button>
     </div>
   )
@@ -215,7 +235,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
     const call = open?.phone ?? null
     foot = salonId && (
       <>
-        <Button className="mb-2 w-full" onClick={see}>
+        <Button className="mb-2 w-full" onClick={book}>
           {t('cards.book')}
         </Button>
         {(link || call) && (
@@ -233,7 +253,8 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
       </>
     )
   }
-  const under = ad && input && ad.design === 0 ? ad.words : null
+  // His own photo says nothing by itself: his words, or the ready line, under it as on Home
+  const under = ad && input && ad.design === 0 ? adWords(ad, lang, t('featured.ourPrices')) : null
 
   return (
     <div
@@ -253,7 +274,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
             <AdPill />
             {name && t('featured.fromSalon', { salon: name })}
           </h2>
-          {!gone && !sent && <p className="pt-1 text-sm text-muted">{why}</p>}
+          {!gone && !sent && !(salonId && bookedHere.includes(salonId)) && <p className="pt-1 text-sm text-muted">{why}</p>}
         </div>
       </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-2">

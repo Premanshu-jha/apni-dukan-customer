@@ -63,7 +63,7 @@ export function ShareButton({ card, title: given, text, quiet = false, className
   return (
     <>
       {quiet ? (
-        <button type="button" className={`min-h-12 px-3 text-sm text-link ${className}`} aria-busy={picture === null} onClick={() => void share()}>
+        <button type="button" className={`min-h-12 px-3 text-sm text-link aria-disabled:opacity-50 ${className}`} aria-busy={picture === null} aria-disabled={picture === null} onClick={() => void share()}>
           {t('cards.share')}
         </button>
       ) : (

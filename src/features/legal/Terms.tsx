@@ -24,7 +24,7 @@ export function Terms() {
         <p>
           The salon chooses the pictures, words, prices and links on its cards and ads, and is responsible for them. Some
           drawings and ready lines are made by {BUSINESS.brand}. A link opens outside {BUSINESS.brand},
-          and we don&apos;t control that page. If something on a card isn&apos;t right, tap &quot;Tell us&quot; on it. Free
+          and we don&apos;t control that page. If something on a card or an ad isn&apos;t right, tap &quot;Tell us&quot; or &quot;Hide or report&quot; on it. Free
           times on a salon&apos;s web page can be taken by someone else; the app checks again when you book.
         </p>
         <p>
@@ -58,6 +58,10 @@ export function Terms() {
           <li>Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show.</li>
           <li>Too many late cancels or missed bookings can stop you booking for a while.</li>
           <li>A salon may cancel or move a booking; you get a message in the app when it does.</li>
+          <li>
+            If something goes wrong with a service or you want your money back, ask the salon first. If that doesn't
+            settle it, write to us and we will help you reach the salon.
+          </li>
         </ul>
       </Section>
 

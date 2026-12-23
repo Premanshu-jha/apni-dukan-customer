@@ -10,6 +10,7 @@ import { AdCard } from './AdCard'
 import { AdViewer } from './AdViewer'
 import { HiddenToast } from './HiddenToast'
 import { useHiddenAds } from './hidden'
+import { useIndiaDay } from './useIndiaDay'
 import { useOpenedAd } from './useOpened'
 
 /** "Ads nearby": every salon featured near her, the ones she hasn't seen first. */
@@ -25,7 +26,7 @@ export function FeaturedPage() {
 function Ads({ lat, lng, place }: { lat: number; lng: number; place: string | null }) {
   const t = useT()
   const filters = useSalonSearch((s) => s.filters)
-  const query = useAllAds(lat, lng, filters)
+  const query = useAllAds(lat, lng, filters, useIndiaDay())
   const hidden = useHiddenAds((s) => s.salons)
   const { id, open, close } = useOpenedAd()
   const online = useOnline()

@@ -153,15 +153,10 @@ const PRECISE_METRES = 100
 /** How long "Showing salons near …" stays. */
 const SWITCHED_NOTE_MS = 4000
 
-/** "Change ▾" drawn as a button, so the bar plainly opens something. */
-function ChangePill() {
+/** "Change" as a plain link: the address beside it keeps the room. */
+function ChangeLink() {
   const t = useT()
-  return (
-    <span className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-brand px-3 text-sm font-semibold text-link">
-      {t('common.change')}
-      <span aria-hidden>▾</span>
-    </span>
-  )
+  return <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('common.change')}</span>
 }
 
 /**
@@ -221,7 +216,7 @@ function PlaceBar({ chosen }: { chosen: ChosenPlace }) {
         <span aria-hidden>⌂ </span>{nearBefore}<span className="font-semibold">{chosen.label}</span>{nearAfter}
         <span className="text-muted"> · {chosen.short}</span>
       </span>
-      <ChangePill />
+      <ChangeLink />
     </Link>
   )
 }
@@ -278,7 +273,7 @@ function LocationBar() {
       </button>
       <span className="flex shrink-0 items-center">
         <Link to="/places" aria-label={t('home.changePlaceLabel')}>
-          <ChangePill />
+          <ChangeLink />
         </Link>
       </span>
     </div>

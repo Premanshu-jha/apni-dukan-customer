@@ -26,5 +26,6 @@
   "noRatings": "अभी कोई रेटिंग नहीं",
   "separate": "विज्ञापन अलग होते हैं और उन पर हमेशा \"विज्ञापन\" लिखा होता है।",
   "pricesOn": "{date} के दाम",
-  "shareText": "Clozest पर {salon}। आने से पहले अपना समय बुक करें: {link}"
+  "shareText": "Clozest पर {salon}। आने से पहले अपना समय बुक करें: {link}",
+  "hideOrReport": "छिपाएँ या शिकायत करें"
 }

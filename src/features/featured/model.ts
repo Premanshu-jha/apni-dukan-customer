@@ -1,5 +1,6 @@
 import type { AdPrice, AdView } from '../../api/featured'
 import { designName, DESIGN, LINE_IDS, lineText, WITH_PHOTO, type CardInput, type CardLang, type LineId } from '../../cards'
+import { todayIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { serviceName } from '../../lib/serviceName'
 import { seenCounter } from '../../lib/seenCounter'
@@ -41,6 +42,6 @@ export function adWords(ad: AdView, lang: CardLang, ourPrices: string): string |
   return line ? lineText(line, lang, []) : null
 }
 
-const counter = seenCounter((batch) => featuredApi.seen(batch))
+const counter = seenCounter((batch) => featuredApi.seen(batch), () => todayIst())
 export const adSeen = counter.seen
 export const forgetAdSeen = counter.forget

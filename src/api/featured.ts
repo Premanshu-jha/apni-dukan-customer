@@ -78,18 +78,20 @@ export const featuredApi = {
 
 export const featuredKeys = {
   all: ['featured'] as const,
-  home: (lat: number, lng: number, filters: Filters) => ['featured', 'home', round6(lat), round6(lng), filterParams(filters)] as const,
-  list: (lat: number, lng: number, filters: Filters) => ['featured', 'list', round6(lat), round6(lng), filterParams(filters)] as const,
+  // With the day in India: on a new day the ads are read again
+  home: (lat: number, lng: number, filters: Filters, day: string) => ['featured', 'home', round6(lat), round6(lng), filterParams(filters), day] as const,
+  list: (lat: number, lng: number, filters: Filters, day: string) => ['featured', 'list', round6(lat), round6(lng), filterParams(filters), day] as const,
   one: (id: string) => ['featured', 'one', id] as const,
 }
 
 /**
  * The one ad for Home. Read with the salons; a failure (also an older server, without ads) just means no ad. Not read
- * again by itself while Home stays open, so it never changes under her thumb.
+ * again by itself while Home stays open, so it never changes under her thumb; only when the app comes back on another
+ * day (`day`, in India).
  */
-export function useHomeAd(lat: number, lng: number, filters: Filters) {
+export function useHomeAd(lat: number, lng: number, filters: Filters, day: string) {
   return useQuery({
-    queryKey: featuredKeys.home(lat, lng, filters),
+    queryKey: featuredKeys.home(lat, lng, filters, day),
     queryFn: () => featuredApi.home(lat, lng, filters),
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
@@ -100,16 +102,16 @@ export function useHomeAd(lat: number, lng: number, filters: Filters) {
 }
 
 /** "See all": 20 a page, the unseen first. A day later the server refuses the next page: it starts again. */
-export function useAllAds(lat: number, lng: number, filters: Filters) {
+export function useAllAds(lat: number, lng: number, filters: Filters, day: string) {
   const qc = useQueryClient()
   return useInfiniteQuery({
-    queryKey: featuredKeys.list(lat, lng, filters),
+    queryKey: featuredKeys.list(lat, lng, filters, day),
     initialPageParam: null as { salonId: string; asOf: string } | null,
     queryFn: async ({ pageParam }) => {
       try {
         return await featuredApi.all(lat, lng, filters, pageParam)
       } catch (e) {
-        if (pageParam && isApiError(e, 'VALIDATION_FAILED')) void qc.resetQueries({ queryKey: featuredKeys.list(lat, lng, filters) })
+        if (pageParam && isApiError(e, 'VALIDATION_FAILED')) void qc.resetQueries({ queryKey: featuredKeys.list(lat, lng, filters, day) })
         throw e
       }
     },
@@ -120,6 +122,8 @@ export function useAllAds(lat: number, lng: number, filters: Filters) {
     staleTime: 5 * 60_000,
     refetchOnWindowFocus: false,
     retry: false,
+    // Without internet it says so, with "Try again", instead of waiting on the wheel
+    networkMode: 'always',
   })
 }
 

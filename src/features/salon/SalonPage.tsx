@@ -193,6 +193,19 @@ export function SalonPage() {
     }, 50)
     return () => window.clearTimeout(wait)
   }, [toServices, viewingCard])
+  // "Book" on an ad: the page opens at the services; the mark then goes, so Back to the page doesn't jump
+  const fromAd = (location.state as { toServices?: boolean } | null)?.toServices === true
+  const ready = salon.data !== undefined && services.data !== undefined
+  useEffect(() => {
+    if (!fromAd || !ready) return
+    const wait = window.setTimeout(() => {
+      const title = document.getElementById('services-title')
+      title?.focus({ preventScroll: true })
+      title?.scrollIntoView?.({ block: 'start' })
+      setParams((p) => p, { replace: true, state: null })
+    }, 50)
+    return () => window.clearTimeout(wait)
+  }, [fromAd, ready, setParams])
   const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })

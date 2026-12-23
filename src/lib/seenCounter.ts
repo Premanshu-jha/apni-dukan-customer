@@ -8,9 +8,10 @@ const MAX = 50
 
 /**
  * Counts what was seen and sends it in batches (salon cards in messages, and ads, each with its own call). Once for
- * each card and thing while the app is open.
+ * each card and thing while the app is open; with `period` (ads: the day in India), once in each, as an app can stay
+ * open for days and the server gives the ads in turn by what was seen.
  */
-export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promise<unknown>) {
+export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promise<unknown>, period: () => string = () => '') {
   const told = new Set<string>()
   let waiting: { id: string; what: Seen }[] = []
   let timer: number | undefined
@@ -42,7 +43,7 @@ export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promi
 
   return {
     seen(id: string, what: Seen) {
-      const key = `${id}|${what}`
+      const key = `${id}|${what}|${period()}`
       if (told.has(key)) return
       told.add(key)
       waiting.push({ id, what })

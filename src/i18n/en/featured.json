@@ -26,5 +26,6 @@
   "noRatings": "No ratings yet",
   "separate": "Ads are separate and always say Ad.",
   "pricesOn": "Prices on {date}",
-  "shareText": "{salon} on Clozest. Book your time before you come: {link}"
+  "shareText": "{salon} on Clozest. Book your time before you come: {link}",
+  "hideOrReport": "Hide or report"
 }

@@ -3,7 +3,7 @@ import type { AdView } from '../../api/featured'
 import { useLanguage, useT } from '../../i18n'
 import { busyText } from '../../lib/busy'
 import { kindWords } from '../../lib/salonFilters'
-import { Art } from '../cards/Picture'
+import { Art, SMALL_OWN } from '../cards/Picture'
 import { AdPill } from './AdPill'
 import { adCardInput, adWords } from './model'
 import { useSeenOnScreen } from './useSeenOnScreen'
@@ -30,7 +30,7 @@ export function AdCard({ ad, mark = false, covered, onOpen }: { ad: AdView; mark
   return (
     <div className="@container">
       <button type="button" onClick={onOpen} data-ad={ad.id} className="flex w-full items-stretch gap-3 rounded-2xl border border-edge bg-raised p-2.5 text-left">
-        <span ref={picture} aria-hidden className="flex w-[96px] shrink-0 flex-col self-start overflow-hidden rounded-xl @max-[18rem]:w-[76px]! [@media(min-height:700px)]:w-[112px]">
+        <span ref={picture} aria-hidden className={`flex w-[96px] shrink-0 flex-col self-start overflow-hidden rounded-xl @max-[18rem]:w-[76px]! [@media(min-height:700px)]:w-[112px] ${SMALL_OWN}`}>
           <Art card={adCardInput(ad, lang)} instead={letter} small />
           <span className="block bg-bg py-1 text-center text-sm leading-tight font-bold text-ink">{t('featured.ad')}</span>
         </span>

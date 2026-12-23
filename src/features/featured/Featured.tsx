@@ -10,6 +10,7 @@ import { AdPill } from './AdPill'
 import { AdViewer } from './AdViewer'
 import { HiddenToast } from './HiddenToast'
 import { useHiddenAds } from './hidden'
+import { useIndiaDay } from './useIndiaDay'
 import { useOpenedAd } from './useOpened'
 
 /**
@@ -21,19 +22,23 @@ export function Featured({ lat, lng, filters, searching }: { lat: number; lng: n
   const t = useT()
   // The same list as the one below (no request of its own), and not asked for while she searches
   const salons = useNearbySalons(searching ? null : lat, lng, '', filters)
-  const home = useHomeAd(lat, lng, filters)
+  const day = useIndiaDay()
+  const home = useHomeAd(lat, lng, filters, day)
   const chosen = usePlace((s) => s.chosen)
   const hidden = useHiddenAds((s) => s.salons)
+  const quietToday = useHiddenAds((s) => s.quiet)
   const { id, open, close } = useOpenedAd()
   // Decided the first time the list is there
   const [drawn, setDrawn] = useState<boolean | null>(null)
   if (drawn === null && salons.data) setDrawn(home.data !== undefined)
 
-  const ad = drawn && !searching && home.data?.ad && !hidden.includes(home.data.ad.salon.id) ? home.data.ad : null
+  // She said no to one today: no other ad takes its place, only the way to the list
+  const quiet = quietToday.some((q) => q.day === day)
+  const ad = drawn && !quiet && !searching && home.data?.ad && !hidden.includes(home.data.ad.salon.id) ? home.data.ad : null
   return (
     <>
-      {/* Every salon near is full this week: no box and nothing marked "Ad", only the way to the list */}
-      {drawn && !searching && home.data && home.data.ad === null && home.data.more && (
+      {/* Every salon near is full this week, or she said no today: no box and nothing marked "Ad", only the way to the list */}
+      {drawn && !searching && home.data && (quiet ? home.data.ad !== null || home.data.more : home.data.ad === null && home.data.more) && (
         <Link to="/featured" className="inline-flex min-h-12 items-center self-end text-sm font-semibold text-link">
           {t('featured.seeAllLabel')}
         </Link>
@@ -41,7 +46,7 @@ export function Featured({ lat, lng, filters, searching }: { lat: number; lng: n
       {ad && (
         <section aria-labelledby="featured-title" className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-2">
-            <h2 id="featured-title" className="font-display text-lg leading-snug font-semibold">
+            <h2 id="featured-title" tabIndex={-1} className="font-display text-lg leading-snug font-semibold">
               <AdPill />
               {t('featured.title')}
             </h2>
