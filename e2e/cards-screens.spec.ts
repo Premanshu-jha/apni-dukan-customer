@@ -8,7 +8,7 @@ const DAY = 24 * 3600_000
 function send(api: MockApi, card: MockCard, title = 'Time for your next Haircut?') {
   api.cards.cards.push(card)
   api.inbox.push({
-    id: `m-${card.id}`, type: card.kind === 'BIRTHDAY' ? 'SALON_BIRTHDAY' : 'SALON_COMEBACK', title, body: `From ${card.salon.name}.`,
+    id: `m-${card.id}`, type: card.kind === 'BIRTHDAY' ? 'BOOKING_BIRTHDAY' : 'BOOKING_COME_BACK', title, body: `From ${card.salon.name}.`,
     url: card.kind === 'BIRTHDAY' ? `/salons/s1?card=${card.id}` : `/salons/s1?services=v1&card=${card.id}`,
     sentAt: new Date(Date.now() - DAY / 12).toISOString(), read: false, card: onMessage(card),
   })
@@ -149,7 +149,7 @@ test("no internet for the card: it says so, Call still works from the salon's nu
 
 test('old messages, a card that is not there and an older server: the page as before', async ({ page, context, api }) => {
   await signedIn(context, api)
-  api.inbox.push({ id: 'old', type: 'SALON_COMEBACK', title: 'Time for your next Haircut?', body: 'x', url: '/salons/s1?services=v1', sentAt: new Date().toISOString(), read: false })
+  api.inbox.push({ id: 'old', type: 'BOOKING_COME_BACK', title: 'Time for your next Haircut?', body: 'x', url: '/salons/s1?services=v1', sentAt: new Date().toISOString(), read: false })
   await page.goto('/notifications')
   await expect(page.locator('[data-card]')).toHaveCount(0)
   await page.goto('/salons/s1?card=gone&view=1')

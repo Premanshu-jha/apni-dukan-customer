@@ -908,6 +908,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — salon cards: a reminder opens on the card
+
+- A salon page opened from a card starts on the card, also when the salon has photos and the card answers after them.
+- A tap on a card's link or Call is counted at once, and so is whatever waits when the app is left.
+- Tests: "shown" is counted only on the screen; the shared birthday picture keeps its "Made with AI" mark.
+
 ### Unreleased — privacy, Terms and agreement words for salon cards
 
 - The privacy policy, the agreement and the Terms say what is counted about salons' cards, who checks them and what

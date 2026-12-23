@@ -36,7 +36,16 @@ export function seen(id: string, what: Seen) {
   if (told.has(key)) return
   told.add(key)
   waiting.push({ id, what })
-  later()
+  // A tap on the link or Call leaves the app, and Android may end it while it is away: sent at once
+  if (what === 'LINK' || what === 'CALL') void send()
+  else later()
+}
+
+// The app is being left: what waits goes now
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && waiting.length) void send()
+  })
 }
 
 /** For tests: as if the app had just been opened. */

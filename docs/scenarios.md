@@ -1323,3 +1323,7 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | OP4 | Tell us or Stop messages answered; the card opened | The focus is on the card's title, with no box around it | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP5 | "Book" on the large card | The card closes and the services come to the screen | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP6 | The tile under the card links to a page or a post | It says "Page" or "Post", not "Video" | e2e:cards-own-picture "an Instagram page under the card…" | OK-tested |
+| OP7 | A salon with photos; the card answers after the salon | The page opens on the card, "1 / 4" | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
+| OP8 | A birthday card made with AI is shared | The picture carries the mark | unit promises.test | OK-tested |
+| OP9 | A card below the screen; then scrolled to | "Shown" is counted only once it is on the screen | unit promises.test | OK-tested |
+| OP10 | A tap on the link or Call; the app left with counts waiting | Sent at once, not after three seconds | unit cards.test "a tap on the link or Call…" | OK-tested |

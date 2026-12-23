@@ -48,6 +48,8 @@ export function SalonGallery({ urls, name, onOpen, card, video }: { urls: string
     <div className="flex flex-col gap-2">
       <div className="relative -mx-4 -mt-4">
         <div
+          // The card's answer may come after the salon's: the strip then starts again at the first picture, the card
+          key={card ? 'card' : 'photos'}
           ref={strip}
           onScroll={(e) => {
             const el = e.currentTarget

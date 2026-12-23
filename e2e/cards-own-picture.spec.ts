@@ -81,3 +81,17 @@ test('an Instagram page under the card is called a page', async ({ page, context
   await expect(tile).toContainText('Page')
   await expect(tile).not.toContainText('Video')
 })
+
+test('a salon with photos, the card answering after it: the page opens on the card', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salonPhoto = TALL
+  api.insidePhotos = [`${TALL}#2`, `${TALL}#3`]
+  api.cards.cards.push(visitCard({ link: null }))
+  await page.route('**/me/cards/c1', async (route) => {
+    await new Promise((r) => setTimeout(r, 300))
+    await route.fallback()
+  })
+  await page.goto('/salons/s1?card=c1')
+  await expect(page.getByRole('button', { name: /^Card from the salon/ })).toBeInViewport()
+  await expect(page.getByText('1 / 4')).toBeVisible()
+})
