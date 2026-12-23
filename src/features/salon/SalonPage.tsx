@@ -27,6 +27,12 @@ import { useServicesLastHere } from '../../api/bookings'
 import { daysShown } from '../../api/salons'
 import { todayIst, addDays } from '../../lib/ist'
 import { dayParam, type LinkDayState } from '../../lib/linkDay'
+import { useCard } from '../../api/cards'
+import { CardViewer } from '../cards/CardViewer'
+import { Art } from '../cards/Picture'
+import { cardInput, outside, SITE_NAME } from '../cards/model'
+import { seen, useShown } from '../cards/seen'
+import { useLanguage } from '../../i18n'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
 function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
@@ -67,6 +73,11 @@ export function SalonPage() {
   const again = params.get('services')
   const againBarber = params.get('barber')
   const againName = (useLocation().state as { barberName?: string } | null)?.barberName ?? ''
+  const arrived = useLocation().state as { fromMessage?: boolean } | null
+  const hereState = useRef(arrived)
+  useEffect(() => {
+    hereState.current = arrived
+  }, [arrived])
   const offerLink = params.get('offer')
   const offerMessages = useSetOfferMessages(id)
   // The offer the page was opened for (the link's part goes once used); ended since the message: said, not nothing
@@ -114,7 +125,8 @@ export function SalonPage() {
     // None still offered: keep whatever the person had picked here. The barber asked for then comes along; Pick a time
     // shows him chosen, or says he can't be booked here any more
     if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked } : null)
-    setParams({}, { replace: true })
+    // The card of the same message stays in the address
+    setParams((p) => { p.delete('services'); p.delete('barber'); return p }, { replace: true, state: hereState.current })
   }, [again, againBarber, againName, id, services.data, setParams])
 
   // An offer message: the services it covers picked (those still offered; one for every service picks nothing),
@@ -125,7 +137,7 @@ export function SalonPage() {
     const offered = new Set(services.data.map((x) => x.id))
     const picked = offer && !offer.allServices ? offer.serviceIds.filter((x) => offered.has(x)) : []
     if (picked.length > 0) useDraft.getState().pickOnly(id, picked)
-    setParams({}, { replace: true })
+    setParams((p) => { p.delete('offer'); return p }, { replace: true, state: hereState.current })
   }, [offerLink, id, salon.data, services.data, setParams])
 
   // A service the salon has since removed can't be seen or unticked: drop it from the saved draft
@@ -140,6 +152,34 @@ export function SalonPage() {
   const photoParam = Number(params.get('photo'))
   const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
   const location = useLocation()
+  // A message's link ends with ?card=: that salon's card, first among the photos; &view=1 shows it large
+  const cardId = params.get('card')
+  const cardRead = useCard(cardId)
+  const card = cardRead.data && cardRead.data.salon.id === id ? cardRead.data : null
+  const lang = useLanguage()
+  const drawn = card ? cardInput(card, lang) : null
+  const slide = useRef<HTMLSpanElement>(null)
+  useShown(slide, drawn && salon.data && services.data ? card!.id : null)
+  const viewingCard = cardId !== null && params.get('view') === '1' && (cardRead.data === undefined || card !== null)
+  const openCard = () =>
+    setParams((p) => { p.set('view', '1'); return p }, { state: { ...(location.state as object | null), cardOpened: true } })
+  const viewState = location.state as { cardOpened?: boolean; fromMessage?: boolean; wish?: boolean } | null
+  const toSalon = () => {
+    if (viewState?.cardOpened) navigate(-1)
+    else setParams((p) => { p.delete('view'); return p }, { replace: true, state: location.state })
+  }
+  // A wish, or a card that can't be shown any more, opens large by itself; its Close goes back to the messages
+  const opensAlone = card !== null && (card.kind === 'BIRTHDAY' || !card.available)
+  const openedAlone = useRef<string | null>(null)
+  useEffect(() => {
+    if (!opensAlone || again || offerLink || openedAlone.current === card!.id) return
+    openedAlone.current = card!.id
+    setParams((p) => { p.set('view', '1'); return p }, { replace: true, state: { ...(location.state as object | null), wish: true } })
+  }, [opensAlone, again, offerLink, card, setParams, location.state])
+  const closeCard = () => {
+    if (viewState?.wish && viewState.fromMessage) navigate(-1)
+    else toSalon()
+  }
   const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
@@ -250,13 +290,28 @@ export function SalonPage() {
       {/* First visit to a salon's page: how to go on (once per account) */}
       {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
       <div className="relative">
-      {photos.length > 0 ? (
-        <SalonGallery urls={photos} name={s.name} onOpen={openPhoto} />
+      {photos.length > 0 || drawn ? (
+        <SalonGallery
+          urls={photos}
+          name={s.name}
+          onOpen={openPhoto}
+          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} />, onOpen: openCard, low: pill } : undefined}
+          video={
+            card?.link
+              ? {
+                  href: card.link.url,
+                  ...outside(),
+                  label: t(card.link.page === 'VIDEO' ? 'cards.videoLabel' : card.link.page === 'POST' ? 'cards.postLabel' : 'cards.pageLabel', { site: SITE_NAME[card.link.site] ?? card.link.site }),
+                  onClick: () => seen(card.id, 'LINK'),
+                }
+              : undefined
+          }
+        />
       ) : (
         <SalonPhoto url={s.photoUrl} name={s.name} large />
       )}
       {/* The gallery runs to the screen's edges; a salon without photos keeps the page's margins */}
-      {pill && <SavePill save={save} className={photos.length > 0 ? '-top-1 -right-1' : 'top-3 right-3'} />}
+      {pill && <SavePill save={save} className={photos.length > 0 || drawn ? '-top-1 -right-1' : 'top-3 right-3'} />}
       </div>
       {viewing !== null && photos.length > 0 && (
         <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
@@ -407,6 +462,18 @@ export function SalonPage() {
         told={state !== undefined}
       />
       <AboutSalon registration={s.registration} />
+      {viewingCard && (
+        <CardViewer
+          key={cardId}
+          id={cardId!}
+          salonId={id}
+          salon={s.name}
+          phone={s.phone ?? null}
+          stopped={stopped === true}
+          onBook={toSalon}
+          onClose={closeCard}
+        />
+      )}
     </Page>
   )
 }
