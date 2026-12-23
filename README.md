@@ -911,11 +911,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — ads of salons nearby ("Featured nearby")
 
 - Home shows one ad from a salon within 2 km, under search and filters, always marked "Ad". "See all" lists the others.
-- Opened, the ad offers Book, the salon's video or page, Call, Share and "Tell us", with "Don't show me this ad" and Undo.
-- An ad counts as shown only after half its picture has been on the screen for 3 seconds. A server without ads shows nothing.
-- The place bar on Home is one line. A card she says isn't right to show is gone for her at once, ads and salon cards alike.
+- Opened, the ad offers Book, the salon's video or page, Call, Share and "Hide or report", with "Don't show me this ad" and Undo; after that, no other ad on Home that day.
+- An ad counts as shown only after half its picture has been on the screen for 3 seconds, once a day; an app left open reads the ads again on a new day. A server without ads shows nothing.
+- The place bar on Home is one line, with "Change" as a plain link. A card she says isn't right to show is gone for her at once, ads and salon cards alike.
 - Small pictures say "AI"; the opened picture says "Made with AI".
-- The privacy policy, terms and the agree screen say how ads are chosen; a shared "Our prices" picture carries the day of its prices; "Tell us" can be sent again.
+- The privacy policy, terms and the agree screen say how ads are chosen, and the terms say what to do when a service goes wrong; a shared "Our prices" picture carries the day of its prices; "Tell us" on a salon card can be sent again.
 
 ### Unreleased — salon cards: a reminder opens on the card
 
