@@ -290,6 +290,16 @@ export interface Slot {
    * booking. Shown as it is: the app works nothing out from it.
    */
   rewardTotalPaise?: number | null
+  /** The services the reward prices at this start (rewardPrices has their prices); missing from an older backend. */
+  rewardServiceIds?: string[]
+}
+
+/** A service priced with the loyalty reward: what is paid, and its own price. */
+export interface RewardPrice {
+  serviceId: string
+  name: string
+  pricePaise: number
+  listPricePaise: number
 }
 
 /** A Pro loyalty reward the signed-in customer has earned at this salon. */
@@ -305,6 +315,7 @@ export interface Slots {
   starts: Slot[]
   /** The offer prices behind the starts' `offerIds`. Missing from older backends. */
   offerPrices?: OfferPrice[]
+  rewardPrices?: RewardPrice[]
   /** Every day from today to the end of the booking window, with how busy it is (missing from older backends). */
   days?: DayLoad[]
   /** The customer's earned loyalty reward here, which this booking uses; null when none, or while moving a booking. */
