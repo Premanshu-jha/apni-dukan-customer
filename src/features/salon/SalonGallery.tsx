@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LineIcon } from '../../components/LineIcon'
+import { SMALL_OWN } from '../cards/Picture'
 import { useT } from '../../i18n'
 
 /**
@@ -11,6 +12,8 @@ import { useT } from '../../i18n'
 export interface GalleryCard {
   /** Room left above the card for the page's Save button */
   low?: boolean
+  /** The salon's own photo: it may be taller than a drawn card, so its height is limited and it is shown whole */
+  own?: { ai: boolean }
   slide: ReactNode
   thumb: ReactNode
   onOpen: () => void
@@ -22,6 +25,8 @@ export interface GalleryVideo {
   target?: string
   rel?: string
   label: string
+  /** The word under the mark: Video, Page or Post */
+  word: string
   onClick: () => void
 }
 
@@ -58,7 +63,7 @@ export function SalonGallery({ urls, name, onOpen, card, video }: { urls: string
               aria-label={t('cards.openCard', { photo: photoLabel(0) })}
               className={`relative flex h-64 w-full shrink-0 snap-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_center,#24467e_0%,#0a1f44_75%)] ${card.low ? 'items-end pb-2' : 'items-center'}`}
             >
-              <span className={`block ${card.low ? 'w-[152px]' : 'w-[192px]'} overflow-hidden rounded-xl shadow-[0_8px_24px_rgb(2_8_24/0.6)]`}>{card.slide}</span>
+              <span className={`block ${card.low ? 'w-[152px]' : 'w-[192px]'} ${card.own ? `[&_img]:w-full [&_img]:object-contain ${card.low ? (card.own.ai ? '[&_img]:max-h-40' : '[&_img]:max-h-[190px]') : card.own.ai ? '[&_img]:max-h-52' : '[&_img]:max-h-60'}` : ''} overflow-hidden rounded-xl shadow-[0_8px_24px_rgb(2_8_24/0.6)]`}>{card.slide}</span>
               <span className="absolute top-3 left-2 w-[70px] rounded-lg bg-scrim/85 py-1.5 text-center text-xs leading-tight font-semibold text-ink">{t('cards.fromSalonBadge')}</span>
             </button>
           )}
@@ -101,7 +106,7 @@ export function SalonGallery({ urls, name, onOpen, card, video }: { urls: string
             >
               {card && i === 0 ? (
                 <span className="flex h-full w-full items-center justify-center bg-raised">
-                  <span className="block w-12">{card.thumb}</span>
+                  <span className={`block w-12 ${SMALL_OWN}`}>{card.thumb}</span>
                 </span>
               ) : (
                 <img src={u} alt="" loading="lazy" className="h-full w-full object-cover" />
@@ -118,7 +123,7 @@ export function SalonGallery({ urls, name, onOpen, card, video }: { urls: string
               className="flex h-16 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-line bg-raised text-link"
             >
               <LineIcon name="play" size={22} />
-              <span className="text-xs leading-tight font-semibold">{t('cards.video')}</span>
+              <span className="text-xs leading-tight font-semibold">{video.word}</span>
             </a>
           )}
         </div>

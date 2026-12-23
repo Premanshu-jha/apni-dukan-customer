@@ -47,13 +47,14 @@ function Panel({ name, children }: { name: string; children: ReactNode }) {
  * A salon's card, large, over the salon's page. `salon` and `phone` are the page's own, for when the card itself can't
  * be read. `onBook` goes to the salon's page; `onClose` goes back to where they came from.
  */
-export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose }: {
+export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, onClose }: {
   id: string
   salonId: string
   salon: string
   phone: string | null
   stopped: boolean
   onBook: () => void
+  onSee: () => void
   onClose: () => void
 }) {
   const t = useT()
@@ -149,6 +150,13 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
     if (!messages.isPending) messages.mutate({ id: salonId, on })
   }
   const stoppedHere = messages.isSuccess && !messages.data.on
+  // What was tapped is gone once it is answered: the card's title, which now says what is shown, gets the focus
+  const shownState = `${sent}${stoppedHere}`
+  const lastState = useRef(shownState)
+  useEffect(() => {
+    if (lastState.current !== shownState) title.current?.focus()
+    lastState.current = shownState
+  }, [shownState])
   const quiet = (
     <>
       {messages.isError && <Banner tone="bad">{t(messages.variables?.on ? 'saved.startFailed' : 'saved.stopFailed')}</Banner>}
@@ -174,7 +182,7 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
     </>
   )
   const seeSalon = (
-    <button type="button" className={`${small} w-full`} onClick={onBook}>
+    <button type="button" className={`${small} w-full`} onClick={onSee}>
       {t('cards.seeSalon')}
     </button>
   )
@@ -210,7 +218,7 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
     )
     foot = (
       <>
-        <Button variant="secondary" className="w-full" onClick={onBook}>
+        <Button variant="secondary" className="w-full" onClick={onSee}>
           {t('cards.seeSalon')}
         </Button>
         {quiet}
@@ -283,7 +291,7 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
           <LineIcon name="x" size={26} />
         </button>
         <div className="min-w-0 flex-1 py-2 pr-3 leading-tight">
-          <h2 id="card-title" ref={title} tabIndex={-1} className="font-semibold break-words outline-none">{heading}</h2>
+          <h2 id="card-title" ref={title} tabIndex={-1} className="font-semibold break-words outline-none!">{heading}</h2>
           <p className="text-sm text-muted">{t('cards.fromSalon', { salon: name })}</p>
         </div>
       </div>

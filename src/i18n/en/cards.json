@@ -33,5 +33,7 @@
   "shareFailed": "Couldn't share the picture. Try again.",
   "pictureSaved": "The picture is saved on your phone.",
   "postLabel": "See the salon's post. Opens {site}",
-  "seePost": "See the post"
+  "seePost": "See the post",
+  "tilePage": "Page",
+  "tilePost": "Post"
 }

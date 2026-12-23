@@ -912,6 +912,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 - A salon's own photo (once checked) is shown whole, with its line or words under it and "Made with AI" where it
   applies. A very tall photo is made smaller, never cut. No photo to show: the drawn card stands in.
+- From the screen review: a tall photo is whole on the salon page too and small pictures keep their shape, the focus
+  follows what is shown on the large card, "Book" there brings the services to the screen, and a link tile says Video,
+  Page or Post.
 
 ### Unreleased — salon cards (23 December 2026; the backend goes live first; needs a new app build)
 

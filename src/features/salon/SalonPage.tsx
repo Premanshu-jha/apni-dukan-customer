@@ -31,6 +31,7 @@ import { useCard } from '../../api/cards'
 import { CardViewer } from '../cards/CardViewer'
 import { Art } from '../cards/Picture'
 import { cardInput, outside, SITE_NAME } from '../cards/model'
+import { DESIGN } from '../../cards'
 import { seen, useShown } from '../cards/seen'
 import { useLanguage } from '../../i18n'
 import { LineIcon } from '../../components/LineIcon'
@@ -181,6 +182,17 @@ export function SalonPage() {
     if (viewState?.wish && viewState.fromMessage) navigate(-1)
     else toSalon()
   }
+  // "Book" on the large card: the card closes and the services, where booking starts, come to the screen
+  const [toServices, setToServices] = useState(0)
+  useEffect(() => {
+    if (!toServices || viewingCard) return
+    const wait = window.setTimeout(() => {
+      const title = document.getElementById('services-title')
+      title?.focus({ preventScroll: true })
+      title?.scrollIntoView?.({ block: 'start' })
+    }, 50)
+    return () => window.clearTimeout(wait)
+  }, [toServices, viewingCard])
   const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
@@ -296,13 +308,14 @@ export function SalonPage() {
           urls={photos}
           name={s.name}
           onOpen={openPhoto}
-          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} />, onOpen: openCard, low: pill } : undefined}
+          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} />, onOpen: openCard, low: pill, own: drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined } : undefined}
           video={
             card?.link
               ? {
                   href: card.link.url,
                   ...outside(),
                   label: t(card.link.page === 'VIDEO' ? 'cards.videoLabel' : card.link.page === 'POST' ? 'cards.postLabel' : 'cards.pageLabel', { site: SITE_NAME[card.link.site] ?? card.link.site }),
+                  word: t(card.link.page === 'VIDEO' ? 'cards.video' : card.link.page === 'POST' ? 'cards.tilePost' : 'cards.tilePage'),
                   onClick: () => seen(card.id, 'LINK'),
                 }
               : undefined
@@ -383,7 +396,7 @@ export function SalonPage() {
       )}
 
       <section aria-labelledby="services-title" className="flex flex-col gap-3">
-        <h2 id="services-title" className="scroll-mt-28 text-lg font-semibold">
+        <h2 id="services-title" tabIndex={-1} className="scroll-mt-28 text-lg font-semibold">
           {t('salon.services')}
         </h2>
         {services.data.length === 0 ? (
@@ -478,7 +491,11 @@ export function SalonPage() {
           salon={s.name}
           phone={s.phone ?? null}
           stopped={stopped === true}
-          onBook={toSalon}
+          onBook={() => {
+            toSalon()
+            setToServices((n) => n + 1)
+          }}
+          onSee={toSalon}
           onClose={closeCard}
         />
       )}

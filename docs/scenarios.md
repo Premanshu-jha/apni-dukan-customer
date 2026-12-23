@@ -1319,3 +1319,7 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 |---|---|---|---|---|
 | OP1 | A card with the salon's own photo, words and the AI mark | The photo whole, "Made with AI" under it, then the words; the title says what the card is for; Book stays on screen at 360x640 | e2e:cards-own-picture "the picture whole…" | OK-tested |
 | OP2 | Birthday photo with no words; photo gone or not loading | The photo alone; else the drawn card | e2e:cards-own-picture "a birthday picture…" | OK-tested |
+| OP3 | A tall photo on the salon page | Whole in the large slide, with "Made with AI"; small pictures keep the 4:5 shape | e2e:cards-own-picture "a tall picture is whole on the salon page…" | OK-tested |
+| OP4 | Tell us or Stop messages answered; the card opened | The focus is on the card's title, with no box around it | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
+| OP5 | "Book" on the large card | The card closes and the services come to the screen | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
+| OP6 | The tile under the card links to a page or a post | It says "Page" or "Post", not "Video" | e2e:cards-own-picture "an Instagram page under the card…" | OK-tested |
