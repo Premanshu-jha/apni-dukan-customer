@@ -73,6 +73,8 @@ export function useServicesLastHere(salonId: string, enabled: boolean) {
     select: (page: Booking[]) => page.find((b) => b.salonId === salonId && b.status === 'COMPLETED')?.services.map((s) => s.serviceId) ?? [],
     enabled,
     staleTime: 60_000,
+    // Only which services to pick beforehand: a failure never holds the link's screen back
+    retry: false,
   })
 }
 

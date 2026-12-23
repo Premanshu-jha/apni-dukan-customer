@@ -144,7 +144,7 @@
   "linkChoose": "Choose a person",
   "linkJoined": "You're in. Here are the free times on {day}.",
   "linkOver": "{day} is over. Here are today's free times.",
-  "linkMorningFull": "The morning is full now. These times are still free.",
+  "linkStillFree": "These are the times still free on {day}.",
   "linkNoTimes": "No free times left for {services} on {day}",
   "linkClosed": "The salon is closed on {day}",
   "linkFirstToday": "The first free time is today, at {time}.",

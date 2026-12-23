@@ -868,17 +868,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — part B screens (23 December 2026)
 
 - **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has no picture yet.
-A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over, the morning is gone or bookings are paused, and offers the first free time. The day is kept through sign-in and through an install (`ReferrerCode.java` also reads `day=`). The website's Download still has to send it (websites round).
+A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over or bookings are paused, offers the first free time, and on an open day says these are the times still free. The day is kept through sign-in. Through an install it is not yet: that needs the website's Download to send it and a later Android release.
 The salon page ends with its business registration line, as the owner gave it, else "the salon hasn't told us yet" (also with an older backend).
-**Native change:** `android/native-level` 6 → 7 (`ReferrerCode` and `InstallReferrerPlugin` also read the link's day). An older app keeps its screens until it is updated from the Play Store.
-
 ### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
 
 Needs the backend that has these calls; with an older one none of it shows.
 
 - **Save:** a heart on the salon page's photo, with Undo; on a salon's own link, Save beside Book. A saved row on Home
   and the Saved list (`/saved`), 30 at a time.
-- **Stop messages from this salon** at the foot of the salon page, Start again, and **Salons you stopped** in You
+- **Stop messages from this salon** at the foot of the salon page, Start again, and **Salons whose messages you stopped** in You
   (`/stopped-salons`). While stopped, the salon's offer switch isn't shown.
 - Calls: `GET/PUT/DELETE me/saved-salons`, `PUT salons/{id}/messages`, `GET me/stopped-salons`; `GET salons/{id}` also
   answers `saved` and `messagesStopped`. Scenario rows SV1–SV9, SM1–SM2.

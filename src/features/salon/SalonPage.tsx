@@ -317,7 +317,7 @@ export function SalonPage() {
       )}
 
       <section aria-labelledby="services-title" className="flex flex-col gap-3">
-        <h2 id="services-title" className="text-lg font-semibold">
+        <h2 id="services-title" className="scroll-mt-28 text-lg font-semibold">
           {t('salon.services')}
         </h2>
         {services.data.length === 0 ? (

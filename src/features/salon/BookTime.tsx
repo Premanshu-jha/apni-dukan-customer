@@ -111,8 +111,8 @@ export function BookTime() {
             ? { kind: 'full' }
             : null
   const first = useFirstFree(id, ready ? draft.serviceIds : [], date, dayLoads, blocked !== null && blocked.kind !== 'paused')
-  const morningFull = onLinkDay && !blocked && date !== todayIst() && hours !== undefined && hours.open < '12:00' &&
-    (slots.data?.starts.length ?? 0) > 0 && slots.data!.starts.every((s) => s.time >= '12:00')
+  // The message may have named a part of the day that has filled since: said for any part, without naming one
+  const stillFree = onLinkDay && !blocked && (slots.data?.starts.length ?? 0) > 0
 
   if (!ready) return <Navigate to={`/salons/${id}`} replace />
 
@@ -197,8 +197,8 @@ export function BookTime() {
         </>
       )}
       {link?.joined && onLinkDay && !blocked && <Banner tone="good">{t('salon.linkJoined', { day: longDay(date) })}</Banner>}
-      {link && link.asked < todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
-      {morningFull && <Banner tone="info">{t('salon.linkMorningFull')}</Banner>}
+      {link && link.asked < todayIst() && date === todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
+      {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
       {gone ? (
         <Banner tone="info">{t(gone.why === 'gone' ? 'barber.gone' : 'barber.notAll', { name: gone.name })}</Banner>
       ) : cameWith?.barberGone && !chosenNow && !draft.startAt ? (
@@ -233,17 +233,20 @@ export function BookTime() {
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
         </p>
       )}
-      <DateChips
-        legend={!withBarbers && !blocked && !link}
-        value={date}
-        onChange={(d) => {
-          setTaken(false)
-          setChose(true)
-          pickDate(d)
-        }}
-        maxDaysAhead={salon.data?.maxDaysAhead}
-        days={dayLoads}
-      />
+      {/* Paused: no day takes a booking, so none is offered to tap */}
+      {blocked?.kind !== 'paused' && (
+        <DateChips
+          legend={!withBarbers && !blocked && !link}
+          value={date}
+          onChange={(d) => {
+            setTaken(false)
+            setChose(true)
+            pickDate(d)
+          }}
+          maxDaysAhead={salon.data?.maxDaysAhead}
+          days={dayLoads}
+        />
+      )}
       {blocked ? (
         <>
           <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />

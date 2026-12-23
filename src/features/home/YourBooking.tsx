@@ -12,8 +12,7 @@ import { RemindersLine } from '../profile/Notifications'
 import { bookAgainLink, bookAgainState } from './bookAgain'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
-import { useSavedSalons } from '../../api/saved'
-import { SavedRow } from '../saved/SavedRow'
+import { SavedRow, useSavedChips } from '../saved/SavedRow'
 
 /** One other salon to book the same services at again: shown only while that salon can be opened. */
 function BookAgainChip({ booking }: { booking: Booking }) {
@@ -61,8 +60,8 @@ export function YourBooking() {
   const salon = useSalon(last?.salonId ?? '')
   const lastOk = last !== null && salon.isSuccess
   const again = next ?? (lastOk ? last : null)
-  // With saved salons, their row takes the place of "Book the same again at:"
-  const hasSaved = (useSavedSalons().data?.pages[0]?.total ?? 0) > 0
+  // With saved salons to name, their row takes the place of "Book the same again at:"
+  const hasSaved = useSavedChips(again?.salonId).length > 0
   if (!again) return <SavedRow />
   // The limit counts bookings not started yet (AppointmentStore.activeBookings): one in the chair doesn't
   const full = ahead.filter((b) => b.status === 'CONFIRMED').length >= MAX_UPCOMING

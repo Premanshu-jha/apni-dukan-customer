@@ -98,3 +98,17 @@ test('a new policy deployed while the app was open: reopening asks for the new v
   await expect(page).not.toHaveURL(/\/welcome\//)
   expect(api.agreedVersion).toBe('2026-12-12')
 })
+
+test('the policy changes while the app is open: agreeing once is enough', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.goto('/salons/s1')
+  await expect(page.getByLabel(/Haircut/)).toBeVisible()
+  api.agreedVersion = api.policyVersion
+  api.policyVersion = '2027-01-05'
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page).toHaveURL(/\/welcome\/agree$/)
+  await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
+  await page.getByRole('button', { name: 'Agree and continue' }).click()
+  await expect(page).not.toHaveURL(/\/welcome\/agree$/)
+  expect(api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => (c.body as { version: string }).version)).toEqual(['2027-01-05'])
+})
