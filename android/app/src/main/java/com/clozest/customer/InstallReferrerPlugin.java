@@ -44,10 +44,6 @@ public class InstallReferrerPlugin extends Plugin {
                             if (digits != null) {
                                 out.put("code", digits);
                             }
-                            String day = ReferrerCode.dayFrom(d.getInstallReferrer());
-                            if (day != null) {
-                                out.put("day", day);
-                            }
                             out.put("clickedAt", (clicked > 0 ? clicked : begun) * 1000L);
                             out.put("final", true);
                         } catch (RemoteException | RuntimeException e) {

@@ -16,16 +16,6 @@ public class ReferrerCodeTest {
     }
 
     @Test
-    public void theDayOfAFreeTimesLinkComesToo() {
-        assertEquals("2026-12-29", ReferrerCode.dayFrom("from=1042&day=2026-12-29"));
-        assertEquals("1042", ReferrerCode.codeFrom("from=1042&day=2026-12-29"));
-        assertNull(ReferrerCode.dayFrom("from=1042"));
-        assertNull(ReferrerCode.dayFrom("day=tomorrow"));
-        assertNull(ReferrerCode.dayFrom("day=2026-12-29x"));
-        assertNull(ReferrerCode.dayFrom(null));
-    }
-
-    @Test
     public void anythingElseGivesNothing() {
         assertNull(ReferrerCode.codeFrom(null));
         assertNull(ReferrerCode.codeFrom(""));
