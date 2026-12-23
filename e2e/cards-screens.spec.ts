@@ -100,9 +100,11 @@ test('Tell us: the reasons, the thanks, and the chat', async ({ page, context, a
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
   expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'SOMETHING_ELSE' }])
   await page.getByRole('button', { name: 'Back to the card' }).click()
-  // One report a card
-  await page.getByRole('button', { name: 'Tell us' }).click()
+  // He may be told again
+  await page.getByRole('button', { name: 'Tell us more' }).click()
+  await sheet.getByRole('button', { name: 'Something else' }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
+  expect(api.cards.reports).toHaveLength(2)
   await page.getByRole('button', { name: 'Write more in the chat' }).click()
   await expect(page).toHaveURL(/\/help\/chat/)
 })

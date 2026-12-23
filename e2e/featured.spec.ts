@@ -106,9 +106,11 @@ test('a picture that isn’t right to show is gone for her at once; a wrong pric
   await page.getByRole('button', { name: /isn't as shown/ }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
   await page.getByRole('button', { name: 'Back to the card' }).click()
-  await page.getByRole('button', { name: 'Tell us' }).click()
+  // He may be told again, also with another reason
+  await page.getByRole('button', { name: 'Tell us more' }).click()
+  await page.getByRole('button', { name: 'Something else' }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
-  expect(api.featured.reports).toEqual([{ id: 'a1', reason: 'NOT_AS_SHOWN' }])
+  expect(api.featured.reports).toEqual([{ id: 'a1', reason: 'NOT_AS_SHOWN' }, { id: 'a1', reason: 'SOMETHING_ELSE' }])
 
   api.featured.reports = []
   api.featured.reported.clear()

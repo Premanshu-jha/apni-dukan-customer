@@ -121,7 +121,7 @@ export function SalonCard({ card, className = '', style, quiet, small }: SalonCa
   const words = CARD_WORDS[card.lang] ?? CARD_WORDS.en
   const line = name === 'own' || (name === 'salon' && !salonCardWords(card.salonKind)) ? '' : cardLine(card, name)
   const happy = name === 'marigold' || name === 'vanity' || name === 'poles' || name === 'gold' ? words.happy : ''
-  const drawing: Design | null = name === 'own' ? null : design(name, { salon: card.salon, area: card.area, words: line, happy, kind: card.salonKind, title: words.prices, prices: card.prices, bare: photo === null }, id)
+  const drawing: Design | null = name === 'own' ? null : design(name, { salon: card.salon, area: card.area, words: line, happy, kind: card.salonKind, title: words.prices, prices: card.prices, bare: !loading && photo === null }, id)
   const ready = useFonts(drawing?.boxes ?? [])
   const band = card.ai && photo ? <AiBand text={words.ai} small={small} /> : null
   const wrap = `overflow-hidden ${className}`
@@ -137,7 +137,7 @@ export function SalonCard({ card, className = '', style, quiet, small }: SalonCa
   }
   const zoom = ready ? textZoom() : 1
   // With the letter in the photo's place there is no face to keep clear
-  const face = name === 'salon' && !photo ? undefined : drawing.face
+  const face = name === 'salon' && !loading && !photo ? undefined : drawing.face
   return (
     <div className={wrap} style={style} data-card={name} data-ready={ready && !loading ? '' : undefined}>
       <svg
