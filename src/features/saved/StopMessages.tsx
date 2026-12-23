@@ -7,13 +7,14 @@ import { useT } from '../../i18n'
 /**
  * At the bottom of a salon's page: "Stop messages from this salon" (its reminders, wishes and offers only), or, once
  * stopped, that it is and "Start again". `stopped` is undefined with a backend that can't: nothing then. `can`: the
- * salon can message them (what shows the offer switch: a completed visit), or they stopped it already.
+ * salon can message them, or they stopped it already. `told`: the server says so itself (salonMessages); an older one
+ * doesn't, and `can` is then what shows the offer switch (a completed visit).
  */
-export function StopMessages({ id, stopped, can }: { id: string; stopped: boolean | undefined; can: boolean }) {
+export function StopMessages({ id, stopped, can, told }: { id: string; stopped: boolean | undefined; can: boolean; told: boolean }) {
   const t = useT()
   const messages = useSalonMessages()
   const [again, setAgain] = useState(false)
-  // Once shown it stays for this visit of the page, so "Start again" is still answered here
+  // Older server: once shown it stays for this visit of the page, so "Start again" is still answered here
   const [shown, setShown] = useState(can)
   if (can && !shown) setShown(true)
   const box = useRef<HTMLElement>(null)
@@ -22,7 +23,9 @@ export function StopMessages({ id, stopped, can }: { id: string; stopped: boolea
   useEffect(() => {
     if (acted.current) box.current?.querySelector('button')?.focus()
   }, [stopped])
-  if (stopped === undefined || !(can || shown)) return null
+  const offer = told ? can : can || shown
+  // Nothing to stop or start (the server's NONE): only the answer to a "Start again" just tapped is left
+  if (stopped === undefined || !(offer || again)) return null
   const set = (on: boolean) => {
     if (messages.isPending) return
     acted.current = true
@@ -53,10 +56,14 @@ export function StopMessages({ id, stopped, can }: { id: string; stopped: boolea
             {again && <p className="mb-1 rounded-2xl border border-good/40 bg-good/10 px-4 py-3 text-sm text-good">{t('saved.started')}</p>}
           </div>
           {failed}
-          <button type="button" aria-busy={messages.isPending || undefined} onClick={() => set(false)} className="min-h-12 text-left font-medium text-link">
-            {t('saved.stop')}
-          </button>
-          {!again && <p className="text-sm text-muted">{t('saved.stopHint')}</p>}
+          {offer && (
+            <>
+              <button type="button" aria-busy={messages.isPending || undefined} onClick={() => set(false)} className="min-h-12 text-left font-medium text-link">
+                {t('saved.stop')}
+              </button>
+              {!again && <p className="text-sm text-muted">{t('saved.stopHint')}</p>}
+            </>
+          )}
         </>
       )}
     </section>

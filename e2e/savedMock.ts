@@ -37,6 +37,10 @@ function page<T extends { id: string }>(rows: T[], at: (r: T) => string, url: UR
 
 export class SavedMock {
   old = false
+  /** A backend with saving but without `salonMessages`. */
+  noState = false
+  /** `salonMessages` as the test wants it (else from the stop and the visit). */
+  state: 'NONE' | 'ON' | 'STOPPED' | null = null
   saved: SavedRow[] = []
   stopped: StoppedRow[] = []
   /** The next PUT/DELETE answer this instead (and change nothing). */
@@ -44,9 +48,11 @@ export class SavedMock {
   /** A salon as saved from its page or its card. */
   cardOf: (id: string) => { name: string; salon: Record<string, unknown> } = (id) => ({ name: id, salon: {} })
 
-  /** GET /salons/{id}'s two new fields. */
-  flags(id: string) {
-    return this.old ? {} : { saved: this.saved.some((s) => s.id === id), messagesStopped: this.stopped.some((s) => s.id === id) }
+  /** GET /salons/{id}'s new fields. `came`: a visit there, booked in the app or walked in. */
+  flags(id: string, came = false) {
+    if (this.old) return {}
+    const flags = { saved: this.saved.some((s) => s.id === id), messagesStopped: this.isStopped(id) }
+    return this.noState ? flags : { ...flags, salonMessages: this.state ?? (this.isStopped(id) ? 'STOPPED' : came ? 'ON' : 'NONE') }
   }
 
   isStopped(id: string) {

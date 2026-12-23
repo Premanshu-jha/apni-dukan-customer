@@ -168,10 +168,19 @@ export function useSalonMessages() {
     mutationFn: ({ id, on }: { id: string; on: boolean }) =>
       inTurn(`messages:${id}`, () => api<{ on: boolean; offerMessages: boolean | null }>('PUT', `/api/v1/salons/${id}/messages`, { body: { on } })),
     onSuccess: (answer, { id }) => {
-      patchSalon(qc, id, { messagesStopped: !answer.on, offerMessages: answer.offerMessages })
+      // Stopped shows at once; after "Start again" only the salon knows whether it is ON or NONE, so it is read again
+      const stoppedNow = !answer.on && qc.getQueryData<SalonDetails>(salonKeys.one(id))?.salonMessages !== undefined
+      patchSalon(qc, id, {
+        messagesStopped: !answer.on,
+        offerMessages: answer.offerMessages,
+        ...(stoppedNow ? { salonMessages: 'STOPPED' as const } : {}),
+      })
       patchPages<StoppedSalon, StoppedPage>(qc, STOPPED, id, { off: answer.on })
       void qc.invalidateQueries({ queryKey: [STOPPED], refetchType: 'none' })
-      void qc.invalidateQueries({ queryKey: salonKeys.one(id), exact: true })
+      const read = qc.invalidateQueries({ queryKey: salonKeys.one(id), exact: true })
+      // Starting again, the read is waited for: the button stays busy until the page knows what to show. Not when
+      // stopping: "Start again" is there at once, and takes the focus
+      return answer.on ? read : undefined
     },
   })
 }

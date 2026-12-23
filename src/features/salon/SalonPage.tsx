@@ -172,7 +172,10 @@ export function SalonPage() {
   }
 
   // While its messages are stopped there is no offer switch: "Start again" stands for it
-  const s = salon.data.messagesStopped ? { ...salon.data, offerMessages: null } : salon.data
+  // The server says whether to offer the stop; an older one doesn't: then a completed visit (the offer switch) does
+  const state = salon.data.salonMessages
+  const stopped = state === undefined ? salon.data.messagesStopped : state === 'STOPPED'
+  const s = stopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
@@ -396,7 +399,13 @@ export function SalonPage() {
           )}
         </section>
       )}
-      <StopMessages key={id} id={id} stopped={s.messagesStopped} can={s.messagesStopped === true || salon.data.offerMessages != null} />
+      <StopMessages
+        key={id}
+        id={id}
+        stopped={stopped}
+        can={state === undefined ? stopped === true || salon.data.offerMessages != null : state !== 'NONE'}
+        told={state !== undefined}
+      />
       <AboutSalon registration={s.registration} />
     </Page>
   )

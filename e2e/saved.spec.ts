@@ -186,6 +186,49 @@ test("a salon never visited can't message them: no stop line", async ({ page, co
   await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toHaveCount(0)
 })
 
+test('a walk-in who never booked in the app can stop, with no offer switch, and start again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.walkInS1 = true
+  await page.goto('/salons/s1')
+  const stop = page.getByRole('button', { name: 'Stop messages from this salon' })
+  await stop.click()
+  await expect(page.getByText('You stopped messages from this salon.')).toBeVisible()
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(page.getByText("Started again. You'll get what you had before.")).toBeVisible()
+  await expect(stop).toBeVisible()
+  await expect(page.getByRole('switch', { name: /Offer messages from this salon/ })).toHaveCount(0)
+})
+
+test('the server says neither (she works there): no stop line, whatever the offer switch says', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.visitedS1 = true
+  api.saving.state = 'NONE'
+  await page.goto('/salons/s1')
+  await expect(page.getByRole('switch', { name: /Offer messages from this salon/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Start again' })).toHaveCount(0)
+})
+
+test('start again where nothing is left to stop: said, and neither button', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.saving.stop('s1')
+  await page.goto('/salons/s1')
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(page.getByText("Started again. You'll get what you had before.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Start again' })).toHaveCount(0)
+})
+
+test('a backend that does not say yet: the stop line shows after a completed visit, as before', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.saving.noState = true
+  api.visitedS1 = true
+  await page.goto('/salons/s1')
+  await page.getByRole('button', { name: 'Stop messages from this salon' }).click()
+  await page.getByRole('button', { name: 'Start again' }).click()
+  await expect(page.getByRole('button', { name: 'Stop messages from this salon' })).toBeVisible()
+})
+
 test('a backend from before saving: no heart, no row, no stop line, and nothing broken', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.saving.old = true
