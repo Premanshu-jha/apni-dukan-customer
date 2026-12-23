@@ -25,12 +25,20 @@
             <!-- Links to the website (a salon's page shared on WhatsApp) open in the app when it is installed.
                  Android checks https://clozest.in/.well-known/assetlinks.json (served by the static website on
                  Cloudflare Pages, with this app's signing fingerprints) before it does; until then they open in the
-                 browser. The app's own address (capacitor.config.ts, app.clozest.in) is a different one. -->
+                 browser. The app's own address (capacitor.config.ts, app.clozest.in) is a different one.
+                 Only the pages the app has a screen for: a salon's short link (clozest.in/s/<code>) is left to the
+                 browser, whose page has the button that opens the app on /salons/<id> (src/lib/appLinks.test.ts). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="clozest.in" />
+                <data android:path="/" />
+                <data android:pathPrefix="/salons/" />
+                <data android:path="/about" />
+                <data android:path="/contact" />
+                <data android:path="/terms" />
+                <data android:path="/privacy" />
             </intent-filter>
 
         </activity>
