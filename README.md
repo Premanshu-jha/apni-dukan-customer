@@ -668,6 +668,7 @@ The Android project is in `android/`. It works as the partner app's does (see it
 | Service worker, offline page, "New version — Reload" | yes | none (updates come from the Play Store) |
 | Phone's Back button | the browser's | closes an open sheet, else goes back, else puts the app in the background (`src/app/NativeBridge.tsx`) |
 | A salon's link (`https://clozest.in/salons/...`, shared on WhatsApp) | opens the website | opens that salon in the app once `assetlinks.json` is live |
+| A salon's short link (`https://clozest.in/s/...`) | opens the salon's web page | the same page in the browser; its button opens the app |
 | Notifications turned off for the app | the browser's settings | "Open settings" goes straight to the app's notification settings (`AppSettingsPlugin.java`); a phone that gets no token from Firebase is told so plainly; a sign-out offline drops the token at the next start |
 | An old Android System WebView | — | one screen asking to update it in the Play Store (`appShellWithoutBridge`, the app's user agent mark `ClozestAndroidApp`), never the website inside the app |
 
@@ -759,14 +760,17 @@ works in Windows cmd). Each key that signs the app has its own hash:
 The founder's decision (16 Dec 2026): a walk-in's first WhatsApp links `clozest.in/?from=<salon code>` (the salon's
 shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
 (`referrer=from%3D<code>`, websites PR #46). After installing, choosing the language and signing up, the app opens
-that salon's page.
+that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
+`from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
 - **Reading it:** `InstallReferrerPlugin` (Google's Install Referrer library 2.2) is read once per install, at start
   (`src/lib/fromSalon.ts readInstallReferrer`). Only the digits cross the bridge (`ReferrerCode`, junit), never the
   referrer itself. The page checks them again: digits, from 1001, at most 12. A referrer clicked more than a day
   before (an old install getting this version) opens nothing. If Play's service can't be reached, it is asked again
   at the next start.
 - **With the app installed:** the manifest already claims `https://clozest.in` (App Links, with the websites'
-  `assetlinks.json`), so `clozest.in/?from=1042` opens in the app. `NativeBridge` keeps the code and goes to Home,
+  `assetlinks.json`), so `clozest.in/?from=1042` opens in the app. The claim lists paths (`/`, `/salons/…`, About,
+  Contact, Terms, Privacy): every other address opens in the browser, among them the short link `clozest.in/s/<code>`,
+  which the app has no screen for. Its web page's button opens the app on `/salons/<id>`. `NativeBridge` keeps the code and goes to Home,
   so the code never stays in an address. A salon's own link (`/salons/<id>`) opens as before.
 - **Kept on the phone** (`ad.fromSalon`): through the language, sign-in, sign-up and app kills. From an install it
   is kept for a day (the phone is the installer's); from a tapped link, for 30 minutes (as a remembered return: a
@@ -907,12 +911,16 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — salon cards (23 December 2026; the backend goes live first; needs a new app build)
 
 The salon's card in Messages, on its page and large, with Book, its video or page, Call, Stop and Tell us (see Salon
-cards above). Two native plugins added for sharing a picture (`android/native-level` 7).
+cards above).
+
+**The new app build (`android/native-level` 7)** brings two native plugins for sharing a picture, the day of a salon's
+free-times link through an install (someone who installs from the salon's web page opens that salon on that day), and
+App Links for this app's own pages only, so a salon's short link (`clozest.in/s/<code>`) opens its web page.
 
 ### Unreleased — part B screens (23 December 2026)
 
 - **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has the general picture (the salon chair).
-A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over or bookings are paused, offers the first free time, and on an open day says these are the times still free. The day is kept through sign-in. Through an install it is not yet: that needs the website's Download to send it and a later Android release.
+A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over or bookings are paused, offers the first free time, and on an open day says these are the times still free. The day is kept through sign-in. Through an install it is kept too: the salon's web page sends it to Google Play beside the salon's code (`referrer=from%3D<code>%26day%3D<day>`), and an app at native level 7 or more reads it.
 The salon page ends with its business registration line, as the owner gave it, else "the salon hasn't told us yet" (also with an older backend).
 ### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
 
