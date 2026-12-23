@@ -1,4 +1,5 @@
 {
+  "priceChanged": "किंमत आत्ताच बदलली आहे. आता ती {price} आहे. तपासा, मग वेळ बदलण्यासाठी पुन्हा टॅप करा.",
   "statusConfirmed": "बुक झाले",
   "statusInService": "सुरू आहे",
   "statusCompleted": "झाले",
@@ -31,7 +32,7 @@
   "nowBefore": "आत्ता: ",
   "nowAfter": ", {salon} मध्ये",
   "priceAt": "{time} ला: ",
-  "priceNow": "(आत्ता {price}).",
+  "priceNow": "(आज तुम्ही {price} द्याल).",
   "offerCovers": "त्या वेळेला सलूनची ऑफर किंमत आहे.",
   "offerNotCovers": "त्या वेळेला सलूनची ऑफर नाही.",
   "timeNotFree": "ती वेळ आता मोकळी नाही. दुसरी वेळ निवडा.",
@@ -52,7 +53,6 @@
   "arriveBy": "{time} पर्यंत पोचा, नाहीतर बुकिंग चुकले म्हणून नोंदले जाऊ शकते.",
   "reason": "कारण: {reason}",
   "totalAbout": "एकूण · साधारण {duration}",
-  "offerPrice": "सलूनच्या ऑफर किमतीत बुक केले.",
   "rewardPrice": "तुमच्या लॉयल्टी बक्षिसासह बुक झालं: {percent}% सूट.",
   "payAtSalon": "पैसे सलूनमध्ये द्या.",
   "earlierAlert": "आधीची वेळ मोकळी झाली तर मला कळवा",

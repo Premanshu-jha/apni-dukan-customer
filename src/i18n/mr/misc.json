@@ -41,12 +41,6 @@
   "monthNov": "नोव्हें",
   "monthDec": "डिसें",
   "shortDate": "{day} {month}",
-  "offerFrom": "{date} पासून {percent}% डिस्काउंट",
-  "offerToday": "{percent}% डिस्काउंट · आज",
-  "offerTill": "{percent}% डिस्काउंट · {date} पर्यंत",
-  "offerAllServices": "सगळ्या सर्व्हिसेसवर",
-  "offerOnServices": "{names} वर",
-  "offerSomeServices": "काही सर्व्हिसेसवर",
   "placeHome": "घर",
   "placeWork": "ऑफिस",
   "placeSaved": "सेव्ह केलेली जागा",
@@ -107,5 +101,7 @@
   "monthShortSep": "सप्टें",
   "monthShortOct": "ऑक्टो",
   "monthShortNov": "नोव्हें",
-  "monthShortDec": "डिसें"
+  "monthShortDec": "डिसें",
+  "badge": "{service} {price} · {when}",
+  "dayTimes": "{date}, {from} ते {to}"
 }

@@ -122,11 +122,39 @@ export interface DayLoad {
   level: BusyLevel | null
 }
 
-/** A card's offer badge: "20% off · till 16 Nov" (or "from 14 Nov" while still to come). */
+/**
+ * One service's offer price beside the lowest price of the 30 days before the offer was announced (the law from
+ * 1 January 2027), all worked out by the backend: the app never works out a price or a percentage.
+ */
+export interface OfferPrice {
+  serviceId: string
+  name: string
+  /** Null only in the owner's preview. */
+  offerId: string | null
+  offerPricePaise: number
+  priceIsFrom: boolean
+  /** Null when there was no earlier price (then `lower` is false). */
+  lowestPricePaise: number | null
+  lowestPriceIsFrom: boolean
+  /** BEFORE_OFFER: the service was under 30 days old. */
+  lowestPeriod: 'LAST_30_DAYS' | 'BEFORE_OFFER' | null
+  /** Really cheaper than that lowest price: only then is it crossed out. */
+  lower: boolean
+}
+
+/** A card's offer. Only percentOff and the days are sent by an older backend: then no badge shows. */
 export interface OfferBadge {
   percentOff: number
   startsOn: string
   endsOn: string
+  id?: string
+  from?: string | null
+  until?: string | null
+  percentShown?: number | null
+  lower?: boolean
+  /** The first really cheaper service in the salon's order; null when none is. */
+  service?: { name: string; price: OfferPrice } | null
+  moreServices?: number
 }
 
 /** A salon's offer (SalonOfferResponses.OfferView): dates yyyy-MM-dd, times "HH:mm" in India time. */
@@ -141,6 +169,12 @@ export interface Offer {
   /** Each day from; null: all day */
   from: string | null
   until: string | null
+  /** "20% off" may be said only when this is a number (never percentOff). Missing from older backends, as below. */
+  percentShown?: number | null
+  /** Some service is really cheaper. */
+  lower?: boolean
+  /** The services on this page it makes cheaper than today's price, in the salon's order. */
+  prices?: OfferPrice[]
 }
 
 export interface DayHours {
@@ -200,6 +234,8 @@ export interface SalonService {
   priceIsFrom: boolean
   /** Its price in the salon's best offer for it (only at that offer's days and hours); null if none. */
   offerPricePaise?: number | null
+  /** That offer's price with its 30-day lowest; its days and hours are the offer's (by offerId). */
+  offerPrice?: OfferPrice | null
   /** Its picture (lib/serviceIcons); null for one saved before pictures (the one its name fits is drawn). */
   icon?: string | null
 }
@@ -243,6 +279,10 @@ export interface Slot {
   pricePaise?: number
   /** Their price without the offer; null when no offer applies at this start. */
   listPricePaise?: number | null
+  /** The offers that price this start: its service lines are those `offerPrices` of the answer. */
+  offerIds?: string[]
+  /** The total to cross out: the 30-day lowest of each really cheaper service, plus what is paid for the others. */
+  lowestTotalPaise?: number | null
   /**
    * With the customer's loyalty reward (`Slots.reward`): what the booking will cost at this start, priced exactly as
    * POST /bookings prices it (each service the lower of its offer price and the reward's price). Null when there's no
@@ -250,6 +290,16 @@ export interface Slot {
    * booking. Shown as it is: the app works nothing out from it.
    */
   rewardTotalPaise?: number | null
+  /** The services the reward prices at this start (rewardPrices has their prices); missing from an older backend. */
+  rewardServiceIds?: string[]
+}
+
+/** A service priced with the loyalty reward: what is paid, and its own price. */
+export interface RewardPrice {
+  serviceId: string
+  name: string
+  pricePaise: number
+  listPricePaise: number
 }
 
 /** A Pro loyalty reward the signed-in customer has earned at this salon. */
@@ -263,6 +313,9 @@ export interface Slots {
   /** A booking can be cancelled without a strike for this long after it is made (10), whatever its start. */
   freeCancelMinutes?: number
   starts: Slot[]
+  /** The offer prices behind the starts' `offerIds`. Missing from older backends. */
+  offerPrices?: OfferPrice[]
+  rewardPrices?: RewardPrice[]
   /** Every day from today to the end of the booking window, with how busy it is (missing from older backends). */
   days?: DayLoad[]
   /** The customer's earned loyalty reward here, which this booking uses; null when none, or while moving a booking. */
@@ -304,6 +357,8 @@ export interface ServiceLine {
   pricedAs?: 'OFFER' | 'LOYALTY' | 'LIST'
   /** On a LOYALTY line: the reward's percent; null otherwise. */
   loyaltyPercent?: number | null
+  /** The offer it was booked with, and its 30-day lowest; null without one. Missing from older backends. */
+  offerPrice?: OfferPrice | null
 }
 
 export interface Booking {
@@ -326,6 +381,8 @@ export interface Booking {
   totalPricePaise: number
   /** The total before the salon's offer or the loyalty reward; null if booked without either */
   totalListPricePaise?: number | null
+  /** As a free time's lowestTotalPaise. */
+  totalLowestPricePaise?: number | null
   priceIsFrom: boolean
   startsAt: string
   endsAt: string
