@@ -227,6 +227,8 @@ export interface SalonDetails {
   /** Whether I saved it (this page only). Missing from older backends: no heart then. */
   saved?: boolean
   /** Whether I stopped all its reminders, wishes and offers. Missing from older backends: nothing is offered then. */
+  /** The salon's number while its card shows it; else null. Missing from an older server */
+  phone?: string | null
   messagesStopped?: boolean
   /**
    * Whether to offer the stop (this page only): ON: the salon can message me; STOPPED: I stopped it; NONE: neither

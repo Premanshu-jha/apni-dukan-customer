@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import type { MessageCard } from './cards'
 
 /** One message in the app's list (backend: GET /me/notifications?app=customer). */
 export interface InboxItem {
@@ -11,6 +12,8 @@ export interface InboxItem {
   url: string | null
   sentAt: string
   read: boolean
+  /** The salon's card that came with it; missing from an older server */
+  card?: MessageCard | null
 }
 
 export interface InboxPage {

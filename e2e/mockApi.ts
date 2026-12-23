@@ -1,4 +1,5 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { CardsMock } from './cardsMock'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
@@ -467,7 +468,7 @@ export class MockApi {
   /** "Use current location": the address at any GPS point. */
   reverseAnswer = { addressLine: 'Lake View Apartments', area: 'Kondapur', city: 'Hyderabad', pincode: '500084', formattedAddress: 'Lake View Apartments, Kondapur, Hyderabad 500084' }
   bookings: Record<string, unknown>[] = []
-  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean }[] = []
+  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean; card?: unknown }[] = []
   /** Start times (ISO) that answer 409 SLOT_TAKEN once. */
   takenOnce = new Set<string>()
   /** More free times ("HH:mm" on an India date), e.g. one starting within the hour. */
@@ -571,6 +572,8 @@ export class MockApi {
     },
   })
   visitedS1 = false
+  /** Salon cards sent to this customer (cardsMock.ts) */
+  cards = new CardsMock()
   mutedS1 = false
   /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
   walkInS1 = false
@@ -1632,6 +1635,9 @@ export class MockApi {
       if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
+
+    const card = this.cards.handle(method, p, body)
+    if (card) return ok(card.status, card.json)
 
     if (p === '/me/notifications') {
       // Newest first, 30 a page; `next` is an opaque cursor (here "c" and the index), anything else 400 BAD_CURSOR
