@@ -58,6 +58,8 @@ const DRAW: Record<DrawnName, (d: Words, u: (s: string) => string, measure: Meas
     const name: TextBox = { text: d.salon, x: 54, y: 0, w: 334, h: 44, size: scriptOf(d.salon) === 'latin' ? 38 : 33, align: 'left', lh: 1.05 }
     const two = measure(d.salon, fontFor(name, scriptOf(d.salon), name.size)).width > name.w
     const top = two ? 380 : 418
+    // Tamil's three lines start on the photo's lower edge at full size: a lower box sets them smaller and lower
+    const low = /[\u0B80-\u0BFF]/.test(d.words)
     return {
       defs: (
         <linearGradient id={u('a')} x1="0" y1="0" x2="0" y2="1">
@@ -76,7 +78,7 @@ const DRAW: Record<DrawnName, (d: Words, u: (s: string) => string, measure: Meas
         </>
       ),
       boxes: [
-        { text: d.words, x: 54, y: top - 172, w: 330, h: 154, size: 76, face: 'strong', weight: 400, caps: true, color: '#fff8ea', align: 'left', v: 'end', lh: 1.06, shadow: { dy: 3, color: 'rgba(4,16,42,.55)' } },
+        { text: d.words, x: 54, y: top - (low ? 144 : 172), w: 330, h: low ? 126 : 154, size: 76, face: 'strong', weight: 400, caps: true, color: '#fff8ea', align: 'left', v: 'end', lh: 1.06, shadow: { dy: 3, color: 'rgba(4,16,42,.55)' } },
         { ...name, y: top + 6, h: two ? 82 : 44 },
         { text: d.area, x: 54, y: 471, w: 330, h: 22, size: 17, weight: 600, align: 'left', color: '#c4d1ea' },
       ],

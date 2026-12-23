@@ -8,7 +8,7 @@ export type CardLang = 'en' | 'hi' | 'te' | 'mr' | 'ta' | 'kn'
 
 /**
  * The designs, by the number the server keeps. A number is never given to another drawing. 0 is the owner's own
- * picture. 20 and up are kept for the cards to new people nearby, which are not drawn yet.
+ * picture. 20 and up are kept for later designs.
  */
 export const DESIGN = {
   own: 0,
