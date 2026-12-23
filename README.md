@@ -863,6 +863,13 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — "barber" no longer named (23 December 2026)
+
+So a parlour or a spa feels at home too. Words only: field names and the API are unchanged.
+
+- The lines about who serves a booking now use the person's name or "someone", in all six languages. Scenario rows
+  ST1–ST3.
+
 ### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
 
 - **Every sheet scrolls** (UX review H1): the shared `Sheet` has a maximum height and scrolls inside itself, so at 130%

@@ -1230,3 +1230,11 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | TX4 | Terms | Age | — | "You must be 18 or over." (no "or book with a parent or guardian"), as the privacy policy's 18+ | — | unit:legal.test | OK-tested |
 | TX5 | Privacy | WhatsApp STOP; the visit in an account | — | `walkIn3`: STOP stops all, no "(we confirm it in one reply)"; `walkInAccount`: the visit "may also show" in that account, in six languages | — | unit:ratedRecently.test | OK-tested |
 | WV13 | Walk-in visit | The salon put a barber on the walk-in | `barber {id, name, photoUrl: null}` on the visit (no photo once it is over), `requestedBarber` null (BookingService.views) | The visit page shows no "With {barber}" line (that is for a visit still to come); the chat's visit card names the barber for support; nothing breaks without a photo | — | e2e:walk-in-visit WV1b, WV9 | OK-tested |
+
+## "barber" no longer named — 2026-12-23
+
+| # | Area | What happens | API | What the screen shows | Backend test | App test | Verdict |
+|---|------|--------------|-----|-----------------------|--------------|----------|---------|
+| ST1 | Booking | Confirming a booking with a chosen person | Unchanged | "If {name} can't do it, we tell you, and you choose what to do." | — | unit/e2e of Confirm booking | OK-tested |
+| ST2 | Booking | The salon gives the booking to someone else | Unchanged | "{now} will serve you now, at the same time. The salon changed it." (again: "… changed it again.") | — | unit/e2e of the changed booking | OK-tested |
+| ST3 | Words | No one person does all the chosen services; the backend's own messages | Unchanged | "No one person does all of these"; refusals without "barber" | — | unit:i18n | OK-tested |
