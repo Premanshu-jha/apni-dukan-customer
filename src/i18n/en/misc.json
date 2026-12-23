@@ -41,12 +41,6 @@
   "monthNov": "Nov",
   "monthDec": "Dec",
   "shortDate": "{day} {month}",
-  "offerFrom": "{percent}% off from {date}",
-  "offerToday": "{percent}% off · today",
-  "offerTill": "{percent}% off · till {date}",
-  "offerAllServices": "on all services",
-  "offerOnServices": "on {names}",
-  "offerSomeServices": "on some services",
   "placeHome": "Home",
   "placeWork": "Work",
   "placeSaved": "Saved place",
@@ -107,5 +101,7 @@
   "monthShortSep": "Sep",
   "monthShortOct": "Oct",
   "monthShortNov": "Nov",
-  "monthShortDec": "Dec"
+  "monthShortDec": "Dec",
+  "badge": "{service} {price} on {when}",
+  "dayTimes": "{date}, {from} to {to}"
 }

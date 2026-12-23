@@ -1,4 +1,5 @@
 {
+  "priceChanged": "The price changed just now. It is now {price}. Check it, then tap Move again.",
   "statusConfirmed": "Booked",
   "statusInService": "In progress",
   "statusCompleted": "Done",
@@ -31,7 +32,7 @@
   "nowBefore": "Now: ",
   "nowAfter": " at {salon}",
   "priceAt": "At {time}: ",
-  "priceNow": "(now {price}).",
+  "priceNow": "(you pay {price} today).",
   "offerCovers": "That time has the salon's offer price.",
   "offerNotCovers": "The salon's offer doesn't cover that time.",
   "timeNotFree": "That time isn't free any more. Pick another one.",
@@ -52,7 +53,6 @@
   "arriveBy": "Arrive by {time} or the booking may be marked missed.",
   "reason": "Reason: {reason}",
   "totalAbout": "Total · about {duration}",
-  "offerPrice": "Booked at the salon's offer price.",
   "rewardPrice": "Booked with your loyalty reward: {percent}% off.",
   "payAtSalon": "Pay at the salon.",
   "earlierAlert": "Tell me if an earlier time opens",
