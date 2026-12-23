@@ -9,6 +9,7 @@ import { Banner, Button, Loading, Sheet } from '../../components/ui'
 import { useLanguage, useT } from '../../i18n'
 import { Art } from './Picture'
 import { cardInput, cardWords, outside, SITE_NAME } from './model'
+import { DESIGN } from '../../cards'
 import { seen } from './seen'
 import { ShareButton } from './ShareButton'
 
@@ -114,11 +115,14 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
   const link = birthday ? null : (card?.link ?? null)
   const failed = (query.isError && !card) || drawFailed
   const gone = card != null && !card.available
+  // His own picture carries no words: they stand under it, whole, and the title says what the card is for
+  const ownPicture = input?.design === DESIGN.own && Boolean(input.photo)
+  const under = ownPicture && card ? cardWords(card, lang) : null
   const heading = sent
     ? t('cards.tellUs')
     : birthday
       ? t('cards.happyBirthday')
-      : ((card && cardWords(card, lang)) ?? t('cards.comeBackTitle'))
+      : ((!ownPicture && card && cardWords(card, lang)) || t('cards.comeBackTitle'))
   const again = () => {
     setDrawFailed(false)
     setAttempt((n) => n + 1)
@@ -227,7 +231,8 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
     else
       art = (
         <div
-          className="overflow-hidden rounded-2xl shadow-[0_18px_50px_rgb(2_8_24/0.9)] ring-1 ring-line/60"
+          // A very tall picture of his own is made smaller, never cut, so the buttons stay on the screen
+          className={`overflow-hidden rounded-2xl shadow-[0_18px_50px_rgb(2_8_24/0.9)] ring-1 ring-line/60 ${ownPicture ? '[&_img]:max-h-[calc(100dvh-23rem)] [&_img]:w-full [&_img]:object-contain' : ''}`}
           style={{ width: `max(150px, min(328px, calc((100dvh - ${birthday ? '17.5rem' : link ? '25rem' : '21rem'}) * .8)))` }}
         >
           <Art key={attempt} card={input} quiet={false} instead={<DrawFailed onFailed={() => setDrawFailed(true)} />} />
@@ -282,7 +287,10 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onClose
           <p className="text-sm text-muted">{t('cards.fromSalon', { salon: name })}</p>
         </div>
       </div>
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-2">{art}</div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-2">
+        {art}
+        {under && !sent && !failed && <p className="max-w-full text-center font-display text-lg font-semibold break-words">{under}</p>}
+      </div>
       <div className="px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">{foot}</div>
       <Sheet open={telling} title={t('cards.whatWrong')} onClose={() => setTelling(false)}>
         <div className="flex flex-col gap-2">

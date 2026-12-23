@@ -908,6 +908,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — a salon's own picture on its card
+
+- A salon's own photo (once checked) is shown whole, with its line or words under it and "Made with AI" where it
+  applies. A very tall photo is made smaller, never cut. No photo to show: the drawn card stands in.
+
 ### Unreleased — salon cards (23 December 2026; the backend goes live first; needs a new app build)
 
 The salon's card in Messages, on its page and large, with Book, its video or page, Call, Stop and Tell us (see Salon

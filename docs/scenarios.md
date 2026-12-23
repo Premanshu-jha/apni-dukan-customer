@@ -1312,3 +1312,10 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | CC10 | Salon page | An old message, a card that is gone (404), or an older backend | same | As before, no card | — | e2e:cards-screens "old messages…" | OK-tested |
 | CC12 | Salon page | The salon shows its number | `salons/{id}` `phone` | "Call the salon" under the directions; gone when switched off | backend part C | e2e:cards-screens "the salon's page shows Call…" | OK-tested |
 | CC11 | Counting | Shown, opened, link, Call | `me/cards/seen` | Nothing; once each, sent together, again after no internet | backend part C | unit cards.test; e2e:cards-screens "a reminder…" | OK-tested |
+
+## A salon's own picture — 2026-12-23
+
+| # | Scenario | What the screen shows | App test | Verdict |
+|---|---|---|---|---|
+| OP1 | A card with the salon's own photo, words and the AI mark | The photo whole, "Made with AI" under it, then the words; the title says what the card is for; Book stays on screen at 360x640 | e2e:cards-own-picture "the picture whole…" | OK-tested |
+| OP2 | Birthday photo with no words; photo gone or not loading | The photo alone; else the drawn card | e2e:cards-own-picture "a birthday picture…" | OK-tested |
