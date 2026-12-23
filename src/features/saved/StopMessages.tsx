@@ -24,7 +24,8 @@ export function StopMessages({ id, stopped, can, told }: { id: string; stopped: 
     if (acted.current) box.current?.querySelector('button')?.focus()
   }, [stopped])
   const offer = told ? can : can || shown
-  // Nothing to stop or start (the server's NONE): only the answer to a "Start again" just tapped is left
+  // Nothing to stop or start (the server's NONE): only the answer to a "Start again" just tapped is left, without
+  // saying that this salon can send messages
   if (stopped === undefined || !(offer || again)) return null
   const set = (on: boolean) => {
     if (messages.isPending) return
@@ -53,7 +54,7 @@ export function StopMessages({ id, stopped, can, told }: { id: string; stopped: 
       ) : (
         <>
           <div role="status" className="w-full empty:hidden">
-            {again && <p className="mb-1 rounded-2xl border border-good/40 bg-good/10 px-4 py-3 text-sm text-good">{t('saved.started')}</p>}
+            {again && <p className="mb-1 rounded-2xl border border-good/40 bg-good/10 px-4 py-3 text-sm text-good">{t(offer ? 'saved.started' : 'saved.startedOnly')}</p>}
           </div>
           {failed}
           {offer && (

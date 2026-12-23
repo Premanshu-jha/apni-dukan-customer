@@ -867,7 +867,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — part B screens (23 December 2026)
 
-- **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has no picture yet.
+- **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has the general picture (the salon chair).
 A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over or bookings are paused, offers the first free time, and on an open day says these are the times still free. The day is kept through sign-in. Through an install it is not yet: that needs the website's Download to send it and a later Android release.
 The salon page ends with its business registration line, as the owner gave it, else "the salon hasn't told us yet" (also with an older backend).
 ### Unreleased — save a salon, and stop one salon's messages (23 December 2026)

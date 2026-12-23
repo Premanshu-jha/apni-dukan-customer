@@ -262,7 +262,7 @@ export async function api<T>(method: string, path: string, opts: Options = {}): 
       if (user) {
         const fresh = await send<User>('GET', '/api/v1/auth/me', {}).catch(() => null)
         const now = useSession.getState()
-        if (now.user?.id === user.id) now.setUser({ ...(fresh ?? now.user), consentNeeded: true })
+        if (now.user?.id === user.id) now.setUser(fresh ?? { ...now.user, consentNeeded: true })
       }
       throw e
     }

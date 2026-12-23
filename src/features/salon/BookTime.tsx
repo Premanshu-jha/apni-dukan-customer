@@ -250,7 +250,7 @@ export function BookTime() {
       {blocked ? (
         <>
           <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />
-          {dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
+          {blocked.kind !== 'paused' && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
         </>
       ) : (
         <SlotGrid

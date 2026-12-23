@@ -105,6 +105,7 @@ test('paused: no day is offered to tap', async ({ page, context, api }) => {
   await page.goto(`/salons/s1?day=${openDay()}`)
   await expect(page.getByRole('button', { name: 'See the salon' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Tomorrow' })).toHaveCount(0)
+  await expect(page.getByText('Colours show how free each day is')).toHaveCount(0)
 })
 
 test('"Book" on the salon\'s own link shows the services below the header and focuses the first', async ({ page, context, api }) => {

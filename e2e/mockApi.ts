@@ -278,7 +278,7 @@ export function salonMatches(salon: Record<string, any>, q: string): boolean {
 export const SERVICES = [
   { id: 'v1', name: 'Haircut', durationMinutes: 30, pricePaise: 20000, priceIsFrom: false, icon: 'HAIRCUT' },
   { id: 'v2', name: 'Beard trim', durationMinutes: 15, pricePaise: 10000, priceIsFrom: false },
-  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'OTHER' },
+  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'HAIR_COLOUR' },
 ]
 
 /** A barber of the fake salon (SalonSetups.Barber): working, what he does, what he is best at, and his busy starts. */

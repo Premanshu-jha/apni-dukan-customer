@@ -69,3 +69,28 @@ test('a day that is not a date is dropped: the salon page', async ({ page, conte
   await expect(page).toHaveURL(/\/salons\/s1$/)
   await expect(page.getByLabel(/Haircut/)).toBeVisible()
 })
+
+test('a free-times link with two people: who to see is offered, and after the email check the picked time is still selected', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.user = { ...api.user, email: null, emailVerified: false }
+  api.barbers = [{ id: 'r1', name: 'Ravi', photoUrl: null }, { id: 'r2', name: 'Imran', photoUrl: null }]
+  const session = api.savedSession()
+  await context.addInitScript((s) => {
+    if (localStorage.getItem('e2e.pending')) return
+    localStorage.setItem('e2e.pending', '1')
+    localStorage.setItem('ad.session', s)
+  }, session)
+  await page.goto(`/salons/s1?day=${openDay()}`)
+  await expect(page.getByText('With anyone')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Choose a person' })).toBeVisible()
+  await page.getByRole('button', { name: /^11:30 AM to / }).click()
+  await page.getByRole('button', { name: /^Continue with 11:30 AM/ }).click()
+  await expect(page).toHaveURL(/\/verify-email$/)
+  await page.getByLabel('Email', { exact: true }).fill('riya@example.com')
+  await page.getByRole('button', { name: 'Send code' }).click()
+  await page.getByLabel('Code').fill('654321')
+  await expect(page).toHaveURL(/\/salons\/s1\/confirm$/)
+  await expect(page.getByText(/11:30 AM/).first()).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page.getByRole('button', { name: /^11:30 AM to / })).toHaveAttribute('aria-pressed', 'true')
+})
