@@ -5,7 +5,7 @@
  */
 import type { CardLang, LineId } from './types'
 
-export type CardText = Record<LineId | 'happy' | 'before' | 'find' | 'ai', string>
+export type CardText = Record<LineId | 'happy' | 'before' | 'find' | 'ai' | 'prices', string>
 
 export const CARD_WORDS: Record<CardLang, CardText> = {
   en: {
@@ -18,6 +18,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'Time to relax?',
     WARM: 'Warm wishes from all of us.',
     YEAR: 'Have a wonderful year ahead.',
+    NEW_HERE: 'New here? Come and see us.',
+    BOOK_FIRST: 'Book your time before you come.',
+    prices: 'Our prices',
     happy: 'Happy birthday',
     before: 'Book your time before you come.',
     find: 'Find us in the Clozest app',
@@ -33,6 +36,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'थोड़ा आराम हो जाए?',
     WARM: 'हम सबकी तरफ़ से ढेर सारी शुभकामनाएँ।',
     YEAR: 'आने वाला साल ख़ुशियों से भरा हो।',
+    NEW_HERE: 'एक बार आकर देखिए।',
+    BOOK_FIRST: 'आने से पहले अपना समय बुक करें।',
+    prices: 'हमारे दाम',
     happy: 'जन्मदिन मुबारक',
     before: 'आने से पहले अपना समय बुक करें।',
     find: 'हम Clozest ऐप पर हैं',
@@ -48,6 +54,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'కాసేపు రిలాక్స్ అవుతారా?',
     WARM: 'మా అందరి తరఫున, మనసారా.',
     YEAR: 'ఈ ఏడాది మీకు అంతా మంచే జరగాలి.',
+    NEW_HERE: 'ఒకసారి వచ్చి చూడండి.',
+    BOOK_FIRST: 'వచ్చే ముందే మీ టైమ్ బుక్ చేసుకోండి.',
+    prices: 'మా ధరలు',
     happy: 'పుట్టినరోజు శుభాకాంక్షలు',
     before: 'వచ్చే ముందే మీ టైమ్ బుక్ చేసుకోండి.',
     find: 'మేం Clozest యాప్‌లో ఉన్నాం',
@@ -63,6 +72,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'थोडं रिलॅक्स व्हायचंय?',
     WARM: 'आम्हा सगळ्यांकडून, मनापासून.',
     YEAR: 'येणारं वर्ष आनंदाचं जावो.',
+    NEW_HERE: 'एकदा येऊन बघा.',
+    BOOK_FIRST: 'येण्याआधी तुमची वेळ बुक करा.',
+    prices: 'आमच्या किमती',
     happy: 'वाढदिवसाच्या शुभेच्छा',
     before: 'येण्याआधी तुमची वेळ बुक करा.',
     find: 'आम्ही Clozest ॲपवर आहोत',
@@ -78,6 +90,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'கொஞ்ச நேரம் ரிலாக்ஸ் ஆகுங்களேன்.',
     WARM: 'அன்புடன், நாங்கள் எல்லோரும்.',
     YEAR: 'இந்த வருடம் எல்லாம் நல்லதாக அமையட்டும்.',
+    NEW_HERE: 'ஒருமுறை வந்து பாருங்கள்.',
+    BOOK_FIRST: 'வருவதற்கு முன்பே உங்கள் நேரத்தை புக் செய்யுங்கள்.',
+    prices: 'எங்கள் விலைகள்',
     happy: 'பிறந்தநாள் வாழ்த்துகள்',
     before: 'வருவதற்கு முன்பே உங்கள் நேரத்தை புக் செய்யுங்கள்.',
     find: 'நாங்கள் Clozest ஆப்பில் இருக்கிறோம்',
@@ -93,6 +108,9 @@ export const CARD_WORDS: Record<CardLang, CardText> = {
     RELAX: 'ಸ್ವಲ್ಪ ರಿಲ್ಯಾಕ್ಸ್ ಆಗುತ್ತೀರಾ?',
     WARM: 'ನಮ್ಮೆಲ್ಲರ ಕಡೆಯಿಂದ, ಪ್ರೀತಿಯಿಂದ.',
     YEAR: 'ಈ ವರ್ಷ ನಿಮಗೆ ಎಲ್ಲಾ ಒಳ್ಳೆಯದಾಗಲಿ.',
+    NEW_HERE: 'ಒಮ್ಮೆ ಬಂದು ನೋಡಿ.',
+    BOOK_FIRST: 'ಬರುವ ಮುಂಚೆಯೇ ನಿಮ್ಮ ಸಮಯ ಬುಕ್ ಮಾಡಿ.',
+    prices: 'ನಮ್ಮ ಬೆಲೆಗಳು',
     happy: 'ಹುಟ್ಟುಹಬ್ಬದ ಶುಭಾಶಯಗಳು',
     before: 'ಬರುವ ಮುಂಚೆಯೇ ನಿಮ್ಮ ಸಮಯ ಬುಕ್ ಮಾಡಿ.',
     find: 'ನಾವು Clozest ಆ್ಯಪ್‌ನಲ್ಲಿ ಇದ್ದೇವೆ',

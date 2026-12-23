@@ -4,6 +4,7 @@
  */
 import { useEffect, useId, useMemo, useState, type CSSProperties } from 'react'
 import { design, TINTS, type Design, type Spot } from './designs'
+import { salonCardWords } from './newPeople'
 import { loadCardFonts, canLoadFonts } from './fonts'
 import { canvasMeasure, layout, type Laid, type TextBox } from './layout'
 import { fill, forDesign, loadPhoto, photoFor, type CardPhoto } from './photo'
@@ -83,8 +84,22 @@ function Words({ laid, zoom }: { laid: Laid; zoom: number }) {
 const spoken = (parts: (string | undefined)[]) =>
   (parts.filter(Boolean) as string[]).map((x) => x.replace(/[.।]+$/, '')).reduce((a, b) => (a ? `${a}${/[?!]$/.test(a) ? '' : '.'} ${b}` : b), '')
 
+/**
+ * On a small picture "Made with AI" is said as "AI", still easy to read; the full words stand on the opened picture.
+ * Change it here (and only here) if the label's words are decided otherwise.
+ */
+export const SMALL_AI = 'AI'
+
 /** "Made with AI": a solid band under the picture, so it never covers a face, at the app's own text size. */
-const AiBand = ({ text }: { text: string }) => <span className="block bg-bg px-2 py-1 text-center text-base font-bold text-ink">{text}</span>
+const AiBand = ({ text, small }: { text: string; small?: boolean }) =>
+  small ? (
+    <span className="block bg-bg text-center text-xs leading-4 font-bold text-ink" title={text}>
+      <span aria-hidden>{SMALL_AI}</span>
+      <span className="sr-only">{text}</span>
+    </span>
+  ) : (
+    <span className="block bg-bg px-2 py-1 text-center text-base font-bold text-ink">{text}</span>
+  )
 
 export interface SalonCardProps {
   card: CardInput
@@ -92,9 +107,11 @@ export interface SalonCardProps {
   style?: CSSProperties
   /** A picture that only repeats what is already said beside it (a small card in a row): silent for screen readers */
   quiet?: boolean
+  /** A small picture in a row or a list */
+  small?: boolean
 }
 
-export function SalonCard({ card, className = '', style, quiet }: SalonCardProps) {
+export function SalonCard({ card, className = '', style, quiet, small }: SalonCardProps) {
   const wanted = designName(card.design)
   const read = usePhoto(WITH_PHOTO.has(wanted) ? card.photo : null)
   const loading = read === 'loading'
@@ -102,11 +119,11 @@ export function SalonCard({ card, className = '', style, quiet }: SalonCardProps
   const name = drawnDesign(card, loading || photo !== null)
   const id = `card${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const words = CARD_WORDS[card.lang] ?? CARD_WORDS.en
-  const line = name === 'own' ? '' : cardLine(card, name)
+  const line = name === 'own' || (name === 'salon' && !salonCardWords(card.salonKind)) ? '' : cardLine(card, name)
   const happy = name === 'marigold' || name === 'vanity' || name === 'poles' || name === 'gold' ? words.happy : ''
-  const drawing: Design | null = name === 'own' ? null : design(name, { salon: card.salon, area: card.area, words: line, happy }, id)
+  const drawing: Design | null = name === 'own' ? null : design(name, { salon: card.salon, area: card.area, words: line, happy, kind: card.salonKind, title: words.prices, prices: card.prices }, id)
   const ready = useFonts(drawing?.boxes ?? [])
-  const band = card.ai && photo ? <AiBand text={words.ai} /> : null
+  const band = card.ai && photo ? <AiBand text={words.ai} small={small} /> : null
   const wrap = `overflow-hidden ${className}`
 
   if (!drawing) {
@@ -125,7 +142,7 @@ export function SalonCard({ card, className = '', style, quiet }: SalonCardProps
       <svg
         viewBox="0 0 400 500"
         className="block h-auto w-full"
-        {...(quiet ? { 'aria-hidden': true } : { role: 'img', 'aria-label': spoken([happy, line, card.salon]) })}
+        {...(quiet ? { 'aria-hidden': true } : { role: 'img', 'aria-label': spoken(name === 'prices' ? [`${words.prices}: ${(card.prices ?? []).map((p) => `${p.name} ${p.price}`).join(', ')}`, card.salon] : [happy, line, card.salon]) })}
         data-face={face ? `${face.x} ${face.y} ${face.w} ${face.h}` : undefined}
       >
         {drawing.defs && <defs>{drawing.defs}</defs>}

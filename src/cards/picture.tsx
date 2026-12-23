@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { design, TINTS, type Design, type Spot } from './designs'
+import { salonCardWords } from './newPeople'
 import { loadCardFonts } from './fonts'
 import { canvasMeasure, fontCss, layout, type Laid, type TextBox } from './layout'
 import logo from './logo-on-dark.svg?inline'
@@ -115,7 +116,7 @@ async function cardCanvas(card: CardInput, photo: CardPhoto | null, width: numbe
   }
 
   const happy = name === 'marigold' || name === 'vanity' || name === 'poles' || name === 'gold' ? words.happy : ''
-  const content = { salon: card.salon, area: card.area, words: cardLine(card, name), happy }
+  const content = { salon: card.salon, area: card.area, words: name === 'salon' && !salonCardWords(card.salonKind) ? '' : cardLine(card, name), happy, kind: card.salonKind, title: words.prices, prices: card.prices }
   await loadCardFonts(design(name, content, 'p').boxes)
   // Laid out after the letters are in: the men's card sizes the name's place by measuring it
   const drawing: Design = design(name, content, 'p')
