@@ -162,3 +162,13 @@ test('See all with nothing left says so', async ({ page, context, api }) => {
   await expect(page.getByText(/No salons are featured near/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'See all salons' })).toBeVisible()
 })
+
+test('every salon near full: only the way to all ads, no box and nothing marked "Ad"', async ({ page, context, api }) => {
+  api.featured.ads = [ad()]
+  api.featured.allFull = true
+  await signedIn(context, api)
+  await page.goto('/')
+  await expect(page.getByRole('link', { name: 'See all ads nearby' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /Featured nearby/ })).toHaveCount(0)
+  await expect(page.getByText('Ad', { exact: true })).toHaveCount(0)
+})

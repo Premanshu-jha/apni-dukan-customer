@@ -32,6 +32,12 @@ export function Featured({ lat, lng, filters, searching }: { lat: number; lng: n
   const ad = drawn && !searching && home.data?.ad && !hidden.includes(home.data.ad.salon.id) ? home.data.ad : null
   return (
     <>
+      {/* Every salon near is full this week: no box and nothing marked "Ad", only the way to the list */}
+      {drawn && !searching && home.data && home.data.ad === null && home.data.more && (
+        <Link to="/featured" className="inline-flex min-h-12 items-center self-end text-sm font-semibold text-link">
+          {t('featured.seeAllLabel')}
+        </Link>
+      )}
       {ad && (
         <section aria-labelledby="featured-title" className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center justify-between gap-x-2">

@@ -252,7 +252,8 @@ function LocationBar() {
           : t('home.locationNotUpdated')}
       </Banner>
     )}
-    <div className="flex items-center gap-2 rounded-xl border border-line bg-surface px-3 py-1">
+    {/* One line; with large text the address keeps some room and the buttons go under it */}
+    <div className="flex flex-wrap items-center justify-end gap-x-2 rounded-xl border border-line bg-surface px-3 py-1">
       <span aria-hidden className="text-sm">⌖</span>
       {/* One line: the address, cut short; a tap shows all of it, with how good the fix is */}
       {near.data ? (
@@ -260,14 +261,14 @@ function LocationBar() {
           type="button"
           aria-expanded={wholeAddress}
           onClick={() => setWholeAddress((w) => !w)}
-          className={`min-h-11 min-w-0 flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
+          className={`min-h-11 min-w-[5rem] flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
         >
           <span className="sr-only">{t('home.nearCurrentLocation')}: </span>
           {near.data}
           {wholeAddress && details && <span className="block text-muted">{details}</span>}
         </button>
       ) : (
-        <span className="min-w-0 flex-1 text-sm">
+        <span className="min-w-[5rem] flex-1 text-sm">
           {t('home.nearCurrentLocation')}
           {details && <span className="block text-muted">{details}</span>}
         </span>

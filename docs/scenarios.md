@@ -1346,3 +1346,5 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | See all with nothing left | ads empty | "No salons are featured near … now" and "See all salons" | featured.spec: See all with nothing left |
 | Many at once: two phones, a double tap on Tell us or Show more | — | One request at a time from a screen; counts are safe to send again | AdViewer.tsx, FeaturedPage.tsx |
 | A salon card she reports as not right to show | POST /me/cards/{id}/report NOT_RIGHT | The card is gone for her at once; "See the salon" | CardViewer.tsx |
+
+NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featured "every salon near full"); "Our prices" with no price left draws "My salon"; after "isn't right to show" on a card the ads are read again; at large text the place bar lets "Change" go under the address.

@@ -140,7 +140,11 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
       // "Isn't right to show": the card is gone for her at once, here and in her messages
       const gone = reason === 'NOT_RIGHT' ? { available: false, design: null, line: null, words: null, photoUrl: null, link: null, phone: null } : {}
       qc.setQueryData(cardKey(id), card ? { ...card, ...gone, reported: true } : card)
-      if (reason === 'NOT_RIGHT') void qc.invalidateQueries({ queryKey: inboxKeys.all })
+      if (reason === 'NOT_RIGHT') {
+        void qc.invalidateQueries({ queryKey: inboxKeys.all })
+        // Nor does she get that salon's ads any more
+        void qc.invalidateQueries({ queryKey: ['featured'] })
+      }
       setTelling(false)
       setSent(true)
     } catch (e) {

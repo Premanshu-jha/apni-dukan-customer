@@ -41,6 +41,8 @@ export class FeaturedMock {
   ads: MockAd[] = []
   /** Answer like a server from before ads: none of these calls */
   missing = false
+  /** Every salon near is full this week: no ad for Home, the list still there */
+  allFull = false
   link: { site: string; page: 'VIDEO' | 'POST' | 'PAGE'; url: string } | null = null
   phone: string | null = null
   /** Ids whose card was changed or stopped meanwhile */
@@ -62,7 +64,7 @@ export class FeaturedMock {
     this.asked.push(`${method} ${path}${url.search}`)
     if (path === '/featured' && method === 'GET') {
       const list = this.visible()
-      return { status: 200, json: { ad: list[0] ?? null, more: list.length > 1 } }
+      return { status: 200, json: this.allFull ? { ad: null, more: list.length > 0 } : { ad: list[0] ?? null, more: list.length > 1 } }
     }
     if (path === '/featured/all' && method === 'GET') {
       const after = url.searchParams.get('after')

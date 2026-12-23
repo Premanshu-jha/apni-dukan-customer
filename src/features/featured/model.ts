@@ -15,14 +15,16 @@ function knownLine(line: string | null): LineId | null {
 const price = (p: AdPrice) => ({ name: serviceName(p.name), price: rupees(p.pricePaise, p.priceIsFrom), from: p.priceIsFrom, icon: p.icon })
 
 export function adCardInput(ad: AdView, lang: CardLang): CardInput {
+  // "Our prices" with no price left: "My salon" is drawn instead, never an empty price list
+  const design = ad.design === DESIGN.prices && !ad.prices?.length ? DESIGN.salon : ad.design
   return {
-    design: ad.design,
+    design,
     lang,
     salon: ad.salon.name,
     area: [ad.salon.area, ad.salon.city].filter(Boolean).join(', '),
-    line: knownLine(ad.line),
+    line: knownLine(ad.line) ?? (design === ad.design ? null : 'NEW_HERE'),
     text: ad.words,
-    photo: WITH_PHOTO.has(designName(ad.design)) ? ad.photoUrl : null,
+    photo: WITH_PHOTO.has(designName(design)) ? ad.photoUrl : null,
     services: [],
     ai: ad.madeWithAi,
     occasion: 'new',
@@ -33,7 +35,7 @@ export function adCardInput(ad: AdView, lang: CardLang): CardInput {
 
 /** The words beside the small picture: the salon's own, its line, or "Our prices". Null: the picture says it all. */
 export function adWords(ad: AdView, lang: CardLang, ourPrices: string): string | null {
-  if (ad.design === DESIGN.prices) return ourPrices
+  if (ad.design === DESIGN.prices && ad.prices?.length) return ourPrices
   if (ad.words) return ad.words
   const line = knownLine(ad.line)
   return line ? lineText(line, lang, []) : null
