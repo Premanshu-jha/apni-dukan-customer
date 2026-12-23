@@ -1,4 +1,5 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
@@ -529,6 +530,20 @@ export class MockApi {
   priceChangedAnswers = 0
   offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
+  /** Part B: saved salons and stopped messages (savedMock.ts) */
+  saving = Object.assign(new SavedMock(), {
+    cardOf: (id: string) => {
+      const name = id === 's1' ? this.salonName : id === 's2' ? 'Royal Cuts' : `Salon ${id}`
+      return {
+        name,
+        salon: card({
+          id, name, area: SALON.area, city: SALON.city, distanceKm: 0, photoUrl: null, distanceMetres: 0,
+          rating: SALON.rating, category: SALON.category, level: SALON.level, openNow: true, closedToday: false, registered: false,
+          load: { date: new Date(Date.now() + IST).toISOString().slice(0, 10), level: 'MANY', nextFree: new Date(Date.now() + 3600_000).toISOString() },
+        }),
+      }
+    },
+  })
   visitedS1 = false
   mutedS1 = false
   private refreshCount = 0
@@ -1229,6 +1244,8 @@ export class MockApi {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
       return ok(200, { ...SALON, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
+    const part = this.saving.handle(method, url, body, (id) => (id === 's1' && this.visitedS1 ? !this.mutedS1 && !this.saving.isStopped(id) : null))
+    if (part) return ok(part.status, part.json)
     if (p.startsWith('/salons/s1') && this.salonGone) return fail(404, 'SALON_NOT_FOUND', 'This salon is not on Apni Dukan right now.')
     if (p === '/salons/s1/offer-messages' && method === 'PUT') {
       this.mutedS1 = !body.on
@@ -1236,7 +1253,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1') })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
