@@ -518,6 +518,26 @@ refresh), `src/features/chat/*` (screen, composer, bubbles, outbox, recorder, fi
   polling that stops when the app is hidden, the read mark sent once per newest message.
 - **Android:** the voice message needs the microphone. Its permissions, and what older apps do, are in the round 2026-12 changelog entry (native level 6).
 
+### Salon cards
+
+Ready-made designs (`src/cards/`) that carry a salon's own photo, name, area and one line of words, drawn in the
+reader's language. A card is a few facts (`CardInput`): a design number, a line code or typed words, the photo, and a
+"made with AI" mark. The app draws the picture itself, on the screen (`SalonCard`) or as a 1080 px PNG with no
+internet (`cardPicture`). Nine designs plus the owner's own picture. No screen shows them yet; they can be looked at on
+`/cards-test` in development and test builds only.
+
+- A photo smaller than 200 px, with nothing to see in it, or missing: the drawn design takes its place. An ordinary
+  photo is toned to the card's colours; a good one is left as it is. The owner's own picture is always shown whole.
+- Words never cover the top of a photo, where faces are. Long names wrap, then shrink; nothing is cut.
+- "Made with AI" is a band under the photo, on the screen and inside the picture file.
+- Sharing a photo from another site needs that site to allow reading it (CORS); if it doesn't, `cardPicture` says
+  `PHOTO_NOT_READABLE`.
+- The fonts (OFL, `src/cards/fonts/LICENSE.txt`) and drawing code load only when a card is shown.
+- **The folder is the same in the partner and customer apps.** Change it in both, then put the number that
+  `copies.test.ts` prints into `src/cards/CHECKSUM`.
+- Screenshots of every design in English and Telugu: `e2e/cards.spec.ts`
+  (`npx playwright test cards --update-snapshots` after a wanted change).
+
 ## Deploying
 
 **This app is not deployed on Railway.** Its Railway service was deleted on 22 December 2026. What replaced it:
