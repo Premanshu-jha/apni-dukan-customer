@@ -627,6 +627,8 @@ export class MockApi {
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
+  /** The salon's number, while its card shows it */
+  salonPhone: string | null = null
   /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
   insidePhotos: string[] = []
   salonCategory: string | null = 'UNISEX_SALON'
@@ -1288,7 +1290,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)

@@ -156,3 +156,13 @@ test('old messages, a card that is not there and an older server: the page as be
   await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
+
+test("the salon's page shows Call only while the salon shows its number", async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.goto('/salons/s1')
+  await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Call the salon' })).toHaveCount(0)
+  api.salonPhone = '9848012345'
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Call the salon' })).toHaveAttribute('href', 'tel:9848012345')
+})

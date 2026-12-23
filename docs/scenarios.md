@@ -1307,4 +1307,5 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | CC8 | Card | Taken off (`available: false`) | same | "This card isn't available now." and See the salon; no picture in Messages | backend part C | e2e:cards-screens "a card that was taken off…" | OK-tested |
 | CC9 | Card | No internet | same | The salon's letter, "The picture didn't load…", Try again; Book and Call work | — | e2e:cards-screens "no internet…" | OK-tested |
 | CC10 | Salon page | An old message, a card that is gone (404), or an older backend | same | As before, no card | — | e2e:cards-screens "old messages…" | OK-tested |
+| CC12 | Salon page | The salon shows its number | `salons/{id}` `phone` | "Call the salon" under the directions; gone when switched off | backend part C | e2e:cards-screens "the salon's page shows Call…" | OK-tested |
 | CC11 | Counting | Shown, opened, link, Call | `me/cards/seen` | Nothing; once each, sent together, again after no internet | backend part C | unit cards.test; e2e:cards-screens "a reminder…" | OK-tested |

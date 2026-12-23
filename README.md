@@ -535,6 +535,7 @@ What a customer sees (`src/features/cards`, the salon's page and Messages), when
   outside the app; Back comes back to the card.
 - **A birthday wish** opens large at once: Share (the card as a picture) and "See the salon". No booking button, link or
   Call.
+- While the salon shows its number, its page has "Call the salon" too (the owner is told so when he turns it on).
 - On every card: "Stop messages from this salon" (with Undo) and "Tell us" (the chat with Clozest support answers;
   "It isn't my birthday" opens the birthday on You).
 - A card that was taken off says so. Without internet the salon's first letter stands in, with "Try again". Messages

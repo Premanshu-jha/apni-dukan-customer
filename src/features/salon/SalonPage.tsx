@@ -33,6 +33,7 @@ import { Art } from '../cards/Picture'
 import { cardInput, outside, SITE_NAME } from '../cards/model'
 import { seen, useShown } from '../cards/seen'
 import { useLanguage } from '../../i18n'
+import { LineIcon } from '../../components/LineIcon'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
 function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
@@ -336,6 +337,13 @@ export function SalonPage() {
           </p>
         )}
         <Directions name={s.name} address={`${s.addressLine}, ${s.area}, ${s.city} ${s.pincode}`} mapLink={s.mapLink} quiet />
+        {/* Only while the salon chose to show its number: it was told customers see it here too */}
+        {s.phone && (
+          <a href={`tel:${s.phone}`} onClick={() => card && seen(card.id, 'CALL')} className="inline-flex min-h-12 items-center justify-center gap-2 font-semibold text-link">
+            <LineIcon name="phone" size={18} />
+            {t('cards.call')}
+          </a>
+        )}
       </div>
       {off && !paused && (
         <Banner tone="warn">
