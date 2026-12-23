@@ -12,7 +12,7 @@ import { Art } from '../cards/Picture'
 import { ShareButton } from '../cards/ShareButton'
 import { AdPill } from './AdPill'
 import { useHiddenAds } from './hidden'
-import { adCardInput, adSeen, adWords } from './model'
+import { adCardInput, adSeen, adWords, sharedCard } from './model'
 
 /** Where a salon's own page is on the web: what "Share" sends with the picture (nothing about her). */
 export const salonLink = (salonId: string) => `https://clozest.in/salons/${salonId}`
@@ -62,8 +62,7 @@ export function AdViewer({ id, lat, lng, place, from, onClose }: { id: string; l
   const gone = unknown || open?.available === false
   const failed = (query.isError && !unknown) || drawFailed
   const input = ad ? adCardInput(ad, lang) : null
-  // The picture that leaves the app says the day of its prices: it stays in chats after they change
-  const shared = input && ad?.pricesOn ? { ...input, note: t('featured.pricesOn', { date: fullDate(ad.pricesOn) }) } : input
+  const shared = input && ad ? sharedCard(input, ad, (date) => t('featured.pricesOn', { date: fullDate(date) })) : null
   const shown = ad ? ad.id : null
   useEffect(() => {
     if (shown) adSeen(shown, 'OPENED')

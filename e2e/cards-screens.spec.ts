@@ -113,12 +113,23 @@ test('a card that is not right to show is gone for her at once: See the salon', 
   await signedIn(context, api)
   send(api, visitCard())
   await page.goto('/salons/s1?card=c1&view=1')
+  // The ads were read on Home: a card that isn't right takes that salon's ad with it, so they are read again
+  await page.goto('/')
+  const homes = () => api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length
+  await expect.poll(homes).toBe(1)
+  // On to the card without a reload, so what Home read is still there
+  const goTo = (path: string) => page.evaluate((to) => {
+    history.pushState(null, '', to)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+  await goTo('/salons/s1?card=c1&view=1')
   await viewer(page).getByRole('button', { name: 'Tell us' }).click()
   await page.getByRole('button', { name: /isn't right to show/ }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
   expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'NOT_RIGHT' }])
-  await expect(page.getByRole('button', { name: 'Back to the card' })).toHaveCount(0)
   await page.getByRole('button', { name: 'See the salon' }).click()
+  await goTo('/')
+  await expect.poll(homes).toBeGreaterThan(1)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 

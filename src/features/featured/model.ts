@@ -34,6 +34,11 @@ export function adCardInput(ad: AdView, lang: CardLang): CardInput {
   }
 }
 
+/** The picture that leaves the app says the day of its prices: it stays in chats after they change. */
+export function sharedCard(input: CardInput, ad: AdView, pricesOn: (date: string) => string): CardInput {
+  return ad.pricesOn ? { ...input, note: pricesOn(ad.pricesOn) } : input
+}
+
 /** The words beside the small picture: the salon's own, its line, or "Our prices". Null: the picture says it all. */
 export function adWords(ad: AdView, lang: CardLang, ourPrices: string): string | null {
   if (ad.design === DESIGN.prices && ad.prices?.length) return ourPrices

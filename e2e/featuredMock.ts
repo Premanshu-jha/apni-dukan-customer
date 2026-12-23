@@ -10,7 +10,7 @@ export interface MockAd {
   design: number
   line: string | null
   words: string | null
-  prices: { id: string; name: string; icon: string; durationMinutes: number; pricePaise: number; priceIsFrom: boolean; offer: null }[] | null
+  prices: { id: string; name: string; icon: string; durationMinutes: number; pricePaise: number; priceIsFrom: boolean; offer: null | { offerPricePaise: number; lowestPricePaise: number } }[] | null
   photoUrl: string | null
   madeWithAi: boolean
   pricesOn?: string | null
@@ -50,6 +50,8 @@ export class FeaturedMock {
   hidden = new Set<string>()
   reported = new Set<string>()
   seen: { id: string; what: string }[] = []
+  /** "See all": refuse the next page once, as the backend does when the list was read more than a day ago */
+  staleOnce = false
   reports: { id: string; reason: string }[] = []
   asked: string[] = []
 
@@ -70,6 +72,10 @@ export class FeaturedMock {
       const after = url.searchParams.get('after')
       const asOf = url.searchParams.get('asOf')
       if ((after === null) !== (asOf === null)) return refused(400, 'VALIDATION_FAILED', 'Some fields are not valid')
+      if (after !== null && this.staleOnce) {
+        this.staleOnce = false
+        return refused(400, 'VALIDATION_FAILED', 'Some fields are not valid')
+      }
       const list = [...this.visible()].sort((a, b) => Number(a.seen) - Number(b.seen))
       const from = after === null ? 0 : list.findIndex((a) => a.salon.id === after) + 1
       return { status: 200, json: { ads: list.slice(from, from + 20), asOf: asOf ?? new Date().toISOString(), more: from + 20 < list.length } }
