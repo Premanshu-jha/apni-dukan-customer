@@ -21,6 +21,11 @@ export function Terms() {
           The salon, not {BUSINESS.brand}, provides the haircut or other service and is responsible for it, its price
           and its quality.
         </p>
+        <p>
+          The pictures, words and links on a salon&apos;s cards come from the salon. A link opens outside {BUSINESS.brand},
+          and we don&apos;t control that page. If something on a card isn&apos;t right, tap &quot;Tell us&quot; on it. Free
+          times on a salon&apos;s web page can be taken by someone else; the app checks again when you book.
+        </p>
       </Section>
 
       <Section title="Your account">

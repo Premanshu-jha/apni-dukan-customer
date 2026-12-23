@@ -15,8 +15,13 @@ const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
  */
 export function BirthdayRow() {
   const t = useT()
+  // "It isn't my birthday" on a wish comes here: the row is brought into view
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (window.location.hash === '#birthday') row.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
   return (
-    <div role="group" aria-label={t('profile.birthdayLabel')}>
+    <div ref={row} role="group" aria-label={t('profile.birthdayLabel')}>
       <BirthdayInner />
     </div>
   )

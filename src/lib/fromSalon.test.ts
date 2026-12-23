@@ -8,6 +8,7 @@ import {
   onFromSalon,
   readInstallReferrer,
   salonCode,
+  waitingDay,
   waitingFromSalon,
 } from './fromSalon'
 
@@ -160,5 +161,22 @@ describe('the install referrer, read once per install', () => {
     fake.plugin = false
     await readInstallReferrer(now)
     expect(fake.reads).toBe(0)
+  })
+})
+
+describe('the day of a free-times link, through an install (native level 7)', () => {
+  const now = Date.parse('2026-12-17T10:00:00Z')
+
+  it('the day the referrer named is kept with the salon, marked as from an install', async () => {
+    fake.answer = { code: '1042', day: '2026-12-29', clickedAt: now - 10 * 60_000, final: true }
+    await readInstallReferrer(now)
+    expect(waitingDay()).toEqual({ day: '2026-12-29', installed: true })
+  })
+
+  it('a day that isn’t a date is dropped; the salon still opens', async () => {
+    fake.answer = { code: '1042', day: '2026-02-31', clickedAt: now - 10 * 60_000, final: true }
+    await readInstallReferrer(now)
+    expect(waitingDay()).toBeNull()
+    expect(waitingFromSalon()).toBe('1042')
   })
 })

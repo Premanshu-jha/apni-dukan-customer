@@ -6,6 +6,7 @@ import { t, useT } from '../../i18n'
 import { titleOf } from './titleOf'
 import { dateTimeIst, minutesUntil } from '../../lib/ist'
 import { NeedOlder } from '../help/NeedOlder'
+import { SmallCard } from '../cards/Picture'
 
 /** "Just now", "12 min ago", "3 h ago", else the date and time. */
 function when(sentAt: string): string {
@@ -43,7 +44,8 @@ export function Inbox() {
   function open(item: InboxItem) {
     if (!item.read) markRead.mutate([item.id])
     const path = safePath(item.url)
-    if (path) navigate(path)
+    // Told that it came from here: a wish opens large at once, and its Close comes back to the messages
+    if (path) navigate(path, item.card ? { state: { fromMessage: true } } : undefined)
   }
 
   return (
@@ -96,6 +98,7 @@ export function Inbox() {
                   <span className="text-sm text-muted">{m.body}</span>
                   <span className="text-xs text-muted">{when(m.sentAt)}</span>
                 </span>
+                {m.card && <SmallCard card={m.card} />}
               </button>
             </li>
           ))}

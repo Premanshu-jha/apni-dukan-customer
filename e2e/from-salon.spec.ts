@@ -116,3 +116,20 @@ test('a salon link they were going to wins; the walk-in salon waits for Home', a
   await page.goto('/')
   await expect(page).toHaveURL(/\/salons\/s2$/)
 })
+
+test("installed from a salon's page that named a day: that salon opens on Pick a time for that day", async ({ page, context, api }) => {
+  // What the app keeps after reading from=1042&day= out of the install referrer
+  const day = [2, 3].map((n) => new Date(Date.now() + 19_800_000 + n * 86_400_000).toISOString().slice(0, 10)).find((d) => new Date(`${d}T00:00:00Z`).getUTCDay() !== 0)!
+  await signedIn(context, api)
+  await context.addInitScript((d) => {
+    if (localStorage.getItem('e2e.fromSeeded')) return
+    localStorage.setItem('e2e.fromSeeded', '1')
+    localStorage.setItem('ad.fromSalon', JSON.stringify({ code: '1042', until: Date.now() + 24 * 3600_000, day: d, installed: true }))
+  }, day)
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/salons\/s1\/book$/)
+  await expect(page.getByRole('button', { name: /10:00 AM/ }).first()).toBeVisible()
+  // Back goes to the salon's page
+  await page.getByRole('button', { name: 'Back' }).click()
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+})

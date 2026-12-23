@@ -39,6 +39,7 @@ export function Privacy() {
           <li>{t('privacy.collectLocation')}</li>
           <li>{t('privacy.collectBookings')}</li>
           <li>{t('privacy.collectBirthday')}</li>
+          <li>{t('privacy.collectCards')}</li>
           <li>{t('privacy.collectTechnical')}</li>
         </ul>
       </Section>
@@ -60,6 +61,7 @@ export function Privacy() {
           <li>{t('privacy.shareHosting')}</li>
           <li>{t('privacy.shareGoogle')}</li>
           <li>{t('privacy.shareOsm')}</li>
+          <li>{t('privacy.shareAi')}</li>
           <li>{t('privacy.shareWhatsApp')}</li>
           <li>{t('privacy.shareSalon')}</li>
         </ul>

@@ -121,7 +121,7 @@ describe('public pages', () => {
       ['/privacy', <Privacy key="p" />],
     ] as const) {
       const { unmount } = render(<MemoryRouter initialEntries={[path]}>{page}</MemoryRouter>)
-      expect(document.body.textContent).not.toMatch(/₹|subscription|refund|Razorpay|a month|card|UPI|bank/i)
+      expect(document.body.textContent).not.toMatch(/₹|subscription|refund|Razorpay|a month|(credit|debit) card|card (number|details)|UPI|bank/i)
       unmount()
     }
   })
@@ -301,10 +301,11 @@ describe('public pages', () => {
         await setLanguage(lang)
       })
       at('/privacy', <Privacy />)
-      // In the list of who gets data, right after OpenStreetMap
+      // In the list of who gets data, after OpenStreetMap and the AI check
       const item = screen.getByText(privacy.shareWhatsApp)
       expect(item.tagName).toBe('LI')
-      expect(item.previousElementSibling).toHaveTextContent(privacy.shareOsm)
+      expect(item.previousElementSibling).toHaveTextContent(privacy.shareAi)
+      expect(item.previousElementSibling?.previousElementSibling).toHaveTextContent(privacy.shareOsm)
       expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
       const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
       // The chat's files go 6 months after the request, and emails and WhatsApp chats with us have their own 12 months

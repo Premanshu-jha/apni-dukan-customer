@@ -865,7 +865,7 @@ clozest.in (now a static page). Backend rows: its `docs/scenarios.md` §15.
 | A2 | Any call | The new app before `CORS_ALLOWED_ORIGINS` has the new address | Preflight refused (no CORS headers) | Every call fails: the release order in the changelog avoids it | — | — | OK-untested (procedure) |
 | A3 | Sign-in | Robot check in the new app | Turnstile accepts the token once `app.clozest.in` is in the widget's hostnames | Sign-in as before | — | — | OK-untested (procedure, manual check) |
 | A4 | Update | A tester's phone with an old test APK | — | Uninstall it first (an update over it starts signed out, its saved data gone); no real customer has the app before this | — | — | N/A-v1 (procedure in the changelog) |
-| A5 | Links | A salon's link (`https://clozest.in/salons/<id>`) tapped in WhatsApp with the app installed | — | Opens that salon in the app (manifest claims clozest.in; `linkTarget` against `BUSINESS.website`) once the static site serves `assetlinks.json` | — | appAddress.test "leaves shared links…" (`linkTarget` only) | OK-untested (assetlinks and the manifest: manual) |
+| A5 | Links | A salon's link (`https://clozest.in/salons/<id>`) tapped in WhatsApp with the app installed | — | Opens that salon in the app (manifest claims clozest.in's `/salons/…`; `linkTarget` against `BUSINESS.website`) once the static site serves `assetlinks.json` | — | appAddress.test "leaves shared links…" (`linkTarget`); appLinks.test (the manifest's paths) | OK-untested (assetlinks and the manifest: manual) |
 | A6 | Update | Old app versions still on phones | Old address stays allowed until removed from `CORS_ALLOWED_ORIGINS` | Keep working | — | — | OK-untested (procedure) |
 | A8 | First visit | A new phone opens the Play Store app | — | Language, then Sign in (not About) | — | firstVisit.test "is Sign in in the Play Store app" (the choice; the route itself read in guards.tsx) | OK-tested |
 | A10 | Links | A salon's link tapped while signed out, also after a session ended on this phone, or when the open session ends right after the tap | — | The link is remembered (or counts as fresh); after sign-in the salon opens; signed out, it replaces the screen, so Back shows no extra language/sign-in screens | — | NativeBridge.test "is remembered…", "counts as fresh if the session that was open ends right after the tap" (the Back part read in the code) | OK-tested |
@@ -1039,6 +1039,9 @@ Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, 
 | W18 | Opening | The server's request firewall refuses an odd path (e.g. "%20") | Bare 400, none of our body | Code forgotten (any 400), Home as usual | — | unit:FromSalonOpener "any 400 (…a bare 400…)" | OK-tested |
 | W19 | Language | clozest.in/privacy?lang=te#walk-in opened in the app, nothing chosen yet / a language chosen before / ?lang not one of the six | — | The privacy page, starting in Telugu (the first screen still asks, showing it) / the chosen one stays / nothing changes | — | unit:NativeBridge "a link naming a language…" (3) | OK-tested (app), PHONE (App Link) |
 | W20 | Shared phone | A walk-in's salon waits (code kept), then this person signs out | — | Sign-out forgets the waiting salon (`forgetFromSalon`), so the next person to sign in starts at Home; the install referrer stays marked as read, so it is never read again for them | — | unit:signOut "forgets a walk-in's salon still waiting…" | OK-tested |
+| W21 | Install | From the salon's web page with a day (`/salons/<id>` or `/s/<code>` with `?day=`): Book, Play Store, install, open | — (Play's referrer `from=1042&day=2026-12-29`) | After sign-up that salon opens on Pick a time for that day; Back goes to the salon's page. A day that isn't a date: the salon's page | — | junit:ReferrerCodeTest "the day of a free-times link comes too"; unit:fromSalon "the day of a free-times link, through an install"; unit:FromSalonOpener; e2e:from-salon "installed from a salon's page that named a day…" | OK-tested (app), PHONE |
+| W22 | Install | An app below native level 7 installs from such a link | — | The salon opens, without the day | — | — (the old plugin sends no day) | OK-untested |
+| W23 | Link | App installed: a short link `clozest.in/s/<code>` tapped | — | The browser opens the salon's web page (the app doesn't claim `/s/`); its button opens the app on `/salons/<id>` with the day | — | unit:appLinks "the browser…"; the phone's own handling: manual | OK-tested (manifest), PHONE |
 
 ## A Pro loyalty reward on the free times — 2026-12-17 (backend feat/grow-pro cecafee, api.md §4.3)
 
@@ -1272,6 +1275,55 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | LD1 | Salon link with ?day= | A free-times link with a day | `GET salons/{id}/availability?date=` | Pick a time on that day; last visit's services, else the first; Back goes to the salon's page | n/a (app only) | e2e part-b-day, part-b-review "the link picks what they had…" | OK-tested |
 | LD2 | Salon link with ?day= | Day full or closed | `GET salons/{id}/availability?date=` | Says so, names the first free time, one tap to it; an open day says "These are the times still free on {day}." | n/a (app only) | e2e part-b-day, part-b-review "the times still free…" | OK-tested |
 | LD3 | Salon link with ?day= | Day over, not a date, or too far ahead | `GET salons/{id}/availability?date=` | Opens the first free day (over: says so); not a date: the salon page | n/a (app only) | e2e part-b-day, part-b-review "a day past the booking window…", "“is over” goes once…"; linkDay.test | OK-tested |
-| LD4 | Salon link with ?day= | Signed out, or installing first | `GET salons/{id}/availability?date=` | The day is kept through sign-in; a new person sees the times and "You're in." before being asked for an email (asked at Continue). Through an install: only once the website and a later Android release send the day | n/a (app only) | e2e part-b-review "a new person from a free-times link…", "the same with the day full…"; unit NativeBridge, FromSalonOpener | OK-tested |
+| LD4 | Salon link with ?day= | Signed out, or installing first | `GET salons/{id}/availability?date=` | The day is kept through sign-in; a new person sees the times and "You're in." before being asked for an email (asked at Continue). Through an install: the web page's referrer carries the day (W21) | n/a (app only) | e2e part-b-review "a new person from a free-times link…", "the same with the day full…"; unit NativeBridge, FromSalonOpener | OK-tested |
 | LD5 | Salon link with ?day= | Salon not taking bookings | `GET salons/{id}/availability?date=` | Paused: says until when, "See the salon", no day to tap; subscription off: the salon's page | n/a (app only) | e2e part-b-day, part-b-review "paused…" (subscription off: untested) | OK-tested |
 | RG1 | Salon | The page's last line | `GET salons/{id}` `registration` | — | One line; never "registered" or "not registered" | n/a (backend part B) | e2e part-b-registration, registrationLine.test | OK-tested |
+
+## Salon cards — 2026-12-23
+
+The card drawings only (no server, no screen yet).
+
+| # | Where | What happens | API | What is seen | Backend test | App test | Verdict |
+|---|---|---|---|---|---|---|---|
+| CD1 | Card | A good, ordinary or dark photo, any shape | — | Fills its place, cut at the sides or bottom; ordinary and dark ones toned; words below the face area | n/a (app only) | unit photo.test; e2e:cards "a portrait/dark photo…" | OK-tested |
+| CD2 | Card | Photo missing, tiny, blank or not loading | — | The drawn design, no "Made with AI"; the owner's own picture stays as it is | n/a (app only) | unit SalonCard.test; e2e:cards "a tiny/blank/none photo…" | OK-tested |
+| CD3 | Card | Very long name or one very long word; Telugu, Tamil, Hindi, Kannada | — | Wraps, then smaller letters; nothing cut, nothing on the face area | n/a (app only) | unit layout.test; e2e:cards "… salon names stay on every card" | OK-tested |
+| CD4 | Card | Phone text set to 130% | — | Words keep their places; the AI band grows | n/a (app only) | e2e:cards "words keep their places…"; Android web view enlargement untested on a device | OK-untested |
+| CD5 | Card | Photo marked as made with AI | — | A band under the photo, and inside the picture file, in the reader's language | n/a (app only) | unit SalonCard.test; e2e:cards | OK-tested |
+| CD6 | Picture file | Made with no internet | — | 1080 px wide PNG, card or Status shape | n/a (app only) | e2e:cards "… made with no internet" | OK-tested |
+| CD7 | Picture file | The photo's site gives no permission to read it | — | `PHOTO_NOT_READABLE`; no different card is made instead | n/a (app only) | — | OK-untested |
+| CD8 | Card | A design number this app doesn't know | — | The mirror design | n/a (app only) | unit rules.test | OK-tested |
+
+### The card in Messages, on the salon's page and large
+
+API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/seen`, `POST /me/cards/{id}/report`, `PUT /salons/{id}/messages`. App tests: e2e:cards-screens = `e2e/cards-screens.spec.ts`; unit = `features/cards/cards.test.ts`.
+
+| # | Where | What happens | API | What is seen | Backend test | App test | Verdict |
+|---|---|---|---|---|---|---|---|
+| CC1 | Messages | A message with a card | notifications | A small picture beside it | backend part C | e2e:cards-screens "a reminder…" | OK-tested |
+| CC2 | Salon page | A reminder is tapped | `me/cards/{id}` | The card as the first photo, "From the salon", the video tile, the service ticked | backend part C | e2e:cards-screens "a reminder…" | OK-tested |
+| CC3 | Card | Tapped | same | Book; the link (naming the app) and Call when given; Back from the link returns to the card | backend part C | e2e:cards-screens "a reminder…" | OK-tested (the phone's Back from another app: on a device) |
+| CC4 | Birthday | The wish is tapped | same | The card large; Share, See the salon; no Book, link or Call; Close goes back to Messages | backend part C | e2e:cards-screens "a birthday wish…" | OK-tested (the Android share sheet: on a device) |
+| CC5 | Card | Stop messages, then Undo | `salons/{id}/messages` | "Stopped…" with Undo | backend part B | e2e:cards-screens "Stop messages…" | OK-tested |
+| CC6 | Card | Tell us | report | The reasons, "Thank you. We got it.", one report a card, the chat | backend part C | e2e:cards-screens "Tell us…" | OK-tested |
+| CC7 | Card | "It isn't my birthday" | — | The birthday on You; no report | — | e2e:cards-screens "It isn't my birthday…" | OK-tested |
+| CC8 | Card | Taken off (`available: false`) | same | "This card isn't available now." and See the salon; no picture in Messages | backend part C | e2e:cards-screens "a card that was taken off…" | OK-tested |
+| CC9 | Card | No internet | same | The salon's letter, "The picture didn't load…", Try again; Book and Call work | — | e2e:cards-screens "no internet…" | OK-tested |
+| CC10 | Salon page | An old message, a card that is gone (404), or an older backend | same | As before, no card | — | e2e:cards-screens "old messages…" | OK-tested |
+| CC12 | Salon page | The salon shows its number | `salons/{id}` `phone` | "Call the salon" under the directions; gone when switched off | backend part C | e2e:cards-screens "the salon's page shows Call…" | OK-tested |
+| CC11 | Counting | Shown, opened, link, Call | `me/cards/seen` | Nothing; once each, sent together, again after no internet | backend part C | unit cards.test; e2e:cards-screens "a reminder…" | OK-tested |
+
+## A salon's own picture — 2026-12-23
+
+| # | Scenario | What the screen shows | App test | Verdict |
+|---|---|---|---|---|
+| OP1 | A card with the salon's own photo, words and the AI mark | The photo whole, "Made with AI" under it, then the words; the title says what the card is for; Book stays on screen at 360x640 | e2e:cards-own-picture "the picture whole…" | OK-tested |
+| OP2 | Birthday photo with no words; photo gone or not loading | The photo alone; else the drawn card | e2e:cards-own-picture "a birthday picture…" | OK-tested |
+| OP3 | A tall photo on the salon page | Whole in the large slide, with "Made with AI"; small pictures keep the 4:5 shape | e2e:cards-own-picture "a tall picture is whole on the salon page…" | OK-tested |
+| OP4 | Tell us or Stop messages answered; the card opened | The focus is on the card's title, with no box around it | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
+| OP5 | "Book" on the large card | The card closes and the services come to the screen | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
+| OP6 | The tile under the card links to a page or a post | It says "Page" or "Post", not "Video" | e2e:cards-own-picture "an Instagram page under the card…" | OK-tested |
+| OP7 | A salon with photos; the card answers after the salon | The page opens on the card, "1 / 4" | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
+| OP8 | A birthday card made with AI is shared | The picture carries the mark | unit promises.test | OK-tested |
+| OP9 | A card below the screen; then scrolled to | "Shown" is counted only once it is on the screen | unit promises.test | OK-tested |
+| OP10 | A tap on the link or Call; the app left with counts waiting | Sent at once, not after three seconds | unit cards.test "a tap on the link or Call…" | OK-tested |
