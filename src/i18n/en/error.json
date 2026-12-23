@@ -10,7 +10,7 @@
   "TICKET_CLOSED": "This request was closed a while ago. Start a new request instead.",
   "TOO_MANY_REOPENS": "This request was opened again several times today. Start a new request instead.",
   "BARBER_NOT_AVAILABLE": "This person can't be booked for these services now. Choose someone else, or 'Anyone'.",
-  "BARBER_CHANGED": "The salon changed the barber again. See who it is now.",
+  "BARBER_CHANGED": "The salon changed who will serve you again. See who it is now.",
   "FILE_GONE": "This file isn't on your phone any more. Delete this message and add the file again.",
   "VOICE_TOO_LONG": "A voice message can be at most 3 minutes. Record a shorter one, or send two.",
   "TOO_MANY_MESSAGES": "You've written a lot. We'll read those first. Try again later.",
