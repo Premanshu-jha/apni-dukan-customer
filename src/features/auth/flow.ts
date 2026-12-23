@@ -79,6 +79,16 @@ export function noteOpenedLink(path: string) {
   openedLink = path.replace(/\/$/, '')
 }
 
+/**
+ * Whether this salon page is the link the person opened from outside (WhatsApp, a QR code): the screen this tab opened
+ * on, or the link Android last handed to the app. Its page offers Save beside Book.
+ */
+export function openedFromItsLink(path: string): boolean {
+  if (!isSalonLink(path)) return false
+  const bare = path.replace(/\/$/, '')
+  return bare === openedLink || bare === FIRST_PATH.replace(/\/$/, '')
+}
+
 /** Forget the saved place once the person has arrived in the app. */
 export function forgetReturn() {
   storage.remove(RETURN_KEY)

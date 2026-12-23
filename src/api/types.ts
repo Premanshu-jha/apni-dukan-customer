@@ -190,6 +190,10 @@ export interface SalonDetails {
   brand?: { name: string; branchName: string | null; branches: number } | null
   /** Its inside photos a person approved, in order (the front photo is `photoUrl`). */
   insidePhotoUrls?: string[]
+  /** Whether I saved it (this page only). Missing from older backends: no heart then. */
+  saved?: boolean
+  /** Whether I stopped all its reminders, wishes and offers. Missing from older backends: nothing is offered then. */
+  messagesStopped?: boolean
 }
 
 export interface SalonService {
