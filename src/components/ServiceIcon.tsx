@@ -20,6 +20,8 @@ export function ServiceIcon({
   // A name this app doesn't know (a newer backend's) is drawn as the general one rather than nothing
   const asked = icon ?? (service ? iconOf(service) : 'OTHER')
   const name: ServiceIconName = ICON_DRAWINGS[asked] ? asked : 'OTHER'
+  // Saree draping has no drawing yet (the design): an empty space, not the salon chair, unless its owner picked one
+  const blank = name === 'OTHER' && service?.name.trim().toLowerCase() === 'saree draping'
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -36,7 +38,7 @@ export function ServiceIcon({
       className={`shrink-0 ${className}`}
       data-icon={name}
     >
-      {ICON_DRAWINGS[name].map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
+      {!blank && ICON_DRAWINGS[name].map(([tag, attrs], i) => createElement(tag, { key: i, ...attrs }))}
     </svg>
   )
 }

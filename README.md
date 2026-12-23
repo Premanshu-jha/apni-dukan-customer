@@ -865,6 +865,10 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — part B screens (23 December 2026)
+
+- **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has no picture yet.
+
 ### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
 
 Needs the backend that has these calls; with an older one none of it shows.
