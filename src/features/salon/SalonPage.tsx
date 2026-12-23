@@ -15,6 +15,11 @@ import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { tagText } from '../../lib/ratings'
 import { Hint } from '../guide/Hint'
+import { isApiError } from '../../api/errors'
+import { GoneSalon } from '../saved/GoneSalon'
+import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
+import { StopMessages } from '../saved/StopMessages'
+import { openedFromItsLink } from '../auth/flow'
 
 /** From this many characters a name may not fit the header's two lines on a 360 px phone. */
 const LONG_NAME = 40
@@ -75,6 +80,7 @@ export function SalonPage() {
   const photoParam = Number(params.get('photo'))
   const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
   const location = useLocation()
+  const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
   const closePhoto = () => {
@@ -91,7 +97,7 @@ export function SalonPage() {
   }
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
-    return (
+    const failed = (
       <Page back="/">
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
@@ -102,9 +108,11 @@ export function SalonPage() {
         />
       </Page>
     )
+    return isApiError(salon.error, 'SALON_NOT_FOUND') ? <GoneSalon id={id}>{failed}</GoneSalon> : failed
   }
 
-  const s = salon.data
+  // While its messages are stopped there is no offer switch: "Start again" stands for it
+  const s = salon.data.messagesStopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
@@ -113,6 +121,10 @@ export function SalonPage() {
   const paused = s.pausedUntil !== null && Date.parse(s.pausedUntil) > now
   const off = s.notTakingBookings === true
   const names = new Map(services.data.map((x) => [x.id, serviceName(x.name)]))
+  // Opened from the salon's own link and nothing ticked yet: Save beside Book, the heart not twice
+  const ownLink = openedFromItsLink(location.pathname) || (location.state as { ownLink?: boolean } | null)?.ownLink === true
+  const linkBar = ownLink && s.saved === false && !chosen.length && !off && !paused && services.data.length > 0
+  const pill = s.saved !== undefined && !linkBar
 
   return (
     <Page
@@ -120,6 +132,7 @@ export function SalonPage() {
       title={s.name}
       help={{ about: t('guide.aboutSalon', { name: s.name }) }}
       footer={
+        <SaveFooter save={save} link={linkBar}>
         <div className="flex items-center gap-3">
           <div className="flex-1">
             {off && !paused ? (
@@ -139,6 +152,7 @@ export function SalonPage() {
             {t('salon.pickTime')}
           </Button>
         </div>
+        </SaveFooter>
       }
     >
       {(salon.isRefetchError || services.isRefetchError) && (
@@ -146,11 +160,15 @@ export function SalonPage() {
       )}
       {/* First visit to a salon's page: how to go on (once per account) */}
       {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
+      <div className="relative">
       {photos.length > 0 ? (
         <SalonGallery urls={photos} name={s.name} onOpen={openPhoto} />
       ) : (
         <SalonPhoto url={s.photoUrl} name={s.name} large />
       )}
+      {/* The gallery runs to the screen's edges; a salon without photos keeps the page's margins */}
+      {pill && <SavePill save={save} className={photos.length > 0 ? '-top-1 -right-1' : 'top-3 right-3'} />}
+      </div>
       {viewing !== null && photos.length > 0 && (
         <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
       )}
@@ -289,6 +307,7 @@ export function SalonPage() {
           )}
         </section>
       )}
+      <StopMessages id={id} stopped={s.messagesStopped} />
     </Page>
   )
 }

@@ -34,7 +34,7 @@ export function FromSalonOpener() {
     salonByCode(code).then(
       ({ id }) => {
         forgetFromSalon()
-        navigate(`/salons/${encodeURIComponent(id)}`)
+        navigate(`/salons/${encodeURIComponent(id)}`, { state: { ownLink: true } })
       },
       (e) => {
         // No such salon (a mistyped link, a salon that left, one hidden from customers), or any 400 (the backend's

@@ -22,6 +22,8 @@ import { ChangeEmail } from '../features/profile/ChangeEmail'
 import { ChangePhone } from '../features/profile/ChangePhone'
 import { DeleteAccount } from '../features/profile/DeleteAccount'
 import { Profile } from '../features/profile/Profile'
+import { SavedSalons } from '../features/saved/SavedSalons'
+import { StoppedSalons } from '../features/saved/StoppedSalons'
 import { BookTime } from '../features/salon/BookTime'
 import { ConfirmBooking } from '../features/salon/ConfirmBooking'
 import { SalonPage } from '../features/salon/SalonPage'
@@ -106,6 +108,8 @@ export function App() {
           <Route path="/notifications" element={<Inbox />} />
           <Route path="/profile/email" element={<ChangeEmail />} />
           <Route path="/places" element={<ChoosePlace />} />
+          <Route path="/saved" element={<SavedSalons />} />
+          <Route path="/stopped-salons" element={<StoppedSalons />} />
         </Route>
       </Route>
 
