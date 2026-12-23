@@ -1290,3 +1290,21 @@ The card drawings only (no server, no screen yet).
 | CD6 | Picture file | Made with no internet | — | 1080 px wide PNG, card or Status shape | n/a (app only) | e2e:cards "… made with no internet" | OK-tested |
 | CD7 | Picture file | The photo's site gives no permission to read it | — | `PHOTO_NOT_READABLE`; no different card is made instead | n/a (app only) | — | OK-untested |
 | CD8 | Card | A design number this app doesn't know | — | The mirror design | n/a (app only) | unit rules.test | OK-tested |
+
+### The card in Messages, on the salon's page and large
+
+API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/seen`, `POST /me/cards/{id}/report`, `PUT /salons/{id}/messages`. App tests: e2e:cards-screens = `e2e/cards-screens.spec.ts`; unit = `features/cards/cards.test.ts`.
+
+| # | Where | What happens | API | What is seen | Backend test | App test | Verdict |
+|---|---|---|---|---|---|---|---|
+| CC1 | Messages | A message with a card | notifications | A small picture beside it | backend part C | e2e:cards-screens "a reminder…" | OK-tested |
+| CC2 | Salon page | A reminder is tapped | `me/cards/{id}` | The card as the first photo, "From the salon", the video tile, the service ticked | backend part C | e2e:cards-screens "a reminder…" | OK-tested |
+| CC3 | Card | Tapped | same | Book; the link (naming the app) and Call when given; Back from the link returns to the card | backend part C | e2e:cards-screens "a reminder…" | OK-tested (the phone's Back from another app: on a device) |
+| CC4 | Birthday | The wish is tapped | same | The card large; Share, See the salon; no Book, link or Call; Close goes back to Messages | backend part C | e2e:cards-screens "a birthday wish…" | OK-tested (the Android share sheet: on a device) |
+| CC5 | Card | Stop messages, then Undo | `salons/{id}/messages` | "Stopped…" with Undo | backend part B | e2e:cards-screens "Stop messages…" | OK-tested |
+| CC6 | Card | Tell us | report | The reasons, "Thank you. We got it.", one report a card, the chat | backend part C | e2e:cards-screens "Tell us…" | OK-tested |
+| CC7 | Card | "It isn't my birthday" | — | The birthday on You; no report | — | e2e:cards-screens "It isn't my birthday…" | OK-tested |
+| CC8 | Card | Taken off (`available: false`) | same | "This card isn't available now." and See the salon; no picture in Messages | backend part C | e2e:cards-screens "a card that was taken off…" | OK-tested |
+| CC9 | Card | No internet | same | The salon's letter, "The picture didn't load…", Try again; Book and Call work | — | e2e:cards-screens "no internet…" | OK-tested |
+| CC10 | Salon page | An old message, a card that is gone (404), or an older backend | same | As before, no card | — | e2e:cards-screens "old messages…" | OK-tested |
+| CC11 | Counting | Shown, opened, link, Call | `me/cards/seen` | Nothing; once each, sent together, again after no internet | backend part C | unit cards.test; e2e:cards-screens "a reminder…" | OK-tested |

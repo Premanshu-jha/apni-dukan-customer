@@ -523,8 +523,26 @@ refresh), `src/features/chat/*` (screen, composer, bubbles, outbox, recorder, fi
 Ready-made designs (`src/cards/`) that carry a salon's own photo, name, area and one line of words, drawn in the
 reader's language. A card is a few facts (`CardInput`): a design number, a line code or typed words, the photo, and a
 "made with AI" mark. The app draws the picture itself, on the screen (`SalonCard`) or as a 1080 px PNG with no
-internet (`cardPicture`). Nine designs plus the owner's own picture. No screen shows them yet; they can be looked at on
-`/cards-test` in development and test builds only.
+internet (`cardPicture`). Nine designs plus the owner's own picture. All of them can be looked at on `/cards-test`
+in development and test builds.
+
+What a customer sees (`src/features/cards`, the salon's page and Messages), when the backend sends a card:
+
+- **Messages:** a small picture beside the message.
+- **A reminder** opens the salon's page as before, with the card as the first photo ("From the salon") and the salon's
+  video or page as a small tile after the photos. A tap on the card shows it large: **Book**, then "Watch the video" (or
+  "See the post" / "See their page", naming the app it opens) and "Call the salon" when the salon gave them. Links open
+  outside the app; Back comes back to the card.
+- **A birthday wish** opens large at once: Share (the card as a picture) and "See the salon". No booking button, link or
+  Call.
+- On every card: "Stop messages from this salon" (with Undo) and "Tell us" (the chat with Clozest support answers;
+  "It isn't my birthday" opens the birthday on You).
+- A card that was taken off says so. Without internet the salon's first letter stands in, with "Try again". Messages
+  without a card, and a backend without cards, look as before.
+- Counted and sent to the backend (`features/cards/seen.ts`): picture shown, opened large, link tapped, Call tapped;
+  once each, gathered for 3 seconds.
+- Sharing the picture in the Android app uses `@capacitor/share` and `@capacitor/filesystem` (`lib/appShare.ts`), so it
+  needs a new app build (native level 7).
 
 - A photo smaller than 200 px, with nothing to see in it, or missing: the drawn design takes its place. An ordinary
   photo is toned to the card's colours; a good one is left as it is. The owner's own picture is always shown whole.
@@ -884,6 +902,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — salon cards (23 December 2026; the backend goes live first; needs a new app build)
+
+The salon's card in Messages, on its page and large, with Book, its video or page, Call, Stop and Tell us (see Salon
+cards above). Two native plugins added for sharing a picture (`android/native-level` 7).
 
 ### Unreleased — part B screens (23 December 2026)
 
