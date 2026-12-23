@@ -114,4 +114,10 @@ describe("the free times in an offer's hours", () => {
     expect(document.querySelector('s')).toBeNull()
     expect(within(screen.getByRole('button', { name: /^2:00 PM/ })).getByText('₹130')).toBeInTheDocument()
   })
+
+  it("crosses out nothing when the reward beats the offer on every service (the time's price is the offer's)", async () => {
+    showWith([offer('a', '13:00', '16:00')], [at('14:00', 24000, [], { listPricePaise: 30000, rewardTotalPaise: 15000 })], { percent: 50 })
+    expect(within(await screen.findByRole('button', { name: /^2:00 PM/ })).getByText('₹150')).toBeInTheDocument()
+    expect(document.querySelector('s')).toBeNull()
+  })
 })

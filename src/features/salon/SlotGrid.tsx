@@ -173,7 +173,8 @@ export function SlotGrid({
   const anyReward = starts.some(withReward)
   // Crossed out beside a reward's total: the time's own price, only where no offer is in it. A crossed-out price that
   // comes from an offer needs its 30-day line, and this screen has none
-  const crossesOut = (s: Slot) => !s.offerIds?.length && typeof s.lowestTotalPaise !== 'number'
+  // (listPricePaise is set whenever an offer prices the time, also when the reward beats it and offerIds is empty)
+  const crossesOut = (s: Slot) => s.listPricePaise == null && !s.offerIds?.length && typeof s.lowestTotalPaise !== 'number'
   const stale = slots.isError ? (
     <Banner tone="warn">{t('salon.timesStale')}</Banner>
   ) : null

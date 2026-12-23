@@ -146,8 +146,9 @@ export function ConfirmBooking() {
   // Earned, but it lowers nothing at this time: it stays for a later visit (said, so it isn't thought lost)
   const rewardKept = rewardPercent !== null && !reward
   const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
-  // Crossed out: only the backend's 30-day total, never the list price; a reward where no offer is really lower: the time's price
-  const struck = reward ? (slotPrice!.lowestTotalPaise ?? slotPrice!.pricePaise) : (offer ? slotPrice.lowestTotalPaise ?? null : null)
+  // Crossed out: only the backend's 30-day total, never the list price; with a reward and no offer at this time, the
+  // time's price (with an offer that price is the offer's own, which nobody was asked to pay)
+  const struck = slotPrice?.lowestTotalPaise ?? (reward && !offer ? slotPrice!.pricePaise : null)
   const isFrom = chosen.some((s) => s.priceIsFrom)
   // Which services the reward prices here (an older backend doesn't say: the reward is then only in the total)
   const rewardLines = reward ? slotPrice?.rewardLines : undefined

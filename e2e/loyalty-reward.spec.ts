@@ -393,3 +393,18 @@ for (const lang of ['en', 'hi', 'te']) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }
+
+test('a reward that beats the offer on every service: each line crosses out its list price, the total crosses out nothing', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.loyaltyReward = 50
+  api.offers = [{ id: 'of1', percentOff: 20, allServices: true, serviceIds: [], startsOn: tomorrow(), endsOn: tomorrow(), from: null, until: null }]
+  await toTimes(page, [/Haircut/, /Beard trim/])
+  await page.getByRole('button', { name: /^3:45 PM to / }).click()
+  await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
+  await expect(page.getByRole('button', { name: 'Book now' })).toBeVisible()
+  await expect(page.locator('li', { hasText: 'Haircut' }).locator('s')).toHaveText('₹200')
+  await expect(page.locator('li', { hasText: 'Beard trim' }).locator('s')).toHaveText('₹100')
+  // ₹240 is the offer's total, never crossed out beside ₹150
+  await expect(page.locator('s')).toHaveCount(2)
+  await expect(page.locator('s', { hasText: '₹240' })).toHaveCount(0)
+})
