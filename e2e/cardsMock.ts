@@ -54,6 +54,8 @@ export class CardsMock {
     if (report && method === 'POST') {
       this.reports.push({ id, reason: body.reason })
       card.reported = true
+      // Not right to show: gone for her at once
+      if (body.reason === 'NOT_RIGHT') Object.assign(card, takenOff(card))
       return { status: 200, json: { reported: true } }
     }
     return { status: 200, json: card }

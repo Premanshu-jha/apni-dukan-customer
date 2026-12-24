@@ -6,10 +6,11 @@ import { Button, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { offerWhen, openText, ratingText, servicesText } from '../../lib/salonCard'
 import { rupees } from '../../lib/money'
 import { serviceName } from '../../lib/serviceName'
-import { NO_FILTERS, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
+import { NO_FILTERS, filterParams, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useSalonSearch } from '../../store/salonSearch'
 import { useT } from '../../i18n'
+import { Featured } from '../featured/Featured'
 import { chatLink } from '../help/helpLink'
 import { FilterChips, FilterSheet } from './FilterSheet'
 import { SalonSearchBox } from './SalonSearchBox'
@@ -85,6 +86,8 @@ export function SalonList({ lat, lng }: { lat: number; lng: number }) {
         }}
         onClose={() => setFiltering(false)}
       />
+      {/* One ad beside the list (never while she searches) */}
+      <Featured key={filterParams(filters)} lat={lat} lng={lng} filters={filters} searching={wantedShown !== '' || current.q !== ''} />
       {/* Keyed on the search: a new one starts afresh (no "You're offline" left from the last one's Show more) */}
       <SalonResults key={current.q} lat={lat} lng={lng} search={current} filters={filters} onClearSearch={clearSearch} onClearFilters={() => setFilters(NO_FILTERS)} />
     </>

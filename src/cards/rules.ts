@@ -15,7 +15,7 @@ export function cardKindFor(category: string | null | undefined, level?: string 
 }
 
 /** The designs offered, the first one being the salon's first card. A spa never gets the chair or the barber pole. */
-export const DESIGNS: Record<CardSalonKind, Record<Occasion, readonly DrawnName[]>> = {
+export const DESIGNS: Record<CardSalonKind, Record<Exclude<Occasion, 'new'>, readonly DrawnName[]>> = {
   men: { visit: ['poster', 'chair', 'quiet', 'arch'], birthday: ['poles', 'marigold', 'gold', 'vanity'] },
   parlour: { visit: ['arch', 'mirror', 'quiet', 'poster'], birthday: ['vanity', 'marigold', 'gold', 'poles'] },
   premium: { visit: ['quiet', 'mirror', 'poster', 'arch'], birthday: ['gold', 'marigold', 'vanity', 'poles'] },
@@ -24,7 +24,7 @@ export const DESIGNS: Record<CardSalonKind, Record<Occasion, readonly DrawnName[
 }
 
 /** Designs that show the salon's photo. */
-export const WITH_PHOTO: ReadonlySet<DesignName> = new Set(['own', 'poster', 'arch', 'quiet', 'vanity'])
+export const WITH_PHOTO: ReadonlySet<DesignName> = new Set(['own', 'poster', 'arch', 'quiet', 'vanity', 'salon'])
 /** The drawn card that stands in for a photo card when there is no photo to show. */
 const DRAWN_INSTEAD: Partial<Record<DesignName, DrawnName>> = { poster: 'chair', arch: 'mirror', quiet: 'mirror', vanity: 'marigold' }
 
@@ -38,7 +38,9 @@ export function designName(design: number): DesignName {
 export function drawnDesign(input: Pick<CardInput, 'design' | 'occasion'>, hasPhoto: boolean): DesignName {
   const name = designName(input.design)
   if (hasPhoto || !WITH_PHOTO.has(name)) return name
-  if (name === 'own') return input.occasion === 'birthday' ? 'marigold' : 'mirror'
+  // "My salon" without its photo still stands: the salon's first letter is in the photo's place
+  if (name === 'salon') return name
+  if (name === 'own') return input.occasion === 'birthday' ? 'marigold' : input.occasion === 'new' ? 'salon' : 'mirror'
   return DRAWN_INSTEAD[name] ?? 'mirror'
 }
 
@@ -57,12 +59,14 @@ const BIRTHDAY_LINES: readonly LineId[] = ['WARM', 'YEAR']
  */
 export function linesFor(kind: CardSalonKind, occasion: Occasion, salon: { services?: number; bridal?: boolean } = {}): LineId[] {
   if (occasion === 'birthday') return [...BIRTHDAY_LINES]
+  if (occasion === 'new') return ['NEW_HERE', 'BOOK_FIRST']
   return VISIT_LINES[kind].filter((l) => (l !== 'SERVICES' || (salon.services ?? 0) >= 2) && (l !== 'BRIDAL' || salon.bridal === true))
 }
 
 /** The line a design starts with: the premium card carries none, the gold and candle cards wish the year ahead. */
 export function defaultLine(design: DrawnName, kind: CardSalonKind, salon: { services?: number; bridal?: boolean } = {}): LineId | null {
-  if (design === 'quiet') return null
+  if (design === 'quiet' || design === 'prices') return null
+  if (design === 'salon') return 'NEW_HERE'
   if (BIRTHDAY.has(design)) return design === 'gold' || design === 'poles' ? 'YEAR' : 'WARM'
   if (design === 'mirror') return kind === 'spa' ? 'RELAX' : 'FRESH'
   return linesFor(kind, 'visit', salon)[0]
@@ -83,10 +87,10 @@ export function lineText(line: LineId, lang: CardLang, services: readonly string
 
 /** The words on a card: the owner's own, or the ready line. The premium card never carries any. */
 export function cardLine(input: CardInput, drawn: DesignName): string {
-  if (drawn === 'quiet' || drawn === 'own') return ''
+  if (drawn === 'quiet' || drawn === 'own' || drawn === 'prices') return ''
   const own = input.text?.trim()
   if (own) return own
   // A drawn card standing in for the premium card, which has no words, says "See you soon."
-  const line = input.line ?? (drawn !== designName(input.design) ? (BIRTHDAY.has(drawn) ? 'WARM' : 'SOON') : null)
+  const line = input.line ?? (drawn === 'salon' && input.occasion === 'new' ? 'NEW_HERE' : drawn !== designName(input.design) ? (BIRTHDAY.has(drawn) ? 'WARM' : 'SOON') : null)
   return line ? lineText(line, input.lang, input.services) : ''
 }

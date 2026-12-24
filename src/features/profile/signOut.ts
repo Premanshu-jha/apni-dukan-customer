@@ -3,7 +3,10 @@ import { authApi } from '../../api/auth'
 import { refreshSettled } from '../../api/client'
 import { closeShownNotifications, turnOffPush } from '../../api/push'
 import { forgetAfterEmail, forgetReturn } from '../auth/flow'
+import { forgetSeen } from '../cards/seen'
 import { forgetChat } from '../chat/forget'
+import { useHiddenAds } from '../featured/hidden'
+import { forgetAdSeen } from '../featured/model'
 import { useDraft } from '../../store/bookingDraft'
 import { forgetFromSalon } from '../../lib/fromSalon'
 import { useLocation } from '../../store/location'
@@ -36,6 +39,10 @@ export async function signOutHere(qc: QueryClient, opts: { everywhere?: boolean;
   forgetAfterEmail()
   forgetChat()
   useLocation.getState().clear()
+  // What she hid or saw is hers: the next one on this phone sees the ads afresh
+  useHiddenAds.getState().clear()
+  forgetAdSeen()
+  forgetSeen()
   useDraft.getState().clear()
   qc.clear()
 }

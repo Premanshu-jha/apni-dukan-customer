@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { cardKey, cardsApi, useCard, type CardLink, type ReportReason } from '../../api/cards'
 import { messageOf } from '../../api/errors'
+import { inboxKeys } from '../../api/notifications'
 import { useSalonMessages } from '../../api/saved'
 import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Loading, Sheet } from '../../components/ui'
@@ -16,7 +17,7 @@ import { ShareButton } from './ShareButton'
 const half = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-raised px-2 py-1.5 text-sm font-semibold'
 const small = 'min-h-12 px-2 text-sm text-link'
 
-function Watch({ link, onTap }: { link: CardLink; onTap: () => void }) {
+export function Watch({ link, onTap }: { link: CardLink; onTap: () => void }) {
   const t = useT()
   return (
     <a href={link.url} {...outside()} onClick={onTap} className={half}>
@@ -136,7 +137,14 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
     setTellError(null)
     try {
       await cardsApi.report(id, reason)
-      qc.setQueryData(cardKey(id), card ? { ...card, reported: true } : card)
+      // "Isn't right to show": the card is gone for her at once, here and in her messages
+      const gone = reason === 'NOT_RIGHT' ? { available: false, design: null, line: null, words: null, photoUrl: null, link: null, phone: null } : {}
+      qc.setQueryData(cardKey(id), card ? { ...card, ...gone, reported: true } : card)
+      if (reason === 'NOT_RIGHT') {
+        void qc.invalidateQueries({ queryKey: inboxKeys.all })
+        // Nor does she get that salon's ads any more
+        void qc.invalidateQueries({ queryKey: ['featured'] })
+      }
       setTelling(false)
       setSent(true)
     } catch (e) {
@@ -174,8 +182,8 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
               {t('cards.stopMessages')}
             </button>
           )}
-          <button type="button" className={small} onClick={() => (card?.reported ? setSent(true) : setTelling(true))}>
-            {t('cards.tellUs')}
+          <button type="button" className={small} onClick={() => setTelling(true)}>
+            {t(card?.reported ? 'cards.tellUsMore' : 'cards.tellUs')}
           </button>
         </div>
       )}
@@ -201,9 +209,15 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
     )
     foot = (
       <div className="flex flex-col gap-1">
-        <Button variant="secondary" className="w-full" onClick={() => setSent(false)}>
-          {t('cards.backToCard')}
-        </Button>
+        {gone ? (
+          <Button variant="secondary" className="w-full" onClick={onSee}>
+            {t('cards.seeSalon')}
+          </Button>
+        ) : (
+          <Button variant="secondary" className="w-full" onClick={() => setSent(false)}>
+            {t('cards.backToCard')}
+          </Button>
+        )}
         <button type="button" className="min-h-12 font-semibold text-link" onClick={() => navigate('/help/chat')}>
           {t('cards.writeMore')}
         </button>
@@ -318,12 +332,12 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
 }
 
 /** Stands where the drawing should be and tells the viewer, which then says the picture didn't load. */
-function DrawFailed({ onFailed }: { onFailed: () => void }) {
+export function DrawFailed({ onFailed }: { onFailed: () => void }) {
   useEffect(() => onFailed(), [onFailed])
   return null
 }
 
-function Reason({ text, hint, onClick }: { text: string; hint?: string; onClick: () => void }) {
+export function Reason({ text, hint, onClick }: { text: string; hint?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex min-h-14 items-center justify-between gap-3 rounded-2xl border border-line bg-raised px-4 py-2 text-left">
       <span>

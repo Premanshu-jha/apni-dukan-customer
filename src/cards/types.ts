@@ -8,7 +8,7 @@ export type CardLang = 'en' | 'hi' | 'te' | 'mr' | 'ta' | 'kn'
 
 /**
  * The designs, by the number the server keeps. A number is never given to another drawing. 0 is the owner's own
- * picture. 20 and up are kept for later designs.
+ * picture. 20 and 21 are the ads to new people nearby (newPeople.tsx); 22 and up are kept for later designs.
  */
 export const DESIGN = {
   own: 0,
@@ -21,15 +21,26 @@ export const DESIGN = {
   vanity: 7,
   poles: 8,
   gold: 9,
+  salon: 20,
+  prices: 21,
 } as const
 export type DesignName = keyof typeof DESIGN
 export type DrawnName = Exclude<DesignName, 'own'>
 
 /** A ready line's code, as the server keeps it. */
-export const LINE_IDS = ['CHAIR', 'SOON', 'FRESH', 'SERVICES', 'APPOINT', 'BRIDAL', 'RELAX', 'WARM', 'YEAR'] as const
+export const LINE_IDS = ['CHAIR', 'SOON', 'FRESH', 'SERVICES', 'APPOINT', 'BRIDAL', 'RELAX', 'WARM', 'YEAR', 'NEW_HERE', 'BOOK_FIRST'] as const
 export type LineId = (typeof LINE_IDS)[number]
 
-export type Occasion = 'visit' | 'birthday'
+export type Occasion = 'visit' | 'birthday' | 'new'
+
+/** One service on the "Our prices" card, ready to write: the price already in the reader's words ("from ₹800"). */
+export interface CardPrice {
+  name: string
+  price: string
+  /** A "from" price, which needs a wider place */
+  from: boolean
+  icon: string
+}
 
 /** The kind of salon, as far as cards care. */
 export type CardSalonKind = 'men' | 'parlour' | 'premium' | 'unisex' | 'spa'
@@ -53,4 +64,10 @@ export interface CardInput {
   ai?: boolean
   /** Only the owner's own picture (design 0) needs this, for the card drawn when the picture can't be shown. */
   occasion?: Occasion
+  /** Designs 20 and 21 are drawn in the look of the salon's kind */
+  salonKind?: CardSalonKind
+  /** Design 21: one to three services at their usual prices */
+  prices?: readonly CardPrice[]
+  /** A line under the picture file only ("Prices on ..."), never on the screen */
+  note?: string
 }

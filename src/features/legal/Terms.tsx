@@ -22,9 +22,24 @@ export function Terms() {
           and its quality.
         </p>
         <p>
-          The pictures, words and links on a salon&apos;s cards come from the salon. A link opens outside {BUSINESS.brand},
-          and we don&apos;t control that page. If something on a card isn&apos;t right, tap &quot;Tell us&quot; on it. Free
+          The salon chooses the pictures, words, prices and links on its cards and ads, and is responsible for them. Some
+          drawings and ready lines are made by {BUSINESS.brand}. A link opens outside {BUSINESS.brand},
+          and we don&apos;t control that page. If something on a card or an ad isn&apos;t right, tap &quot;Tell us&quot; or &quot;Hide or report&quot; on it. Free
           times on a salon&apos;s web page can be taken by someone else; the app checks again when you book.
+        </p>
+        <p>
+          <strong>How salons are listed.</strong> Nearest first, from the place you choose. Salons that have paused
+          bookings, or whose access to Clozest has ended, aren&apos;t in the list. When you search, salons
+          further away in the city come up only by their own name. No salon can pay to move up. Its plan, its rating or
+          an ad changes nothing in this order.
+        </p>
+        <p>
+          <strong>&quot;Featured nearby&quot; is separate.</strong> These are ads, always marked &quot;Ad&quot;, from
+          salons within 2 km whose Clozest plan or free trial includes them. Home shows one at a time. Salons take
+          turns: first those whose ad you haven&apos;t seen, in an order drawn by lot, then the one you saw longest ago.
+          On Home, the first two salons in your list wait until no other ad is near, and a salon with no free time in
+          the coming days is passed over. A salon can&apos;t pay to be shown more often. An ad isn&apos;t a rating, an
+          award or our recommendation.
         </p>
       </Section>
 
@@ -43,6 +58,10 @@ export function Terms() {
           <li>Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show.</li>
           <li>Too many late cancels or missed bookings can stop you booking for a while.</li>
           <li>A salon may cancel or move a booking; you get a message in the app when it does.</li>
+          <li>
+            If something goes wrong with a service or you want your money back, ask the salon first. If that doesn't
+            settle it, write to us and we will help you reach the salon.
+          </li>
         </ul>
       </Section>
 

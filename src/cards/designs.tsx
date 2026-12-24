@@ -5,8 +5,9 @@
 import type { ReactNode } from 'react'
 import { Chair, Flame, Flower, Jasmine, Leaf, Mirror, Pole, Rose } from './art'
 import { ARCH, CONFETTI, ORANGE, YELLOW } from './shapes'
+import { mySalon, ourPrices } from './newPeople'
 import { canvasMeasure, fontFor, scriptOf, type Measure, type TextBox } from './layout'
-import type { DrawnName } from './types'
+import type { CardPrice, CardSalonKind, DrawnName } from './types'
 
 export type Clip = { kind: 'rect'; r: number } | { kind: 'path'; d: string }
 export interface Spot {
@@ -23,6 +24,12 @@ export interface Words {
   area: string
   words: string
   happy: string
+  /** Designs 20 and 21 */
+  kind?: CardSalonKind
+  title?: string
+  prices?: readonly CardPrice[]
+  /** "My salon" with no photo to show: the salon's first letter stands in its place */
+  bare?: boolean
 }
 export interface Design {
   under: ReactNode
@@ -41,6 +48,7 @@ export const TINTS: Partial<Record<DrawnName, [dark: string, light: string, amou
   arch: ['#2a1746', '#ffe9d6', 0.14],
   quiet: ['#071733', '#f8e8c4', 0.18],
   vanity: ['#2a1540', '#ffe6da', 0.14],
+  salon: ['#0a1f44', '#fff3dc', 0.12],
 }
 
 /** The salon's name and area at the foot of a card */
@@ -53,6 +61,8 @@ function foot(d: Words, y: number, size = 27, sub = '#c4d1ea'): TextBox[] {
 }
 
 const DRAW: Record<DrawnName, (d: Words, u: (s: string) => string, measure: Measure) => Design> = {
+  salon: mySalon,
+  prices: ourPrices,
   // Men's: his own shop, a barber pole down the side, big painted letters
   poster: (d, u, measure) => {
     const name: TextBox = { text: d.salon, x: 54, y: 0, w: 334, h: 44, size: scriptOf(d.salon) === 'latin' ? 38 : 33, align: 'left', lh: 1.05 }

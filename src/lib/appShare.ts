@@ -6,7 +6,7 @@ import { Share } from '@capacitor/share'
  * as the sheet shares files. 'failed' when it couldn't be written or the sheet couldn't open; closing the sheet is not a
  * failure.
  */
-export async function sharePngInApp(blob: Blob, file: string, title: string): Promise<'done' | 'failed'> {
+export async function sharePngInApp(blob: Blob, file: string, title: string, text?: string): Promise<'done' | 'failed'> {
   try {
     const data = await new Promise<string>((resolve, reject) => {
       const reader = new FileReader()
@@ -15,7 +15,7 @@ export async function sharePngInApp(blob: Blob, file: string, title: string): Pr
       reader.readAsDataURL(blob)
     })
     const { uri } = await Filesystem.writeFile({ path: file, data, directory: Directory.Cache })
-    await Share.share({ title, files: [uri], dialogTitle: title })
+    await Share.share({ title, ...(text ? { text } : {}), files: [uri], dialogTitle: title })
     return 'done'
   } catch (e) {
     return /cancel/i.test(e instanceof Error ? e.message : String(e)) ? 'done' : 'failed'

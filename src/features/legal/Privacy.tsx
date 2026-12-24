@@ -40,6 +40,7 @@ export function Privacy() {
           <li>{t('privacy.collectBookings')}</li>
           <li>{t('privacy.collectBirthday')}</li>
           <li>{t('privacy.collectCards')}</li>
+          <li>{t('privacy.collectAds')}</li>
           <li>{t('privacy.collectTechnical')}</li>
         </ul>
       </Section>
@@ -49,6 +50,7 @@ export function Privacy() {
           <li>{t('privacy.why1')}</li>
           <li>{t('privacy.why2')}</li>
           <li>{t('privacy.salonLine')}</li>
+          <li>{t('privacy.adsLine')}</li>
           <li>{t('privacy.why3')}</li>
         </ul>
         <p>{t('privacy.noSell')}</p>

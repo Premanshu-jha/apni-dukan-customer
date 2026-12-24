@@ -5,4 +5,6 @@
  */
 export { BIRTHDAY, cardKindFor, defaultLine, designName, DESIGNS, lineText, linesFor, WITH_PHOTO } from './rules'
 export { DESIGN, LINE_IDS } from './types'
+export type { CardPrice } from './types'
+export { salonCardWords } from './newPeople'
 export type { CardInput, CardLang, CardSalonKind, DesignName, DrawnName, LineId, Occasion } from './types'
