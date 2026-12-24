@@ -176,5 +176,9 @@
   "priceAtThisTime": "The salon's price at this time.",
   "servicePriceAtTime": "{service} is {price} at this time.",
   "complaintTitle": "Questions or a complaint about this salon?",
-  "listOrder": "Clozest lists salons nearest first. No salon can pay to move up the list."
+  "listOrder": "Clozest lists salons nearest first. No salon can pay to move up the list.",
+  "closedFirstDay": "Closed today: showing {day}, the first day with free times.",
+  "payAtSalonSoon": "Pay at the salon. Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show.",
+  "bookRulesSoon": "{strikes} missed or late-cancelled bookings in {days} days pause online booking for {pause} days.",
+  "loyaltyGet": "Every {nth} visit: {percent}% off"
 }
