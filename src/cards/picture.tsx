@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { design, TINTS, type Design, type Spot } from './designs'
+import { salonCardWords } from './newPeople'
 import { loadCardFonts } from './fonts'
 import { canvasMeasure, fontCss, layout, type Laid, type TextBox } from './layout'
 import logo from './logo-on-dark.svg?inline'
@@ -82,7 +83,7 @@ function drawPhoto(pen: CanvasRenderingContext2D, spot: Spot, photo: CardPhoto, 
   pen.restore()
 }
 
-/** "Made with AI" as part of the picture, under it */
+/** A line as part of the picture, under it: "Made with AI", or the day of the prices */
 function drawBand(pen: CanvasRenderingContext2D, text: string, y: number, width: number) {
   const height = Math.round(width * 0.096)
   pen.fillStyle = '#0a1f44'
@@ -97,6 +98,7 @@ async function cardCanvas(card: CardInput, photo: CardPhoto | null, width: numbe
   const name = drawnDesign(card, photo !== null)
   const words = CARD_WORDS[card.lang] ?? CARD_WORDS.en
   const band = bandHeight(card, photo, width)
+  const note = card.note ? Math.round(width * 0.096) : 0
 
   if (name === 'own') {
     // Whole, never cut: the picture's own shape, made narrower when it is very tall
@@ -115,12 +117,12 @@ async function cardCanvas(card: CardInput, photo: CardPhoto | null, width: numbe
   }
 
   const happy = name === 'marigold' || name === 'vanity' || name === 'poles' || name === 'gold' ? words.happy : ''
-  const content = { salon: card.salon, area: card.area, words: cardLine(card, name), happy }
+  const content = { salon: card.salon, area: card.area, words: name === 'salon' && !salonCardWords(card.salonKind) ? '' : cardLine(card, name), happy, kind: card.salonKind, title: words.prices, prices: card.prices, bare: photo === null }
   await loadCardFonts(design(name, content, 'p').boxes)
   // Laid out after the letters are in: the men's card sizes the name's place by measuring it
   const drawing: Design = design(name, content, 'p')
   const height = (width * 5) / 4
-  const canvas = canvasSized(width, height + band)
+  const canvas = canvasSized(width, height + band + note)
   const pen = canvas.getContext('2d')!
   const whole = (img: HTMLImageElement) => pen.drawImage(img, 0, 0, width, height)
   whole(await drawingImage(drawing.defs, drawing.under, width, height))
@@ -137,6 +139,7 @@ async function cardCanvas(card: CardInput, photo: CardPhoto | null, width: numbe
   }
   pen.restore()
   if (band) drawBand(pen, words.ai, height, width)
+  if (card.note) drawBand(pen, card.note, height + band, width)
   return canvas
 }
 

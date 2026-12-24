@@ -10,7 +10,7 @@ import { cardPicture, type PictureShape } from './picture'
 import { defaultLine, designName, DESIGNS } from './rules'
 import { SalonCard } from './SalonCard'
 import { samplePhoto, SAMPLES, type Sample } from './samples'
-import { DESIGN, type CardInput, type CardLang, type CardSalonKind, type LineId } from './types'
+import { DESIGN, type CardPrice, type CardInput, type CardLang, type CardSalonKind, type LineId } from './types'
 
 const SALONS: Record<'en' | 'te', Record<CardSalonKind, [string, string, string[]]>> = {
   en: {
@@ -28,6 +28,19 @@ const SALONS: Record<'en' | 'te', Record<CardSalonKind, [string, string, string[
     spa: ['శాంతి స్పా', 'గచ్చిబౌలి', []],
   },
 }
+const PRICES: Record<'en' | 'te', CardPrice[]> = {
+  en: [
+    { name: 'Haircut', price: '₹200', from: false, icon: 'HAIRCUT' },
+    { name: 'Beard trim', price: '₹100', from: false, icon: 'BEARD' },
+    { name: 'Hair colour', price: 'from ₹800', from: true, icon: 'HAIR_COLOUR' },
+  ],
+  te: [
+    { name: 'హెయిర్‌కట్', price: '₹200', from: false, icon: 'HAIRCUT' },
+    { name: 'బియర్డ్ ట్రిమ్', price: '₹100', from: false, icon: 'BEARD' },
+    { name: 'హెయిర్ కలర్', price: '₹800 నుండి', from: true, icon: 'HAIR_COLOUR' },
+  ],
+}
+
 /* Long names, and names in other scripts, as owners may type them */
 const NAMES: Record<string, [string, string]> = {
   long: ['Sri Venkateswara Royal Gents and Ladies Beauty Saloon and Family Spa Centre', 'Sai Baba Temple Road, Nizampet X Roads, Kukatpally Housing Board Colony, Hyderabad'],
@@ -62,7 +75,9 @@ export default function TestPage() {
       services,
       photo,
       ai: q.get('ai') === '1',
-      occasion: DESIGNS[salonKind].birthday.includes(name as never) ? 'birthday' : 'visit',
+      occasion: name === 'salon' || name === 'prices' ? 'new' : DESIGNS[salonKind].birthday.includes(name as never) ? 'birthday' : 'visit',
+      salonKind,
+      prices: PRICES[lang === 'te' ? 'te' : 'en'],
     }
   })
 

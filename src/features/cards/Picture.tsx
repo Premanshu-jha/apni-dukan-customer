@@ -23,18 +23,18 @@ class Catch extends Component<{ instead: ReactNode; children: ReactNode }, { fai
 
 /**
  * A small picture of the salon's own photo (in a row, under the gallery): the same 4:5 box as the drawn cards, the
- * photo cut to fit, "Made with AI" in small letters across its foot.
+ * photo cut to fit, the short "AI" mark across its foot (SalonCard `small`).
  */
 export const SMALL_OWN =
   '[&_[data-card=own]]:relative [&_[data-card=own]]:aspect-[4/5] [&_[data-card=own]>img]:h-full [&_[data-card=own]>img]:object-cover ' +
-  '[&_[data-card=own]>*+span]:absolute [&_[data-card=own]>*+span]:inset-x-0 [&_[data-card=own]>*+span]:bottom-0 [&_[data-card=own]>*+span]:p-0 [&_[data-card=own]>*+span]:text-[8px] [&_[data-card=own]>*+span]:leading-[10px] [&_[data-card=own]>*+span]:break-words'
+  '[&_[data-card=own]>*+span]:absolute [&_[data-card=own]>*+span]:inset-x-0 [&_[data-card=own]>*+span]:bottom-0'
 
-export function Art({ card, instead, quiet = true }: { card: CardInput; instead?: ReactNode; quiet?: boolean }) {
+export function Art({ card, instead, quiet = true, small }: { card: CardInput; instead?: ReactNode; quiet?: boolean; small?: boolean }) {
   const blank = <span className="block aspect-[4/5] bg-raised" />
   return (
     <Catch instead={instead ?? blank}>
       <Suspense fallback={blank}>
-        <Drawn card={card} quiet={quiet} />
+        <Drawn card={card} quiet={quiet} small={small} />
       </Suspense>
     </Catch>
   )
@@ -49,7 +49,7 @@ export function SmallCard({ card }: { card: MessageCard }) {
   if (!input) return null
   return (
     <span ref={ref} aria-hidden className={`relative block w-12 shrink-0 self-start overflow-hidden rounded-lg ring-1 ring-line ${SMALL_OWN}`}>
-      <Art card={input} />
+      <Art card={input} small />
     </span>
   )
 }

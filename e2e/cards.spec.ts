@@ -6,7 +6,11 @@
  */
 import { expect, test, type Page } from '@playwright/test'
 
-const DESIGNS = ['own', 'poster', 'chair', 'arch', 'quiet', 'mirror', 'marigold', 'vanity', 'poles', 'gold']
+const DESIGNS: [number, string][] = [
+  ...['own', 'poster', 'chair', 'arch', 'quiet', 'mirror', 'marigold', 'vanity', 'poles', 'gold'].map((name, i): [number, string] => [i, name]),
+  [20, 'salon'],
+  [21, 'prices'],
+]
 
 test.use({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 1 })
 
@@ -44,7 +48,7 @@ const misplaced = (page: Page) =>
   })
 
 for (const lang of ['en', 'te']) {
-  for (const [number, name] of DESIGNS.entries()) {
+  for (const [number, name] of DESIGNS) {
     test(`${name} card in ${lang} looks as designed`, async ({ page }) => {
       await open(page, `design=${number}&lang=${lang}&width=270`)
       await expect(page.locator('[data-card]')).toHaveScreenshot(`${name}-${lang}.png`, { maxDiffPixelRatio: 0.04, threshold: 0.3 })

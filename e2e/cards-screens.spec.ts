@@ -96,15 +96,41 @@ test('Tell us: the reasons, the thanks, and the chat', async ({ page, context, a
   await card.getByRole('button', { name: 'Tell us' }).click()
   const sheet = page.getByRole('dialog', { name: 'What is wrong?' })
   await expect(sheet.getByRole('button', { name: /It isn't my birthday/ })).toHaveCount(0)
-  await sheet.getByRole('button', { name: /isn't right to show/ }).click()
+  await sheet.getByRole('button', { name: 'Something else' }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
-  expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'NOT_RIGHT' }])
+  expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'SOMETHING_ELSE' }])
   await page.getByRole('button', { name: 'Back to the card' }).click()
-  // One report a card
-  await page.getByRole('button', { name: 'Tell us' }).click()
+  // He may be told again
+  await page.getByRole('button', { name: 'Tell us more' }).click()
+  await sheet.getByRole('button', { name: 'Something else' }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
+  expect(api.cards.reports).toHaveLength(2)
   await page.getByRole('button', { name: 'Write more in the chat' }).click()
   await expect(page).toHaveURL(/\/help\/chat/)
+})
+
+test('a card that is not right to show is gone for her at once: See the salon', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  send(api, visitCard())
+  await page.goto('/salons/s1?card=c1&view=1')
+  // The ads were read on Home: a card that isn't right takes that salon's ad with it, so they are read again
+  await page.goto('/')
+  const homes = () => api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length
+  await expect.poll(homes).toBe(1)
+  // On to the card without a reload, so what Home read is still there
+  const goTo = (path: string) => page.evaluate((to) => {
+    history.pushState(null, '', to)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }, path)
+  await goTo('/salons/s1?card=c1&view=1')
+  await viewer(page).getByRole('button', { name: 'Tell us' }).click()
+  await page.getByRole('button', { name: /isn't right to show/ }).click()
+  await expect(page.getByText('Thank you. We got it.')).toBeVisible()
+  expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'NOT_RIGHT' }])
+  await page.getByRole('button', { name: 'See the salon' }).click()
+  await goTo('/')
+  await expect.poll(homes).toBeGreaterThan(1)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
 test("It isn't my birthday opens the birthday in You", async ({ page, context, api }) => {

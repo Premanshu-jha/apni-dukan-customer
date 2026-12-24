@@ -1,3 +1,4 @@
+import { useHiddenAds } from '../features/featured/hidden'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError, isApiError } from './errors'
@@ -133,6 +134,9 @@ function useRefreshAfterChange() {
     qc.setQueryData(bookingKeys.one(booking.id), booking)
     void qc.invalidateQueries({ queryKey: ['bookings'] })
     void qc.invalidateQueries({ queryKey: ['salons', booking.salonId, 'slots'] })
+    // The ads say "you haven't booked it": read again, and an opened one leaves the line out
+    useHiddenAds.getState().bookedAt(booking.salonId)
+    void qc.invalidateQueries({ queryKey: ['featured'] })
   }
 }
 

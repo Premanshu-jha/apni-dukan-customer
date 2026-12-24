@@ -22,7 +22,9 @@ export function AboutSalon({ registration }: { registration?: { paper: string; n
           {BUSINESS.email}
         </a>
       </p>
-      <p className="text-muted">{t('salon.listOrder')}</p>
+      <p className="text-muted">
+        {t('salon.listOrder')} {t('featured.separate')}
+      </p>
       <p className="text-muted break-words">{registrationLine(registration)}</p>
     </section>
   )

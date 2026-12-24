@@ -34,6 +34,7 @@ import { LanguageFirst, LanguageFirstGate } from '../i18n/LanguageFirst'
 import { returningToSalon } from '../features/auth/flow'
 import { EmailVerifiedOnly, FinishingProfile, SignedIn, SignedOutOnly } from './guards'
 import { Bare, Shell } from './Shell'
+import { FeaturedPage } from '../features/featured/FeaturedPage'
 
 /* The salon cards' test page, only in development and test builds (cards/TestPage.tsx) */
 const CardsTest = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('../cards/TestPage')) : null
@@ -114,6 +115,7 @@ export function App() {
           <Route path="/profile/email" element={<ChangeEmail />} />
           <Route path="/places" element={<ChoosePlace />} />
           <Route path="/saved" element={<SavedSalons />} />
+          <Route path="/featured" element={<FeaturedPage />} />
           <Route path="/stopped-salons" element={<StoppedSalons />} />
         </Route>
       </Route>

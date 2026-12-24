@@ -49,10 +49,12 @@ describe('which card fits which salon', () => {
     const drawn = (design: number, occasion?: 'birthday') => drawnDesign({ design, occasion }, false)
     expect([drawn(DESIGN.poster), drawn(DESIGN.arch), drawn(DESIGN.quiet), drawn(DESIGN.vanity)]).toEqual(['chair', 'mirror', 'mirror', 'marigold'])
     expect([drawn(DESIGN.own), drawn(DESIGN.own, 'birthday')]).toEqual(['mirror', 'marigold'])
-    for (const design of Object.values(DESIGN)) expect(WITH_PHOTO.has(drawnDesign({ design }, false))).toBe(false)
+    // "My salon" has no other drawing: it keeps its own look, with the salon's first letter where the photo goes
+    for (const design of Object.values(DESIGN)) if (design !== DESIGN.salon) expect(WITH_PHOTO.has(drawnDesign({ design }, false))).toBe(false)
+    expect([drawnDesign({ design: DESIGN.salon }, false), drawnDesign({ design: DESIGN.own, occasion: 'new' }, false)]).toEqual(['salon', 'salon'])
     expect(drawnDesign({ design: DESIGN.poster }, true)).toBe('poster')
     // A number a newer server might send
-    expect(drawnDesign({ design: 21 }, true)).toBe('mirror')
+    expect(drawnDesign({ design: 22 }, true)).toBe('mirror')
   })
 
   it('writes the services into the line as a sentence', () => {
