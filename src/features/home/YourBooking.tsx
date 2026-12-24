@@ -12,6 +12,7 @@ import { RemindersLine } from '../profile/Notifications'
 import { bookAgainLink, bookAgainState } from './bookAgain'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
+import { SavedRow, useSavedChips } from '../saved/SavedRow'
 
 /** One other salon to book the same services at again: shown only while that salon can be opened. */
 function BookAgainChip({ booking }: { booking: Booking }) {
@@ -59,13 +60,16 @@ export function YourBooking() {
   const salon = useSalon(last?.salonId ?? '')
   const lastOk = last !== null && salon.isSuccess
   const again = next ?? (lastOk ? last : null)
-  if (!again) return null
+  // With saved salons to name, their row takes the place of "Book the same again at:"
+  const hasSaved = useSavedChips(again?.salonId).length > 0
+  if (!again) return <SavedRow />
   // The limit counts bookings not started yet (AppointmentStore.activeBookings): one in the chair doesn't
   const full = ahead.filter((b) => b.status === 'CONFIRMED').length >= MAX_UPCOMING
   // The code is bold inside the sentence: one text, split where the code goes
   const [codeBefore, codeAfter = ''] = t('home.startCode').split('{code}')
 
   return (
+    <>
     <section aria-labelledby="your-booking" className="flex flex-col gap-3">
       {next && (
         <>
@@ -135,7 +139,7 @@ export function YourBooking() {
         </div>
       )}
       {/* Other salons they went to: one tap books the same services there again */}
-      {!full && !next && (others.data?.length ?? 0) > 0 && (
+      {!full && !next && !hasSaved && (others.data?.length ?? 0) > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted">{t('home.alsoBookAgain')}</span>
           {others.data!.map((b) => (
@@ -144,5 +148,8 @@ export function YourBooking() {
         </div>
       )}
     </section>
+    {/* The salon named above isn't named again in the row */}
+    <SavedRow skip={again.salonId} />
+    </>
   )
 }

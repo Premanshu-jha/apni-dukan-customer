@@ -87,6 +87,8 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
 | `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then location and salons within 2 km, 30 at a time ("Show more salons") | `GET salons?lat&lng[&afterDistance&afterId]`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
 | `/salons/:id` | Salon: photos (front, inside, large view), level, kind, brand, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/saved` | Saved salons, the last saved first: book, take off and Undo, 30 at a time | `GET me/saved-salons`, `PUT`/`DELETE me/saved-salons/{id}` |
+| `/stopped-salons` | Salons whose messages are stopped, with Start again | `GET me/stopped-salons`, `PUT salons/{id}/messages` |
 | `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
 | `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
@@ -516,6 +518,45 @@ refresh), `src/features/chat/*` (screen, composer, bubbles, outbox, recorder, fi
   polling that stops when the app is hidden, the read mark sent once per newest message.
 - **Android:** the voice message needs the microphone. Its permissions, and what older apps do, are in the round 2026-12 changelog entry (native level 6).
 
+### Salon cards
+
+Ready-made designs (`src/cards/`) that carry a salon's own photo, name, area and one line of words, drawn in the
+reader's language. A card is a few facts (`CardInput`): a design number, a line code or typed words, the photo, and a
+"made with AI" mark. The app draws the picture itself, on the screen (`SalonCard`) or as a 1080 px PNG with no
+internet (`cardPicture`). Nine designs plus the owner's own picture. All of them can be looked at on `/cards-test`
+in development and test builds.
+
+What a customer sees (`src/features/cards`, the salon's page and Messages), when the backend sends a card:
+
+- **Messages:** a small picture beside the message.
+- **A reminder** opens the salon's page as before, with the card as the first photo ("From the salon") and the salon's
+  video or page as a small tile after the photos. A tap on the card shows it large: **Book**, then "Watch the video" (or
+  "See the post" / "See their page", naming the app it opens) and "Call the salon" when the salon gave them. Links open
+  outside the app; Back comes back to the card.
+- **A birthday wish** opens large at once: Share (the card as a picture) and "See the salon". No booking button, link or
+  Call.
+- While the salon shows its number, its page has "Call the salon" too (the owner is told so when he turns it on).
+- On every card: "Stop messages from this salon" (with Undo) and "Tell us" (the chat with Clozest support answers;
+  "It isn't my birthday" opens the birthday on You).
+- A card that was taken off says so. Without internet the salon's first letter stands in, with "Try again". Messages
+  without a card, and a backend without cards, look as before.
+- Counted and sent to the backend (`features/cards/seen.ts`): picture shown, opened large, link tapped, Call tapped;
+  once each, gathered for 3 seconds.
+- Sharing the picture in the Android app uses `@capacitor/share` and `@capacitor/filesystem` (`lib/appShare.ts`), so it
+  needs a new app build (native level 7).
+
+- A photo smaller than 200 px, with nothing to see in it, or missing: the drawn design takes its place. An ordinary
+  photo is toned to the card's colours; a good one is left as it is. The owner's own picture is always shown whole.
+- Words never cover the top of a photo, where faces are. Long names wrap, then shrink; nothing is cut.
+- "Made with AI" is a band under the photo, on the screen and inside the picture file.
+- Sharing a photo from another site needs that site to allow reading it (CORS); if it doesn't, `cardPicture` says
+  `PHOTO_NOT_READABLE`.
+- The fonts (OFL, `src/cards/fonts/LICENSE.txt`) and drawing code load only when a card is shown.
+- **The folder is the same in the partner and customer apps.** Change it in both, then put the number that
+  `copies.test.ts` prints into `src/cards/CHECKSUM`.
+- Screenshots of every design in English and Telugu: `e2e/cards.spec.ts`
+  (`npx playwright test cards --update-snapshots` after a wanted change).
+
 ## Deploying
 
 **This app is not deployed on Railway.** Its Railway service was deleted on 22 December 2026. What replaced it:
@@ -627,6 +668,7 @@ The Android project is in `android/`. It works as the partner app's does (see it
 | Service worker, offline page, "New version — Reload" | yes | none (updates come from the Play Store) |
 | Phone's Back button | the browser's | closes an open sheet, else goes back, else puts the app in the background (`src/app/NativeBridge.tsx`) |
 | A salon's link (`https://clozest.in/salons/...`, shared on WhatsApp) | opens the website | opens that salon in the app once `assetlinks.json` is live |
+| A salon's short link (`https://clozest.in/s/...`) | opens the salon's web page | the same page in the browser; its button opens the app |
 | Notifications turned off for the app | the browser's settings | "Open settings" goes straight to the app's notification settings (`AppSettingsPlugin.java`); a phone that gets no token from Firebase is told so plainly; a sign-out offline drops the token at the next start |
 | An old Android System WebView | — | one screen asking to update it in the Play Store (`appShellWithoutBridge`, the app's user agent mark `ClozestAndroidApp`), never the website inside the app |
 
@@ -718,14 +760,17 @@ works in Windows cmd). Each key that signs the app has its own hash:
 The founder's decision (16 Dec 2026): a walk-in's first WhatsApp links `clozest.in/?from=<salon code>` (the salon's
 shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
 (`referrer=from%3D<code>`, websites PR #46). After installing, choosing the language and signing up, the app opens
-that salon's page.
+that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
+`from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
 - **Reading it:** `InstallReferrerPlugin` (Google's Install Referrer library 2.2) is read once per install, at start
   (`src/lib/fromSalon.ts readInstallReferrer`). Only the digits cross the bridge (`ReferrerCode`, junit), never the
   referrer itself. The page checks them again: digits, from 1001, at most 12. A referrer clicked more than a day
   before (an old install getting this version) opens nothing. If Play's service can't be reached, it is asked again
   at the next start.
 - **With the app installed:** the manifest already claims `https://clozest.in` (App Links, with the websites'
-  `assetlinks.json`), so `clozest.in/?from=1042` opens in the app. `NativeBridge` keeps the code and goes to Home,
+  `assetlinks.json`), so `clozest.in/?from=1042` opens in the app. The claim lists paths (`/`, `/salons/…`, About,
+  Contact, Terms, Privacy): every other address opens in the browser, among them the short link `clozest.in/s/<code>`,
+  which the app has no screen for. Its web page's button opens the app on `/salons/<id>`. `NativeBridge` keeps the code and goes to Home,
   so the code never stays in an address. A salon's own link (`/salons/<id>`) opens as before.
 - **Kept on the phone** (`ad.fromSalon`): through the language, sign-in, sign-up and app kills. From an install it
   is kept for a day (the phone is the installer's); from a tapped link, for 30 minutes (as a remembered return: a
@@ -862,6 +907,79 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — ads of salons nearby ("Featured nearby")
+
+- Home shows one ad from a salon within 2 km, under search and filters, always marked "Ad". "See all" lists the others.
+- Opened, the ad offers Book, the salon's video or page, Call, Share and "Hide or report", with "Don't show me this ad" and Undo; after that, no other ad on Home that day.
+- An ad counts as shown only after half its picture has been on the screen for 3 seconds, once a day; an app left open reads the ads again on a new day. A server without ads shows nothing.
+- The place bar on Home is one line, with "Change" as a plain link. A card she says isn't right to show is gone for her at once, ads and salon cards alike.
+- Small pictures say "AI"; the opened picture says "Made with AI".
+- The privacy policy, terms and the agree screen say how ads are chosen, and the terms say what to do when a service goes wrong; a shared "Our prices" picture carries the day of its prices; "Tell us" on a salon card can be sent again.
+
+### Unreleased — salon cards: a reminder opens on the card
+
+- A salon page opened from a card starts on the card, also when the salon has photos and the card answers after them.
+- A tap on a card's link or Call is counted at once, and so is whatever waits when the app is left.
+- Tests: "shown" is counted only on the screen; the shared birthday picture keeps its "Made with AI" mark.
+
+### Unreleased — privacy, Terms and agreement words for salon cards
+
+- The privacy policy, the agreement and the Terms say what is counted about salons' cards, who checks them and what
+  happens to them when an account is deleted. Six languages (the Terms in English). The policy date is set at release.
+
+### Unreleased — a salon's own picture on its card
+
+- A salon's own photo (once checked) is shown whole, with its line or words under it and "Made with AI" where it
+  applies. A very tall photo is made smaller, never cut. No photo to show: the drawn card stands in.
+- From the screen review: a tall photo is whole on the salon page too and small pictures keep their shape, the focus
+  follows what is shown on the large card, "Book" there brings the services to the screen, and a link tile says Video,
+  Page or Post.
+
+### Unreleased — salon cards (23 December 2026; the backend goes live first; needs a new app build)
+
+The salon's card in Messages, on its page and large, with Book, its video or page, Call, Stop and Tell us (see Salon
+cards above).
+
+**The new app build (`android/native-level` 7)** brings two native plugins for sharing a picture, the day of a salon's
+free-times link through an install (someone who installs from the salon's web page opens that salon on that day), and
+App Links for this app's own pages only, so a salon's short link (`clozest.in/s/<code>`) opens its web page.
+
+### Unreleased — part B screens (23 December 2026)
+
+- **Make-up, Bridal make-up, Mehendi, Saree draping** read in the reader's script; saree draping has the general picture (the salon chair).
+A salon's "free times" link (`/salons/<id>?day=YYYY-MM-DD`) opens Pick a time on that day, with what you had there last time (else the first service). It says when the day is full, closed, over or bookings are paused, offers the first free time, and on an open day says these are the times still free. The day is kept through sign-in. Through an install it is kept too: the salon's web page sends it to Google Play beside the salon's code (`referrer=from%3D<code>%26day%3D<day>`), and an app at native level 7 or more reads it.
+The salon page ends with its business registration line, as the owner gave it, else "the salon hasn't told us yet" (also with an older backend).
+### Unreleased — save a salon, and stop one salon's messages (23 December 2026)
+
+Needs the backend that has these calls; with an older one none of it shows.
+
+- **Save:** a heart on the salon page's photo, with Undo; on a salon's own link, Save beside Book. A saved row on Home
+  and the Saved list (`/saved`), 30 at a time.
+- **Stop messages from this salon** at the foot of the salon page, Start again, and **Salons whose messages you stopped** in You
+  (`/stopped-salons`). While stopped, the salon's offer switch isn't shown.
+- Calls: `GET/PUT/DELETE me/saved-salons`, `PUT salons/{id}/messages`, `GET me/stopped-salons`; `GET salons/{id}` also
+  answers `saved` and `messagesStopped`. Scenario rows SV1–SV9, SM1–SM2.
+
+### Unreleased — "barber" no longer named (23 December 2026)
+
+So a parlour or a spa feels at home too. Words only: field names and the API are unchanged.
+
+- The lines about who serves a booking now use the person's name or "someone", in all six languages. Scenario rows
+  ST1–ST3.
+### Unreleased — the lowest price before an offer (needs backend `feat/part-a-2026-12`; the backend goes live first)
+
+- **A price is crossed out only when it is really lower** than the lowest of the 30 days before the offer, with that
+  price written under it (a rule from 1 January 2027). "% off" only when the backend says so. Salon list badge, salon
+  page, Pick a time, Confirm, Move; the booking page shows what each service costs.
+- **The price is on the Continue button**; times carry no offer mark.
+- **Moving sends the price shown**; if it changed, nothing moves and the new price is shown.
+- **End of the salon page:** how to complain, how salons are ordered, business registration.
+- **After review:** "Offers" lists only the services really cheaper; a salon-page row keeps today's price, with the
+  offer under it. Pick a time says one price for an offer's hours only when every time in them costs the same, and
+  crosses out no offer total. The registration line is on every salon.
+- **Policy date 24 December 2026** (`policiesUpdated`; the backend's `app.policy.customer-version` is the same day): everyone
+  is asked to agree once more. The policy texts changed too (parts A to D).
 
 ### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)
 
@@ -1371,8 +1489,8 @@ checked by native speakers).
   address works from the first day; booking still asks for the email.
 - **Switching where to find salons, in one tap:** a row of chips on Home once a place is saved (Current location,
   Home, Work, the others, ＋ Add place / ＋ Add Home), the picked one filled in; "Showing salons near Work" for a few
-  seconds after a switch (a chip, the list, a place just saved). Both location bars end in a button-shaped
-  "Change ▾". "At home right now? Save as Home" (once, on a good GPS fix, with no Home saved) opens a new Home already
+  seconds after a switch (a chip, the list, a place just saved). Both location bars end in a plain link,
+  "Change". "At home right now? Save as Home" (once, on a good GPS fix, with no Home saved) opens a new Home already
   taking the location. "Drag the pin onto your exact building" is said above the map every time.
 - **Find on map from the area, city and pincode** (the house or flat line isn't needed to search; saving still
   asks for it).

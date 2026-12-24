@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link, Navigate, Route, Routes } from 'react-router'
 import { CodeStep } from '../features/auth/CodeStep'
 import { EmailStep } from '../features/auth/EmailStep'
@@ -22,6 +23,8 @@ import { ChangeEmail } from '../features/profile/ChangeEmail'
 import { ChangePhone } from '../features/profile/ChangePhone'
 import { DeleteAccount } from '../features/profile/DeleteAccount'
 import { Profile } from '../features/profile/Profile'
+import { SavedSalons } from '../features/saved/SavedSalons'
+import { StoppedSalons } from '../features/saved/StoppedSalons'
 import { BookTime } from '../features/salon/BookTime'
 import { ConfirmBooking } from '../features/salon/ConfirmBooking'
 import { SalonPage } from '../features/salon/SalonPage'
@@ -31,11 +34,16 @@ import { LanguageFirst, LanguageFirstGate } from '../i18n/LanguageFirst'
 import { returningToSalon } from '../features/auth/flow'
 import { EmailVerifiedOnly, FinishingProfile, SignedIn, SignedOutOnly } from './guards'
 import { Bare, Shell } from './Shell'
+import { FeaturedPage } from '../features/featured/FeaturedPage'
+
+/* The salon cards' test page, only in development and test builds (cards/TestPage.tsx) */
+const CardsTest = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('../cards/TestPage')) : null
 
 export function App() {
   const t = useT()
   return (
     <Routes>
+      {CardsTest && <Route path="/cards-test" element={<Suspense><CardsTest /></Suspense>} />}
       <Route element={<Bare />}>
         <Route element={<SignedOutOnly />}>
           {/* The first screen on a phone where no language was chosen yet: the language, then sign-in in it */}
@@ -106,6 +114,9 @@ export function App() {
           <Route path="/notifications" element={<Inbox />} />
           <Route path="/profile/email" element={<ChangeEmail />} />
           <Route path="/places" element={<ChoosePlace />} />
+          <Route path="/saved" element={<SavedSalons />} />
+          <Route path="/featured" element={<FeaturedPage />} />
+          <Route path="/stopped-salons" element={<StoppedSalons />} />
         </Route>
       </Route>
 

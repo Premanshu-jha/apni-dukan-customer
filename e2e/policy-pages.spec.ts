@@ -60,8 +60,8 @@ for (const lang of ['en', 'te', 'hi']) {
       // Tomorrow (the second day), then its last free time, then Continue: found by the language's own words
       await page.getByRole('group', { name: salon.dayLabel }).getByRole('button').nth(1).click()
       await page.locator('main section[aria-label] button').last().click()
-      const [before, after] = salon.continueWith.split('{time}')
-      await page.getByRole('button', { name: new RegExp(`^${before.trim()}.*${after.trim()}$`) }).click()
+      const [before] = salon.continueWithPrice.split('{time}')
+      await page.getByRole('button', { name: new RegExp(`^${before.trim()}.* · .*₹[\\d,]+$`) }).click()
       const line = page.getByText(salon.salonSeesYou, { exact: true })
       await expect(line).toBeVisible()
       await expect(page.getByText(salon.payAtSalon)).toBeVisible()

@@ -95,7 +95,8 @@ export function SignedIn() {
 export function EmailVerifiedOnly() {
   const user = useSession((s) => s.user)
   const location = useLocation()
-  if (needsEmail(user)) {
+  // A "free times" link's screen only reads times: the email is asked at Confirm, with what was picked kept
+  if (needsEmail(user) && !(location.state as { linkDay?: unknown } | null)?.linkDay) {
     rememberAfterEmail(location.pathname + location.search, user?.id)
     return <Navigate to="/verify-email" replace />
   }

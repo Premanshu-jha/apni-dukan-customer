@@ -153,15 +153,10 @@ const PRECISE_METRES = 100
 /** How long "Showing salons near …" stays. */
 const SWITCHED_NOTE_MS = 4000
 
-/** "Change ▾" drawn as a button, so the bar plainly opens something. */
-function ChangePill() {
+/** "Change" as a plain link: the address beside it keeps the room. */
+function ChangeLink() {
   const t = useT()
-  return (
-    <span className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-brand px-3 text-sm font-semibold text-link">
-      {t('common.change')}
-      <span aria-hidden>▾</span>
-    </span>
-  )
+  return <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('common.change')}</span>
 }
 
 /**
@@ -206,7 +201,7 @@ function useChosenPlace(): ChosenPlace | null {
   return gone ? null : (fresh ?? chosen)
 }
 
-/** Salons near a saved place, and the way to pick another (or the current location). */
+/** Salons near a saved place, and the way to pick another (or the current location). One line. */
 function PlaceBar({ chosen }: { chosen: ChosenPlace }) {
   const t = useT()
   // The place's name is bold inside the sentence: the sentence is one text, split where the name goes
@@ -214,14 +209,14 @@ function PlaceBar({ chosen }: { chosen: ChosenPlace }) {
   return (
     <Link
       to="/places"
-      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2"
+      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-1"
       aria-label={t('home.placeBarLabel', { place: chosen.label, area: chosen.short })}
     >
-      <span className="min-w-0 text-sm">
+      <span className="min-w-0 truncate text-sm">
         <span aria-hidden>⌂ </span>{nearBefore}<span className="font-semibold">{chosen.label}</span>{nearAfter}
-        <span className="block truncate text-muted">{chosen.short}</span>
+        <span className="text-muted"> · {chosen.short}</span>
       </span>
-      <ChangePill />
+      <ChangeLink />
     </Link>
   )
 }
@@ -235,6 +230,14 @@ function LocationBar() {
   const [wholeAddress, setWholeAddress] = useState(false)
   if (!place) return null
   const minutes = Math.round((now - place.at) / 60_000)
+  // Accurate GPS (most phones outdoors) needs no number, a fresh fix no age
+  const details = [
+    place.accuracy > PRECISE_METRES &&
+      (place.accuracy < 1000 ? t('home.accuracyMetres', { metres: String(place.accuracy) }) : t('home.accuracyKm', { km: Math.round(place.accuracy / 1000) })),
+    minutes >= 30 && (minutes < 120 ? t('home.agoMinutes', { minutes }) : t('home.agoHours', { hours: Math.round(minutes / 60) })),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <div className="flex flex-col gap-2">
     {error && (
@@ -244,37 +247,33 @@ function LocationBar() {
           : t('home.locationNotUpdated')}
       </Banner>
     )}
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-1.5">
-      {/* The words get the width (Telugu runs long on a 360 px phone): Find me again sits under them, Change on the right */}
-      <span className="min-w-0 flex-1 text-sm">
-        <span aria-hidden>⌖ </span>{t('home.nearCurrentLocation')}
-        {near.data && (
-          // One line, so the first salon stays on the first screen; a tap shows the whole address (and hides it again)
-          <button
-            type="button"
-            aria-expanded={wholeAddress}
-            onClick={() => setWholeAddress((w) => !w)}
-            className={`block w-full text-left text-muted ${wholeAddress ? 'break-words' : 'truncate'}`}
-          >
-            {near.data}
-          </button>
-        )}
-        <span className="block text-muted">
-          {/* Accurate GPS (most phones outdoors) needs no number */}
-          {place.accuracy > PRECISE_METRES &&
-            `${place.accuracy < 1000
-              ? t('home.accuracyMetres', { metres: String(place.accuracy) })
-              : t('home.accuracyKm', { km: Math.round(place.accuracy / 1000) })} · `}
-          {minutes >= 30 &&
-            `${minutes < 120 ? t('home.agoMinutes', { minutes }) : t('home.agoHours', { hours: Math.round(minutes / 60) })} · `}
-          <button type="button" onClick={locate} disabled={finding} className="font-semibold text-link disabled:opacity-50">
-            {finding ? t('home.updating') : t('home.update')}
-          </button>
+    {/* One line; with large text the address keeps some room and the buttons go under it */}
+    <div className="flex flex-wrap items-center justify-end gap-x-2 rounded-xl border border-line bg-surface px-3 py-1">
+      <span aria-hidden className="text-sm">⌖</span>
+      {/* One line: the address, cut short; a tap shows all of it, with how good the fix is */}
+      {near.data ? (
+        <button
+          type="button"
+          aria-expanded={wholeAddress}
+          onClick={() => setWholeAddress((w) => !w)}
+          className={`min-h-11 min-w-[5rem] flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
+        >
+          <span className="sr-only">{t('home.nearCurrentLocation')}: </span>
+          {near.data}
+          {wholeAddress && details && <span className="block text-muted">{details}</span>}
+        </button>
+      ) : (
+        <span className="min-w-[5rem] flex-1 text-sm">
+          {t('home.nearCurrentLocation')}
+          {details && <span className="block text-muted">{details}</span>}
         </span>
-      </span>
+      )}
+      <button type="button" onClick={locate} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold text-link disabled:opacity-50">
+        {finding ? t('home.updating') : t('home.update')}
+      </button>
       <span className="flex shrink-0 items-center">
         <Link to="/places" aria-label={t('home.changePlaceLabel')}>
-          <ChangePill />
+          <ChangeLink />
         </Link>
       </span>
     </div>

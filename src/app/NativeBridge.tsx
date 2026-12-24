@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { isSalonLink, noteOpenedLink, rememberReturn } from '../features/auth/flow'
 import { onOpenRequest, takePendingOpen } from '../lib/appEvents'
-import { codeFromLink, FROM_LINK_FOR_MS, keepFromSalon } from '../lib/fromSalon'
+import { codeFromLink, dayFromLink, FROM_LINK_FOR_MS, keepFromSalon } from '../lib/fromSalon'
 import { startInLanguage } from '../i18n'
 import { isApp } from '../lib/platform'
 import { useSession } from '../store/session'
@@ -28,14 +28,16 @@ export function NativeBridge() {
       void startInLanguage(languageOf(path))
       const code = codeFromLink(path)
       if (code) {
-        keepFromSalon(code, FROM_LINK_FOR_MS)
+        keepFromSalon(code, FROM_LINK_FOR_MS, dayFromLink(path))
         path = '/'
       }
       // A salon's link tapped is what this person wants: sign-in comes back to it, even when the last session ended
       // on this phone, or ends right after (a session that had expired while the app was in the background). The app
       // always starts at /, so the guard can't tell a fresh link by itself.
-      if (isSalonLink(path)) {
-        noteOpenedLink(path)
+      // Without its ?day= or other parts: the address's path says which screen it is
+      const screen = path.split(/[?#]/)[0]
+      if (isSalonLink(screen)) {
+        noteOpenedLink(screen)
         if (!signedIn) rememberReturn(path)
       }
       // Signed out, the screen is about to become sign-in (or the language): no extra screens for Back to show again

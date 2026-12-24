@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { canRate } from './ratings'
-import { offerBadgeText, offerWhat, offerWhen, openText, ratingText, servicesText } from './salonCard'
+import { offerWhen, openText, ratingText, servicesText } from './salonCard'
 
 describe('salon cards', () => {
   it('shows the average from 5 ratings, "New" before', () => {
@@ -39,18 +39,10 @@ describe('salon cards', () => {
 })
 
 describe('offers', () => {
-  it('badges a running, a last-day and a coming offer', () => {
-    expect(offerBadgeText({ percentOff: 20, startsOn: '2026-11-10', endsOn: '2026-11-16' }, '2026-11-11')).toBe('20% off · till 16 Nov')
-    expect(offerBadgeText({ percentOff: 20, startsOn: '2026-11-10', endsOn: '2026-11-11' }, '2026-11-11')).toBe('20% off · today')
-    expect(offerBadgeText({ percentOff: 15, startsOn: '2026-11-14', endsOn: '2026-11-16' }, '2026-11-11')).toBe('15% off from 14 Nov')
-  })
-
-  it('says when and on what, like the message', () => {
-    expect(offerWhen({ startsOn: '2026-11-12', endsOn: '2026-11-14', from: '12:00', until: '16:00' })).toBe('12 Nov – 14 Nov, 12:00–16:00')
-    expect(offerWhen({ startsOn: '2026-12-01', endsOn: '2026-12-01', from: null, until: null })).toBe('1 Dec')
-    const names = new Map([['a', 'Haircut'], ['b', 'Beard trim']])
-    expect(offerWhat({ allServices: true, serviceIds: [] }, names)).toBe('on all services')
-    expect(offerWhat({ allServices: false, serviceIds: ['a', 'gone'] }, names)).toBe('on Haircut')
+  it('says when: the days, and the hours only when set, on a 12-hour clock', () => {
+    expect(offerWhen({ startsOn: '2026-12-29', endsOn: '2026-12-29', from: '10:00', until: '12:00' })).toBe('29 Dec, 10:00 AM to 12:00 PM')
+    expect(offerWhen({ startsOn: '2026-11-12', endsOn: '2026-11-14', from: null, until: null })).toBe('12 Nov – 14 Nov')
+    expect(offerWhen({ startsOn: '2026-12-01', endsOn: '2026-12-01' })).toBe('1 Dec')
   })
 })
 

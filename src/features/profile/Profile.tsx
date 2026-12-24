@@ -18,6 +18,7 @@ import { NotificationsRow } from './Notifications'
 import { BirthdayRow } from './BirthdayRow'
 import { SalonMessageSwitches } from './SalonMessageSwitches'
 import { signOutHere } from './signOut'
+import { StoppedSalonsRow } from '../saved/StoppedSalonsRow'
 
 export function Profile() {
   const t = useT()
@@ -177,6 +178,7 @@ export function Profile() {
       <Card id="messages" className="flex scroll-mt-20 flex-col gap-4">
         <NotificationsRow />
         <SalonMessageSwitches />
+        <StoppedSalonsRow />
       </Card>
 
       <Card id="language" className="flex scroll-mt-20 flex-col gap-2">

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import { useSalon, useSalonServices } from '../../api/salons'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { daysShown, useSalon, useSalonServices, useSlots } from '../../api/salons'
 import { Banner, Button, Page } from '../../components/ui'
-import { dayLabel, todayIst, timeIst } from '../../lib/ist'
-import { duration } from '../../lib/money'
+import { addDays, dayLabel, longDay, todayIst, timeIst } from '../../lib/ist'
+import type { LinkDayState } from '../../lib/linkDay'
+import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
+import { duration, rupees } from '../../lib/money'
 import { useDraft } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
@@ -22,7 +24,9 @@ export function BookTime() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   // Back from Confirm: the time was just taken (with the barber chosen then, if one was), or he can't be booked any more
-  const cameWith = useLocation().state as { slotTaken?: boolean; barberId?: string; anyoneFree?: boolean; barberGone?: string } | null
+  const cameWith = useLocation().state as { slotTaken?: boolean; barberId?: string; anyoneFree?: boolean; barberGone?: string; linkDay?: LinkDayState } | null
+  // Opened by a salon's "free times" link: the day it named
+  const link = cameWith?.linkDay ?? null
   const slotTaken = Boolean(cameWith?.slotTaken)
   const salon = useSalon(id)
   const services = useSalonServices(id)
@@ -34,6 +38,7 @@ export function BookTime() {
   const [taken, setTaken] = useState(false)
   // They picked a day or a barber themselves; and the full day the screen moved on from by itself
   const [chose, setChose] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const [jumpedFrom, setJumpedFrom] = useState<string | null>(null)
   // Someone else chosen after a time: a time he isn't free at is taken off, and nobody took it
   const switched = useRef(false)
@@ -65,6 +70,11 @@ export function BookTime() {
     pickBarber(next && ready ? { ...next, services: draft.serviceIds } : null)
   }
   const dayLoads = useDayLoads(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
+  // The same answer the times are drawn from (shared cache), for the picked time's price on the button
+  const slots = useSlots(id, ready ? draft.serviceIds : [], date, undefined, barber?.id)
+  // The link's day is one the salon takes bookings for: it is shown as it is, even when nothing is free on it
+  const lastDay = addDays(todayIst(), daysShown(salon.data?.maxDaysAhead) - 1)
+  const onLinkDay = link !== null && !chose && date === link.asked && link.asked <= lastDay
   // A fresh draft starts on today. Declared before the jump below: effects run in order, so on a first render with the
   // colours already read the jump's day is the one that stays (not today again)
   useEffect(() => {
@@ -75,14 +85,34 @@ export function BookTime() {
   // free times is shown instead (the card already said "Next free: …"), and it says so
   useEffect(() => {
     // With a barber chosen his own "no free time this day" offers both ways on instead
-    if (!ready || barber || chose || jumpedFrom !== null || !dayLoads || date !== todayIst()) return
+    if (!ready || barber || chose || jumpedFrom !== null || !dayLoads || date !== todayIst() || onLinkDay) return
     const today = dayLoads.find((d) => d.date === date)
     if (today && (today.level === 'MANY' || today.level === 'FILLING')) return
     const first = dayLoads.find((d) => d.date > date && (d.level === 'MANY' || d.level === 'FILLING'))
     if (!first) return
     setJumpedFrom(date)
     pickDate(first.date)
-  }, [ready, barber, chose, jumpedFrom, dayLoads, date, pickDate])
+  }, [ready, barber, chose, jumpedFrom, dayLoads, date, onLinkDay, pickDate])
+
+  // Why the link's day has nothing to book, if it hasn't
+  const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > slots.dataUpdatedAt ? salon.data.pausedUntil : null
+  const weekday = ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
+  const hours = salon.data?.hours.find((h) => h.weekday === weekday)
+  const closed = salon.data ? salon.data.closedDates.includes(date) || (salon.data.hours.length > 0 && !hours) : false
+  const blocked: Blocked | null = !link || !salon.data
+    ? null
+    : paused
+      ? { kind: 'paused', until: paused }
+      : !onLinkDay
+        ? null
+        : closed
+          ? { kind: 'closed' }
+          : !barber && slots.data && slots.data.starts.length === 0
+            ? { kind: 'full' }
+            : null
+  const first = useFirstFree(id, ready ? draft.serviceIds : [], date, dayLoads, blocked !== null && blocked.kind !== 'paused')
+  // The message may have named a part of the day that has filled since: said for any part, without naming one
+  const stillFree = onLinkDay && !blocked && (slots.data?.starts.length ?? 0) > 0
 
   if (!ready) return <Navigate to={`/salons/${id}`} replace />
 
@@ -93,6 +123,9 @@ export function BookTime() {
     .reduce((sum, s) => sum + s.durationMinutes, 0)
 
   const withBarbers = canChoose(list.data)
+  const price = (services.data ?? []).filter((x) => draft.serviceIds.includes(x.id)).reduce((sum, x) => sum + x.pricePaise, 0)
+  const start = slots.data?.starts.find((s) => s.startAt === draft.startAt)
+  const startPaise = start && (slots.data?.reward && typeof start.rewardTotalPaise === 'number' ? start.rewardTotalPaise : start.pricePaise)
 
   return (
     <Page
@@ -101,20 +134,71 @@ export function BookTime() {
       tight={tight ? 'small' : true}
       help={salon.data ? { about: t('guide.aboutPickTime', { salon: salon.data.name }) } : undefined}
       footer={
-        <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
-          {draft.startAt ? t('salon.continueWith', { time: timeIst(draft.startAt) }) : t('salon.pickTime')}
-        </Button>
+        blocked?.kind === 'paused' ? (
+          <Button className="w-full" onClick={() => navigate(`/salons/${id}`)}>
+            {t('salon.linkSeeSalon')}
+          </Button>
+        ) : blocked && first ? (
+          <SeeFree
+            first={first}
+            onPick={(d) => {
+              setChose(true)
+              pickDate(d)
+            }}
+          />
+        ) : (
+          <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
+            {!draft.startAt
+              ? t('salon.pickTime')
+              : typeof startPaise === 'number'
+                ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
+                : t('salon.continueWith', { time: timeIst(draft.startAt) })}
+          </Button>
+        )
       }
     >
-      {/* Where and what was picked, to check before choosing a time: short, so the times still show on a small phone */}
-      <p className={`${tight ? 'text-xs' : 'text-sm'} leading-snug`}>
-        <span className="font-semibold">{salon.data?.name}</span>
-        <span className="text-muted">
-          {picked.length > 0 && ` · ${picked.join(', ')}`}
-          {minutes > 0 && ` · ${t('salon.aboutDuration', { duration: duration(minutes) })}`}
-        </span>
-      </p>
-      <Hint name="hint.pickTime">{t('guide.hintPickTime')}</Hint>
+      {link ? (
+        <>
+          {/* The day is read out on opening */}
+          <p role="status" className="sr-only">{t('salon.linkDayRead', { day: longDay(date) })}</p>
+          {salon.data && <LinkSalonCard salon={salon.data} />}
+          <div className="flex items-center justify-between gap-3">
+            <p className="min-w-0 text-sm break-words">
+              <span className="font-semibold">{picked.join(', ')}</span>
+              <span className="text-muted">
+                {minutes > 0 && ` · ${duration(minutes)}`}
+                {price > 0 && ` · ${rupees(price, isFrom)}`}
+              </span>
+            </p>
+            <Link to={`/salons/${id}`} className="inline-flex min-h-12 shrink-0 items-center text-sm font-semibold text-link">
+              {t('salon.linkChangeService')}
+            </Link>
+          </div>
+          {withBarbers && !blocked && !choosing && (
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-sm font-semibold break-words">{barber ? t('barber.with', { name: barber.name }) : t('salon.linkAnyone')}</p>
+              <button type="button" className="inline-flex min-h-12 shrink-0 items-center text-sm font-semibold text-link" onClick={() => setChoosing(true)}>
+                {t('salon.linkChoose')}
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          {/* Where and what was picked, to check before choosing a time: short, so the times still show on a small phone */}
+          <p className={`${tight ? 'text-xs' : 'text-sm'} leading-snug`}>
+            <span className="font-semibold">{salon.data?.name}</span>
+            <span className="text-muted">
+              {picked.length > 0 && ` · ${picked.join(', ')}`}
+              {minutes > 0 && ` · ${t('salon.aboutDuration', { duration: duration(minutes) })}`}
+            </span>
+          </p>
+          <Hint name="hint.pickTime">{t('guide.hintPickTime')}</Hint>
+        </>
+      )}
+      {link?.joined && onLinkDay && !blocked && <Banner tone="good">{t('salon.linkJoined', { day: longDay(date) })}</Banner>}
+      {link && link.asked < todayIst() && date === todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
+      {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
       {gone ? (
         <Banner tone="info">{t(gone.why === 'gone' ? 'barber.gone' : 'barber.notAll', { name: gone.name })}</Banner>
       ) : cameWith?.barberGone && !chosenNow && !draft.startAt ? (
@@ -143,47 +227,58 @@ export function BookTime() {
       {jumpedFrom !== null && !chose && (
         <Banner tone="info">{t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}</Banner>
       )}
-      <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} />
+      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} />}
       {withBarbers && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
         </p>
       )}
-      <DateChips
-        legend={!withBarbers}
-        value={date}
-        onChange={(d) => {
-          setTaken(false)
-          setChose(true)
-          pickDate(d)
-        }}
-        maxDaysAhead={salon.data?.maxDaysAhead}
-        days={dayLoads}
-      />
-      <SlotGrid
-        salonId={id}
-        salonName={salon.data?.name ?? ''}
-        serviceIds={draft.serviceIds}
-        date={date}
-        selected={draft.startAt}
-        barber={barber ? { ...barber, photoUrl: list.data?.barbers.find((b) => b.id === barber.id)?.photoUrl ?? null } : null}
-        onAnyone={() => choose(null)}
-        onPick={(at, terms, price) => {
-          switched.current = false
-          setTaken(false)
-          pickSlot(at, terms, price)
-        }}
-        onSelectedGone={selectedGone}
-        maxDaysAhead={salon.data?.maxDaysAhead}
-        closedDates={salon.data?.closedDates}
-        priceIsFrom={isFrom}
-        onDate={(d) => {
-          setTaken(false)
-          setChose(true)
-          pickDate(d)
-        }}
-      />
-      {withBarbers && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
+      {/* Paused: no day takes a booking, so none is offered to tap */}
+      {blocked?.kind !== 'paused' && (
+        <DateChips
+          legend={!withBarbers && !blocked && !link}
+          value={date}
+          onChange={(d) => {
+            setTaken(false)
+            setChose(true)
+            pickDate(d)
+          }}
+          maxDaysAhead={salon.data?.maxDaysAhead}
+          days={dayLoads}
+        />
+      )}
+      {blocked ? (
+        <>
+          <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />
+          {blocked.kind !== 'paused' && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
+        </>
+      ) : (
+        <SlotGrid
+          salonId={id}
+          salonName={salon.data?.name ?? ''}
+          serviceIds={draft.serviceIds}
+          date={date}
+          selected={draft.startAt}
+          barber={barber ? { ...barber, photoUrl: list.data?.barbers.find((b) => b.id === barber.id)?.photoUrl ?? null } : null}
+          onAnyone={() => choose(null)}
+          onPick={(at, terms, price) => {
+            switched.current = false
+            setTaken(false)
+            pickSlot(at, terms, price)
+          }}
+          onSelectedGone={selectedGone}
+          maxDaysAhead={salon.data?.maxDaysAhead}
+          closedDates={salon.data?.closedDates}
+          priceIsFrom={isFrom}
+          offers={salon.data?.offers}
+          onDate={(d) => {
+            setTaken(false)
+            setChose(true)
+            pickDate(d)
+          }}
+        />
+      )}
+      {(withBarbers || link !== null) && !blocked && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
     </Page>
   )
 }

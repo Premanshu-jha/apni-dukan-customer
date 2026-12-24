@@ -186,3 +186,14 @@ describe('the Play Store app’s bridge to the router', () => {
     expect(bridge.back).toBeNull()
   })
 })
+
+describe('a "free times" link opened in the app while signed out', () => {
+  it('keeps the day for after sign-in', async () => {
+    localStorage.clear()
+    useSession.setState({ status: 'signedOut', endedHere: false } as never)
+    openInApp('/salons/s1?day=2026-12-29')
+    show('/')
+    expect(await screen.findByText('/salons/s1')).toBeInTheDocument()
+    expect(JSON.stringify({ ...localStorage })).toContain('/salons/s1?day=2026-12-29')
+  })
+})

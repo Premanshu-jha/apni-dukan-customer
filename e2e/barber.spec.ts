@@ -62,7 +62,7 @@ test('Anyone is chosen; a barber shows only his times, is on Confirm and the boo
   await time(page, '3:45 PM').click()
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await expect(page.getByText('With Ravi')).toBeVisible()
-  await expect(page.getByText('If the salon changes your barber, we tell you, and you choose what to do.')).toBeVisible()
+  await expect(page.getByText("If Ravi can't do it, we tell you, and you choose what to do.")).toBeVisible()
   // Back: he, the day and the time are as they were
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(ravi).toHaveAttribute('aria-pressed', 'true')
@@ -215,10 +215,10 @@ test('the salon changed the barber: keep him', async ({ page, context, api }) =>
   api.reassign('b1', 'r2')
   // Seen on Home and in My bookings too, for someone without notifications
   await page.goto('/')
-  await expect(page.getByText('The salon changed your barber to Imran, same time.')).toBeVisible()
+  await expect(page.getByText('Imran will serve you now, at the same time. The salon changed it.')).toBeVisible()
   await page.goto('/notifications')
-  await page.getByText('Your barber changed').click()
-  await expect(page.getByRole('heading', { name: 'The salon changed your barber to Imran, same time.' })).toBeVisible()
+  await page.getByText('Your barber changed').click() // the backend's own title
+  await expect(page.getByRole('heading', { name: 'Imran will serve you now, at the same time. The salon changed it.' })).toBeVisible()
   await expect(page.getByText('You chose Ravi.')).toBeVisible()
   await expect(page.getByText("If you don't answer, it stays with Imran.")).toBeVisible()
   await expect(page.getByRole('button', { name: 'Cancel booking' })).toHaveCount(0)   // asked once, in the card
@@ -226,8 +226,8 @@ test('the salon changed the barber: keep him', async ({ page, context, api }) =>
   // Given on once more while the card is open: they never agree to someone they didn't see
   api.reassign('b1', 'r3')
   await page.getByRole('button', { name: 'Keep it with Imran' }).click()
-  await expect(page.getByText('The salon changed the barber again. See who it is now.')).toBeVisible()
-  await expect(page.getByRole('heading', { name: /The salon changed your barber again, to వెంకట/ })).toBeVisible()
+  await expect(page.getByText('The salon changed who will serve you again. See who it is now.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^వెంకట.* will serve you now, at the same time\. The salon changed it again\./ })).toBeVisible()
   await page.getByRole('button', { name: /^Keep it with వెంకట/ }).click()
   await expect(page.getByText(/^Done. See you with వెంకట/)).toBeVisible()
   await expect(page.getByText(/^With వెంకట/)).toBeVisible()
@@ -255,7 +255,7 @@ test('the salon changed the barber: another time with the one they chose, his sa
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   await expect(page.getByText('With Ravi')).toBeVisible()
-  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1' }])
+  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1', expectedPricePaise: 20000 }])
 })
 
 test('the salon changed the barber: cancelling there never counts as late, also in the last hour, when it can not be moved', async ({ page, context, api }) => {

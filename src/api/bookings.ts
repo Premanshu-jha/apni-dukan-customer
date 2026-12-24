@@ -1,3 +1,4 @@
+import { useHiddenAds } from '../features/featured/hidden'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError, isApiError } from './errors'
@@ -62,6 +63,22 @@ export function useOtherRecentSalons({ enabled }: { enabled: boolean }) {
   })
 }
 
+/**
+ * What they had at this salon last time (the latest completed visit on the first page of past bookings): for a salon's
+ * free-times link, which opens straight on the times. Same query as useLastVisit.
+ */
+export function useServicesLastHere(salonId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ['bookings', 'past-latest'] as const,
+    queryFn: () => api<Booking[]>('GET', '/api/v1/me/bookings?when=past'),
+    select: (page: Booking[]) => page.find((b) => b.salonId === salonId && b.status === 'COMPLETED')?.services.map((s) => s.serviceId) ?? [],
+    enabled,
+    staleTime: 60_000,
+    // Only which services to pick beforehand: a failure never holds the link's screen back
+    retry: false,
+  })
+}
+
 /** Past bookings per page (BookingService.PAST_PAGE); a shorter page is the last one. */
 export const PAST_PAGE = 30
 /**
@@ -117,6 +134,9 @@ function useRefreshAfterChange() {
     qc.setQueryData(bookingKeys.one(booking.id), booking)
     void qc.invalidateQueries({ queryKey: ['bookings'] })
     void qc.invalidateQueries({ queryKey: ['salons', booking.salonId, 'slots'] })
+    // The ads say "you haven't booked it": read again, and an opened one leaves the line out
+    useHiddenAds.getState().bookedAt(booking.salonId)
+    void qc.invalidateQueries({ queryKey: ['featured'] })
   }
 }
 
@@ -265,8 +285,11 @@ export function useMoveBooking() {
   const qc = useQueryClient()
   return useMutation({
     /** staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null }) =>
-      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, { body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}) } }),
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; expectedPricePaise?: number }) =>
+      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
+        // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
+        body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
+      }),
     onSuccess: refresh,
     onError: (e, v) => {
       slotsGone(e, v.salonId)

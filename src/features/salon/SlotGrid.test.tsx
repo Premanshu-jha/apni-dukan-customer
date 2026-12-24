@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { api } from '../../api/client'
-import type { Slot, Slots } from '../../api/types'
+import type { Offer, Slot, Slots } from '../../api/types'
 import { SlotGrid } from './SlotGrid'
 
 vi.mock('../../api/client', () => ({ api: vi.fn() }))
@@ -51,8 +51,8 @@ describe('the free times with a loyalty reward', () => {
     const ten = screen.getByRole('button', { name: /^10:00 AM\s*to 10:30 AM, ₹100 with your reward, instead of ₹200$/ })
     expect(within(ten).getByText('₹200').tagName).toBe('S')
     expect(within(ten).getByText('₹100')).toBeInTheDocument()
-    // The offer is lower here: the reward lowers nothing, so no reward price on this time (the offer's % mark stays)
-    const two = screen.getByRole('button', { name: /^2:00 PM\s*to 2:30 PM, offer price$/ })
+    // The offer is lower here: the reward lowers nothing, so no reward price on this time (no mark on an offer time either: it is a plain price)
+    const two = screen.getByRole('button', { name: /^2:00 PM\s*to 2:30 PM$/ })
     expect(within(two).queryByText(/₹/)).toBeNull()
     // Picking a time carries the backend's figures exactly, nothing worked out
     ten.click()
@@ -82,5 +82,42 @@ describe('the free times with a loyalty reward', () => {
     expect(await screen.findByRole('button', { name: /^10:00 AM/ })).toBeInTheDocument()
     expect(mocked.mock.calls.some((c) => String(c[1] ?? '').includes('moving=b1'))).toBe(true)
     expect(screen.queryByText(/loyalty reward|₹/)).toBeNull()
+  })
+})
+
+describe("the free times in an offer's hours", () => {
+  beforeEach(() => mocked.mockReset())
+
+  const offer = (id: string, from: string, until: string): Offer => ({ id, percentOff: 20, allServices: true, serviceIds: [], startsOn: '2030-01-10', endsOn: '2030-01-10', from, until })
+  const at = (time: string, pricePaise: number, offerIds: string[], more: Partial<Slot> = {}): Slot => ({ ...slot(time, pricePaise, null), rewardServiceIds: [], offerIds, ...more })
+
+  function showWith(offers: Offer[], starts: Slot[], reward: { percent: number } | null = null) {
+    answer({ reward, starts })
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter>
+          <SlotGrid salonId="s1" serviceIds={['v1', 'v2']} date="2030-01-10" selected={null} onPick={vi.fn()} offers={offers} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+  }
+
+  it('says no price for hours whose times cost differently (two offers in one day)', async () => {
+    showWith([offer('a', '10:00', '16:00'), offer('b', '13:00', '18:00')], [at('10:00', 26000, ['a']), at('14:00', 25000, ['a', 'b']), at('17:00', 29000, ['b'])])
+    expect(await screen.findByRole('button', { name: /^10:00 AM/ })).toBeInTheDocument()
+    expect(screen.queryByText(/: ₹/)).toBeNull()
+  })
+
+  it('says the amount with the reward, and crosses out no offer total on a time', async () => {
+    showWith([offer('a', '13:00', '16:00')], [at('14:00', 18000, ['a'], { rewardTotalPaise: 13000, lowestTotalPaise: 25000 })], { percent: 50 })
+    expect(await screen.findByText('1:00 PM to 4:00 PM: ₹130.')).toBeInTheDocument()
+    expect(document.querySelector('s')).toBeNull()
+    expect(within(screen.getByRole('button', { name: /^2:00 PM/ })).getByText('₹130')).toBeInTheDocument()
+  })
+
+  it("crosses out nothing when the reward beats the offer on every service (the time's price is the offer's)", async () => {
+    showWith([offer('a', '13:00', '16:00')], [at('14:00', 24000, [], { listPricePaise: 30000, rewardTotalPaise: 15000 })], { percent: 50 })
+    expect(within(await screen.findByRole('button', { name: /^2:00 PM/ })).getByText('₹150')).toBeInTheDocument()
+    expect(document.querySelector('s')).toBeNull()
   })
 })

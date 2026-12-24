@@ -1,4 +1,7 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { FeaturedMock } from './featuredMock'
+import { CardsMock } from './cardsMock'
+import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
@@ -71,7 +74,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-17'
+export const POLICY_VERSION = '2026-12-24'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
@@ -87,11 +90,30 @@ export interface Call {
 }
 
 /** "2026-11-05" + "15:45" India time → ISO instant. */
-/** SalonOffer.priceOf: to the rupee, half up, never below ₹1. */
+/** SalonOffer.priceOf: to the rupee, rounded down, never below ₹1. */
 function offerPriceOf(paise: number, pct: number): number {
   if (paise <= 0) return paise
-  return Math.max(1, Math.floor((paise * (100 - pct) + 5000) / 10000)) * 100
+  return Math.max(1, Math.floor((paise * (100 - pct)) / 10000)) * 100
 }
+
+type MockOffer = { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }
+
+/** Part A's OfferPrice: the offer price beside the service's lowest of the 30 days before (null: no earlier price). */
+function offerPriceRow(s: { id: string; name: string; pricePaise: number; priceIsFrom: boolean }, o: MockOffer, lowest: { paise: number | null; period?: 'BEFORE_OFFER' }) {
+  const offerPricePaise = offerPriceOf(s.pricePaise, o.percentOff)
+  return {
+    serviceId: s.id,
+    name: s.name,
+    offerId: o.id,
+    offerPricePaise,
+    priceIsFrom: s.priceIsFrom,
+    lowestPricePaise: lowest.paise,
+    lowestPriceIsFrom: s.priceIsFrom,
+    lowestPeriod: lowest.paise === null ? null : (lowest.period ?? ('LAST_30_DAYS' as const)),
+    lower: lowest.paise !== null && offerPricePaise < lowest.paise,
+  }
+}
+type MockOfferPrice = ReturnType<typeof offerPriceRow>
 
 /** Loyalty.rewardPrice: the reward's percent off the list price as SalonOffer.priceOf, except 100% = ₹0 (₹0 stays ₹0). */
 function rewardPriceOf(listPaise: number, pct: number): number {
@@ -108,6 +130,7 @@ type PricedLine = {
   listPricePaise: number | null
   pricedAs: 'OFFER' | 'LOYALTY' | 'LIST'
   loyaltyPercent: number | null
+  offerPrice: MockOfferPrice | null
 }
 
 /**
@@ -127,7 +150,7 @@ function withRewardLines(lines: PricedLine[], pct: number): { lines: PricedLine[
     const r = rewardPriceOf(list, pct)
     if (r < l.pricePaise) {
       used = true
-      return { ...l, pricePaise: r, listPricePaise: list, pricedAs: 'LOYALTY' as const, loyaltyPercent: pct }
+      return { ...l, pricePaise: r, listPricePaise: list, pricedAs: 'LOYALTY' as const, loyaltyPercent: pct, offerPrice: null }
     }
     return l
   })
@@ -257,7 +280,7 @@ export function salonMatches(salon: Record<string, any>, q: string): boolean {
 export const SERVICES = [
   { id: 'v1', name: 'Haircut', durationMinutes: 30, pricePaise: 20000, priceIsFrom: false, icon: 'HAIRCUT' },
   { id: 'v2', name: 'Beard trim', durationMinutes: 15, pricePaise: 10000, priceIsFrom: false },
-  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'OTHER' },
+  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'HAIR_COLOUR' },
 ]
 
 /** A barber of the fake salon (SalonSetups.Barber): working, what he does, what he is best at, and his busy starts. */
@@ -446,7 +469,7 @@ export class MockApi {
   /** "Use current location": the address at any GPS point. */
   reverseAnswer = { addressLine: 'Lake View Apartments', area: 'Kondapur', city: 'Hyderabad', pincode: '500084', formattedAddress: 'Lake View Apartments, Kondapur, Hyderabad 500084' }
   bookings: Record<string, unknown>[] = []
-  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean }[] = []
+  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean; card?: unknown }[] = []
   /** Start times (ISO) that answer 409 SLOT_TAKEN once. */
   takenOnce = new Set<string>()
   /** More free times ("HH:mm" on an India date), e.g. one starting within the hour. */
@@ -527,10 +550,36 @@ export class MockApi {
   birthday: { month: number; day: number } | null = null
   /** How many times POST /bookings answered 409 PRICE_CHANGED. */
   priceChangedAnswers = 0
-  offers: { id: string; percentOff: number; allServices: boolean; serviceIds: string[]; startsOn: string; endsOn: string; from: string | null; until: string | null }[] = []
+  offers: MockOffer[] = []
+  /** The salon page's answer leaves the offers out, while its services still carry their offer price. */
+  offersLeftOffPage = false
+  /** A service's lowest price of the 30 days before the offers (by id); left out: its price now. */
+  lowest: Record<string, { paise: number | null; period?: 'BEFORE_OFFER' }> = {}
+  /** Answer like a backend from before part A: none of its new fields. */
+  beforePartA = false
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
+  /** Part B: saved salons and stopped messages (savedMock.ts) */
+  saving = Object.assign(new SavedMock(), {
+    cardOf: (id: string) => {
+      const name = id === 's1' ? this.salonName : id === 's2' ? 'Royal Cuts' : `Salon ${id}`
+      return {
+        name,
+        salon: card({
+          id, name, area: SALON.area, city: SALON.city, distanceKm: 0, photoUrl: null, distanceMetres: 0,
+          rating: SALON.rating, category: SALON.category, level: SALON.level, openNow: true, closedToday: false, registered: false,
+          load: { date: new Date(Date.now() + IST).toISOString().slice(0, 10), level: 'MANY', nextFree: new Date(Date.now() + 3600_000).toISOString() },
+        }),
+      }
+    },
+  })
   visitedS1 = false
+  /** Salon cards sent to this customer (cardsMock.ts) */
+  cards = new CardsMock()
+  /** Ads of salons nearby (featuredMock.ts) */
+  featured = new FeaturedMock()
   mutedS1 = false
+  /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
+  walkInS1 = false
   private refreshCount = 0
   private accessValid = new Set<string>()
   refreshTokens = new Map<string, 'live' | 'rotated' | 'revoked'>()
@@ -581,6 +630,8 @@ export class MockApi {
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
+  /** The salon's number, while its card shows it */
+  salonPhone: string | null = null
   /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
   insidePhotos: string[] = []
   salonCategory: string | null = 'UNISEX_SALON'
@@ -622,6 +673,10 @@ export class MockApi {
   bookError: { status: number; code: string; message: string } | null = null
   /** Days with no free times at all (every start taken). */
   noTimesOn = new Set<string>()
+  /** The salon paused its online bookings until this instant (GET /salons/s1 pausedUntil). */
+  salonPausedUntil: string | null = null
+  /** GET /salons/s1 registration; null: an older backend without the field. */
+  registration: { paper: string; number?: string } | null = { paper: 'NOT_TOLD' }
   /**
    * BookingResponses.Slots.days (SalonLoads.days): each day's level for the day buttons, by date. A day not listed is
    * FULL when it has no times (noTimesOn) and MANY otherwise; null: can't be booked that day.
@@ -1133,6 +1188,8 @@ export class MockApi {
     if (p === '/push/public-key') return ok(200, { publicKey: null })
 
     if (p === '/salons') {
+      // With ads on, the list answers a moment after them (an ad that comes later than the list waits for next time)
+      if (this.featured.ads.length) await new Promise((done) => setTimeout(done, 150))
       const lat = Number(url.searchParams.get('lat'))
       if (lat < 6 || lat > 37.6) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { lat: 'the point must be in India' })
       // Keyset pages of 30 after (distance, id), as the backend does
@@ -1229,6 +1286,8 @@ export class MockApi {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
       return ok(200, { ...SALON, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
+    const part = this.saving.handle(method, url, body, (id) => (id === 's1' && this.visitedS1 ? !this.mutedS1 && !this.saving.isStopped(id) : null))
+    if (part) return ok(part.status, part.json)
     if (p.startsWith('/salons/s1') && this.salonGone) return fail(404, 'SALON_NOT_FOUND', 'This salon is not on Apni Dukan right now.')
     if (p === '/salons/s1/offer-messages' && method === 'PUT') {
       this.mutedS1 = !body.on
@@ -1236,13 +1295,14 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offers, offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
+      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
       return ok(200, (this.noServices ? [] : SERVICES).map((s) => {
         const best = this.offers.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
-        return { ...s, offerPricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : null }
+        const offerPricePaise = best ? offerPriceOf(s.pricePaise, best.percentOff) : null
+        return this.beforePartA ? { ...s, offerPricePaise } : { ...s, offerPricePaise, offerPrice: best ? this.rowFor(s, best) : null }
       }))
     }
     // BookingService.barbers: the working ones who do all the chosen services; choose: at least two work here
@@ -1294,6 +1354,7 @@ export class MockApi {
       const held = moving ? ((moving.services as Array<{ pricedAs?: string; loyaltyPercent?: number | null }>).find((l) => l.pricedAs === 'LOYALTY')?.loyaltyPercent ?? null) : null
       const reward = moving ? held : this.loyaltyReward
       const times = this.noTimesOn.has(date) ? [] : [...new Set([...TIMES, ...this.extraTimes.filter((x) => x.date === date).map((x) => x.time)])].sort()
+      const rewardPrices = new Map<string, object>()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
         .filter((s) => !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
@@ -1303,8 +1364,14 @@ export class MockApi {
           const offer = lines.some((l) => l.listPricePaise !== null)
           // Loyalty.totalWith: the booking's total here with the reward, null when it lowers nothing (or none)
           const rewarded = reward === null ? null : withRewardLines(lines, reward)
+          // The lines as they are paid: the reward's where it beats the offer
+          const paid = rewarded && !rewarded.kept ? rewarded.lines : lines
+          const rewardServiceIds = paid.filter((l) => l.pricedAs === 'LOYALTY').map((l) => l.serviceId)
+          for (const l of paid) if (l.pricedAs === 'LOYALTY') rewardPrices.set(l.serviceId, { serviceId: l.serviceId, name: l.name, pricePaise: l.pricePaise, listPricePaise: l.listPricePaise! })
+          const offerIds = [...new Set(paid.flatMap((l) => (l.offerPrice ? [l.offerPrice.offerId] : [])))]
           return {
             ...s,
+            ...(this.beforePartA ? {} : { offerIds, rewardServiceIds, lowestTotalPaise: this.lowestTotal(paid) }),
             lateCancelFrom: new Date(Date.parse(s.startAt) - LATE_CANCEL_MS).toISOString(),
             pricePaise: lines.reduce((t, l) => t + l.pricePaise, 0),
             listPricePaise: offer ? lines.reduce((t, l) => t + (l.listPricePaise ?? l.pricePaise), 0) : null,
@@ -1320,7 +1387,8 @@ export class MockApi {
         const level = d in this.dayLevels ? this.dayLevels[d] : this.closedDates.includes(d) ? null : this.noTimesOn.has(d) || him?.fullOn?.includes(d) ? 'FULL' : 'MANY'
         return { date: d, level }
       })
-      return ok(200, { date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
+      return ok(200, {
+        ...(this.beforePartA ? {} : { offerPrices: this.offerRows(ids, date), rewardPrices: [...rewardPrices.values()] }), date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -1529,7 +1597,7 @@ export class MockApi {
       }
       if (one[2] === '/reschedule') {
         // BookingRequests.Reschedule; the backend refuses any other field
-        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId'].includes(k))
+        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise'].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
         const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
         const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
@@ -1551,6 +1619,12 @@ export class MockApi {
         // original booking time
         // Priced again at the new time: its own reward stays where it still lowers a line, else it is given back
         const held = heldReward(b)
+        // The total shown for the new time, checked before anything moves
+        const price = this.makeBooking('price', bookedIds, body.startAt, undefined, held).totalPricePaise
+        if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== price) {
+          this.priceChangedAnswers++
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then move again.', { pricePaise: price })
+        }
         const withNow = this.barbers.find((x) => x.id === (b.barber as { id: string } | null)?.id)
         const stays = withNow !== undefined && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
@@ -1568,6 +1642,12 @@ export class MockApi {
       if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
+
+    const featured = this.featured.handle(method, p, url, body)
+    if (featured) return ok(featured.status, featured.json)
+
+    const card = this.cards.handle(method, p, body)
+    if (card) return ok(card.status, card.json)
 
     if (p === '/me/notifications') {
       // Newest first, 30 a page; `next` is an opaque cursor (here "c" and the index), anything else 400 BAD_CURSOR
@@ -1669,12 +1749,38 @@ export class MockApi {
     return fail(404, 'NOT_FOUND', `No mock for ${method} ${p}`)
   }
 
+  private rowFor(s: (typeof SERVICES)[number], o: MockOffer) {
+    return offerPriceRow(s, o, this.lowest[s.id] ?? { paise: s.pricePaise })
+  }
+
+  /** The offer lines behind a day's starts (every offer live on that date). */
+  private offerRows(serviceIds: string[], date: string) {
+    return this.offers
+      .filter((o) => date >= o.startsOn && date <= o.endsOn)
+      .flatMap((o) => SERVICES.filter((s) => serviceIds.includes(s.id) && (o.allServices || o.serviceIds.includes(s.id))).map((s) => this.rowFor(s, o)))
+  }
+
+  /** The 30-day lowest of each really cheaper line plus what is paid for the others; null when none is cheaper. */
+  private lowestTotal(lines: PricedLine[]): number | null {
+    if (!lines.some((l) => l.offerPrice?.lower)) return null
+    return lines.reduce((t, l) => t + (l.offerPrice?.lower ? l.offerPrice.lowestPricePaise! : l.pricePaise), 0)
+  }
+
+  /** The salon page's offer: what may be said about it, and its services cheaper than today's price. */
+  private offerView(o: MockOffer) {
+    if (this.beforePartA) return o
+    const rows = SERVICES.filter((s) => o.allServices || o.serviceIds.includes(s.id)).map((s) => ({ s, row: this.rowFor(s, o) }))
+    const lower = rows.some(({ row }) => row.lower)
+    const all = rows.every(({ row }) => row.lower && (row.lowestPricePaise! - row.offerPricePaise) * 100 >= o.percentOff * row.lowestPricePaise!)
+    return { ...o, percentShown: lower && all ? o.percentOff : null, lower, prices: rows.filter(({ s, row }) => row.offerPricePaise < s.pricePaise).map(({ row }) => row) }
+  }
+
   /** SalonOffer.price: the services at this India date and time, each covered one at its best offer's price. */
   priced(serviceIds: string[], date: string, time: string): PricedLine[] {
     const live = this.offers.filter((o) => date >= o.startsOn && date <= o.endsOn && (!o.from || (time >= o.from && time < o.until!)))
     return SERVICES.filter((s) => serviceIds.includes(s.id)).map((s) => {
       const best = live.filter((o) => o.allServices || o.serviceIds.includes(s.id)).sort((a, b) => b.percentOff - a.percentOff)[0]
-      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null, pricedAs: best ? 'OFFER' as const : 'LIST' as const, loyaltyPercent: null }
+      return { serviceId: s.id, name: s.name, durationMinutes: s.durationMinutes, pricePaise: best ? offerPriceOf(s.pricePaise, best.percentOff) : s.pricePaise, priceIsFrom: s.priceIsFrom, listPricePaise: best ? s.pricePaise : null, pricedAs: best ? 'OFFER' as const : 'LIST' as const, loyaltyPercent: null, offerPrice: best && !this.beforePartA ? this.rowFor(s, best) : null }
     })
   }
 
@@ -1697,6 +1803,7 @@ export class MockApi {
       services: lines,
       totalPricePaise: lines.reduce((t, l) => t + l.pricePaise, 0),
       totalListPricePaise: lines.some((l) => l.listPricePaise !== null) ? lines.reduce((t, l) => t + (l.listPricePaise ?? l.pricePaise), 0) : null,
+      ...(this.beforePartA ? {} : { totalLowestPricePaise: this.lowestTotal(lines) }),
       priceIsFrom: lines.some((l) => l.priceIsFrom),
       startsAt: new Date(start).toISOString(),
       endsAt: new Date(start + minutes * 60_000).toISOString(),
