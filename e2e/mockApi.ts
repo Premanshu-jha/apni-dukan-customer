@@ -1,4 +1,5 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { CardsMock } from './cardsMock'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
@@ -467,7 +468,7 @@ export class MockApi {
   /** "Use current location": the address at any GPS point. */
   reverseAnswer = { addressLine: 'Lake View Apartments', area: 'Kondapur', city: 'Hyderabad', pincode: '500084', formattedAddress: 'Lake View Apartments, Kondapur, Hyderabad 500084' }
   bookings: Record<string, unknown>[] = []
-  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean }[] = []
+  inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean; card?: unknown }[] = []
   /** Start times (ISO) that answer 409 SLOT_TAKEN once. */
   takenOnce = new Set<string>()
   /** More free times ("HH:mm" on an India date), e.g. one starting within the hour. */
@@ -571,6 +572,8 @@ export class MockApi {
     },
   })
   visitedS1 = false
+  /** Salon cards sent to this customer (cardsMock.ts) */
+  cards = new CardsMock()
   mutedS1 = false
   /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
   walkInS1 = false
@@ -624,6 +627,8 @@ export class MockApi {
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
+  /** The salon's number, while its card shows it */
+  salonPhone: string | null = null
   /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
   insidePhotos: string[] = []
   salonCategory: string | null = 'UNISEX_SALON'
@@ -1285,7 +1290,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1632,6 +1637,9 @@ export class MockApi {
       if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
+
+    const card = this.cards.handle(method, p, body)
+    if (card) return ok(card.status, card.json)
 
     if (p === '/me/notifications') {
       // Newest first, 30 a page; `next` is an opaque cursor (here "c" and the index), anything else 400 BAD_CURSOR
