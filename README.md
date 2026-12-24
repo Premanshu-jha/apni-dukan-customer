@@ -916,6 +916,10 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - On Confirm and a booking, prices that don't fit beside a long service name go under it, never over it.
 - An offer's old and new price stay together on one line; a total that wraps ends at the right.
 
+### Unreleased — privacy words for the salon's web page
+
+- The privacy policy says that stars and what a customer praised count in the salon's totals, which anyone can see in the app and on clozest.in, without the name; the comment is seen only by the salon. The policy's date is set on the day of the release.
+
 ### Unreleased — came late, and links with a salon's link code (the backend goes live first)
 
 - A booking marked missed, whose customer came late and was added as a walk-in, says "Came late" in a quiet colour, and that it doesn't count as a missed booking (`cancelReasonCode` `CAME_LATE`). No "Cancelled by the salon", nothing to complain about.

@@ -1389,3 +1389,11 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 | Any tick box (agreeing too) | — | The same box everywhere | unit theme.test "every tick box…" |
 | 10 services picked | — | The rest: grey picture, name and price (4.5:1), can't be ticked; free again when one is taken off | service-icons.spec: "10 services picked…" |
 | An offer's prices in Telugu and Tamil, 360 px | offerPrice | Old and new price on one line; Confirm's total ends at the right when it wraps | service-icons.spec: "an offer's old and new price…" |
+
+## Privacy words for the salon's web page — 2026-12-24
+
+| Situation | Backend | What the customer sees | Test |
+|---|---|---|---|
+| The policy changed, Telugu or Tamil, 360 px | `consentNeeded` with a new `policyVersion` | "Our privacy policy changed", the date, the short points; the policy opens with the new words about stars and praise, and Back keeps the tick | consent.spec: "a new policy in te…" |
+| "Agree and continue" without internet | — | "You're offline or the server can't be reached. Try again."; the tick stays, nothing is agreed; the next tap goes on | consent.spec: "a new policy in te…" |
+| "Not now: sign out", also without internet | POST /auth/logout may not arrive | Signed out on this phone, nothing agreed; asked again at the next sign-in | consent.spec: "a new policy in te…" |

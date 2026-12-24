@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import type { Page, Route } from '@playwright/test'
 import { expect, languageKept, signedIn, test } from './helpers'
 
 // DPDP: nobody uses Clozest before agreeing (18 or over) to the privacy policy in force; a changed policy is asked again.
@@ -112,3 +114,55 @@ test('the policy changes while the app is open: agreeing once is enough', async 
   await expect(page).not.toHaveURL(/\/welcome\/agree$/)
   expect(api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => (c.body as { version: string }).version)).toEqual(['2030-01-05'])
 })
+
+/** No network for this request until the returned function is called. */
+async function noNetworkFor(page: Page, path: string) {
+  const cut = (route: Route) => route.abort('internetdisconnected')
+  await page.route(path, cut)
+  return () => page.unroute(path, cut)
+}
+
+for (const lang of ['te', 'ta'])
+  test(`a new policy in ${lang} at 360 px: readable, the new words are in it; no network keeps the tick; "Not now" agrees to nothing`, async ({ page, context, api }) => {
+    const read = (area: string) => JSON.parse(readFileSync(`src/i18n/${lang}/${area}.json`, 'utf8')) as Record<string, string>
+    const auth = read('auth')
+    await page.setViewportSize({ width: 360, height: 740 })
+    await context.addInitScript((l) => localStorage.setItem('language', l), lang)
+    await signedIn(context, api)
+    api.agreedVersion = '2026-11-15'
+    const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.goto('/bookings')
+    await expect(page).toHaveURL(/\/welcome\/agree$/)
+    await expect(page.getByRole('heading', { name: auth.agreeChangedTitle })).toBeVisible()
+    await fits()
+
+    // The policy, with what is new in it, and back
+    await page.getByRole('checkbox').check()
+    await page.getByRole('link', { name: auth.agreePrivacyLink }).first().click()
+    await expect(page.getByText(read('privacy').why2)).toBeVisible()
+    await fits()
+    await page.goBack()
+    await expect(page.getByRole('checkbox')).toBeChecked()
+
+    // No network: said, the tick stays, and nothing is agreed
+    const back = await noNetworkFor(page, '**/auth/me/consent')
+    const agree = page.getByRole('button', { name: auth.agreeButton })
+    await agree.click()
+    await expect(page.getByText(read('error').NETWORK)).toBeVisible()
+    await expect(page).toHaveURL(/\/welcome\/agree$/)
+    await expect(page.getByRole('checkbox')).toBeChecked()
+    expect(api.agreedVersion).toBe('2026-11-15')
+    await back()
+    await agree.click()
+    await expect(page).not.toHaveURL(/\/welcome\//)
+    expect(api.agreedVersion).toBe(api.policyVersion)
+
+    // Asked again for a later one: "Not now" signs out, also without network, and agrees to nothing
+    api.policyVersion = '2030-01-05'
+    await page.goto('/bookings')
+    await expect(page).toHaveURL(/\/welcome\/agree$/)
+    await noNetworkFor(page, '**/auth/logout')
+    await page.getByRole('button', { name: auth.agreeNotNow }).click()
+    await expect(page).toHaveURL(/\/signin$/)
+    expect(api.agreedVersion).not.toBe('2030-01-05')
+  })
