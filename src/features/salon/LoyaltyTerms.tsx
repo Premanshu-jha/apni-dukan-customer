@@ -61,6 +61,8 @@ export function LoyaltyTerms({ salonId, salonName, loyalty }: { salonId: string;
             ? t('salon.loyaltyProgressSince', { count: loyalty.count, every: loyalty.every, day: shortDate(loyalty.countedSince) })
             : t('salon.loyaltyProgress', { count: loyalty.count, every: loyalty.every })}
         </span>
+        {/* What the visits are for */}
+        <span className="font-semibold text-accent">{t('salon.loyaltyGet', { nth: ordinal(loyalty.every, lang), percent: loyalty.percent })}</span>
         <button type="button" aria-expanded={open} aria-controls={id} className="inline-flex min-h-12 items-center font-medium text-link underline" onClick={() => setOpen((o) => !o)}>
           {t('salon.loyaltyHow')}
         </button>

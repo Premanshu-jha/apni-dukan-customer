@@ -23,7 +23,8 @@ import { GoneSalon } from '../saved/GoneSalon'
 import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
 import { StopMessages } from '../saved/StopMessages'
 import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
-import { useServicesLastHere } from '../../api/bookings'
+import { useAtBookingLimit, useServicesLastHere } from '../../api/bookings'
+import { TwoAlready } from './TwoAlready'
 import { daysShown } from '../../api/salons'
 import { todayIst, addDays } from '../../lib/ist'
 import { dayParam, type LinkDayState } from '../../lib/linkDay'
@@ -206,6 +207,7 @@ export function SalonPage() {
     }, 50)
     return () => window.clearTimeout(wait)
   }, [fromAd, ready, setParams])
+  const atLimit = useAtBookingLimit()
   const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
@@ -214,9 +216,23 @@ export function SalonPage() {
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
+  // No internet and nothing kept: said, with Try again (the read waits by itself until the internet is back)
+  if ((salon.isPending && salon.fetchStatus === 'paused') || (services.isPending && services.fetchStatus === 'paused')) {
+    return (
+      <Page back="/" title={salon.data?.name ?? t('home.categorySalon')}>
+        <ErrorState
+          message={t('error.NETWORK')}
+          onRetry={() => {
+            void salon.refetch()
+            void services.refetch()
+          }}
+        />
+      </Page>
+    )
+  }
   if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
     return (
-      <Page back="/">
+      <Page back="/" title={t('home.categorySalon')}>
         <Loading />
       </Page>
     )
@@ -287,6 +303,7 @@ export function SalonPage() {
       title={s.name}
       help={{ about: t('guide.aboutSalon', { name: s.name }) }}
       footer={
+        atLimit && !off && !paused ? <TwoAlready /> : (
         <SaveFooter save={save} link={linkBar}>
         <div className="flex items-center gap-3">
           <div className="flex-1">
@@ -308,14 +325,15 @@ export function SalonPage() {
           </Button>
         </div>
         </SaveFooter>
+        )
       }
     >
       {(salon.isRefetchError || services.isRefetchError) && (
         <Banner tone="warn">{t('salon.refreshSalonFailed', { message: salonReadMessage(salon.error ?? services.error) })}</Banner>
       )}
       {/* First visit to a salon's page: how to go on (once per account) */}
-      {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
-      <div className="relative">
+      {!off && !paused && !atLimit && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
+      <div className="relative not-first:pt-4">
       {photos.length > 0 || drawn ? (
         <SalonGallery
           urls={photos}

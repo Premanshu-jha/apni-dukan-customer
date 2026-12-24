@@ -9,7 +9,7 @@ import { BarberPhoto } from './BarberPicker'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
-import { clock12, dayLabel, endTimeIst, nextDates } from '../../lib/ist'
+import { clock12, dayLabel, endTimeIst, longDay, nextDates, todayIst } from '../../lib/ist'
 import { slotPriceOf, type CancelTerms, type SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
 import { LoyaltyTerms } from './LoyaltyTerms'
@@ -72,6 +72,7 @@ export function SlotGrid({
   onDate,
   maxDaysAhead,
   closedDates,
+  closed = false,
   priceIsFrom = false,
   salonName = '',
   barber = null,
@@ -90,6 +91,8 @@ export function SlotGrid({
   priceIsFrom?: boolean
   /** The salon's closed days ahead: never offered as "Try …". */
   closedDates?: string[]
+  /** The salon doesn't open on this day at all: said so, rather than "fully booked or closed". */
+  closed?: boolean
   /** No free times on this day: offers the next day shown, picked with this. */
   onDate?: (d: string) => void
   /** How far ahead the salon takes bookings (the days shown), for "Try the next day". */
@@ -187,7 +190,7 @@ export function SlotGrid({
   const next =
     later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING') ??
     (slots.data.days ? later.find((d) => level(d) === undefined) : later[0])
-  if (starts.length === 0 && barber) {
+  if (starts.length === 0 && barber && !closed) {
     // His day is full: anyone that day, or his own next free day (only a day known to have times), one tap each
     const his = later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING')
     return (
@@ -218,8 +221,8 @@ export function SlotGrid({
       <>
         {stale}
         <EmptyState
-          title={t('salon.noFreeTimes')}
-          body={t('salon.noFreeTimesBody')}
+          title={closed ? (date === todayIst() ? t('misc.closedToday') : t('salon.linkClosed', { day: longDay(date) })) : t('salon.noFreeTimes')}
+          body={closed ? undefined : t('salon.noFreeTimesBody')}
           action={next && onDate ? <Button variant="secondary" onClick={() => onDate(next)}>{t('salon.tryDay', { day: dayLabel(next) })}</Button> : undefined}
         />
       </>
