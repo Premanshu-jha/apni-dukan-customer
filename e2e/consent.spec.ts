@@ -31,7 +31,7 @@ test('the policy changes while someone is agreeing: told so, the tick cleared, a
   await page.goto('/')
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
-  api.policyVersion = '2026-12-12'
+  api.policyVersion = '2030-01-05'
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page.getByText('The policy changed just now. Please read it again, then agree.')).toBeVisible()
   await expect(page.getByRole('checkbox', { name: /I am 18 or older/ })).not.toBeChecked()
@@ -40,7 +40,7 @@ test('the policy changes while someone is agreeing: told so, the tick cleared, a
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).toHaveURL(/\/$/)
   const agreed = api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => c.body)
-  expect(agreed).toEqual([{ version: '2026-12-23', adult: true }, { version: '2026-12-12', adult: true }])
+  expect(agreed).toEqual([{ version: '2026-12-23', adult: true }, { version: '2030-01-05', adult: true }])
 })
 
 test('nothing else opens before agreeing; "Not now" signs out', async ({ page, context, api }) => {
@@ -89,14 +89,14 @@ test('a new policy deployed while the app was open: reopening asks for the new v
   await page.goto('/bookings')
   await expect(page).toHaveURL(/\/bookings$/)
   // Deployed meanwhile: the account's next read says consentNeeded (and the server refuses the rest until then)
-  api.policyVersion = '2026-12-12'
+  api.policyVersion = '2030-01-05'
   api.agreedVersion = '2026-12-23'
   await page.goto('/profile')
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).not.toHaveURL(/\/welcome\//)
-  expect(api.agreedVersion).toBe('2026-12-12')
+  expect(api.agreedVersion).toBe('2030-01-05')
 })
 
 test('the policy changes while the app is open: agreeing once is enough', async ({ page, context, api }) => {
@@ -104,11 +104,11 @@ test('the policy changes while the app is open: agreeing once is enough', async 
   await page.goto('/salons/s1')
   await expect(page.getByLabel(/Haircut/)).toBeVisible()
   api.agreedVersion = api.policyVersion
-  api.policyVersion = '2027-01-05'
+  api.policyVersion = '2030-01-05'
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()
   await expect(page).not.toHaveURL(/\/welcome\/agree$/)
-  expect(api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => (c.body as { version: string }).version)).toEqual(['2027-01-05'])
+  expect(api.calls.filter((c) => c.path.endsWith('/auth/me/consent')).map((c) => (c.body as { version: string }).version)).toEqual(['2030-01-05'])
 })

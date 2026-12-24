@@ -165,12 +165,23 @@ test('not counted as shown: taken off before 3 seconds, never scrolled to, under
   await expect.poll(() => api.featured.seen).toEqual([{ id: 'a1', what: 'OPENED' }])
   // In the background
   await page.getByRole('button', { name: 'Close' }).click()
-  await page.evaluate(() => {
-    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
-    document.dispatchEvent(new Event('visibilitychange'))
-  })
-  await page.clock.runFor(8000)
+  const visibility = (state: 'visible' | 'hidden') =>
+    page.evaluate((state) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, state)
+  await visibility('hidden')
+  // Stepped past the 3 seconds on screen and the 3 the counter gathers for, so that a wrong count would have arrived
+  for (let i = 0; i < 12; i++) await page.clock.runFor(1000)
   expect(api.featured.seen).toEqual([{ id: 'a1', what: 'OPENED' }])
+  // In front again the same card is counted: it was on the screen all along
+  await visibility('visible')
+  await expect
+    .poll(async () => {
+      await page.clock.runFor(1000)
+      return api.featured.seen.map((x) => x.what)
+    })
+    .toEqual(['OPENED', 'SHOWN'])
   // A card far down "See all"
   api.featured.seen.length = 0
   api.featured.ads = Array.from({ length: 12 }, (_, i) => ad({ id: `b${i}`, salon: adSalon({ id: `s${200 + i}`, name: `Salon ${i}` }) }))
@@ -262,7 +273,13 @@ test('"Book" on an ad goes to the services; after she books, the opened ad no lo
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1/)
   // Back through the app, without a reload, to Home: the ads are read again
-  for (let i = 0; i < 6 && !/ad=a1/.test(page.url()); i++) await page.goBack()
+  // Each Back waits for the step in history to be taken: two entries here are the salon's page, with the same address
+  const step = () => page.evaluate(() => (history.state as { idx: number }).idx)
+  for (let i = 0; i < 6 && !(await page.evaluate(() => location.search.includes('ad=a1'))); i++) {
+    const was = await step()
+    await page.goBack()
+    await expect.poll(step).toBeLessThan(was)
+  }
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect.poll(homes).toBeGreaterThan(asked)
   await expect(page.getByRole('dialog').getByRole('img', { name: /Haircut/ })).toBeVisible()
@@ -328,12 +345,17 @@ test('a picture that isn’t right to show is gone for her at once; a wrong pric
 
   api.featured.reports = []
   api.featured.reported.clear()
+  const homes = () => api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length
+  const beforeReload = homes()
   await page.reload()
-  const asked = api.featured.asked.length
+  // Home's own reading after the reload comes first, so that only the one after the report is counted
+  await expect.poll(homes).toBeGreaterThan(beforeReload)
+  await expect(page.getByRole('dialog').getByRole('img', { name: /Haircut/ })).toBeVisible()
+  const asked = homes()
   await page.getByRole('button', { name: 'Hide or report' }).click()
   await page.getByRole('button', { name: /isn't right to show/ }).click()
   // Read again: the ads under it change at once
-  await expect.poll(() => api.featured.asked.slice(asked).some((a) => a.startsWith('GET /featured?'))).toBe(true)
+  await expect.poll(homes).toBeGreaterThan(asked)
   await page.getByRole('button', { name: 'See the salon' }).click()
   await expect(page).toHaveURL(/\/salons\/s7$/)
 })
