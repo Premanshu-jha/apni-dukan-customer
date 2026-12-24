@@ -78,7 +78,7 @@ body {
   outline-offset: 2px;
 }
 
-/* A box to tick a service: the real checkbox (keyboard and screen readers as always), drawn in our colours, 24 px. Navy
+/* Every tick box in the app: the real checkbox (keyboard and screen readers as always), drawn in our colours, 24 px. Navy
    with a clear edge when empty; the brand's blue with a navy tick when ticked. In forced colours the phone draws its own. */
 @layer components {
   .tick {

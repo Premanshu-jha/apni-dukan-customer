@@ -912,7 +912,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 - On the salon page, Confirm and a booking, a service has its picture in navy on a round cream background, its name in bold, the minutes under the name and the price in bold. An offer's price on the salon page is the light orange, as on the web page.
 - One look, `components/ServiceRow.tsx`, with the theme's `service` and `service-ink`; the small pictures on booking cards and the search chips stay as they were.
-- A service is ticked in our own box (24 px, the real checkbox under it); a picked row has a 2 px blue edge and a light blue fill. At 10 services the rest are quiet and still readable, not faded.
+- Every tick box in the app has our own look (24 px, the real checkbox under it); a picked row has a 2 px blue edge and a light blue fill. At 10 services the rest are quiet and still readable, not faded.
+- On Confirm and a booking, prices that don't fit beside a long service name go under it, never over it.
 - An offer's old and new price stay together on one line; a total that wraps ends at the right.
 
 ### Unreleased — from the first walk through the app against the real backend

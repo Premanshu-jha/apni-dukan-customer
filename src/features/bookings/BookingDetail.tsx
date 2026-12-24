@@ -331,11 +331,14 @@ export function BookingDetail() {
       <Card className="flex flex-col gap-2">
         <ul className="flex flex-col gap-2">
           {b.services.map((s) => (
-            <li key={s.serviceId} className="flex items-center gap-3">
-              {/* The picture its name fits, so the service is known without reading */}
-              <ServiceCircle service={s} />
-              <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
-              <span className="text-right">
+            <li key={s.serviceId} className="flex flex-wrap items-center justify-between gap-x-3">
+              {/* As wide as its picture and the name's longest word: a price that doesn't fit beside them goes under them */}
+              <span className="flex max-w-full flex-1 items-center gap-3">
+                {/* The picture its name fits, so the service is known without reading */}
+                <ServiceCircle service={s} />
+                <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
+              </span>
+              <span className="ml-auto text-right">
                 {s.pricedAs === 'LOYALTY' && s.listPricePaise != null ? (
                   <WasNow was={rupees(s.listPricePaise, s.priceIsFrom)} now={rupees(s.pricePaise, s.priceIsFrom)} />
                 ) : (

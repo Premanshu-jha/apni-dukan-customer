@@ -197,10 +197,21 @@ test('a danger button (bad on bad/15, bad/20 on hover) is AA on the page and on 
     for (const alpha of [0.15, 0.2]) expect(contrast(vars.bad, tint(vars.bad, vars[under], alpha)), `bad on bad/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
 })
 
-test('the box to tick a service: its empty edge shows 3:1 on a row and on its own navy, the navy tick 3:1 on the brand blue, and forced colours keep the phone\'s own', () => {
+test('a tick box: its empty edge shows 3:1 on a row and on its own navy, the navy tick 3:1 on the brand blue, and forced colours keep the phone\'s own', () => {
   for (const under of ['bg', 'surface'] as const) expect(contrast(vars.muted, vars[under])).toBeGreaterThanOrEqual(3)
   expect(contrast(vars['brand-ink'], vars.brand)).toBeGreaterThanOrEqual(3)
   expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.tick \{\s*appearance: auto/)
+})
+
+test('every tick box has the one look (.tick), never the phone\'s own coloured one', () => {
+  const others: string[] = []
+  for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))
+    if (/\.tsx$/.test(file) && !/\.test\.tsx$/.test(file)) {
+      const source = readFileSync(`${process.cwd()}/src/${file}`, 'utf8')
+      for (const m of source.matchAll(/<input\b[\s\S]*?\/>/g)) if (/type="checkbox"/.test(m[0]) && !/className="tick"/.test(m[0])) others.push(file)
+      if (/\baccent-(brand|\[)/.test(source)) others.push(`${file}: accent-`)
+    }
+  expect(others).toEqual([])
 })
 
 test("a service's picture (navy on cream) is AA, also quiet (muted on raised); the cream is used only by components/ServiceRow", () => {

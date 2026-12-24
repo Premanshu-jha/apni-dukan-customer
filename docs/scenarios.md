@@ -1382,5 +1382,7 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 | A cheaper price at an offer's hours | offerPrice | The old price struck and quiet, the offer's light orange and bold | service-icons.spec: "an offer's price on its line…" |
 | A long name with a "from" price, 360 px, English, Telugu, Tamil | — | No word broken in the middle, nothing off the screen | service-icons.spec: "a long service name…" |
 | Ticking a service by touch or keyboard; forced colours | — | Our own 24 px box: navy with a clear edge, or blue with a navy tick; the focus shows; in forced colours the phone's own box | service-icons.spec: "ticking a service…" |
+| A long service name beside an offer's (or a reward's) two prices, six languages, 360 px, wider letters too | offerPrice; pricedAs LOYALTY | On Confirm and the booking the prices go under the name, never over it or past the card | service-icons.spec: "a long name beside an offer's two prices…" |
+| Any tick box (agreeing too) | — | The same box everywhere | unit theme.test "every tick box…" |
 | 10 services picked | — | The rest: grey picture, name and price (4.5:1), can't be ticked; free again when one is taken off | service-icons.spec: "10 services picked…" |
 | An offer's prices in Telugu and Tamil, 360 px | offerPrice | Old and new price on one line; Confirm's total ends at the right when it wraps | service-icons.spec: "an offer's old and new price…" |

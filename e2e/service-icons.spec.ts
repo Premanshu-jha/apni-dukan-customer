@@ -227,3 +227,55 @@ for (const [lang, tomorrow] of [['te', 'రేపు'], ['ta', 'நாளை']])
       SERVICES.splice(3)
     }
   })
+
+for (const [lang, tomorrow] of [['en', 'Tomorrow'], ['hi', 'कल'], ['te', 'రేపు'], ['ta', 'நாளை'], ['kn', 'ನಾಳೆ'], ['mr', 'उद्या']])
+  test(`a long name beside an offer's two prices, at 360 px: nothing is printed over it, on Confirm and on a booking (${lang})`, async ({ page, context, api }) => {
+    const LONG = 'Hair straightening with keratin'
+    ;(SERVICES as unknown[]).push({ id: 'v4', name: LONG, durationMinutes: 150, pricePaise: 450000, priceIsFrom: true }, { id: 'v5', name: 'Straighteningandsmootheningtreatment', durationMinutes: 30, pricePaise: 450000, priceIsFrom: true })
+    // Where the words of each service's name and minutes stand, and its prices: never over each other, never past the card
+    const clear = () => page.locator('li:has(svg[data-icon])').evaluateAll((rows) => rows.map((li) => {
+      const card = li.getBoundingClientRect()
+      const boxes = (root: Element) => {
+        const found: DOMRect[] = []
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+        while (walk.nextNode()) {
+          if (walk.currentNode.parentElement!.closest('.sr-only')) continue
+          const r = document.createRange()
+          r.selectNodeContents(walk.currentNode)
+          found.push(...r.getClientRects())
+        }
+        return found
+      }
+      const text = boxes(li.querySelector('span:has(> svg[data-icon]) + span')!)
+      const price = boxes(li.querySelector('.ml-auto')!)
+      const over = text.some((a) => price.some((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))
+      return { texts: text.length > 1 && price.length > 0, over, past: [...text, ...price].some((b) => b.right > card.right + 1) }
+    }))
+    const good = { texts: true, over: false, past: false }
+    try {
+      await page.setViewportSize({ width: 360, height: 740 })
+      await signedIn(context, api)
+      await context.addInitScript((l) => localStorage.setItem('language', l), lang)
+      const day = addDays(todayIst(), 1)
+      api.offers = [{ id: 'of1', percentOff: 20, allServices: false, serviceIds: ['v1', 'v4', 'v5'], startsOn: day, endsOn: day, from: '13:00', until: '16:00' }]
+      await page.goto('/salons/s1')
+      for (const n of [0, 3, 4]) await page.locator('label input').nth(n).check()
+      await page.locator('button.bg-action').last().click()
+      await page.getByRole('button', { name: tomorrow }).click()
+      await page.locator('button', { hasText: /^1:00 PM/ }).first().click()
+      await page.locator('button.bg-action').last().click()
+      await expect(page.locator('li s')).toHaveCount(3)
+      expect(await clear()).toEqual([good, good, good])
+      // A phone with wider letters
+      await page.evaluate(() => { document.body.style.letterSpacing = '0.08em' })
+      expect(await clear()).toEqual([good, good, good])
+      // A booking at the loyalty reward's price shows two prices too
+      const b = api.makeBooking('b1', ['v1', 'v4', 'v5'], istInstant(addDays(todayIst(), 2), '10:00'))
+      api.bookings.push({ ...b, services: b.services.map((x) => ({ ...x, listPricePaise: x.pricePaise, pricePaise: x.pricePaise / 2, pricedAs: 'LOYALTY', loyaltyPercent: 50 })) } as never)
+      await page.goto('/bookings/b1')
+      await expect(page.locator('li s')).toHaveCount(3)
+      expect(await clear()).toEqual([good, good, good])
+    } finally {
+      SERVICES.splice(3)
+    }
+  })

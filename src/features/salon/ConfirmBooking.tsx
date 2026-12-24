@@ -371,7 +371,8 @@ export function ConfirmBooking() {
             const byReward = rewardLines?.find((l) => l.serviceId === s.id)
             return (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3">
-                <span className="flex min-w-0 flex-1 items-center gap-3">
+                {/* As wide as its picture and the name's longest word: a price that doesn't fit beside them goes under them */}
+                <span className="flex max-w-full flex-1 items-center gap-3">
                   <ServiceCircle service={s} />
                   <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
                 </span>
