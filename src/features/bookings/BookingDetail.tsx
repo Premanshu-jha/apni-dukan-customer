@@ -345,9 +345,9 @@ export function BookingDetail() {
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-line pt-2 font-bold">
+        <div className="flex justify-between gap-3 border-t border-line pt-2 font-bold">
           <span>{t('bookings.totalAbout', { duration: duration(minutes) })}</span>
-          <span>
+          <span className="text-right">
             {struckTotal !== null ? (
               <WasNow was={rupees(struckTotal, b.priceIsFrom)} now={rupees(b.totalPricePaise, b.priceIsFrom)} wasClass="font-normal text-muted" />
             ) : (

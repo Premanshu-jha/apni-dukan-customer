@@ -1378,6 +1378,9 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 
 | Situation | Backend | What the customer sees | Test |
 |---|---|---|---|
-| A service on the salon page, Confirm and a booking | — | Picture navy on a 40 px cream circle; name bold; minutes under it, small and quiet; price bold. Picked: the row's edge and fill change, the picture doesn't | service-icons.spec: "a service looks as on the salon's web page…"; unit theme.test |
+| A service on the salon page, Confirm and a booking | — | Picture navy on a 40 px cream circle; name bold; minutes under it, small and quiet; price bold. Picked: a 2 px blue edge and a light blue fill, nothing moves | service-icons.spec: "a service looks as on the salon's web page…"; unit theme.test |
 | A cheaper price at an offer's hours | offerPrice | The old price struck and quiet, the offer's light orange and bold | service-icons.spec: "an offer's price on its line…" |
 | A long name with a "from" price, 360 px, English, Telugu, Tamil | — | No word broken in the middle, nothing off the screen | service-icons.spec: "a long service name…" |
+| Ticking a service by touch or keyboard; forced colours | — | Our own 24 px box: navy with a clear edge, or blue with a navy tick; the focus shows; in forced colours the phone's own box | service-icons.spec: "ticking a service…" |
+| 10 services picked | — | The rest: grey picture, name and price (4.5:1), can't be ticked; free again when one is taken off | service-icons.spec: "10 services picked…" |
+| An offer's prices in Telugu and Tamil, 360 px | offerPrice | Old and new price on one line; Confirm's total ends at the right when it wraps | service-icons.spec: "an offer's old and new price…" |

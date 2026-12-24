@@ -396,9 +396,9 @@ export function ConfirmBooking() {
           })}
         </ul>
         {!split && <p className="text-xs text-muted">{t('salon.rewardPricesNote')}</p>}
-        <div className="flex justify-between border-t border-line pt-3 font-bold">
+        <div className="flex justify-between gap-3 border-t border-line pt-3 font-bold">
           <span>{t('salon.totalAbout', { duration: duration(minutes) })}</span>
-          <span>
+          <span className="text-right">
             {struck !== null ? (
               <WasNow was={rupees(struck, isFrom)} now={rupees(paise, isFrom)} wasClass="font-normal text-muted" />
             ) : (

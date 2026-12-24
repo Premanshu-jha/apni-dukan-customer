@@ -8,7 +8,7 @@ import { ServiceIcon } from './ServiceIcon'
  * theme's (src/index.css); screens don't pick their own.
  */
 
-/** A service's picture on the round cream background (40 px, as on the web page). `quiet`: one that can't be picked now. */
+/** A service's picture on the round cream background (40 px, as on the web page). `quiet`: switched off, or it can't be picked now. */
 export function ServiceCircle({
   icon,
   service,
@@ -29,17 +29,17 @@ export function ServiceCircle({
  * A service's name, and under it (small, quiet) its minutes and whatever else the screen says there. On a narrow phone
  * the name's longest word stays whole and the price beside it wraps instead; only a word too long for the row is broken.
  */
-export function ServiceText({ name, children }: { name: ReactNode; children?: ReactNode }) {
+export function ServiceText({ name, quiet = false, children }: { name: ReactNode; quiet?: boolean; children?: ReactNode }) {
   const wordsFit = typeof name === 'string' && !/\S{17}/.test(name)
   return (
     <span className={`block flex-1 leading-[1.35] break-words ${wordsFit ? 'min-w-min' : 'min-w-0'}`}>
-      <span className="block font-semibold text-ink">{name}</span>
+      <span className={`block font-semibold ${quiet ? 'text-muted' : 'text-ink'}`}>{name}</span>
       {children && <span className="mt-0.5 block text-[13px] text-muted">{children}</span>}
     </span>
   )
 }
 
 /** A service's price: bold, in the text colour. (An offer's price is the light orange, with the old one struck.) */
-export function ServicePrice({ children }: { children: ReactNode }) {
-  return <span className="text-right font-bold text-ink">{children}</span>
+export function ServicePrice({ quiet = false, children }: { quiet?: boolean; children: ReactNode }) {
+  return <span className={`text-right font-bold ${quiet ? 'text-muted' : 'text-ink'}`}>{children}</span>
 }

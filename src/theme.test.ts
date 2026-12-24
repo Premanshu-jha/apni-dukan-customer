@@ -197,11 +197,19 @@ test('a danger button (bad on bad/15, bad/20 on hover) is AA on the page and on 
     for (const alpha of [0.15, 0.2]) expect(contrast(vars.bad, tint(vars.bad, vars[under], alpha)), `bad on bad/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
 })
 
+test('the box to tick a service: its empty edge shows 3:1 on a row and on its own navy, the navy tick 3:1 on the brand blue, and forced colours keep the phone\'s own', () => {
+  for (const under of ['bg', 'surface'] as const) expect(contrast(vars.muted, vars[under])).toBeGreaterThanOrEqual(3)
+  expect(contrast(vars['brand-ink'], vars.brand)).toBeGreaterThanOrEqual(3)
+  expect(css).toMatch(/@media \(forced-colors: active\) \{\s*\.tick \{\s*appearance: auto/)
+})
+
 test("a service's picture (navy on cream) is AA, also quiet (muted on raised); the cream is used only by components/ServiceRow", () => {
   expect(contrast(vars['service-ink'], vars.service)).toBeGreaterThanOrEqual(4.5)
   expect(contrast(vars.muted, vars.raised)).toBeGreaterThanOrEqual(4.5)
-  // The minutes and an offer's price on a picked row (brand/10 over the page)
-  const picked = tint(vars.brand, vars.bg, 0.1)
+  // Names, minutes and an offer's price on a picked row (brand/20 over the page), and a row that is off (muted on the page)
+  const picked = tint(vars.brand, vars.bg, 0.2)
+  expect(contrast(vars.brand, picked)).toBeGreaterThanOrEqual(3)
+  expect(contrast(vars.muted, vars.bg)).toBeGreaterThanOrEqual(4.5)
   for (const c of ['ink', 'muted', 'accent']) expect(contrast(vars[c], picked), c).toBeGreaterThanOrEqual(4.5)
   const users: string[] = []
   for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))

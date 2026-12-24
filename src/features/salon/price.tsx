@@ -11,7 +11,8 @@ export function isCut(p: OfferPrice | null | undefined): p is OfferPrice & { low
 export function WasNow({ was, now, wasClass = 'text-sm font-normal text-muted' }: { was: string; now: string; wasClass?: string }) {
   const t = useT()
   return (
-    <span>
+    // The two prices stay together: a line breaks before them, not between them
+    <span className="inline-block text-right">
       <span aria-hidden>
         <s className={wasClass}>{was}</s> <span className="font-bold text-accent">{now}</span>
       </span>
