@@ -255,7 +255,7 @@ test('the salon changed the barber: another time with the one they chose, his sa
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   await expect(page.getByText('With Ravi')).toBeVisible()
-  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1' }])
+  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1', expectedPricePaise: 20000 }])
 })
 
 test('the salon changed the barber: cancelling there never counts as late, also in the last hour, when it can not be moved', async ({ page, context, api }) => {

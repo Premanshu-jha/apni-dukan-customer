@@ -3,14 +3,14 @@ import { Link } from 'react-router'
 import { isApiError, salonReadMessage } from '../../api/errors'
 import { useUpcomingBookings } from '../../api/bookings'
 import { daysShown, useSlots } from '../../api/salons'
-import type { DayLoad, Slot } from '../../api/types'
+import type { DayLoad, Offer, Slot } from '../../api/types'
 import { BusyLegend, DayDot } from './busy'
 import { BarberPhoto } from './BarberPicker'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { clock12, dayLabel, endTimeIst, nextDates } from '../../lib/ist'
-import type { CancelTerms, SlotPrice } from '../../store/bookingDraft'
+import { slotPriceOf, type CancelTerms, type SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
 import { LoyaltyTerms } from './LoyaltyTerms'
 import { rupees } from '../../lib/money'
@@ -76,7 +76,10 @@ export function SlotGrid({
   salonName = '',
   barber = null,
   onAnyone,
+  offers,
 }: {
+  /** The salon's offers, for the days' offer hours. */
+  offers?: Offer[]
   /** The barber chosen: only his free times; none: anyone's */
   barber?: { id: string; name: string; photoUrl: string | null } | null
   /** "Show anyone's times", when the barber chosen has none on this day. */
@@ -163,21 +166,15 @@ export function SlotGrid({
   // The customer's earned loyalty reward here (null while moving a booking): each time's total with it comes from the
   // backend, priced as the booking will be; nothing is worked out here
   const rewardPercent = slots.data.reward?.percent ?? null
-  const priceOf = (s: Slot): SlotPrice | null =>
-    typeof s.pricePaise === 'number'
-      ? {
-          startAt: s.startAt,
-          pricePaise: s.pricePaise,
-          listPricePaise: s.listPricePaise ?? null,
-          rewardTotalPaise: rewardPercent === null ? null : (s.rewardTotalPaise ?? null),
-          rewardPercent,
-        }
-      : null
+  const priceOf = (s: Slot) => slotPriceOf(slots.data, s)
   const starts = shown(slots.data.starts)
-  const anyOffer = starts.some((s) => s.listPricePaise != null)
   const withReward = (s: Slot): s is Slot & { pricePaise: number; rewardTotalPaise: number } =>
     rewardPercent !== null && typeof s.pricePaise === 'number' && typeof s.rewardTotalPaise === 'number'
   const anyReward = starts.some(withReward)
+  // Crossed out beside a reward's total: the time's own price, only where no offer is in it. A crossed-out price that
+  // comes from an offer needs its 30-day line, and this screen has none
+  // (listPricePaise is set whenever an offer prices the time, also when the reward beats it and offerIds is empty)
+  const crossesOut = (s: Slot) => s.listPricePaise == null && !s.offerIds?.length && typeof s.lowestTotalPaise !== 'number'
   const stale = slots.isError ? (
     <Banner tone="warn">{t('salon.timesStale')}</Banner>
   ) : null
@@ -234,8 +231,20 @@ export function SlotGrid({
     { id: 'afternoon', name: t('salon.afternoon'), list: starts.filter((s) => s.time >= '12:00' && s.time < '17:00') },
     { id: 'evening', name: t('salon.evening'), list: starts.filter((s) => s.time >= '17:00') },
   ].filter((g) => g.list.length)
-  // The % mark is styled inside the sentence: one text, split where the mark goes
-  const [markBefore, markAfter = ''] = t('salon.offerMarkNote').split('{mark}')
+  // What the visit costs in an offer's hours, said once above the times: a plain price, so no marks and no crossed-out
+  // price. Only when every time in those hours costs the same (the reward included); else each time's button says it
+  const offerLines = new Set<string>()
+  const pays = (s: Slot) => s.rewardTotalPaise ?? s.pricePaise
+  for (const offer of offers ?? []) {
+    const its = (s: Slot) => s.offerIds?.includes(offer.id) === true
+    if (!starts.some(its)) continue
+    const { from, until } = offer
+    const inHours = starts.filter((s) => its(s) || !from || !until || (s.time >= from && s.time < until))
+    const paise = pays(inHours[0])
+    if (typeof paise !== 'number' || inHours.some((s) => pays(s) !== paise)) continue
+    const price = rupees(paise, priceIsFrom)
+    offerLines.add(from && until ? t('salon.priceInHours', { from: clock12(from), until: clock12(until), price }) : t('salon.priceAllDay', { price }))
+  }
   // "to {time}": split the same way, so the time itself never breaks across lines
   const [endsBefore, endsAfter = ''] = t('salon.slotEnds').split('{time}')
 
@@ -246,13 +255,11 @@ export function SlotGrid({
       {slots.data.loyalty && <LoyaltyTerms salonId={salonId} salonName={salonName} loyalty={slots.data.loyalty} />}
       {/* One short line naming the reward, only when it lowers the price at a time shown */}
       {anyReward && <p className="text-sm font-semibold text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
-      {anyOffer && (
-        <p className="text-sm text-muted">
-          {markBefore}
-          <span className="font-semibold text-accent">%</span>
-          {markAfter}
+      {[...offerLines].map((line) => (
+        <p key={line} className="text-sm">
+          {line}
         </p>
-      )}
+      ))}
       {groups.map((g) => (
         <section key={g.id} aria-label={g.name} className={`flex flex-col ${tight ? 'gap-1' : 'gap-2'}`}>
           <h3 className="text-sm font-medium text-muted">{g.name}</h3>
@@ -263,12 +270,6 @@ export function SlotGrid({
                 <span className={`flex flex-col items-center leading-tight whitespace-nowrap ${tight ? '' : 'py-1'}`}>
                   <span>
                     {clock12(s.time)}
-                    {s.listPricePaise != null && (
-                      <span aria-hidden className={s.startAt === selected ? '' : 'font-semibold text-accent'}>
-                        {' '}
-                        %
-                      </span>
-                    )}
                   </span>
                   {/* The end may wrap before or after its time (Telugu at a large text size is wider than the chip),
                       never inside "11:30 AM" */}
@@ -280,7 +281,12 @@ export function SlotGrid({
                   </span>
                   {/* With the reward: the price here struck, and the backend's total with the reward beside it (it
                       wraps under it on a narrow phone or with large text, never past the chip) */}
-                  {withReward(s) && (
+                  {withReward(s) && !crossesOut(s) && (
+                    <span className={`text-xs whitespace-normal ${s.startAt === selected ? 'font-semibold' : 'font-semibold text-accent'}`}>
+                      {rupees(s.rewardTotalPaise, priceIsFrom)}
+                    </span>
+                  )}
+                  {withReward(s) && crossesOut(s) && (
                     <span aria-hidden className="flex flex-wrap justify-center gap-x-1 text-xs whitespace-normal">
                       <s className="font-normal">{rupees(s.pricePaise, priceIsFrom)}</s>
                       <span className={s.startAt === selected ? 'font-semibold' : 'font-semibold text-accent'}>
@@ -289,8 +295,7 @@ export function SlotGrid({
                     </span>
                   )}
                 </span>
-                {s.listPricePaise != null && <span className="sr-only">, {t('salon.offerPriceSr')}</span>}
-                {withReward(s) && (
+                {withReward(s) && crossesOut(s) && (
                   <span className="sr-only">
                     , {t('salon.rewardPriceSr', { price: rupees(s.rewardTotalPaise, priceIsFrom), was: rupees(s.pricePaise, priceIsFrom) })}
                   </span>
