@@ -16,8 +16,17 @@ import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
 import { serviceName } from '../../lib/serviceName'
 import { useTightScreen } from '../../lib/textSize'
+import type { SalonDetails } from '../../api/types'
+import { useAtBookingLimit } from '../../api/bookings'
+import { TwoAlready } from './TwoAlready'
 
 const NO_SERVICES: string[] = []
+
+/** The salon doesn't open on this day: a holiday, or a weekday without hours. */
+function closedOn(salon: Pick<SalonDetails, 'closedDates' | 'hours'>, date: string): boolean {
+  const weekday = ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
+  return salon.closedDates.includes(date) || (salon.hours.length > 0 && !salon.hours.some((h) => h.weekday === weekday))
+}
 
 export function BookTime() {
   const t = useT()
@@ -36,6 +45,7 @@ export function BookTime() {
   // The picked time was taken by someone else while on screen (a refresh no longer lists it)
   const tight = useTightScreen()
   const [taken, setTaken] = useState(false)
+  const atLimit = useAtBookingLimit()
   // They picked a day or a barber themselves; and the full day the screen moved on from by itself
   const [chose, setChose] = useState(false)
   const [choosing, setChoosing] = useState(false)
@@ -96,9 +106,7 @@ export function BookTime() {
 
   // Why the link's day has nothing to book, if it hasn't
   const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > slots.dataUpdatedAt ? salon.data.pausedUntil : null
-  const weekday = ((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
-  const hours = salon.data?.hours.find((h) => h.weekday === weekday)
-  const closed = salon.data ? salon.data.closedDates.includes(date) || (salon.data.hours.length > 0 && !hours) : false
+  const closed = salon.data ? closedOn(salon.data, date) : false
   const blocked: Blocked | null = !link || !salon.data
     ? null
     : paused
@@ -196,6 +204,7 @@ export function BookTime() {
           <Hint name="hint.pickTime">{t('guide.hintPickTime')}</Hint>
         </>
       )}
+      {atLimit && <TwoAlready />}
       {link?.joined && onLinkDay && !blocked && <Banner tone="good">{t('salon.linkJoined', { day: longDay(date) })}</Banner>}
       {link && link.asked < todayIst() && date === todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
       {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
@@ -225,7 +234,11 @@ export function BookTime() {
       ))}
       {taken && !draft.startAt && <Banner tone="warn">{t('salon.timeNotFree')}</Banner>}
       {jumpedFrom !== null && !chose && (
-        <Banner tone="info">{t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}</Banner>
+        <Banner tone="info">
+          {salon.data && closedOn(salon.data, jumpedFrom)
+            ? t('salon.closedFirstDay', { day: dayLabel(date) })
+            : t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}
+        </Banner>
       )}
       {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} />}
       {withBarbers && (
@@ -269,6 +282,7 @@ export function BookTime() {
           onSelectedGone={selectedGone}
           maxDaysAhead={salon.data?.maxDaysAhead}
           closedDates={salon.data?.closedDates}
+          closed={closed}
           priceIsFrom={isFrom}
           offers={salon.data?.offers}
           onDate={(d) => {

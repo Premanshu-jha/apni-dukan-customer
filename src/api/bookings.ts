@@ -22,8 +22,24 @@ export function useUpcomingBookings({ staleTime }: { staleTime?: number } = {}) 
 /** At most this many bookings not started yet at once (BookingService.MAX_ACTIVE_BOOKINGS): a third is refused. */
 export const MAX_UPCOMING = 2
 
+/** The limit counts bookings not started yet (AppointmentStore.activeBookings): one in the chair doesn't. */
+export function atBookingLimit(upcoming: Booking[]): boolean {
+  return upcoming.filter((b) => b.status === 'CONFIRMED').length >= MAX_UPCOMING
+}
+
+/** Whether they already have as many upcoming bookings as allowed; false while not known. */
+export function useAtBookingLimit(): boolean {
+  const upcoming = useUpcomingBookings({ staleTime: 30_000 })
+  return upcoming.data !== undefined && atBookingLimit(upcoming.data)
+}
+
+/** The latest completed visit on a page of past bookings (latest first). */
+function lastDone(page: Booking[]): Booking | null {
+  return page.find((b) => b.status === 'COMPLETED') ?? null
+}
+
 /**
- * The latest past booking (any status), for Home's "Book again": the first page only, under its own key so it never
+ * The latest visit that really happened (not one cancelled or missed), for Home's "Book again": the first page only, under its own key so it never
  * picks up My bookings' loaded pages (a refresh of those asks every page again). Under ['bookings'], so any booking
  * change refreshes it too.
  */
@@ -31,7 +47,7 @@ export function useLastVisit({ enabled }: { enabled: boolean }) {
   return useQuery({
     queryKey: ['bookings', 'past-latest'] as const,
     queryFn: () => api<Booking[]>('GET', '/api/v1/me/bookings?when=past'),
-    select: (page: Booking[]) => page[0] ?? null,
+    select: (page: Booking[]) => lastDone(page),
     enabled,
     staleTime: 60_000,
   })
@@ -46,7 +62,8 @@ export function useOtherRecentSalons({ enabled }: { enabled: boolean }) {
     queryKey: ['bookings', 'past-latest'] as const,
     queryFn: () => api<Booking[]>('GET', '/api/v1/me/bookings?when=past'),
     select: (page: Booking[]) => {
-      const seen = new Set(page[0] ? [page[0].salonId] : [])
+      const last = lastDone(page)
+      const seen = new Set(last ? [last.salonId] : [])
       const out: Booking[] = []
       for (const b of page) {
         if (out.length === 3) break

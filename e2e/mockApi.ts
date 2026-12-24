@@ -1813,6 +1813,7 @@ export class MockApi {
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,
+      cancelReasonCode: null,
       canChange: start > Date.now(),
       canMove: movable,
       createdAt,

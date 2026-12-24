@@ -133,6 +133,17 @@ export function englishSearch(text: string): string {
   return words.every((w) => w !== null) ? words.join(' ') : tidy
 }
 
+/** Every word of the services' names, in all the app's languages, folded. */
+const SERVICE_WORDS: ReadonlySet<string> = new Set(
+  Object.values(SERVICE_NAMES).flatMap((names) => Object.values(names)).flatMap((name) => foldSearch(name).split(' ')),
+)
+
+/** Whether the words are a service's ("threading", "हेड मसाज"), not a salon's name: every one is in a service's name. */
+export function namesService(text: string): boolean {
+  const folded = foldSearch(text)
+  return searchLength(folded) >= SEARCH_MIN && folded.split(' ').every((w) => SERVICE_WORDS.has(w))
+}
+
 /**
  * What to send as q for this text ('' for no search: nothing typed, or still too short). A chip tapped (`chip`, its
  * English word, kept with the text: the label in the box may be in another language by now) or a chip's label typed

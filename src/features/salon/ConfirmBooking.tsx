@@ -159,6 +159,7 @@ export function ConfirmBooking() {
   // An older backend says an offer applies but not what each service costs: no line prices, so none looks cut
   const pricesUnknown = offer && !reward && offerLines.length === 0
   const terms = termsFor(draft.startAt, draft.terms)
+  // Within the hour the general rules (move it, free until 1 hour before) aren't true for this booking: only its own are said
   const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
   // A booking within the hour can't be moved, so no earlier time could be offered (the backend leaves it off too)
   const canAlert = isAtLeastMinutesAway(draft.startAt, LATE_CANCEL_MIN)
@@ -335,7 +336,7 @@ export function ConfirmBooking() {
             {t('salon.bookNow')}
           </Button>
           {/* The rules, for everyone: someone who came from a salon's link never saw Home's How booking works */}
-          <p className="mt-2 text-xs text-muted">{t('salon.bookRules', BOOKING_RULES)}</p>
+          <p className="mt-2 text-xs text-muted">{t(soon ? 'salon.bookRulesSoon' : 'salon.bookRules', BOOKING_RULES)}</p>
         </>
       }
     >
@@ -453,7 +454,7 @@ export function ConfirmBooking() {
       )}
       {draft.barber && <p className="text-sm text-muted">{t('barber.ifAway', { name: draft.barber.name })}</p>}
       <p className="text-sm text-muted">
-        {t('salon.payAtSalon')}
+        {t(soon && Date.parse(terms.lateCancelFrom) <= now ? 'salon.payAtSalonSoon' : 'salon.payAtSalon')}
       </p>
       {/* The policy's one line on the booking screen (privacy why2, auth agreePoint2): what the salon gets */}
       <p className="text-sm text-muted">{t('salon.salonSeesYou')}</p>

@@ -27,9 +27,10 @@ export function CallUs({ about, className = '' }: { about?: string; className?: 
   const t = useT()
   // A subject at most as long as the form takes (a link from outside can carry any `about`)
   const text = about ? t('help.whatsAppTextAbout', { about: about.slice(0, 100) }) : t('help.whatsAppText')
-  // Each label stays on one line: when the two don't fit side by side (Telugu, Hindi on a 360px phone) they stack
+  // Each label stays on one line and its button is never narrower than it: when the two don't fit side by side (Tamil,
+  // Telugu on a 360px phone, large text) they stack
   const button =
-    'inline-flex min-h-12 min-w-[8rem] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-brand bg-surface px-3 font-semibold text-link hover:bg-raised'
+    'inline-flex min-h-12 min-w-max flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-brand bg-surface px-3 font-semibold text-link hover:bg-raised'
   return (
     <div className={`flex flex-col gap-1 ${className}`}>
     <div className="flex flex-wrap gap-2">

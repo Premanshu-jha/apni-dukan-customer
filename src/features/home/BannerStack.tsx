@@ -12,7 +12,12 @@ const Slots = createContext<Record<string, HTMLElement | null>>({})
  * nothing when it isn't); this only counts the ones that drew something. A `slot` item is filled from further down
  * the screen with <IntoBannerSlot>.
  */
-export function BannerStack({ items, children }: { items: Array<{ key: string; node?: ReactNode; slot?: boolean }>; children?: ReactNode }) {
+export function BannerStack({ items, aside = false, children }: {
+  items: Array<{ key: string; node?: ReactNode; slot?: boolean }>
+  /** Out of sight for now (while the customer searches), nothing dismissed */
+  aside?: boolean
+  children?: ReactNode
+}) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const [pending, setPending] = useState<string[]>([])
@@ -42,7 +47,7 @@ export function BannerStack({ items, children }: { items: Array<{ key: string; n
   const more = pending.length - 1
   return (
     <Slots.Provider value={slots}>
-      <div ref={box} hidden={pending.length === 0} className="flex flex-col gap-3" data-testid="home-banners">
+      <div ref={box} hidden={aside || pending.length === 0} className="flex flex-col gap-3" data-testid="home-banners">
         {/* Hidden while nothing is pending, so the page's gap above the salons isn't spent on an empty box */}
         {items.map(({ key, node, slot }) => (
           <div
@@ -56,7 +61,7 @@ export function BannerStack({ items, children }: { items: Array<{ key: string; n
           </div>
         ))}
       </div>
-      {more > 0 && (
+      {more > 0 && !aside && (
         <button
           type="button"
           aria-expanded={open}

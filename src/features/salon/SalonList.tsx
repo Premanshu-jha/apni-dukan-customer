@@ -7,7 +7,7 @@ import { offerWhen, openText, ratingText, servicesText } from '../../lib/salonCa
 import { rupees } from '../../lib/money'
 import { serviceName } from '../../lib/serviceName'
 import { NO_FILTERS, filterParams, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
-import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, searchQuery, tidySearch } from '../../lib/salonSearch'
+import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useSalonSearch } from '../../store/salonSearch'
 import { useT } from '../../i18n'
 import { Featured } from '../featured/Featured'
@@ -86,10 +86,10 @@ export function SalonList({ lat, lng }: { lat: number; lng: number }) {
         }}
         onClose={() => setFiltering(false)}
       />
-      {/* One ad beside the list (never while she searches) */}
-      <Featured key={filterParams(filters)} lat={lat} lng={lng} filters={filters} searching={wantedShown !== '' || current.q !== ''} />
+      {/* One ad beside the list (never while she searches, or with a chip or filter on) */}
+      <Featured key={filterParams(filters)} lat={lat} lng={lng} filters={filters} searching={wantedShown !== '' || current.q !== '' || filtersOn(filters) > 0} />
       {/* Keyed on the search: a new one starts afresh (no "You're offline" left from the last one's Show more) */}
-      <SalonResults key={current.q} lat={lat} lng={lng} search={current} filters={filters} onClearSearch={clearSearch} onClearFilters={() => setFilters(NO_FILTERS)} />
+      <SalonResults key={current.q} lat={lat} lng={lng} search={current} service={tappedChip !== null ? 'chip' : namesService(current.shown) ? 'typed' : null} filters={filters} onClearSearch={clearSearch} onClearFilters={() => setFilters(NO_FILTERS)} />
     </>
   )
 }
@@ -98,6 +98,7 @@ function SalonResults({
   lat,
   lng,
   search,
+  service,
   filters,
   onClearSearch,
   onClearFilters,
@@ -105,6 +106,8 @@ function SalonResults({
   lat: number
   lng: number
   search: Search
+  /** The words are a service's (a chip tapped, or typed), not a salon's name */
+  service: 'chip' | 'typed' | null
   filters: Filters
   onClearSearch: () => void
   onClearFilters: () => void
@@ -175,7 +178,7 @@ function SalonResults({
       />
     )
   }
-  if (list.length === 0 && q && city.data) {
+  if (list.length === 0 && q && city.data && !service) {
     return (
       <EmptyState
         title={t('city.noneTitle', { q: shown, city: city.data })}
@@ -198,7 +201,8 @@ function SalonResults({
     return (
       <EmptyState
         title={t('salon.searchNoneTitle', { q: shown, km: SALONS_RADIUS_KM })}
-        body={t('salon.searchNoneBody')}
+        // A chip: she typed nothing, so there is no spelling to check
+        body={t(service === 'chip' ? 'salon.noSalonsBody' : 'salon.searchNoneBody')}
         action={
           <div className="flex flex-col items-center gap-3">
             <ClearSearch onClear={onClearSearch} />
@@ -283,9 +287,10 @@ function SalonResults({
                     {s.rating ? ratingText(s.rating) : ''}
                   </span>
                 </div>
+                {/* The area first: a long address is cut at its end */}
                 <p className="truncate text-sm text-muted">
-                  {s.addressLine ? `${s.addressLine}, ` : ''}
                   {s.area}
+                  {s.addressLine ? `, ${s.addressLine}` : ''}
                 </p>
                 {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
                 {deal && (

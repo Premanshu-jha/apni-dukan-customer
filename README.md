@@ -355,7 +355,7 @@ moment…", then one more try by itself after `Retry-After`, the words kept.
   services and price, status, start code), opening the booking; "See all N bookings" when there is more than one.
   Then "Want to book again?" with Book now, which opens the same salon with the same services ticked (`?services=`,
   as the come-back message does). Not offered at 2 upcoming bookings (a third is refused). With nothing coming up,
-  Book now repeats the latest past booking (`['bookings','past-latest']`, one page, read only then), if its salon can
+  Book now repeats the latest visit that happened (`['bookings','past-latest']`, one page, read only then), if its salon can
   still be opened. A first-time customer, a slow or failed bookings read: Home stays as before. Home reads the
   upcoming list at most every 30 s.
 - **Email first, from a booking:** a customer whose email is still pending who taps Pick a time is sent to verify it
@@ -907,6 +907,17 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language.
 
 ## Changelog
+
+### Unreleased — from the first walk through the app against the real backend
+
+- Home: while someone searches, or has a chip or filter on, the results come right under the search box; the tips, the next booking, "Want to book again?", saved salons and the ad step aside until it is cleared, and the box stays under the thumb.
+- A service nobody near offers says so ("No salon within 2 km offers ‘Threading’ yet"), never "No salon named". A card names the area first, so a long address no longer cuts it off. "Find me again" says it looked.
+- "Want to book again?" offers only a visit that really happened.
+- Salon page: without internet it says so, with "Try again". Someone with 2 upcoming bookings is told there (and on Pick a time), before picking anything.
+- Pick a time: a closed day says closed, not full; the count of visits says what it is for.
+- Confirm and the booking, for a time within the hour: only the rules that hold for it. After the 10 minutes the salon keeps a booking: "The salon kept this until …", with Call (if the salon shows its number) and "Book another time".
+- A missed mark the salon took back says so in our words (`cancelReasonCode`), not "Reason: No-show undone". The place bar on Home is one line with address search on or off.
+- A booking that is over no longer says "Pay at the salon"; "Call us" and "WhatsApp us" go one under the other when they don't fit.
 
 ### Unreleased — ads of salons nearby ("Featured nearby")
 
@@ -1658,7 +1669,7 @@ Fixes from a salon customer trying the app:
 
 - **Home greets by the time of day** ("Good morning, Riya", India time) and, for someone who has booked, shows
   **"Your booking"** (the next one: day, time from–to, services, start code) and **"Want to book again?" → Book now**
-  (the same salon, the same services ticked; with nothing coming up, the latest past booking; not at 2 upcoming).
+  (the same salon, the same services ticked; with nothing coming up, the latest visit that happened; not at 2 upcoming).
 - **Pick a time shows how long the visit is:** each free time says when it would end ("10:00 AM to 10:30 AM"). On
   Move the end is the booking's own length; backend PR #59 makes Move's free times use it too.
 - **No more times that clash with my own booking:** they were offered, then refused at Book now; the app leaves

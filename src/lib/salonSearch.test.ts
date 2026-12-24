@@ -1,4 +1,4 @@
-import { SEARCH_CHIPS, chipOf, englishSearch, foldSearch, searchLength, searchQuery, tidySearch } from './salonSearch'
+import { SEARCH_CHIPS, chipOf, englishSearch, foldSearch, namesService, searchLength, searchQuery, tidySearch } from './salonSearch'
 
 describe('the salon search text, as the backend reads it', () => {
   it('drops spaces at the ends and makes runs of spaces one', () => {
@@ -80,5 +80,14 @@ describe('words in another script, sent as the English word salons use', () => {
     expect(englishSearch('बियर्ड ट्रिम')).toBe('beard trim')
     expect(englishSearch('Raju बियर्ड')).toBe('Raju beard')
     expect(searchQuery('हे')).toBe('हे')   // 2 characters: too short to be the start of a word
+  })
+})
+
+describe('whether the words are a service\'s, not a salon\'s name', () => {
+  it('knows the services\' names and their words in every language', () => {
+    for (const w of ['threading', 'Pedicure', 'massage', 'hair wash', 'थ्रेडिंग', 'फेशियल']) expect(namesService(w), w).toBe(true)
+  })
+  it('a salon\'s name, also with a service in it, is a name', () => {
+    for (const w of ['Raju', 'Raju haircut', 'Glow', '', 'h']) expect(namesService(w), w).toBe(false)
   })
 })

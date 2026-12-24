@@ -176,10 +176,14 @@ test('a booking marked missed: "Tell us" right under it, with what happened writ
   await page.getByRole('link', { name: 'Book another time' }).click()
   await expect(page).toHaveURL(/\/salons\/s1$/)
 
-  // The salon took back a missed mark (closed as cancelled by the salon, "No-show undone"): good news, nothing to do
-  Object.assign(api.booking('b1')!, { cancelReason: 'No-show undone' })
-  await page.goto('/bookings/b1')
-  await expect(page.getByText('Reason: No-show undone', { exact: false })).toBeVisible()
+  // The salon took back a missed mark (closed as cancelled by the salon, code NO_SHOW_UNDONE): good news, in our words, nothing to do;
+  // the same from a server from before the code, which sends only the reason
+  for (const code of [{ cancelReasonCode: 'NO_SHOW_UNDONE' }, { cancelReasonCode: undefined }]) {
+    Object.assign(api.booking('b1')!, { cancelReason: 'No-show undone', ...code })
+    await page.goto('/bookings/b1')
+    await expect(page.getByText("The salon took back the missed mark. It doesn't count against you.")).toBeVisible()
+    await expect(page.getByText(/No-show undone/)).toHaveCount(0)
+  }
   await expect(page.getByRole('link', { name: 'Book another time' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Tell us what happened' })).toHaveCount(0)
 })
