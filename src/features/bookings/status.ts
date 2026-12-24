@@ -1,5 +1,5 @@
 import { compareTimes } from '../../lib/ist'
-import type { BookingStatus } from '../../api/types'
+import type { Booking, BookingStatus } from '../../api/types'
 
 /** The key of each status's words (translated where shown). */
 export const statusKey: Record<BookingStatus, string> = {
@@ -9,6 +9,16 @@ export const statusKey: Record<BookingStatus, string> = {
   CANCELLED_BY_CUSTOMER: 'bookings.statusCancelledByCustomer',
   CANCELLED_BY_SALON: 'bookings.statusCancelledBySalon',
   NO_SHOW: 'bookings.statusNoShow',
+}
+
+/** She came late and the salon added her as a walk-in: the backend closes the booking as cancelled by the salon, with this code. */
+export function cameLate(b: Pick<Booking, 'cancelReasonCode'>): boolean {
+  return b.cancelReasonCode === 'CAME_LATE'
+}
+
+/** A booking's status as shown: its words' key and its colours. */
+export function statusShown(b: Pick<Booking, 'status' | 'cancelReasonCode'>): { key: string; tone: string } {
+  return cameLate(b) ? { key: 'bookings.statusCameLate', tone: statusTone.COMPLETED } : { key: statusKey[b.status], tone: statusTone[b.status] }
 }
 
 export const statusTone: Record<BookingStatus, string> = {

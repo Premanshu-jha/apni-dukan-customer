@@ -758,7 +758,7 @@ works in Windows cmd). Each key that signs the app has its own hash:
 ### Opening the salon a walk-in's link came from (Android)
 
 The founder's decision (16 Dec 2026): a walk-in's first WhatsApp links `clozest.in/?from=<salon code>` (the salon's
-shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
+link code, as in `clozest.in/s/87v5vig`; before 25 December 2026 its shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
 (`referrer=from%3D<code>`, websites PR #46). After installing, choosing the language and signing up, the app opens
 that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
 `from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
@@ -915,6 +915,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - Every tick box in the app has our own look (24 px, the real checkbox under it); a picked row has a 2 px blue edge and a light blue fill. At 10 services the rest are quiet and still readable, not faded.
 - On Confirm and a booking, prices that don't fit beside a long service name go under it, never over it.
 - An offer's old and new price stay together on one line; a total that wraps ends at the right.
+
+### Unreleased — came late, and links with a salon's link code (the backend goes live first)
+
+- A booking marked missed, whose customer came late and was added as a walk-in, says "Came late" in a quiet colour, and that it doesn't count as a missed booking (`cancelReasonCode` `CAME_LATE`). No "Cancelled by the salon", nothing to complain about.
+- `clozest.in/?from=` opens the salon with its link code (`87v5vig`, as in `clozest.in/s/87v5vig`) as with its number, once the backend's look-up knows link codes.
 
 ### Unreleased — from the first walk through the app against the real backend
 

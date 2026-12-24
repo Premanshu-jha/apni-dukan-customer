@@ -685,7 +685,7 @@ export class MockApi {
   /** The next free-times read answers 429 (a refresh that fails: the 60-a-minute limit). */
   failSlotsOnce = false
   /** Shop codes (shops.shop_code) of the fake's salons, for GET /salons/by-code/{code}. */
-  shopCodes: Record<string, string> = { '1042': 's1', '1187': 's2' }
+  shopCodes: Record<string, string> = { '1042': 's1', '1187': 's2', '87v5vig': 's1' }
   /** The codes looked up, in order. */
   byCodeAsked: string[] = []
   /** GET services answers an empty list (the salon has no services yet). */
@@ -1257,8 +1257,9 @@ export class MockApi {
     const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
     if (byCode) {
       this.byCodeAsked.push(byCode[1])
-      if (!/^[0-9]{1,12}$/.test(byCode[1])) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'digits only, at most 12' })
-      if (Number(byCode[1]) < 1001) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'at least 1001' })
+      const linkCode = /^(?=.*[a-z])[2-9a-km-np-z]{7}$/.test(byCode[1])   // LinkCode
+      if (!linkCode && !/^[0-9]{1,12}$/.test(byCode[1])) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'digits only, at most 12' })
+      if (!linkCode && Number(byCode[1]) < 1001) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { code: 'at least 1001' })
     }
     // BookingService.requireReadsLeft: a salon page, its services and its free times (and a salon by its number) count
     // together, per person

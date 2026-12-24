@@ -185,7 +185,7 @@ function BookingCard({ b, index }: { b: Booking; index: number }) {
     >
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 font-semibold break-words">{b.salonName}</p>
-        <StatusPill status={b.status} />
+        <StatusPill booking={b} />
       </div>
       <p className="text-link">{dateTimeIst(b.startsAt)}</p>
       {/* The pictures inline before the services (not alone on their own line); two lines at most, so the price at

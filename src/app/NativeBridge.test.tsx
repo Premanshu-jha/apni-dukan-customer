@@ -197,3 +197,25 @@ describe('a "free times" link opened in the app while signed out', () => {
     expect(JSON.stringify({ ...localStorage })).toContain('/salons/s1?day=2026-12-29')
   })
 })
+
+it("the thank-you message's link (clozest.in/?from=<link code>) keeps the code and goes Home; junk only goes Home", async () => {
+  localStorage.clear()
+  useSession.setState({ status: 'signedIn' } as never)
+  const first = render(
+    <MemoryRouter initialEntries={['/bookings']}>
+      <NativeBridge />
+      <Routes>
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  openInApp('/?from=87v5vig')
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/))
+  expect(waitingFromSalon()).toBe('87v5vig')
+  first.unmount()
+  localStorage.clear()
+  openInApp('/?from=not-a-code')
+  show('/bookings')
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/))
+  expect(waitingFromSalon()).toBeNull()
+})

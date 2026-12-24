@@ -15,7 +15,7 @@ import { BarberPhoto } from '../salon/BarberPicker'
 import { RateVisit } from '../ratings/RateVisit'
 import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
-import { earlierOffer, isEarlier } from './status'
+import { cameLate, earlierOffer, isEarlier } from './status'
 import { serviceName } from '../../lib/serviceName'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { Hint } from '../guide/Hint'
@@ -26,9 +26,9 @@ import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
 
-/** A missed mark the salon took back (SalonDayService.undoNoShow): its code, or from an older backend its reason. */
+/** A missed mark that is gone (taken back, or she came late as a walk-in): its code, or from an older backend its reason. */
 function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
-  return b.cancelReasonCode === 'NO_SHOW_UNDONE' || b.cancelReason === 'No-show undone'
+  return cameLate(b) || b.cancelReasonCode === 'NO_SHOW_UNDONE' || b.cancelReason === 'No-show undone'
 }
 
 /** Bookings can't be moved within this many minutes of the start (the backend's TOO_LATE_TO_MOVE). */
@@ -228,7 +228,7 @@ export function BookingDetail() {
           <div className="min-w-0">
             <p className="text-lg font-semibold break-words">{b.salonName}</p>
           </div>
-          <StatusPill status={b.status} />
+          <StatusPill booking={b} />
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
         {/* Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks */}
@@ -323,7 +323,7 @@ export function BookingDetail() {
         </div>
       )}
 
-      {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t('bookings.missedTakenBack')}</Banner>}
+      {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t(cameLate(b) ? 'bookings.cameLate' : 'bookings.missedTakenBack')}</Banner>}
       {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>
       )}

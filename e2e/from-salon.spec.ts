@@ -133,3 +133,14 @@ test("installed from a salon's page that named a day: that salon opens on Pick a
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page).toHaveURL(/\/salons\/s1$/)
 })
+
+test("the thank-you message's link code opens that salon, as its number does", async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await keptFromInstall(context, '87v5vig')
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  expect(api.byCodeAsked).toEqual(['87v5vig'])
+  await page.goBack()
+  await expect(page).toHaveURL(/\/$/)
+})

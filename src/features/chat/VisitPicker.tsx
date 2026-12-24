@@ -78,7 +78,7 @@ function Visits({ onPick }: { onPick: (b: Booking) => void }) {
             <span className="text-sm text-muted">{b.services.map((s) => serviceName(s.name)).join(', ')}</span>
             {b.status !== 'COMPLETED' && (
               <span className="mt-1">
-                <StatusPill status={b.status} />
+                <StatusPill booking={b} />
               </span>
             )}
           </span>
