@@ -84,13 +84,20 @@ test('nothing coming up but a past visit: no booking card, Book now repeats the 
   await expect(page.getByLabel(/Haircut/)).toBeChecked()
 })
 
-test('only a cancelled booking before: Book again still offers that salon and those services', async ({ page, context, api }) => {
+test('Book again repeats what they really had: a later cancelled booking is passed over, and only a cancelled one offers nothing', async ({ page, context, api }) => {
   await signedIn(context, api)
-  api.bookings.push({ ...api.makeBooking('b3', ['v2'], istInstant(addDays(todayIst(), 2), '12:00')), status: 'CANCELLED_BY_CUSTOMER', startCode: null })
+  const cancelled = { ...api.makeBooking('b3', ['v2'], istInstant(addDays(todayIst(), 2), '12:00')), status: 'CANCELLED_BY_CUSTOMER', startCode: null }
+  api.bookings.push(cancelled)
   await page.goto('/')
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await expect(page.getByText('Want to book again?')).toHaveCount(0)
+  // They had a haircut before that
+  api.completedVisit('b9')
+  await page.reload()
   await expect(page.getByText('Want to book again?')).toBeVisible()
   await page.getByRole('link', { name: 'Book now' }).click()
-  await expect(page.getByLabel(/Beard trim/)).toBeChecked()
+  await expect(page.getByLabel(/Haircut/)).toBeChecked()
+  await expect(page.getByLabel(/Beard trim/)).not.toBeChecked()
 })
 
 test("the last visit's salon is no longer on the app: no Book now that leads nowhere", async ({ page, context, api }) => {
@@ -218,9 +225,10 @@ test('one booking in the chair and one coming up: Book now is still offered (onl
 test('at two bookings not started yet, a third is refused: Home hides Book now for that reason', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), 1), '10:00')))
-  api.bookings.push(api.makeBooking('b2', ['v2'], istInstant(addDays(todayIst(), 2), '10:00')))
-  // Reached anyway (a typed address): the booking is refused with the backend's reason
+  // Reached anyway (the second one was booked on another phone a moment ago): refused with the backend's reason
   await page.goto('/salons/s1')
+  await expect(page.getByLabel(/Haircut/)).toBeVisible()
+  api.bookings.push(api.makeBooking('b2', ['v2'], istInstant(addDays(todayIst(), 2), '10:00')))
   await page.getByLabel(/Haircut/).check()
   await page.getByRole('button', { name: 'Pick a time' }).click()
   await page.getByRole('button', { name: 'Tomorrow' }).click()
@@ -254,7 +262,7 @@ for (const [what, answer] of [
   })
 }
 
-test('the salon cancels while Home is open: on coming back to the app the card goes, and Book again offers that visit', async ({ page, context, api }) => {
+test('the salon cancels while Home is open: on coming back to the app the card goes, and a visit that never happened isn\'t offered again', async ({ page, context, api }) => {
   await page.clock.install()
   await signedIn(context, api)
   api.bookings.push(api.makeBooking('b1', ['v2'], istInstant(addDays(todayIst(), 1), '10:00')))
@@ -265,8 +273,8 @@ test('the salon cancels while Home is open: on coming back to the app the card g
   await page.clock.fastForward(31_000)
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByRole('heading', { name: 'Your booking' })).toHaveCount(0)
-  await expect(page.getByText('Want to book again?')).toBeVisible()
-  await expect(page.getByText('Shine Unisex Salon · Beard trim')).toBeVisible()
+  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
+  await expect(page.getByText('Want to book again?')).toHaveCount(0)
 })
 
 test('sent to verify the email from Confirm: the same note, and back to the booking after', async ({ page, context, api }) => {
