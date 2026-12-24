@@ -15,6 +15,7 @@ describe('which links open in the app', () => {
     'https://clozest.in/salons/3f8c2a91-0000-4000-8000-000000000000',
     'https://clozest.in/salons/shop1?day=2026-12-29',
     'https://clozest.in/?from=1042',
+    'https://clozest.in/?from=87v5vig',
     'https://clozest.in/privacy?lang=te#walk-in',
     'https://clozest.in/terms',
   ])('the app: %s', (link) => expect(opensInApp(link)).toBe(true))

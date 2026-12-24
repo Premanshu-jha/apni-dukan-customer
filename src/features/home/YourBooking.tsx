@@ -81,7 +81,7 @@ export function YourBooking() {
           >
             <div className="flex items-start justify-between gap-3">
               <p className="min-w-0 font-semibold break-words">{next.salonName}</p>
-              <StatusPill status={next.status} />
+              <StatusPill booking={next} />
             </div>
             <p className="font-semibold text-link">
               {t('home.bookingWhen', { day: dayLabel(dateOfIst(next.startsAt)), start: timeIst(next.startsAt), end: timeIst(next.endsAt) })}

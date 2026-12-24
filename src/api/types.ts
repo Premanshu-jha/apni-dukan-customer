@@ -405,7 +405,7 @@ export interface Booking {
   /** The 4-digit code to show at the salon; only while CONFIRMED. */
   startCode: string | null
   cancelReason: string | null
-  /** NO_SHOW_UNDONE: the salon took back a missed mark (the app has the words); null: somebody typed the reason. Missing from an older backend. */
+  /** NO_SHOW_UNDONE: the salon took back a missed mark; CAME_LATE: it added the late customer as a walk-in (the app has the words); null: somebody typed the reason. Missing from an older backend. */
   cancelReasonCode?: string | null
   /** Can still be cancelled. */
   canChange: boolean

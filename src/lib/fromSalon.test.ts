@@ -54,9 +54,23 @@ describe('a salon code', () => {
     }
   })
 
+  it("a link code, as in clozest.in/s/87v5vig: 7 letters and digits, none that look alike, at least one a letter", () => {
+    expect(salonCode('87v5vig')).toBe('87v5vig')
+    expect(salonCode('abcdefg')).toBe('abcdefg')
+    // Digits only is a shop's number, whatever its length
+    expect(salonCode('2345678')).toBe('2345678')
+    for (const junk of ['87v5vi', '87v5vigg', '87V5VIG', '87v5vil', '87v5vio', '07v5vig', '17v5vig', '87v5 ig', '87v5vi/', '87v5vi%', '../87v5', '87v5vіg']) expect(salonCode(junk)).toBeNull()
+    expect(codeFromLink('/?from=87v5vig')).toBe('87v5vig')
+    expect(codeFromLink('/?from=87v5vig&day=2026-12-29')).toBe('87v5vig')
+    expect(codeFromLink('/?from=87v5vil')).toBeNull()
+    keepFromSalon('87v5vig', FROM_LINK_FOR_MS)
+    expect(waitingFromSalon()).toBe('87v5vig')
+  })
+
   it('from the install referrer (the website passes from=<code>); Google’s own organic referrer has none', () => {
     expect(codeFromReferrer('from=1042')).toBe('1042')
     expect(codeFromReferrer('utm_source=x&from=1042')).toBe('1042')
+    expect(codeFromReferrer('from=87v5vig')).toBe('87v5vig')
     expect(codeFromReferrer('utm_source=google-play&utm_medium=organic')).toBeNull()
     expect(codeFromReferrer('from=javascript:alert(1)')).toBeNull()
     expect(codeFromReferrer('from=' + '1'.repeat(600))).toBeNull()
