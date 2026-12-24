@@ -425,15 +425,15 @@ test('no chips before a place is saved; with no Home, the add chip says Add Home
   await expect(page.getByRole('group', { name: 'Find salons near' }).getByRole('link')).toHaveCount(0)
 })
 
-test('the bar\'s Change looks like a button on both bars, and a chip row fits a 360 px phone without hiding the salons', async ({ page, context, api }) => {
+test('the bar\'s Change is a plain link on both bars, and a chip row fits a 360 px phone without hiding the salons', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.completedVisit('b9')
   api.places = [saved(uid(1), 'HOME', null, 17.4651, 78.3644), saved(uid(2), 'WORK', null, 17.45, 78.38, 'Cyber Towers')]
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Change where to find salons' })).toContainText(/Change\s*▾/)
+  await expect(page.getByRole('link', { name: 'Change where to find salons' })).toContainText('Change')
   await page.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Home' }).click()
-  await expect(page.getByRole('link', { name: /Salons near Home/ })).toContainText(/Change\s*▾/)
+  await expect(page.getByRole('link', { name: /Salons near Home/ })).toContainText('Change')
   // No sideways scroll of the page: the chips scroll inside their own row
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })

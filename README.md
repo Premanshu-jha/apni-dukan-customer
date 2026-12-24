@@ -1489,8 +1489,8 @@ checked by native speakers).
   address works from the first day; booking still asks for the email.
 - **Switching where to find salons, in one tap:** a row of chips on Home once a place is saved (Current location,
   Home, Work, the others, ＋ Add place / ＋ Add Home), the picked one filled in; "Showing salons near Work" for a few
-  seconds after a switch (a chip, the list, a place just saved). Both location bars end in a button-shaped
-  "Change ▾". "At home right now? Save as Home" (once, on a good GPS fix, with no Home saved) opens a new Home already
+  seconds after a switch (a chip, the list, a place just saved). Both location bars end in a plain link,
+  "Change". "At home right now? Save as Home" (once, on a good GPS fix, with no Home saved) opens a new Home already
   taking the location. "Drag the pin onto your exact building" is said above the map every time.
 - **Find on map from the area, city and pincode** (the house or flat line isn't needed to search; saving still
   asks for it).

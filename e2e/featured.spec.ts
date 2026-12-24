@@ -129,17 +129,22 @@ test('an app left open: on another day in India the ad is read again, and seeing
   await page.clock.install({ time: new Date('2026-12-24T18:29:00Z') })
   await signedIn(context, api)
   await home(page)
-  await page.clock.runFor(7000)
-  await expect.poll(() => api.featured.seen).toHaveLength(1)
+  // The clock is stepped while we wait: the 3 seconds start only once the card is drawn
+  const told = async () => {
+    await page.clock.runFor(1000)
+    return api.featured.seen.length
+  }
+  await expect.poll(told).toBe(1)
   const before = api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length
   await page.clock.fastForward('02:00')
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect.poll(() => api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length).toBeGreaterThan(before)
   // Off the screen and back: the next 3 seconds count for the new day
   await page.getByRole('searchbox').fill('beard')
+  await expect(card(page, 'a1')).toHaveCount(0)
   await page.getByRole('searchbox').fill('')
-  await page.clock.runFor(8000)
-  await expect.poll(() => api.featured.seen).toHaveLength(2)
+  await expect(card(page, 'a1')).toBeVisible()
+  await expect.poll(told).toBe(2)
 })
 
 test('not counted as shown: taken off before 3 seconds, never scrolled to, under an opened ad, or in the background', async ({ page, context, api }) => {
@@ -157,7 +162,7 @@ test('not counted as shown: taken off before 3 seconds, never scrolled to, under
   await card(page, 'a1').click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.clock.runFor(8000)
-  expect(api.featured.seen).toEqual([{ id: 'a1', what: 'OPENED' }])
+  await expect.poll(() => api.featured.seen).toEqual([{ id: 'a1', what: 'OPENED' }])
   // In the background
   await page.getByRole('button', { name: 'Close' }).click()
   await page.evaluate(() => {
