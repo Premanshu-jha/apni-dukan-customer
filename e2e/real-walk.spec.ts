@@ -220,3 +220,30 @@ for (const lang of ['en', 'hi', 'te', 'mr', 'ta', 'kn'] as const) for (const siz
     }
   })
 }
+
+for (const state of ['on', 'off'] as const) for (const lang of ['en', 'hi', 'te', 'mr', 'ta', 'kn'] as const) {
+  test(`${lang}, address search ${state}: the place bar is one line at 360 px`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await signedIn(context, api)
+    await context.addInitScript((l) => localStorage.setItem('language', l), lang)
+    api.reverseAnswer = { ...api.reverseAnswer, addressLine: 'Shop 12, First Floor, Lake View Apartments, Main Road' }
+    if (state === 'off') api.geocodeError = { status: 503, code: 'GEOCODING_OFF' }
+    await page.goto('/')
+    await expect(page.locator('a[data-index="0"]')).toBeVisible()
+    if (state === 'on') await expect(page.getByText(/Lake View Apartments/)).toBeVisible()
+    const change = page.locator('main a[href="/places"]').first()
+    const bar = change.locator('xpath=ancestor::div[contains(@class, "rounded-xl")][1]')
+    // One row of 44 px buttons inside the bar, everything on the same line and inside it
+    expect((await bar.boundingBox())!.height).toBeLessThan(60)
+    const place = bar.getByRole('button').first()
+    const tops = await Promise.all([place, bar.getByRole('button').nth(1), change].map(async (x) => { const b = (await x.boundingBox())!; return { y: Math.round(b.y + b.height / 2), right: b.x + b.width } }))
+    for (const x of tops) {
+      expect(Math.abs(x.y - tops[0].y)).toBeLessThanOrEqual(2)
+      expect(x.right).toBeLessThanOrEqual(344)
+    }
+    // Cut short on the line; a tap shows it whole
+    await place.click()
+    await expect(place).toHaveAttribute('aria-expanded', 'true')
+    expect(await place.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0)
+  })
+}

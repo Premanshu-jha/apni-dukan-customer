@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { useBooking, useCancelBooking, useEarlierAlert, useMoveBooking } from '../../api/bookings'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { useSalon } from '../../api/salons'
+import type { Booking } from '../../api/types'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
@@ -25,8 +26,10 @@ import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
 
-/** The reason the backend gives a missed mark the salon took back (SalonDayService.undoNoShow). */
-const NO_SHOW_UNDONE = 'No-show undone'
+/** A missed mark the salon took back (SalonDayService.undoNoShow): its code, or from an older backend its reason. */
+function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
+  return b.cancelReasonCode === 'NO_SHOW_UNDONE' || b.cancelReason === 'No-show undone'
+}
 
 /** Bookings can't be moved within this many minutes of the start (the backend's TOO_LATE_TO_MOVE). */
 const NO_MOVE_MIN = 60
@@ -306,7 +309,7 @@ export function BookingDetail() {
         </Banner>
       )}
       {/* Cancelled by the salon (not the salon taking back a missed mark: that is good news, nothing to do) */}
-      {b.status === 'CANCELLED_BY_SALON' && b.cancelReason !== NO_SHOW_UNDONE && (
+      {b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b) && (
         <div className="flex flex-col gap-2">
           <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
             {t('bookings.bookAnotherTime')}
@@ -320,7 +323,8 @@ export function BookingDetail() {
         </div>
       )}
 
-      {b.cancelReason && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
+      {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t('bookings.missedTakenBack')}</Banner>}
+      {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>
       )}
 

@@ -1371,3 +1371,5 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 | A salon's running loyalty | availability loyalty | "0 of 6 visits …" and "Every 6th visit: 50% off" | real-walk.spec: the count of visits |
 | "Find me again" at the same place | — | "Showing salons near your current location" | real-walk.spec: "Find me again" |
 | "Call us" and "WhatsApp us", six languages, 360 px, text at 100% and 130% | — | The words stay inside their buttons; they stack when they don't fit | real-walk.spec: "Call us" and "WhatsApp us" |
+| The salon took back a missed mark | GET /bookings/{id} cancelReasonCode NO_SHOW_UNDONE (an older server: only the reason) | "The salon took back the missed mark. It doesn't count against you.", no "Tell us what happened" | obvious-help.spec: missed or cancelled |
+| The place bar on Home, address search on or off (503 GEOCODING_OFF) | POST /me/places/reverse-geocode | One line at 360 px in six languages: the address or "Current location", "Find me again", "Change"; a tap shows the whole of it | real-walk.spec: the place bar is one line |

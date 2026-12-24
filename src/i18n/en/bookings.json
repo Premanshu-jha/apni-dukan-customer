@@ -101,5 +101,6 @@
   "walkInNote": "The salon added this visit when you walked in. You can rate it here. It can't be changed or cancelled.",
   "walkInHelpText": "About my visit at {salon} on {when}: ",
   "notFoundHere": "We can't show this here. It isn't on this phone number, or it is gone. If a message sent you here, sign in with the phone number you gave the salon.",
-  "heldOver": "The salon kept this until {time}."
+  "heldOver": "The salon kept this until {time}.",
+  "missedTakenBack": "The salon took back the missed mark. It doesn't count against you."
 }

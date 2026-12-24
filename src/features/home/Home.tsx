@@ -296,26 +296,26 @@ function LocationBar() {
     {/* One line; with large text the address keeps some room and the buttons go under it */}
     <div className="flex flex-wrap items-center justify-end gap-x-2 rounded-xl border border-line bg-surface px-3 py-1">
       <span aria-hidden className="text-sm">⌖</span>
-      {/* One line: the address, cut short; a tap shows all of it, with how good the fix is */}
-      {near.data ? (
-        <button
-          type="button"
-          aria-expanded={wholeAddress}
-          onClick={() => setWholeAddress((w) => !w)}
-          className={`min-h-11 min-w-[5rem] flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
-        >
-          <span className="sr-only">{t('home.nearCurrentLocation')}: </span>
-          {near.data}
-          {wholeAddress && details && <span className="block text-muted">{details}</span>}
-        </button>
-      ) : (
-        <span className="min-w-[5rem] flex-1 text-sm">
-          {t('home.nearCurrentLocation')}
-          {details && <span className="block text-muted">{details}</span>}
-        </span>
-      )}
-      <button type="button" onClick={() => void findAgain()} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold text-link disabled:opacity-50">
-        {finding ? t('home.updating') : t('home.update')}
+      {/* One line: the address, or "Current location" while address search has none, cut short; a tap shows all of it,
+          with how good the fix is. Looking again is said here too, so nothing on the line moves */}
+      <button
+        type="button"
+        aria-expanded={wholeAddress}
+        onClick={() => setWholeAddress((w) => !w)}
+        className={`min-h-11 min-w-[5rem] flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
+      >
+        {finding ? (
+          t('home.updating')
+        ) : (
+          <>
+            {!(wholeAddress && !near.data) && <span className="sr-only">{t('home.nearCurrentLocation')}{near.data && ': '}</span>}
+            {near.data ?? (wholeAddress ? t('home.nearCurrentLocation') : <span aria-hidden>{t('home.chipCurrent')}</span>)}
+          </>
+        )}
+        {wholeAddress && details && <span className="block text-muted">{details}</span>}
+      </button>
+      <button type="button" onClick={() => void findAgain()} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold whitespace-nowrap text-link disabled:opacity-50">
+        {t('home.update')}
       </button>
       <span className="flex shrink-0 items-center">
         <Link to="/places" aria-label={t('home.changePlaceLabel')}>

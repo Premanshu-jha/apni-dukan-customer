@@ -916,6 +916,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - Salon page: without internet it says so, with "Try again". Someone with 2 upcoming bookings is told there (and on Pick a time), before picking anything.
 - Pick a time: a closed day says closed, not full; the count of visits says what it is for.
 - Confirm and the booking, for a time within the hour: only the rules that hold for it. After the 10 minutes the salon keeps a booking: "The salon kept this until …", with Call (if the salon shows its number) and "Book another time".
+- A missed mark the salon took back says so in our words (`cancelReasonCode`), not "Reason: No-show undone". The place bar on Home is one line with address search on or off.
 - A booking that is over no longer says "Pay at the salon"; "Call us" and "WhatsApp us" go one under the other when they don't fit.
 
 ### Unreleased — ads of salons nearby ("Featured nearby")
