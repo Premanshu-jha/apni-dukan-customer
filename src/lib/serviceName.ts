@@ -4,7 +4,7 @@ import { inEnglish, language, t } from '../i18n'
 const CATALOG = [
   'haircut', 'beardTrim', 'haircutAndBeard', 'cleanShave', 'kidsHaircut', 'womensHaircut', 'hairWash', 'headMassage',
   'hairColour', 'beardColour', 'hairSpa', 'hairStraightening', 'facial', 'faceCleanup', 'threading', 'waxing',
-  'manicure', 'pedicure',
+  'manicure', 'pedicure', 'makeUp', 'bridalMakeUp', 'mehendi', 'sareeDraping',
 ].map((k) => `service.${k}`)
 
 /** Capitals and extra spaces ignored, as the backend compares names ("hair  WASH" is "Hair wash"). */

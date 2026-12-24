@@ -1,5 +1,5 @@
 import { Directions } from '../bookings/Directions'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Offer, OfferPrice } from '../../api/types'
 import { isCut, LowestLine } from './price'
 import { AboutSalon } from './AboutSalon'
@@ -18,6 +18,15 @@ import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { tagText } from '../../lib/ratings'
 import { Hint } from '../guide/Hint'
+import { isApiError } from '../../api/errors'
+import { GoneSalon } from '../saved/GoneSalon'
+import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
+import { StopMessages } from '../saved/StopMessages'
+import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
+import { useServicesLastHere } from '../../api/bookings'
+import { daysShown } from '../../api/salons'
+import { todayIst, addDays } from '../../lib/ist'
+import { dayParam, type LinkDayState } from '../../lib/linkDay'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
 function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
@@ -67,6 +76,35 @@ export function SalonPage() {
     open(id)
   }, [id, open])
 
+  // A "free times" link (?day=): straight on to Pick a time, on that day, with what they had here last time (else the
+  // first service). The salon's page stays underneath for Back. Not taking bookings, or no services: the page stays
+  const asked = dayParam(params.get('day'))
+  const lastHere = useServicesLastHere(id, asked !== null)
+  const here = useLocation()
+  const [joined] = useState(() => (here.state as { joined?: boolean } | null)?.joined === true || cameThroughSignIn(here.pathname + here.search))
+  const sent = useRef(false)
+  const toTimes = asked !== null && !salon.data?.notTakingBookings && !(services.data && services.data.length === 0)
+  useEffect(() => {
+    if (sent.current || asked === null || !salon.data || !services.data || lastHere.isPending) return
+    sent.current = true
+    const bare = { pathname: here.pathname }
+    if (!toTimes) {
+      navigate(bare, { replace: true })
+      return
+    }
+    const offered = new Set(services.data.map((x) => x.id))
+    const last = (lastHere.data ?? []).filter((x) => offered.has(x))
+    useDraft.getState().pickOnly(id, last.length ? last : [services.data[0].id])
+    const final = addDays(todayIst(), daysShown(salon.data.maxDaysAhead) - 1)
+    useDraft.getState().pickDate(asked >= todayIst() && asked <= final ? asked : todayIst())
+    navigate(bare, { replace: true })
+    navigate(`/salons/${id}/book`, { state: { linkDay: { asked, joined } satisfies LinkDayState } })
+  }, [asked, toTimes, salon.data, services.data, lastHere.isPending, lastHere.data, id, here.pathname, joined, navigate])
+  // A ?day= that isn't a date is dropped
+  useEffect(() => {
+    if (params.has('day') && asked === null) navigate({ pathname: here.pathname }, { replace: true })
+  }, [params, asked, here.pathname, navigate])
+
   // "Book again" (the come-back message): those services picked, once the salon's list says which it still offers;
   // then the link's part goes, so a reload or Back doesn't pick them again over the person's own changes
   useEffect(() => {
@@ -102,6 +140,7 @@ export function SalonPage() {
   const photoParam = Number(params.get('photo'))
   const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
   const location = useLocation()
+  const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
     setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
   const closePhoto = () => {
@@ -109,7 +148,7 @@ export function SalonPage() {
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
-  if (salon.isPending || services.isPending) {
+  if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
     return (
       <Page back="/">
         <Loading />
@@ -118,7 +157,7 @@ export function SalonPage() {
   }
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
-    return (
+    const failed = (
       <Page back="/">
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
@@ -129,9 +168,14 @@ export function SalonPage() {
         />
       </Page>
     )
+    return isApiError(salon.error, 'SALON_NOT_FOUND') ? <GoneSalon id={id}>{failed}</GoneSalon> : failed
   }
 
-  const s = salon.data
+  // While its messages are stopped there is no offer switch: "Start again" stands for it
+  // The server says whether to offer the stop; an older one doesn't: then a completed visit (the offer switch) does
+  const state = salon.data.salonMessages
+  const stopped = state === undefined ? salon.data.messagesStopped : state === 'STOPPED'
+  const s = stopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
@@ -147,6 +191,10 @@ export function SalonPage() {
   const paused = s.pausedUntil !== null && Date.parse(s.pausedUntil) > now
   const off = s.notTakingBookings === true
   const names = new Map(services.data.map((x) => [x.id, serviceName(x.name)]))
+  // Opened from the salon's own link and nothing ticked yet: Save beside Book, the heart not twice
+  const ownLink = openedFromItsLink(location.pathname) || (location.state as { ownLink?: boolean } | null)?.ownLink === true
+  const linkBar = ownLink && s.saved === false && !chosen.length && !off && !paused && services.data.length > 0
+  const pill = s.saved !== undefined && !linkBar
   // An older backend's offers carry no prices: nothing is said about them (never a "% off" the app can't stand behind)
   // "Offers" lists only the services really cheaper; the rest of each offer's prices stand under "Different price"
   const offers = (s.offers ?? []).filter((o) => o.prices?.length)
@@ -173,6 +221,7 @@ export function SalonPage() {
       title={s.name}
       help={{ about: t('guide.aboutSalon', { name: s.name }) }}
       footer={
+        <SaveFooter save={save} link={linkBar}>
         <div className="flex items-center gap-3">
           <div className="flex-1">
             {off && !paused ? (
@@ -192,6 +241,7 @@ export function SalonPage() {
             {t('salon.pickTime')}
           </Button>
         </div>
+        </SaveFooter>
       }
     >
       {(salon.isRefetchError || services.isRefetchError) && (
@@ -199,11 +249,15 @@ export function SalonPage() {
       )}
       {/* First visit to a salon's page: how to go on (once per account) */}
       {!off && !paused && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
+      <div className="relative">
       {photos.length > 0 ? (
         <SalonGallery urls={photos} name={s.name} onOpen={openPhoto} />
       ) : (
         <SalonPhoto url={s.photoUrl} name={s.name} large />
       )}
+      {/* The gallery runs to the screen's edges; a salon without photos keeps the page's margins */}
+      {pill && <SavePill save={save} className={photos.length > 0 ? '-top-1 -right-1' : 'top-3 right-3'} />}
+      </div>
       {viewing !== null && photos.length > 0 && (
         <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
       )}
@@ -266,7 +320,7 @@ export function SalonPage() {
       )}
 
       <section aria-labelledby="services-title" className="flex flex-col gap-3">
-        <h2 id="services-title" className="text-lg font-semibold">
+        <h2 id="services-title" className="scroll-mt-28 text-lg font-semibold">
           {t('salon.services')}
         </h2>
         {services.data.length === 0 ? (
@@ -345,7 +399,14 @@ export function SalonPage() {
           )}
         </section>
       )}
-      <AboutSalon />
+      <StopMessages
+        key={id}
+        id={id}
+        stopped={stopped}
+        can={state === undefined ? stopped === true || salon.data.offerMessages != null : state !== 'NONE'}
+        told={state !== undefined}
+      />
+      <AboutSalon registration={s.registration} />
     </Page>
   )
 }

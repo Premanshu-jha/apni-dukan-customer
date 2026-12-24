@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { api } from '../../api/client'
 import { ApiError } from '../../api/errors'
 import { FROM_INSTALL_FOR_MS, keepFromSalon, waitingFromSalon } from '../../lib/fromSalon'
@@ -95,5 +95,29 @@ describe('opening the salon a walk-in’s link came from', () => {
   it('nothing kept: nothing is asked', () => {
     show()
     expect(mocked).not.toHaveBeenCalled()
+  })
+})
+
+function Arrived() {
+  const { search, state } = useLocation()
+  return <p data-testid="arrived">{`${search} ${JSON.stringify(state)}`}</p>
+}
+
+describe('the day that came with the code, through an install', () => {
+  it('opens the salon on that day, as someone who has just joined', async () => {
+    localStorage.clear()
+    mocked.mockReset()
+    mocked.mockResolvedValue({ id: 'shop-uuid-1' } as never)
+    keepFromSalon('1042', FROM_INSTALL_FOR_MS, '2026-12-29', true)
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <FromSalonOpener />
+        <Routes>
+          <Route path="/" element={<p>Home</p>} />
+          <Route path="/salons/:id" element={<Arrived />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByTestId('arrived')).toHaveTextContent('?day=2026-12-29 {"ownLink":true,"joined":true}')
   })
 })

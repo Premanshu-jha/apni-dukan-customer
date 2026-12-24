@@ -2,7 +2,7 @@ import { deviceName } from '../lib/device'
 import { isApp } from '../lib/platform'
 import { savedRefreshToken, useSession } from '../store/session'
 import { ApiError } from './errors'
-import type { ErrorBody, Tokens } from './types'
+import type { ErrorBody, Tokens, User } from './types'
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8080'
 
@@ -256,8 +256,14 @@ export async function api<T>(method: string, path: string, opts: Options = {}): 
     // The privacy policy changed since this person agreed, and the app hasn't heard yet (its next refresh would say
     // so): the server refuses until they agree, so the agree screen opens now (the guards read consentNeeded)
     if (auth && e.code === 'CONSENT_NEEDED') {
-      const { user, setUser } = useSession.getState()
-      if (user && !user.consentNeeded) setUser({ ...user, consentNeeded: true })
+      // /auth/me first: the agree screen then has the new version, so agreeing once is enough (the old one is
+      // refused with 409 POLICY_CHANGED). Unread (offline): the screen still opens, and asks again if it must
+      const { user } = useSession.getState()
+      if (user) {
+        const fresh = await send<User>('GET', '/api/v1/auth/me', {}).catch(() => null)
+        const now = useSession.getState()
+        if (now.user?.id === user.id) now.setUser(fresh ?? { ...now.user, consentNeeded: true })
+      }
       throw e
     }
     const repeatable = method === 'GET' || Boolean(opts.headers?.['Idempotency-Key'])

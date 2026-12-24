@@ -79,6 +79,16 @@ export function noteOpenedLink(path: string) {
   openedLink = path.replace(/\/$/, '')
 }
 
+/**
+ * Whether this salon page is the link the person opened from outside (WhatsApp, a QR code): the screen this tab opened
+ * on, or the link Android last handed to the app. Its page offers Save beside Book.
+ */
+export function openedFromItsLink(path: string): boolean {
+  if (!isSalonLink(path)) return false
+  const bare = path.replace(/\/$/, '')
+  return bare === openedLink || bare === FIRST_PATH.replace(/\/$/, '')
+}
+
 /** Forget the saved place once the person has arrived in the app. */
 export function forgetReturn() {
   storage.remove(RETURN_KEY)
@@ -167,7 +177,15 @@ export function nextAfterSignIn(user: User): string {
   const missing = signUpSteps(user)
   if (missing.length) return `/welcome/${missing[0]}`
   const back = savedReturn()
-  return back && back.startsWith('/') && !back.startsWith('//') ? back : '/'
+  const to = back && back.startsWith('/') && !back.startsWith('//') ? back : '/'
+  if (/[?&]day=/.test(to)) signedInFor = to
+  return to
+}
+
+/** The free-times link they signed in on the way to, so its screen can say "You're in." */
+let signedInFor: string | null = null
+export function cameThroughSignIn(path: string): boolean {
+  return signedInFor === path
 }
 
 /** Words after a link: a full stop sits right after it, a word ("पढ़ें।") after a space. */

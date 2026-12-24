@@ -224,6 +224,17 @@ export interface SalonDetails {
   brand?: { name: string; branchName: string | null; branches: number } | null
   /** Its inside photos a person approved, in order (the front photo is `photoUrl`). */
   insidePhotoUrls?: string[]
+  /** Whether I saved it (this page only). Missing from older backends: no heart then. */
+  saved?: boolean
+  /** Whether I stopped all its reminders, wishes and offers. Missing from older backends: nothing is offered then. */
+  messagesStopped?: boolean
+  /**
+   * Whether to offer the stop (this page only): ON: the salon can message me; STOPPED: I stopped it; NONE: neither
+   * (I never came, or I work there). Missing from older backends: worked out as before.
+   */
+  salonMessages?: 'NONE' | 'ON' | 'STOPPED'
+  /** The business registration the owner told us of, for the page's last line. Missing from older backends. */
+  registration?: { paper: string; number?: string | null }
 }
 
 export interface SalonService {

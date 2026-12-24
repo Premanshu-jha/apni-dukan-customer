@@ -1,11 +1,12 @@
 import { useT } from '../../i18n'
 import { BUSINESS, CALL_LINK } from '../../lib/business'
+import { registrationLine } from '../../lib/registrationLine'
 
 /**
  * The end of a salon's page (Consumer Protection (E-Commerce) Rules): where to complain, how the list is ordered, and
- * the salon's business registration. No salon can give us a number yet, so every page says it hasn't told us.
+ * the salon's business registration, as the owner gave it (the page's last line).
  */
-export function AboutSalon() {
+export function AboutSalon({ registration }: { registration?: { paper: string; number?: string | null } }) {
   const t = useT()
   return (
     <section aria-labelledby="about-salon-title" className="flex flex-col gap-2 border-t border-line pt-4 text-sm">
@@ -22,7 +23,7 @@ export function AboutSalon() {
         </a>
       </p>
       <p className="text-muted">{t('salon.listOrder')}</p>
-      <p className="text-muted">{t('salon.registrationUnknown')}</p>
+      <p className="text-muted break-words">{registrationLine(registration)}</p>
     </section>
   )
 }

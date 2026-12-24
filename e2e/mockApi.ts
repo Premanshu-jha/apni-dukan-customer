@@ -1,4 +1,5 @@
 import { ChatMock, type ChatReply } from './chatMock'
+import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
@@ -277,7 +278,7 @@ export function salonMatches(salon: Record<string, any>, q: string): boolean {
 export const SERVICES = [
   { id: 'v1', name: 'Haircut', durationMinutes: 30, pricePaise: 20000, priceIsFrom: false, icon: 'HAIRCUT' },
   { id: 'v2', name: 'Beard trim', durationMinutes: 15, pricePaise: 10000, priceIsFrom: false },
-  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'OTHER' },
+  { id: 'v3', name: 'Hair colour', durationMinutes: 60, pricePaise: 80000, priceIsFrom: true, icon: 'HAIR_COLOUR' },
 ]
 
 /** A barber of the fake salon (SalonSetups.Barber): working, what he does, what he is best at, and his busy starts. */
@@ -555,8 +556,24 @@ export class MockApi {
   /** Answer like a backend from before part A: none of its new fields. */
   beforePartA = false
   /** The customer completed a visit at s1 (then its page has the offer-messages switch), and stopped them or not */
+  /** Part B: saved salons and stopped messages (savedMock.ts) */
+  saving = Object.assign(new SavedMock(), {
+    cardOf: (id: string) => {
+      const name = id === 's1' ? this.salonName : id === 's2' ? 'Royal Cuts' : `Salon ${id}`
+      return {
+        name,
+        salon: card({
+          id, name, area: SALON.area, city: SALON.city, distanceKm: 0, photoUrl: null, distanceMetres: 0,
+          rating: SALON.rating, category: SALON.category, level: SALON.level, openNow: true, closedToday: false, registered: false,
+          load: { date: new Date(Date.now() + IST).toISOString().slice(0, 10), level: 'MANY', nextFree: new Date(Date.now() + 3600_000).toISOString() },
+        }),
+      }
+    },
+  })
   visitedS1 = false
   mutedS1 = false
+  /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
+  walkInS1 = false
   private refreshCount = 0
   private accessValid = new Set<string>()
   refreshTokens = new Map<string, 'live' | 'rotated' | 'revoked'>()
@@ -648,6 +665,10 @@ export class MockApi {
   bookError: { status: number; code: string; message: string } | null = null
   /** Days with no free times at all (every start taken). */
   noTimesOn = new Set<string>()
+  /** The salon paused its online bookings until this instant (GET /salons/s1 pausedUntil). */
+  salonPausedUntil: string | null = null
+  /** GET /salons/s1 registration; null: an older backend without the field. */
+  registration: { paper: string; number?: string } | null = { paper: 'NOT_TOLD' }
   /**
    * BookingResponses.Slots.days (SalonLoads.days): each day's level for the day buttons, by date. A day not listed is
    * FULL when it has no times (noTimesOn) and MANY otherwise; null: can't be booked that day.
@@ -1255,6 +1276,8 @@ export class MockApi {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
       return ok(200, { ...SALON, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
+    const part = this.saving.handle(method, url, body, (id) => (id === 's1' && this.visitedS1 ? !this.mutedS1 && !this.saving.isStopped(id) : null))
+    if (part) return ok(part.status, part.json)
     if (p.startsWith('/salons/s1') && this.salonGone) return fail(404, 'SALON_NOT_FOUND', 'This salon is not on Apni Dukan right now.')
     if (p === '/salons/s1/offer-messages' && method === 'PUT') {
       this.mutedS1 = !body.on
@@ -1262,7 +1285,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null })
+      return ok(200, { ...SALON, photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)

@@ -1,6 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { storage } from './storage'
 import { isApp } from './platform'
+import { dayParam } from './linkDay'
 
 /**
  * "Opened from a salon": a walk-in's first WhatsApp links clozest.in/?from=<salon code> (the salon's shop code, digits
@@ -60,6 +61,15 @@ export function codeFromLink(path: string): string | null {
   }
 }
 
+/** The day a link names beside the salon's code (`/?from=1042&day=2026-12-29`), or null. */
+export function dayFromLink(path: string): string | null {
+  try {
+    return dayParam(new URL(path, 'https://app.invalid').searchParams.get('day'))
+  } catch {
+    return null
+  }
+}
+
 const listeners = new Set<() => void>()
 
 /** Told when a code is kept (the install referrer's answer can come after Home is already on screen). */
@@ -69,10 +79,10 @@ export function onFromSalon(l: () => void): () => void {
 }
 
 /** Keep this code until the person is signed in and set up (a newer one replaces it: the newest tap wins). */
-export function keepFromSalon(code: string, forMs: number) {
+export function keepFromSalon(code: string, forMs: number, day: string | null = null, installed = false) {
   const valid = salonCode(code)
   if (!valid) return
-  storage.setJson(KEY, { code: valid, until: Date.now() + forMs })
+  storage.setJson(KEY, { code: valid, until: Date.now() + forMs, ...(day ? { day, installed } : {}) })
   listeners.forEach((l) => l())
 }
 
@@ -85,18 +95,27 @@ export function waitingFromSalon(): string | null {
   return null
 }
 
+/** The day that came with the code, and whether it came through an install. */
+export function waitingDay(): { day: string; installed: boolean } | null {
+  const saved = storage.getJson<{ day?: unknown; installed?: unknown }>(KEY)
+  const day = dayParam(saved?.day)
+  return day ? { day, installed: saved?.installed === true } : null
+}
+
 /** Done with it: the salon opened, or the backend has no such salon. */
 export function forgetFromSalon() {
   storage.remove(KEY)
 }
 
 /**
- * The digits InstallReferrerPlugin found in the install referrer (never the referrer itself), with when the person
+ * The salon's digits (and day) InstallReferrerPlugin found in the install referrer (never the referrer itself), with when the person
  * clicked the link (ms, 0 when Google gave none). `final`: Google answered (with or without a code); false when its
  * service couldn't be reached this time (asked again at the next start).
  */
 interface ReferrerAnswer {
   code?: unknown
+  /** The day the link named (yyyy-MM-dd), if it named one. */
+  day?: unknown
   clickedAt?: unknown
   final?: unknown
 }
@@ -124,7 +143,7 @@ export async function readInstallReferrer(now = Date.now()): Promise<void> {
     storage.set(READ_KEY, '1')
     const code = salonCode(answer.code)
     const clickedAt = typeof answer.clickedAt === 'number' ? answer.clickedAt : 0
-    if (code && clickedAt > 0 && now - clickedAt < INSTALL_FRESH_MS) keepFromSalon(code, FROM_INSTALL_FOR_MS)
+    if (code && clickedAt > 0 && now - clickedAt < INSTALL_FRESH_MS) keepFromSalon(code, FROM_INSTALL_FOR_MS, dayParam(answer.day), true)
   } catch {
     // No Play services, or it refused: nothing to open, and the app works as always
   }
