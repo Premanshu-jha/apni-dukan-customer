@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBooking, useCancelBooking, useEarlierAlert, useMoveBooking } from '../../api/bookings'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
+import { useSalon } from '../../api/salons'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
@@ -38,10 +39,20 @@ export function BookingDetail() {
   const justBooked = params.get('new') === '1'
   // When the page opened: whether a reminder is still to come (a booking made more than 75 minutes ahead gets one)
   const [openedAt] = useState(() => Date.now())
+  // "Go as soon as you can" ends by the clock while the page is open
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    return () => clearInterval(timer)
+  }, [])
   const earlier = earlierOffer(params.get('earlier'))
   // Opened from "How was your visit?"
   const toRate = params.get('rate') === '1'
   const booking = useBooking(id)
+  // The salon no longer keeps it: past the time it is held until, not started
+  const heldOver = booking.data?.status === 'CONFIRMED' && now > Date.parse(booking.data.heldUntil)
+  // Its number, when the salon shows one, to call it then
+  const salon = useSalon(heldOver ? booking.data!.salonId : '')
   const cancel = useCancelBooking()
   const earlierSwitch = useEarlierAlert()
   const move = useMoveBooking()
@@ -236,7 +247,8 @@ export function BookingDetail() {
             {/* The reminder is sent only for a booking made more than 75 minutes ahead (SalonNotices) */}
             {Date.parse(b.startsAt) - openedAt > 75 * 60_000 && <li>{t('bookings.nextReminder')}</li>}
             <li>{t('bookings.nextArrive')}</li>
-            <li>{t('bookings.nextChange')}</li>
+            {/* Within the hour it can't be moved: its rule is under Cancel, below */}
+            {b.canMove && !withinHour && <li>{t('bookings.nextChange')}</li>}
           </ol>
         </Card>
       )}
@@ -249,8 +261,22 @@ export function BookingDetail() {
           <p aria-label={t('bookings.startCode', { code: b.startCode.split('').join(' ') })} className="font-mono text-5xl font-bold tracking-[0.3em]">
             {b.startCode}
           </p>
-          <p className="text-sm text-muted">{t('bookings.arriveBy', { time: timeIst(b.heldUntil) })}</p>
-          {b.canMove && !withinHour ? (
+          {!heldOver && <p className="text-sm text-muted">{t('bookings.arriveBy', { time: timeIst(b.heldUntil) })}</p>}
+          {heldOver ? (
+            // The time is over: what to do now, no longer "go as soon as you can"
+            <>
+              <p className="text-sm font-semibold">{t('bookings.heldOver', { time: timeIst(b.heldUntil) })}</p>
+              {salon.data?.phone && (
+                <a href={`tel:${salon.data.phone}`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-brand px-5 font-semibold text-link">
+                  <LineIcon name="phone" size={18} />
+                  {t('cards.call')}
+                </a>
+              )}
+              <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
+                {t('bookings.bookAnotherTime')}
+              </Link>
+            </>
+          ) : b.canMove && !withinHour ? (
             <Link to={`/bookings/${b.id}/move`} className="inline-flex min-h-11 items-center text-sm font-semibold text-link underline">
               {t('bookings.runningLate')}
             </Link>
@@ -263,7 +289,8 @@ export function BookingDetail() {
       {/* The way there, under the code (what they show when they arrive) */}
       {(b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
         <Card>
-          <Directions name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} />
+          {/* In the chair already, or too late: the way there is no longer the main thing */}
+          <Directions name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} quiet={b.status === 'IN_SERVICE' || heldOver} />
         </Card>
       )}
       {/* Marked missed, or cancelled by the salon: "this is wrong" right here, with what happened already written */}
@@ -334,7 +361,7 @@ export function BookingDetail() {
             {t('salon.servicePriceAtTime', { service: serviceName(s.name), price: rupees(s.pricePaise, s.priceIsFrom) })}
           </p>
         ))}
-        {!walkIn && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
+        {!walkIn && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
       </Card>
 
       {b.status === 'COMPLETED' && <RateVisit booking={b} focus={toRate} />}
