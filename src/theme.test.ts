@@ -197,6 +197,21 @@ test('a danger button (bad on bad/15, bad/20 on hover) is AA on the page and on 
     for (const alpha of [0.15, 0.2]) expect(contrast(vars.bad, tint(vars.bad, vars[under], alpha)), `bad on bad/${alpha * 100} over ${under}`).toBeGreaterThanOrEqual(4.5)
 })
 
+test("a service's picture (navy on cream) is AA, also quiet (muted on raised); the cream is used only by components/ServiceRow", () => {
+  expect(contrast(vars['service-ink'], vars.service)).toBeGreaterThanOrEqual(4.5)
+  expect(contrast(vars.muted, vars.raised)).toBeGreaterThanOrEqual(4.5)
+  // The minutes and an offer's price on a picked row (brand/10 over the page)
+  const picked = tint(vars.brand, vars.bg, 0.1)
+  for (const c of ['ink', 'muted', 'accent']) expect(contrast(vars[c], picked), c).toBeGreaterThanOrEqual(4.5)
+  const users: string[] = []
+  for (const file of readdirSync(`${process.cwd()}/src`, { recursive: true, encoding: 'utf8' }))
+    if (/\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file)) {
+      const source = readFileSync(`${process.cwd()}/src/${file}`, 'utf8')
+      if (/\b(bg|text|border|ring|fill|stroke)-service(-ink)?['"` ]|-\[#ffe2c2/i.test(source)) users.push(file)
+    }
+  expect(users).toEqual(['components/ServiceRow.tsx'])
+})
+
 test('banners with navy text on a status colour are AA', () => {
   for (const c of ['good', 'warn', 'bad']) expect(contrast(vars.bg, vars[c]), c).toBeGreaterThanOrEqual(4.5)
 })

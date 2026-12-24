@@ -17,7 +17,7 @@ import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
 import { earlierOffer, isEarlier } from './status'
 import { serviceName } from '../../lib/serviceName'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { Hint } from '../guide/Hint'
 import { VisitTip } from '../guide/HomeGuide'
 import { CallUs } from '../help/CallUs'
@@ -329,27 +329,23 @@ export function BookingDetail() {
       )}
 
       <Card className="flex flex-col gap-2">
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {b.services.map((s) => (
-            <li key={s.serviceId} className="flex justify-between gap-3">
-              <span className="flex items-center gap-2">
-                {/* The picture its name fits, so the service is known without reading */}
-                <ServiceIcon service={s} size={18} className="text-link" />
-                <span>
-                  {serviceName(s.name)} <span className="text-sm text-muted">· {duration(s.durationMinutes)}</span>
-                </span>
-              </span>
-              <span>
+            <li key={s.serviceId} className="flex items-center gap-3">
+              {/* The picture its name fits, so the service is known without reading */}
+              <ServiceCircle service={s} />
+              <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
+              <span className="text-right">
                 {s.pricedAs === 'LOYALTY' && s.listPricePaise != null ? (
                   <WasNow was={rupees(s.listPricePaise, s.priceIsFrom)} now={rupees(s.pricePaise, s.priceIsFrom)} />
                 ) : (
-                  rupees(s.pricePaise, s.priceIsFrom)
+                  <ServicePrice>{rupees(s.pricePaise, s.priceIsFrom)}</ServicePrice>
                 )}
               </span>
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-line pt-2 font-semibold">
+        <div className="flex justify-between border-t border-line pt-2 font-bold">
           <span>{t('bookings.totalAbout', { duration: duration(minutes) })}</span>
           <span>
             {struckTotal !== null ? (

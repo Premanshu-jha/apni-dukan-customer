@@ -13,7 +13,7 @@ export function WasNow({ was, now, wasClass = 'text-sm font-normal text-muted' }
   return (
     <span>
       <span aria-hidden>
-        <s className={wasClass}>{was}</s> <span className="font-semibold text-accent">{now}</span>
+        <s className={wasClass}>{was}</s> <span className="font-bold text-accent">{now}</span>
       </span>
       <span className="sr-only">{t('salon.wasNow', { was, now })}</span>
     </span>

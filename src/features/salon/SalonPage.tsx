@@ -11,7 +11,7 @@ import { clock12, dateTimeIst, dayLabel, weekdayName } from '../../lib/ist'
 import { offerWhen, ratingText } from '../../lib/salonCard'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { LevelAndKind, SalonPhoto } from './SalonList'
 import { PhotoViewer, SalonGallery } from './SalonGallery'
 import { useT } from '../../i18n'
@@ -49,7 +49,7 @@ function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
       {was ? (
         <>
           <span aria-hidden>
-            <s>{was}</s> {now}
+            <s>{was}</s> <span className="font-bold text-accent">{now}</span>
           </span>
           <span className="sr-only">{t('salon.wasNow', { was, now })}</span>
         </>
@@ -449,7 +449,7 @@ export function SalonPage() {
               return (
                 <li key={x.id}>
                   <label
-                    className={`flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 ${on ? 'border-brand bg-brand/10' : 'border-line bg-surface'} ${full ? 'opacity-50' : ''}`}
+                    className={`flex min-h-14 cursor-pointer flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border px-3 py-3 ${on ? 'border-brand bg-brand/10' : 'border-line bg-surface'} ${full ? 'opacity-50' : ''}`}
                   >
                     <input
                       type="checkbox"
@@ -458,14 +458,11 @@ export function SalonPage() {
                       onChange={() => toggleService(x.id)}
                       className="h-5 w-5 accent-[var(--color-brand)]"
                     />
-                    <ServiceIcon service={x} size={22} className="text-link" />
-                    <span className="flex-1">
-                      <span className="block font-medium">{serviceName(x.name)}</span>
-                      <span className="text-sm text-muted">{duration(x.durationMinutes)}</span>
-                    </span>
+                    <ServiceCircle service={x} />
+                    <ServiceText name={serviceName(x.name)}>{duration(x.durationMinutes)}</ServiceText>
                     {/* Today's price; an offer's price, for its days and hours, is on the line under it */}
                     <span className="ml-auto text-right">
-                      <span aria-hidden={at ? true : undefined} className="font-semibold">{rupees(x.pricePaise, x.priceIsFrom)}</span>
+                      <span aria-hidden={at ? true : undefined}><ServicePrice>{rupees(x.pricePaise, x.priceIsFrom)}</ServicePrice></span>
                       {at && <span className="sr-only">{t('salon.todayPrice', { price: rupees(x.pricePaise, x.priceIsFrom) })}</span>}
                     </span>
                     {at && (

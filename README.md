@@ -908,6 +908,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — services look the same as on the salon's web page
+
+- On the salon page, Confirm and a booking, a service has its picture in navy on a round cream background, its name in bold, the minutes under the name and the price in bold. An offer's price on the salon page is the light orange, as on the web page.
+- One look, `components/ServiceRow.tsx`, with the theme's `service` and `service-ink`; the small pictures on booking cards and the search chips stay as they were.
+
 ### Unreleased — from the first walk through the app against the real backend
 
 - Home: while someone searches, or has a chip or filter on, the results come right under the search box; the tips, the next booking, "Want to book again?", saved salons and the ad step aside until it is cleared, and the box stays under the thumb.

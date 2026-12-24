@@ -420,8 +420,8 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 409 | Salon list | INCONVENIENCE (fixed): "Registered" didn't say what was checked | `registered` = its trade licence passed the automatic check | "Licensed" (with "Its trade licence was checked by Clozest" on hover) | — | e2e:ratings "the salon cards show…" | OK-tested |
 | 410 | Salon page | A salon whose licence passed | `GET /salons/{id}` `licensedUntil` (null unless passed and valid today, India time) | "Licensed" pill and "Its trade licence was checked by Clozest (valid until 31 Mar 2027)" | LicenceCheckIT.aGenuineMatchingLicencePasses… (salon page) | e2e:ratings "the salon page says Licensed…"; unit: licenceDay | OK-tested |
 | 411 | Salon list | Around midnight India time on the licence's last day; the day the backend deploys | "Licensed" until the end of the last day in India; salons whose licence is checked again after the upgrade show no badge for a minute or so | No badge, then "Licensed" again | LicenceCheckIT.aGenuine… (midnight IST); MigrationUpgradeIT.registrationDocumentsGetTheirLicenceCheck… | — | OK-tested backend |
-| 412 | Salon page | Each service's picture | `GET /salons/{id}/services` with `icon` (null for one saved before) | A thin-line picture before each service's name (the owner's choice, or the one its name fits), hidden from screen readers (the name says it) | SalonVisitsIT.customersSeeEachServicesIcon… | e2e:service-icons "every service shows its picture…"; unit: serviceIcons | OK-tested |
-| 413 | Confirm | The chosen services | — | Each with its picture, time and price | — | e2e:service-icons | OK-tested |
+| 412 | Salon page | Each service's picture | `GET /salons/{id}/services` with `icon` (null for one saved before) | A thin-line picture, navy on a round cream background, before each service's name (the owner's choice, or the one its name fits), hidden from screen readers (the name says it) | SalonVisitsIT.customersSeeEachServicesIcon… | e2e:service-icons "every service shows its picture…"; unit: serviceIcons | OK-tested |
+| 413 | Confirm | The chosen services | — | Each with its picture on the cream circle, the minutes under its name, and its price | — | e2e:service-icons | OK-tested |
 | 414 | Salon page | An old backend (no `icon`), an icon this app doesn't know, or a name in Devanagari | — | The picture its name fits (Devanagari read too: बाल कटिंग → haircut) | — | unit: iconOf | OK-tested |
 | 415 | Confirm | INCONVENIENCE (fixed): during an offer each line showed its usual price and the total the offer price, which didn't add up | — | "Usual prices above; the offer price is in the total." under the lines while an offer applies | — | e2e:offers | OK-tested |
 | 416 | Salon page | A service with a picture from the second set (TRIM, HEAD_MASSAGE, MOUSTACHE, BRAIDS) | `icon` as saved | That picture | — | e2e:service-icons "the second set…" | OK-tested |
@@ -1373,3 +1373,11 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 | "Call us" and "WhatsApp us", six languages, 360 px, text at 100% and 130% | — | The words stay inside their buttons; they stack when they don't fit | real-walk.spec: "Call us" and "WhatsApp us" |
 | The salon took back a missed mark | GET /bookings/{id} cancelReasonCode NO_SHOW_UNDONE (an older server: only the reason) | "The salon took back the missed mark. It doesn't count against you.", no "Tell us what happened" | obvious-help.spec: missed or cancelled |
 | The place bar on Home, address search on or off (503 GEOCODING_OFF) | POST /me/places/reverse-geocode | One line at 360 px in six languages: the address or "Current location", "Find me again", "Change"; a tap shows the whole of it | real-walk.spec: the place bar is one line |
+
+## Services as on the salon's web page — 2026-12-24
+
+| Situation | Backend | What the customer sees | Test |
+|---|---|---|---|
+| A service on the salon page, Confirm and a booking | — | Picture navy on a 40 px cream circle; name bold; minutes under it, small and quiet; price bold. Picked: the row's edge and fill change, the picture doesn't | service-icons.spec: "a service looks as on the salon's web page…"; unit theme.test |
+| A cheaper price at an offer's hours | offerPrice | The old price struck and quiet, the offer's light orange and bold | service-icons.spec: "an offer's price on its line…" |
+| A long name with a "from" price, 360 px, English, Telugu, Tamil | — | No word broken in the middle, nothing off the screen | service-icons.spec: "a long service name…" |
