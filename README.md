@@ -763,8 +763,8 @@ link code, as in `clozest.in/s/87v5vig`; before 25 December 2026 its shop code, 
 that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
 `from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
 - **Reading it:** `InstallReferrerPlugin` (Google's Install Referrer library 2.2) is read once per install, at start
-  (`src/lib/fromSalon.ts readInstallReferrer`). Only the digits cross the bridge (`ReferrerCode`, junit), never the
-  referrer itself. The page checks them again: digits, from 1001, at most 12. A referrer clicked more than a day
+  (`src/lib/fromSalon.ts readInstallReferrer`). Only the code crosses the bridge (`ReferrerCode`, junit), never the
+  referrer itself. The page checks it again: a link code, or digits from 1001, at most 12 (native level 8; before it, digits only). A referrer clicked more than a day
   before (an old install getting this version) opens nothing. If Play's service can't be reached, it is asked again
   at the next start.
 - **With the app installed:** the manifest already claims `https://clozest.in` (App Links, with the websites'
@@ -923,6 +923,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — came late, and links with a salon's link code (the backend goes live first)
 
 - A booking marked missed, whose customer came late and was added as a walk-in, says "Came late" in a quiet colour, and that it doesn't count as a missed booking (`cancelReasonCode` `CAME_LATE`). No "Cancelled by the salon", nothing to complain about.
+- **Native change:** `android/native-level` 7 → 8: Google Play's install referrer may carry a link code too (`ReferrerCode`). It reaches phones only with a new app build; an older app still reads the number.
 - `clozest.in/?from=` opens the salon with its link code (`87v5vig`, as in `clozest.in/s/87v5vig`) as with its number, once the backend's look-up knows link codes.
 
 ### Unreleased — from the first walk through the app against the real backend
