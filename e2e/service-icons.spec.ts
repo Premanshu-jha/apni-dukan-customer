@@ -16,7 +16,9 @@ async function look(row: Locator, price: string) {
 }
 
 /** Every word of the service names on one line, and nothing wider than the phone. */
-async function wordsWhole(page: Page) {
+async function wordsWhole(page: Page, spacing = '0') {
+  // Wider letters stand for a phone with a wider font
+  await page.evaluate((s) => { document.body.style.letterSpacing = s }, spacing)
   const broken = await page.locator('span:has(> svg[data-icon]) + span > span:first-child').evaluateAll((names) =>
     names.flatMap((n) => {
       const text = n.firstChild as Text
@@ -101,11 +103,28 @@ for (const lang of ['en', 'te', 'ta'])
       await page.goto('/salons/s1')
       await expect(page.locator('label svg[data-icon]')).toHaveCount(4)
       await wordsWhole(page)
+      await wordsWhole(page, '0.08em')
       api.bookings.push(api.makeBooking('b1', ['v1', 'v4'], istInstant(addDays(todayIst(), 2), '10:00')))
       await page.goto('/bookings/b1')
       await expect(page.locator('li svg[data-icon]')).toHaveCount(2)
       await wordsWhole(page)
+      await wordsWhole(page, '0.08em')
     } finally {
       SERVICES.splice(3)
     }
   })
+
+test('a service named with one very long word stays on the screen at 360 px, its price too', async ({ page, context, api }) => {
+  ;(SERVICES as unknown[]).push({ id: 'v4', name: 'Straighteningandsmootheningtreatment', durationMinutes: 150, pricePaise: 350000, priceIsFrom: true })
+  try {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await signedIn(context, api)
+    await page.goto('/salons/s1')
+    const row = page.locator('label', { hasText: 'Straighteningand' })
+    await expect(row.getByText('from ₹3,500')).toBeVisible()
+    const inside = await row.evaluate((r) => [...r.querySelectorAll('span')].every((x) => x.getBoundingClientRect().right <= r.getBoundingClientRect().right))
+    expect(inside).toBe(true)
+  } finally {
+    SERVICES.splice(3)
+  }
+})

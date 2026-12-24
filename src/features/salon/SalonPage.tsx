@@ -456,7 +456,7 @@ export function SalonPage() {
                       checked={on}
                       disabled={full}
                       onChange={() => toggleService(x.id)}
-                      className="h-5 w-5 accent-[var(--color-brand)]"
+                      className="h-5 w-5 shrink-0 accent-[var(--color-brand)]"
                     />
                     <ServiceCircle service={x} />
                     <ServiceText name={serviceName(x.name)}>{duration(x.durationMinutes)}</ServiceText>

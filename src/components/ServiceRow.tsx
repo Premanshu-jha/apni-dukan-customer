@@ -25,10 +25,14 @@ export function ServiceCircle({
   )
 }
 
-/** A service's name, and under it (small, quiet) its minutes and whatever else the screen says there. */
+/**
+ * A service's name, and under it (small, quiet) its minutes and whatever else the screen says there. On a narrow phone
+ * the name's longest word stays whole and the price beside it wraps instead; only a word too long for the row is broken.
+ */
 export function ServiceText({ name, children }: { name: ReactNode; children?: ReactNode }) {
+  const wordsFit = typeof name === 'string' && !/\S{17}/.test(name)
   return (
-    <span className="block min-w-0 flex-1 leading-[1.35] break-words">
+    <span className={`block flex-1 leading-[1.35] break-words ${wordsFit ? 'min-w-min' : 'min-w-0'}`}>
       <span className="block font-semibold text-ink">{name}</span>
       {children && <span className="mt-0.5 block text-[13px] text-muted">{children}</span>}
     </span>
@@ -37,5 +41,5 @@ export function ServiceText({ name, children }: { name: ReactNode; children?: Re
 
 /** A service's price: bold, in the text colour. (An offer's price is the light orange, with the old one struck.) */
 export function ServicePrice({ children }: { children: ReactNode }) {
-  return <span className="font-bold text-ink">{children}</span>
+  return <span className="text-right font-bold text-ink">{children}</span>
 }
