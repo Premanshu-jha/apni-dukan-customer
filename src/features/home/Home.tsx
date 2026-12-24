@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { chosenOf, useAddressNear, usePlaces } from '../../api/places'
 import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from '../../store/location'
@@ -16,11 +16,15 @@ import { PlaceChips } from '../places/PlaceChips'
 import { useT } from '../../i18n'
 import { isApp } from '../../lib/platform'
 import { ROUGH_PIN_METRES } from '../../lib/addressPin'
+import { useSalonSearch } from '../../store/salonSearch'
+import { filtersOn } from '../../lib/salonFilters'
+import { tidySearch } from '../../lib/salonSearch'
 
 /**
  * Home: a greeting by the time of day in India, the verify-your-email banner while the email is pending, the
  * customer's next booking with "Book again" (see YourBooking), the live categories (no tabs while only Salon is
- * open), then the salons near the customer.
+ * open), then the salons near the customer. While they search, or have a chip or filter on, everything above the search
+ * steps aside, so the results come right under it.
  */
 export function Home() {
   const t = useT()
@@ -30,15 +34,19 @@ export function Home() {
   const chosen = useChosenPlace()
   const hello = useGreeting()
   const first = name?.trim().split(/\s+/)[0]
+  const searching = useSearching(tab === 'salon' && chosen !== null)
+  // Kept in the page, not taken out: what is open or dismissed in them stays as it was
+  const aside = searching ? 'hidden' : 'contents'
 
   return (
     <Page>
       {/* Help, the bell and the language are in the top bar (AppHeader) */}
-      <div className="flex flex-col gap-1">
+      <div className={searching ? 'sr-only' : 'flex flex-col gap-1'}>
         <h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
         <p className="text-muted">{t('home.subtitle')}</p>
       </div>
       <BannerStack
+        aside={searching}
         items={[
           { key: 'email', node: <VerifyEmailBanner compact /> },
           { key: 'rough', slot: true },
@@ -48,7 +56,9 @@ export function Home() {
           { key: 'saveHome', slot: true },
         ]}
       >
-      <YourBooking />
+      <div className={aside}>
+        <YourBooking />
+      </div>
       {/* Tabs only once a second category is open */}
       {shown.length > 1 && (
       <div role="tablist" aria-label={t('home.categoriesLabel')} className="grid grid-cols-3 gap-2">
@@ -108,6 +118,37 @@ export function Home() {
       </BannerStack>
     </Page>
   )
+}
+
+/**
+ * Whether the salon list is being searched or filtered (its search box is on the screen). The box is brought to the
+ * top when that starts; when it ends, and the rest of Home comes back above it, the box stays where it was under the
+ * thumb.
+ */
+function useSearching(nearPlace: boolean): boolean {
+  const located = useLocationStore((s) => s.place !== null)
+  const on = useSalonSearch((s) => tidySearch(s.text) !== '' || s.chip !== null || filtersOn(s.filters) > 0)
+  const searching = on && (nearPlace || located)
+  const before = useRef(searching)
+  const top = useRef<number | null>(null)
+  // Where the box is on the screen as the search changes, before anything is drawn again
+  useEffect(
+    () =>
+      useSalonSearch.subscribe(() => {
+        top.current = document.getElementById('salon-search')?.getBoundingClientRect().top ?? null
+      }),
+    [],
+  )
+  useLayoutEffect(() => {
+    if (before.current === searching) return
+    before.current = searching
+    if (searching) window.scrollTo(0, 0)
+    else if (top.current !== null) {
+      const now = document.getElementById('salon-search')?.getBoundingClientRect().top
+      if (now !== undefined) window.scrollBy(0, now - top.current)
+    }
+  }, [searching])
+  return searching
 }
 
 /**
@@ -223,7 +264,12 @@ function PlaceBar({ chosen }: { chosen: ChosenPlace }) {
 
 function LocationBar() {
   const t = useT()
-  const { place, finding, error, locate } = useLocationStore()
+  const { place, finding, error, locate, switchTo } = useLocationStore()
+  // Found again: said, also when it is the same place as before (nothing else on the screen changes then)
+  const findAgain = async () => {
+    await locate()
+    if (useLocationStore.getState().error === null) switchTo(null)
+  }
   const [now] = useState(() => Date.now())
   // Where that is, in words (only for a point close enough to mean something: a laptop's guess isn't)
   const near = useAddressNear(place?.lat ?? 0, place?.lng ?? 0, place !== null && place.accuracy <= ROUGH_METRES)
@@ -268,7 +314,7 @@ function LocationBar() {
           {details && <span className="block text-muted">{details}</span>}
         </span>
       )}
-      <button type="button" onClick={locate} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold text-link disabled:opacity-50">
+      <button type="button" onClick={() => void findAgain()} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold text-link disabled:opacity-50">
         {finding ? t('home.updating') : t('home.update')}
       </button>
       <span className="flex shrink-0 items-center">

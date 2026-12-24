@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { MAX_UPCOMING, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
+import { atBookingLimit, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
 import { compareTimes, dateOfIst, dayLabel, timeIst, todayIst } from '../../lib/ist'
@@ -40,7 +40,7 @@ const HOME_STALE_MS = 30_000
 /**
  * On Home, for someone who has booked before: their next booking (or the one under way) with its details, then
  * "Want to book again?" with Book now, which opens the same salon with the same services ticked. With nothing coming
- * up, Book now repeats the latest past booking (completed, cancelled or missed), if that salon still takes bookings.
+ * up, Book now repeats the latest visit that happened (never one cancelled or missed), if that salon still takes bookings.
  * Nothing shows for a first-time customer, while loading, or if the bookings can't be read (Home stays as it was;
  * My bookings says what went wrong). At the limit of upcoming bookings there is no Book now: a third is refused.
  */
@@ -63,8 +63,7 @@ export function YourBooking() {
   // With saved salons to name, their row takes the place of "Book the same again at:"
   const hasSaved = useSavedChips(again?.salonId).length > 0
   if (!again) return <SavedRow />
-  // The limit counts bookings not started yet (AppointmentStore.activeBookings): one in the chair doesn't
-  const full = ahead.filter((b) => b.status === 'CONFIRMED').length >= MAX_UPCOMING
+  const full = atBookingLimit(ahead)
   // The code is bold inside the sentence: one text, split where the code goes
   const [codeBefore, codeAfter = ''] = t('home.startCode').split('{code}')
 
