@@ -106,6 +106,8 @@ test('"Don’t show me this ad": no other ad takes its place that day, only the 
 const hideIt = async (page: Page) => {
   await page.getByRole('button', { name: 'Hide or report' }).click()
   await page.getByRole('button', { name: "Don't show me this ad" }).click()
+  // Closing the ad is a step Back in history: done before anything else (a reload during it is refused)
+  await expect(page).not.toHaveURL(/[?&]ad=/)
 }
 
 test('after hiding one there is no other ad for the rest of that day; the next day there is', async ({ page, context, api }) => {
