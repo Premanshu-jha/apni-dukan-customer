@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { addDays, istInstant, todayIst } from './mockApi'
 import { expect, signedIn, test, languageKept } from './helpers'
 
@@ -346,3 +348,39 @@ test('"Verify my email" from an answer comes back to the answers; the button is 
   await expect(page.getByText(/It's how you get your account back/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Verify my email' })).toHaveCount(0)
 })
+
+test('she came late and the salon added her as a walk-in: "Came late", quiet, and it doesn\'t count; nothing to complain about', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const b = api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), -1), '11:00'))
+  api.bookings.push({ ...b, status: 'CANCELLED_BY_SALON', cancelReason: 'No-show undone', cancelReasonCode: 'CAME_LATE', startCode: null, canChange: false, canMove: false } as never)
+  await page.goto('/bookings/b1')
+  const pill = page.getByText('Came late', { exact: true })
+  await expect(pill).toHaveCSS('color', 'rgb(169, 185, 218)')
+  await expect(page.getByText("You came late and the salon added you as a walk-in. This doesn't count as a missed booking.")).toBeVisible()
+  await expect(page.getByText(/Cancelled by the salon|No-show undone|took back/)).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Tell us what happened' })).toHaveCount(0)
+  await page.goto('/bookings')
+  await page.getByRole('button', { name: 'Past' }).click()
+  await expect(page.getByText('Came late', { exact: true })).toBeVisible()
+  // A code this app doesn't know counts as none: the salon's reason, as typed
+  Object.assign(api.booking('b1')!, { cancelReasonCode: 'SOMETHING_NEW', cancelReason: 'Power cut' })
+  await page.goto('/bookings/b1')
+  await expect(page.getByText(/Power cut/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tell us what happened' })).toBeVisible()
+})
+
+for (const lang of ['hi', 'te', 'ta', 'kn', 'mr'])
+  test(`"Came late" fits at 360 px in ${lang}`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await context.addInitScript((l) => localStorage.setItem('language', l), lang)
+    await signedIn(context, api)
+    const b = api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), -1), '11:00'))
+    api.bookings.push({ ...b, status: 'CANCELLED_BY_SALON', cancelReason: 'No-show undone', cancelReasonCode: 'CAME_LATE', startCode: null, canChange: false, canMove: false } as never)
+    const words = JSON.parse(readFileSync(join(process.cwd(), 'src/i18n', lang, 'bookings.json'), 'utf8')) as Record<string, string>
+    await page.goto('/bookings/b1')
+    await expect(page.getByText(words.cameLate)).toBeVisible()
+    const box = await page.getByText(words.statusCameLate, { exact: true }).boundingBox()
+    expect(box!.x + box!.width).toBeLessThanOrEqual(360)
+    expect(box!.height).toBeLessThanOrEqual(28)   // one line
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  })

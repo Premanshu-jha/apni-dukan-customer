@@ -135,7 +135,7 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 24 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 25 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
@@ -322,6 +322,8 @@ describe('public pages', () => {
       expect(walkIn.id).toBe('walk-in')
       expect(Array.from(walkIn.querySelectorAll('li')).map((li) => li.textContent)).toEqual([privacy.walkIn1, privacy.walkIn2, privacy.walkIn3, privacy.walkInAccount.replaceAll('{tab}', words(lang, 'app').tabProfile), privacy.walkInBirthday, privacy.walkIn4])
       for (const s of [privacy.walkIn1, privacy.collectBirthday]) expect(s).toMatch(/12/)
+      // The stars and praise count on the salon's page too, where anyone sees them
+      expect(privacy.why2).toContain('clozest.in')
       expect(privacy.walkIn2).toMatch(/18/)
       expect(privacy.walkIn2).toContain('MSG91')
       // One thank-you only: no reminders or birthday wishes on WhatsApp any more

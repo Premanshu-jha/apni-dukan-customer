@@ -124,7 +124,7 @@ export function AgreeStep() {
           type="checkbox"
           checked={ticked}
           onChange={(e) => tick(e.target.checked)}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--color-brand)]"
+          className="tick"
         />
         <span className="flex-1">
           <span className="block font-medium">{t('auth.agreeTick')}</span>

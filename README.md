@@ -758,7 +758,7 @@ works in Windows cmd). Each key that signs the app has its own hash:
 ### Opening the salon a walk-in's link came from (Android)
 
 The founder's decision (16 Dec 2026): a walk-in's first WhatsApp links `clozest.in/?from=<salon code>` (the salon's
-shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
+link code, as in `clozest.in/s/87v5vig`; before 25 December 2026 its shop code, digits from 1001). The website's Download hands it to Google Play as the install referrer
 (`referrer=from%3D<code>`, websites PR #46). After installing, choosing the language and signing up, the app opens
 that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
 `from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
@@ -908,6 +908,23 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — services look the same as on the salon's web page
+
+- On the salon page, Confirm and a booking, a service has its picture in navy on a round cream background, its name in bold, the minutes under the name and the price in bold. An offer's price on the salon page is the light orange, as on the web page.
+- One look, `components/ServiceRow.tsx`, with the theme's `service` and `service-ink`; the small pictures on booking cards and the search chips stay as they were.
+- Every tick box in the app has our own look (24 px, the real checkbox under it); a picked row has a 2 px blue edge and a light blue fill. At 10 services the rest are quiet and still readable, not faded.
+- On Confirm and a booking, prices that don't fit beside a long service name go under it, never over it.
+- An offer's old and new price stay together on one line; a total that wraps ends at the right.
+
+### Unreleased — privacy words for the salon's web page
+
+- The privacy policy says that stars and what a customer praised count in the salon's totals, which anyone can see in the app and on clozest.in, without the name; the comment is seen only by the salon. The policy's date is set on the day of the release.
+
+### Unreleased — came late, and links with a salon's link code (the backend goes live first)
+
+- A booking marked missed, whose customer came late and was added as a walk-in, says "Came late" in a quiet colour, and that it doesn't count as a missed booking (`cancelReasonCode` `CAME_LATE`). No "Cancelled by the salon", nothing to complain about.
+- `clozest.in/?from=` opens the salon with its link code (`87v5vig`, as in `clozest.in/s/87v5vig`) as with its number, once the backend's look-up knows link codes.
+
 ### Unreleased — from the first walk through the app against the real backend
 
 - Home: while someone searches, or has a chip or filter on, the results come right under the search box; the tips, the next booking, "Want to book again?", saved salons and the ad step aside until it is cleared, and the box stays under the thumb.
@@ -989,7 +1006,7 @@ So a parlour or a spa feels at home too. Words only: field names and the API are
 - **After review:** "Offers" lists only the services really cheaper; a salon-page row keeps today's price, with the
   offer under it. Pick a time says one price for an offer's hours only when every time in them costs the same, and
   crosses out no offer total. The registration line is on every salon.
-- **Policy date 24 December 2026** (`policiesUpdated`; the backend's `app.policy.customer-version` is the same day): everyone
+- **Policy date 25 December 2026** (`policiesUpdated`; the backend's `app.policy.customer-version` is the same day): everyone
   is asked to agree once more. The policy texts changed too (parts A to D).
 
 ### Unreleased — round 2026-12 review fixes, the customer app (21 December 2026)

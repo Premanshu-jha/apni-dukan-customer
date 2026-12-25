@@ -12,7 +12,7 @@ import { isCut, LowestLine, WasNow } from './price'
 import { useSession } from '../../store/session'
 import { authApi } from '../../api/auth'
 import { rememberAfterEmail, rememberReturn } from '../auth/flow'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { BarberPhoto, BestAtLine } from './BarberPicker'
 import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
 import { useT } from '../../i18n'
@@ -365,17 +365,16 @@ export function ConfirmBooking() {
             </div>
           </div>
         )}
-        <ul className="flex flex-col gap-1 border-t border-line pt-3">
+        <ul className="flex flex-col gap-2 border-t border-line pt-3">
           {chosen.map((s) => {
             const line = offerLines.find((l) => l.serviceId === s.id)
             const byReward = rewardLines?.find((l) => l.serviceId === s.id)
             return (
               <li key={s.id} className="flex flex-wrap items-center justify-between gap-x-3">
-                <span className="flex items-center gap-2">
-                  <ServiceIcon service={s} size={18} className="text-link" />
-                  <span>
-                    {serviceName(s.name)} <span className="text-sm text-muted">· {duration(s.durationMinutes)}</span>
-                  </span>
+                {/* As wide as its picture and the name's longest word: a price that doesn't fit beside them goes under them */}
+                <span className="flex max-w-full flex-1 items-center gap-3">
+                  <ServiceCircle service={s} />
+                  <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
                 </span>
                 {!pricesUnknown && (
                   <span className="ml-auto">
@@ -383,10 +382,8 @@ export function ConfirmBooking() {
                       <WasNow was={rupees(byReward.listPricePaise, s.priceIsFrom)} now={rupees(byReward.pricePaise, s.priceIsFrom)} />
                     ) : isCut(line) ? (
                       <WasNow was={rupees(line.lowestPricePaise, line.lowestPriceIsFrom)} now={rupees(line.offerPricePaise, line.priceIsFrom)} />
-                    ) : line ? (
-                      rupees(line.offerPricePaise, line.priceIsFrom)
                     ) : (
-                      rupees(s.pricePaise, s.priceIsFrom)
+                      <ServicePrice>{line ? rupees(line.offerPricePaise, line.priceIsFrom) : rupees(s.pricePaise, s.priceIsFrom)}</ServicePrice>
                     )}
                   </span>
                 )}
@@ -400,9 +397,9 @@ export function ConfirmBooking() {
           })}
         </ul>
         {!split && <p className="text-xs text-muted">{t('salon.rewardPricesNote')}</p>}
-        <div className="flex justify-between border-t border-line pt-3 font-semibold">
+        <div className="flex justify-between gap-3 border-t border-line pt-3 font-bold">
           <span>{t('salon.totalAbout', { duration: duration(minutes) })}</span>
-          <span>
+          <span className="text-right">
             {struck !== null ? (
               <WasNow was={rupees(struck, isFrom)} now={rupees(paise, isFrom)} wasClass="font-normal text-muted" />
             ) : (

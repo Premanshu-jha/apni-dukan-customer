@@ -15,9 +15,9 @@ import { BarberPhoto } from '../salon/BarberPicker'
 import { RateVisit } from '../ratings/RateVisit'
 import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
-import { earlierOffer, isEarlier } from './status'
+import { cameLate, earlierOffer, isEarlier } from './status'
 import { serviceName } from '../../lib/serviceName'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { Hint } from '../guide/Hint'
 import { VisitTip } from '../guide/HomeGuide'
 import { CallUs } from '../help/CallUs'
@@ -26,9 +26,9 @@ import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
 
-/** A missed mark the salon took back (SalonDayService.undoNoShow): its code, or from an older backend its reason. */
+/** A missed mark that is gone (taken back, or she came late as a walk-in): its code, or from an older backend its reason. */
 function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
-  return b.cancelReasonCode === 'NO_SHOW_UNDONE' || b.cancelReason === 'No-show undone'
+  return cameLate(b) || b.cancelReasonCode === 'NO_SHOW_UNDONE' || b.cancelReason === 'No-show undone'
 }
 
 /** Bookings can't be moved within this many minutes of the start (the backend's TOO_LATE_TO_MOVE). */
@@ -228,7 +228,7 @@ export function BookingDetail() {
           <div className="min-w-0">
             <p className="text-lg font-semibold break-words">{b.salonName}</p>
           </div>
-          <StatusPill status={b.status} />
+          <StatusPill booking={b} />
         </div>
         <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
         {/* Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks */}
@@ -323,35 +323,34 @@ export function BookingDetail() {
         </div>
       )}
 
-      {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t('bookings.missedTakenBack')}</Banner>}
+      {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t(cameLate(b) ? 'bookings.cameLate' : 'bookings.missedTakenBack')}</Banner>}
       {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>
       )}
 
       <Card className="flex flex-col gap-2">
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {b.services.map((s) => (
-            <li key={s.serviceId} className="flex justify-between gap-3">
-              <span className="flex items-center gap-2">
+            <li key={s.serviceId} className="flex flex-wrap items-center justify-between gap-x-3">
+              {/* As wide as its picture and the name's longest word: a price that doesn't fit beside them goes under them */}
+              <span className="flex max-w-full flex-1 items-center gap-3">
                 {/* The picture its name fits, so the service is known without reading */}
-                <ServiceIcon service={s} size={18} className="text-link" />
-                <span>
-                  {serviceName(s.name)} <span className="text-sm text-muted">· {duration(s.durationMinutes)}</span>
-                </span>
+                <ServiceCircle service={s} />
+                <ServiceText name={serviceName(s.name)}>{duration(s.durationMinutes)}</ServiceText>
               </span>
-              <span>
+              <span className="ml-auto text-right">
                 {s.pricedAs === 'LOYALTY' && s.listPricePaise != null ? (
                   <WasNow was={rupees(s.listPricePaise, s.priceIsFrom)} now={rupees(s.pricePaise, s.priceIsFrom)} />
                 ) : (
-                  rupees(s.pricePaise, s.priceIsFrom)
+                  <ServicePrice>{rupees(s.pricePaise, s.priceIsFrom)}</ServicePrice>
                 )}
               </span>
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-line pt-2 font-semibold">
+        <div className="flex justify-between gap-3 border-t border-line pt-2 font-bold">
           <span>{t('bookings.totalAbout', { duration: duration(minutes) })}</span>
-          <span>
+          <span className="text-right">
             {struckTotal !== null ? (
               <WasNow was={rupees(struckTotal, b.priceIsFrom)} now={rupees(b.totalPricePaise, b.priceIsFrom)} wasClass="font-normal text-muted" />
             ) : (

@@ -4,8 +4,8 @@ import { isApp } from './platform'
 import { dayParam } from './linkDay'
 
 /**
- * "Opened from a salon": a walk-in's first WhatsApp links clozest.in/?from=<salon code> (the salon's shop code, digits
- * from 1001; founder, 16 Dec 2026). The website's Download passes it to Google Play as the install referrer
+ * "Opened from a salon": a walk-in's first WhatsApp links clozest.in/?from=<salon code> (the salon's link code, as in
+ * clozest.in/s/87v5vig; before 25 Dec 2026 its shop code, digits from 1001). The website's Download passes it to Google Play as the install referrer
  * (referrer=from%3D<code>), and with the app already installed Android may open that link in the app (App Links). Either
  * way the code is kept on the phone through the language, sign-in and sign-up, and the app then opens that salon's
  * page once. The code goes nowhere but the backend's look-up of the salon.
@@ -31,9 +31,17 @@ export const INSTALL_FRESH_MS = 24 * 3600_000
 /** The first shop code the backend hands out (ShopRepository: 1001, 1002, …). */
 const FIRST_CODE = 1001
 
-/** A salon code as the link carries it: digits only, from 1001, at most 12 digits (the website's own limit). Else null. */
+/** A salon's link code (the backend's LinkCode): 7 letters and digits without 0, 1, l and o, at least one a letter. */
+const LINK_CODE = /^(?=.*[a-z])[2-9a-km-np-z]{7}$/
+
+/**
+ * A salon code as the link carries it: a link code, or the shop code (digits only, from 1001, at most 12 digits: the
+ * website's own limit). Else null.
+ */
 export function salonCode(raw: unknown): string | null {
-  if (typeof raw !== 'string' || !/^[0-9]{4,12}$/.test(raw)) return null
+  if (typeof raw !== 'string') return null
+  if (LINK_CODE.test(raw)) return raw
+  if (!/^[0-9]{4,12}$/.test(raw)) return null
   return Number(raw) >= FIRST_CODE ? String(Number(raw)) : null
 }
 

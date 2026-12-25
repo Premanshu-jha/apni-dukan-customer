@@ -33,6 +33,10 @@
      text; an offer or unread card is bg-surface with border-accent/45 and a 4 px solid accent strip on the left
      (border-l-4 border-l-accent). Never a button, a big fill or behind white or light text (navy text on the badge). */
   --color-accent: #ffbe7b;
+  /* A service's picture wherever it stands as a row or a tile: navy on a round cream background, as on the salon's web
+     page (components/ServiceRow.tsx). Only there: cream is no highlight, and never a button. */
+  --color-service: #ffe2c2;
+  --color-service-ink: #0a1f44;
   --color-good: #3ddc97;
   --color-warn: #fbbf24;
   --color-bad: #ff8a8a;
@@ -72,4 +76,43 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+/* Every tick box in the app: the real checkbox (keyboard and screen readers as always), drawn in our colours, 24 px. Navy
+   with a clear edge when empty; the brand's blue with a navy tick when ticked. In forced colours the phone draws its own. */
+@layer components {
+  .tick {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    border: 2px solid var(--color-muted);
+    border-radius: 6px;
+    background: var(--color-bg);
+  }
+  .tick:checked {
+    border-color: var(--color-brand);
+    background: var(--color-brand);
+  }
+  .tick:checked::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: var(--color-brand-ink);
+    clip-path: polygon(10% 52%, 22% 40%, 40% 58%, 78% 18%, 90% 30%, 40% 82%);
+  }
+  .tick:disabled:not(:checked) {
+    border-color: var(--color-edge);
+  }
+  @media (forced-colors: active) {
+    .tick {
+      appearance: auto;
+    }
+    .tick:checked::before {
+      content: none;
+    }
+  }
 }

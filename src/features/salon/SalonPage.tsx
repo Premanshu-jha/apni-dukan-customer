@@ -11,11 +11,12 @@ import { clock12, dateTimeIst, dayLabel, weekdayName } from '../../lib/ist'
 import { offerWhen, ratingText } from '../../lib/salonCard'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { LevelAndKind, SalonPhoto } from './SalonList'
 import { PhotoViewer, SalonGallery } from './SalonGallery'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
+import { serviceRowLook } from '../../lib/serviceRowLook'
 import { tagText } from '../../lib/ratings'
 import { Hint } from '../guide/Hint'
 import { isApiError } from '../../api/errors'
@@ -38,7 +39,7 @@ import { useLanguage } from '../../i18n'
 import { LineIcon } from '../../components/LineIcon'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
-function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
+function DatedPrice({ price, when, quiet }: { price: OfferPrice; when: string; quiet: boolean }) {
   const t = useT()
   const now = rupees(price.offerPricePaise, price.priceIsFrom)
   const [before, after = ''] = t('salon.priceOn', { when, price: '\u0000' }).split('\u0000')
@@ -48,8 +49,9 @@ function DatedPrice({ price, when }: { price: OfferPrice; when: string }) {
       {before}
       {was ? (
         <>
-          <span aria-hidden>
-            <s>{was}</s> {now}
+          {/* The two prices stay together: the line breaks before them, not between them */}
+          <span aria-hidden className="inline-block">
+            <s>{was}</s> <span className={`font-bold ${quiet ? '' : 'text-accent'}`}>{now}</span>
           </span>
           <span className="sr-only">{t('salon.wasNow', { was, now })}</span>
         </>
@@ -449,28 +451,25 @@ export function SalonPage() {
               return (
                 <li key={x.id}>
                   <label
-                    className={`flex min-h-14 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-4 py-3 ${on ? 'border-brand bg-brand/10' : 'border-line bg-surface'} ${full ? 'opacity-50' : ''}`}
+                    className={`flex min-h-14 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl ${serviceRowLook(on, full)}`}
                   >
                     <input
                       type="checkbox"
                       checked={on}
                       disabled={full}
                       onChange={() => toggleService(x.id)}
-                      className="h-5 w-5 accent-[var(--color-brand)]"
+                      className="tick"
                     />
-                    <ServiceIcon service={x} size={22} className="text-link" />
-                    <span className="flex-1">
-                      <span className="block font-medium">{serviceName(x.name)}</span>
-                      <span className="text-sm text-muted">{duration(x.durationMinutes)}</span>
-                    </span>
+                    <ServiceCircle service={x} quiet={full} />
+                    <ServiceText name={serviceName(x.name)} quiet={full}>{duration(x.durationMinutes)}</ServiceText>
                     {/* Today's price; an offer's price, for its days and hours, is on the line under it */}
                     <span className="ml-auto text-right">
-                      <span aria-hidden={at ? true : undefined} className="font-semibold">{rupees(x.pricePaise, x.priceIsFrom)}</span>
+                      <span aria-hidden={at ? true : undefined}><ServicePrice quiet={full}>{rupees(x.pricePaise, x.priceIsFrom)}</ServicePrice></span>
                       {at && <span className="sr-only">{t('salon.todayPrice', { price: rupees(x.pricePaise, x.priceIsFrom) })}</span>}
                     </span>
                     {at && (
                       <span className="block basis-full text-right">
-                        <DatedPrice price={at} when={offerWhen(offer!)} />
+                        <DatedPrice price={at} when={offerWhen(offer!)} quiet={full} />
                         <LowestLine price={at} beside />
                       </span>
                     )}
