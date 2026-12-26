@@ -33,6 +33,15 @@ export function NoPhoto({ name }: { name: string }) {
   )
 }
 
+/** The same in one tile of a block of photos, filling it. In px: a tile doesn't grow with the text. */
+export function NoPhotoTile({ name }: { name: string }) {
+  return (
+    <span aria-hidden data-no-photo className="absolute inset-0 flex items-center justify-center bg-linear-165 from-brand-deep to-raised font-display text-[48px] leading-none font-bold text-ink">
+      {initials(name)}
+    </span>
+  )
+}
+
 /** A salon's small square picture (Saved salons, Pick a time from a link), its first letters when it has none. */
 export function SmallPhoto({ url, name }: { url: string | null; name: string }) {
   return (

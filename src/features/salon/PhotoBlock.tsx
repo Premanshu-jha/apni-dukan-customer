@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { LineIcon } from '../../components/LineIcon'
-import { initials, NoPhoto } from '../../components/look'
+import { NoPhoto, NoPhotoTile } from '../../components/look'
 import { useT } from '../../i18n'
 import type { SalonDetails } from '../../api/types'
 
@@ -48,7 +48,7 @@ export function PhotoBlock({ photos, name, onOpen }: { photos: SalonPhoto[]; nam
           aria-label={t(p.where === 'outside' ? 'look.photoOutside' : 'look.photoInside', { at: i + 1, total: photos.length })}
           className={`relative block min-h-0 min-w-0 overflow-hidden bg-raised focus-visible:z-10 ${i === 0 ? first : ''}`}
         >
-          <Tile photo={p} first={i === 0} instead={p.where === 'outside' ? <Letters name={name} /> : <Missing />} />
+          <Tile photo={p} first={i === 0} instead={p.where === 'outside' ? <NoPhotoTile name={name} /> : <Missing />} />
         </button>
       ))}
     </div>
@@ -75,11 +75,6 @@ function Tile({ photo: p, first, instead }: { photo: SalonPhoto; first: boolean;
   )
 }
 
-const Letters = ({ name }: { name: string }) => (
-  <span aria-hidden data-no-photo className="absolute inset-0 flex items-center justify-center bg-linear-165 from-brand-deep to-raised font-display text-[48px] leading-none font-bold text-ink">
-    {initials(name)}
-  </span>
-)
 const Missing = () => (
   <span aria-hidden className="absolute inset-0 flex items-center justify-center text-muted">
     <LineIcon name="image" size={28} />
