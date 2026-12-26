@@ -6,6 +6,7 @@ import { Banner, Button, Loading, Page } from '../../components/ui'
 import { addDays, dayLabel, longDay, todayIst, timeIst } from '../../lib/ist'
 import type { LinkDayState } from '../../lib/linkDay'
 import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
+import { personOf } from '../../lib/askedFor'
 import { duration, rupees } from '../../lib/money'
 import { useNow } from '../../lib/useNow'
 import { takeHanded, useOpensAtTop, useSendOn } from '../../lib/nav'
@@ -14,6 +15,7 @@ import { useSalonSearch } from '../../store/salonSearch'
 import { DateChips, Legend, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
 import { BarberPicker, canChoose, onlyWoman, type Chosen } from './BarberPicker'
+import { PersonGone, type PersonChanged } from './PersonGone'
 import { useBarberChoice } from './useBarberChoice'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
@@ -36,6 +38,8 @@ interface CameWith {
   barberId?: string
   anyoneFree?: boolean
   barberGone?: string
+  /** Book was refused: somebody else is on that profile now */
+  personChanged?: PersonChanged
   linkDay?: LinkDayState
 }
 
@@ -92,21 +96,25 @@ export function BookTime() {
   const alone = onlyWoman(list.data)
   const open = ready && barber === null && !draft.anyone && link === null
   const women = asksWomen ? (listed?.barbers.filter((b) => b.woman && !out.includes(b.id)) ?? []) : []
-  const forThem = open && listed ? ((alone && !out.includes(alone.id) ? alone : null) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
+  // Whom they chose isn't there any more: they choose again themselves, never "Anyone" in silence (with "Women staff" on: another woman)
+  const [chosenNow, setChosenNow] = useState(false)
+  const changedTo = gone?.changed ?? (chosenNow ? null : (cameWith?.personChanged ?? null))
+  const chooseAgain = ready && barber === null && !draft.anyone && (changedTo !== null || gone?.why === 'notWoman')
+  const forThem = open && listed && (asksWomen || !chooseAgain) ? ((alone && !out.includes(alone.id) ? alone : null) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
   useEffect(() => {
-    if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds, ...(forThem.woman ? { woman: true } : {}) })
+    if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds, ...(forThem.woman ? { woman: true } : {}), ...personOf(forThem) })
   }, [forThem, ready, draft?.serviceIds, pickBarber])
   // No woman told of for these services: they say themselves who they'd like, and see times only then
-  const undecided = asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0
+  const undecided = (asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0) || (chooseAgain && !asksWomen)
   const finding = asksWomen && open && (forThem !== null || list.isPending || list.isPlaceholderData)
   // Nor times while who works there can't be read: "Anyone" may be a man, and only they can say that it will do
+  const womanAsked = asksWomen || changedTo?.askedWoman === true || gone?.why === 'notWoman'
   const waits = undecided || finding || (open && unread)
   // His times are in: from now on a time that goes was taken by someone (declared after the times' own effects ran)
   useEffect(() => {
     if (!timesPending) switched.current = false
   }, [timesPending, barber?.id])
   // "The times below changed", for a screen reader: who they are of now (only after a tap on a card)
-  const [chosenNow, setChosenNow] = useState(false)
   function choose(next: Chosen | null) {
     // "Anyone" where nobody is chosen yet is a choice too
     if ((next?.id ?? null) === (barber?.id ?? null) && !waits) return
@@ -250,7 +258,9 @@ export function BookTime() {
       {link && link.asked < todayIst() && date === todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
       {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
       {gone?.why === 'notWoman' && <Banner tone="info">{t('barber.notToldWoman', { name: gone.name })}</Banner>}
-      {gone?.why === 'notWoman' ? null : gone && barber ? (
+      {changedTo ? (
+        <PersonGone gone={changedTo} told={list.data && !list.isFetching ? list.data.barbers.some((b) => b.id === changedTo.id && b.woman) : undefined} instead={barber?.name} />
+      ) : gone?.why === 'notWoman' ? null : gone && barber ? (
         // Somebody else was chosen for them already (the only woman, or a woman free that day)
         <Banner tone="info">{t('barber.onlyOther', { name: gone.name, now: barber.name })}</Banner>
       ) : gone && !waits ? (
@@ -286,7 +296,7 @@ export function BookTime() {
             : t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}
         </Banner>
       )}
-      {undecided && !listed!.barbers.some((b) => b.woman) && (
+      {undecided && womanAsked && listed && !listed.barbers.some((b) => b.woman) && (
         <div role="status" className="flex flex-col items-start rounded-xl border border-line bg-raised px-4 pt-3 pb-1 text-[0.9375rem] leading-snug">
           <p>{t('barber.noWoman', { service: picked.join(', ') })}</p>
           <Link to={`/salons/${id}`} className={TEXT_LINK}>
@@ -294,7 +304,7 @@ export function BookTime() {
           </Link>
         </div>
       )}
-      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={asksWomen} undecided={undecided || (open && unread)} />}
+      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={womanAsked} undecided={undecided || (open && unread)} />}
       {withBarbers && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}

@@ -2,6 +2,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { isApiError } from '../../api/errors'
 import { useSalonBarbers, useSlots } from '../../api/salons'
+import { personOf, samePerson } from '../../lib/askedFor'
+import type { PersonChanged } from './PersonGone'
 import type { ChosenBarber } from '../../store/bookingDraft'
 
 /**
@@ -11,6 +13,8 @@ import type { ChosenBarber } from '../../store/bookingDraft'
 export interface BarberGone {
   name: string
   why: 'gone' | 'notAll' | 'notWoman'
+  /** Another person is on that profile now */
+  changed?: PersonChanged
 }
 
 /**
@@ -39,11 +43,17 @@ export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onC
   const [out, setOut] = useState<string[]>([])
   const refused = chosen !== null && isApiError(slots.error, 'BARBER_NOT_AVAILABLE')
   const now = chosen === null ? undefined : list.data?.barbers.find((b) => b.id === chosen.id)
-  const notWoman = chosen?.woman === true && now !== undefined && !now.woman
+  const other = now !== undefined && !samePerson(now, chosen)
+  const notWoman = !other && chosen?.woman === true && now !== undefined && !now.woman
   const nowName = now?.name
   const unlisted = chosen !== null && list.data !== undefined && !list.data.barbers.some((b) => b.id === chosen.id)
 
   useEffect(() => {
+    if (chosen && other) {
+      setGone({ name: chosen.name, why: 'gone', changed: { name: chosen.name, now: nowName ?? '', id: chosen.id, askedWoman: chosen.woman === true || women } })
+      onChoose(null)
+      return
+    }
     if (chosen && notWoman) {
       setGone({ name: nowName ?? chosen.name, why: 'notWoman' })
       onChoose(null)
@@ -59,13 +69,15 @@ export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onC
       setOut((ids) => (ids.includes(chosen.id) ? ids : [...ids, chosen.id]))
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'barbers'] })
     }
-  }, [chosen, refused, unlisted, notWoman, nowName, serviceIds, onChoose, qc, salonId])
+  }, [chosen, refused, unlisted, other, notWoman, nowName, women, serviceIds, onChoose, qc, salonId])
 
   // A link ("Book again") may carry only his id, and a salon may correct a name: the list's name is the one shown
   const listed = list.data?.barbers.find((b) => b.id === chosen?.id)
   useEffect(() => {
-    if (chosen && listed && listed.name !== chosen.name && !notWoman) onChoose({ ...chosen, name: listed.name })
-  }, [chosen, listed, notWoman, onChoose])
+    if (!chosen || !listed || other || notWoman) return
+    // The number goes with the name on the screen; a choice made before there were numbers gets it here
+    if (listed.name !== chosen.name || (chosen.person === undefined && listed.person !== undefined)) onChoose({ ...chosen, name: listed.name, ...personOf(listed) })
+  }, [chosen, listed, other, notWoman, onChoose])
 
   return { list, unread: women && list.isError && !list.data && !isApiError(list.error, 'NO_BARBER_FOR_SERVICES'), out, gone, clearGone: () => setGone(null), timesPending: slots.isPending }
 }

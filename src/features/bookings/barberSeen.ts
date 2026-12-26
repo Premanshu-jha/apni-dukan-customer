@@ -1,3 +1,4 @@
+import type { Who } from '../../lib/askedFor'
 import { storage } from '../../lib/storage'
 
 /**
@@ -14,6 +15,9 @@ function read(userId: string): Seen {
   const saved = storage.getJson<unknown>(key(userId))
   return Array.isArray(saved) ? (saved as Seen).filter((s) => s && typeof s.booking === 'string' && typeof s.barber === 'string') : []
 }
+
+/** One key for one human being: a profile's first person is its id alone, as it was kept before there were numbers. */
+export const seenAs = (who: Who): string => (who.person === undefined || who.person === 1 ? who.id : `${who.id}#${who.person}`)
 
 /** The card is shown with this barber: true when an earlier change of this booking was shown with someone else. */
 export function changedAgain(userId: string, booking: string, barber: string): boolean {

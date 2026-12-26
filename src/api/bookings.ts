@@ -1,3 +1,4 @@
+import { personOf, samePerson } from '../lib/askedFor'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { cancelIsLate, countedLate } from '../features/bookings/lateCancel'
@@ -175,8 +176,8 @@ async function orFindOut<T>(id: string, change: () => Promise<T>, done: (now: Bo
 const mayHaveChanged = (e: unknown): boolean => e instanceof ApiError && !e.nothingSent
 
 /** The booking is at this time now, with this barber when one was asked for. */
-export const movedThere = (b: Booking, startAt: string, staffId?: string | null): boolean =>
-  Date.parse(b.startsAt) === Date.parse(startAt) && (!staffId || b.barber?.id === staffId)
+export const movedThere = (b: Booking, startAt: string, staffId?: string | null, person?: number): boolean =>
+  Date.parse(b.startsAt) === Date.parse(startAt) && (!staffId || samePerson(b.barber, { id: staffId, person }))
 
 /** After any change: bookings and the salon's free times are stale. */
 function useRefreshAfterChange() {
@@ -196,7 +197,7 @@ function useRefreshSlotsOnTaken() {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
     }
     // He left, or no longer does these services: who can be chosen is read again too
-    if (error instanceof ApiError && error.code === 'BARBER_NOT_AVAILABLE') {
+    if (error instanceof ApiError && (error.code === 'BARBER_NOT_AVAILABLE' || error.code === 'PERSON_CHANGED')) {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'barbers'] })
     }
@@ -226,6 +227,8 @@ export function useBook() {
       expectedPriceIsFrom: boolean
       /** Only this barber (409 SLOT_TAKEN, BARBER_NOT_AVAILABLE); none: anyone */
       staffId?: string | null
+      /** The number that stood beside that name: another person there now is 409 PERSON_CHANGED, nothing booked */
+      person?: number
     }) =>
       api<Booking>('POST', '/api/v1/bookings', {
         // Only when on: a backend from before V33 refuses an unknown field, so "off" is sent as nothing at all
@@ -236,7 +239,7 @@ export function useBook() {
           ...(v.earlierAlert ? { earlierAlert: true } : {}),
           expectedPricePaise: v.expectedPricePaise,
           expectedPriceIsFrom: v.expectedPriceIsFrom,
-          ...(v.staffId ? { staffId: v.staffId } : {}),
+          ...(v.staffId ? { staffId: v.staffId, ...personOf({ id: v.staffId, person: v.person }) } : {}),
         },
         headers: { 'Idempotency-Key': v.idempotencyKey },
       }),
@@ -257,11 +260,11 @@ export function useKeepBarber() {
   const refresh = useRefreshAfterChange()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { id: string; barberId: string }) =>
+    mutationFn: (v: { id: string; barberId: string; person?: number }) =>
       orFindOut(
         v.id,
-        () => api<Booking>('POST', `/api/v1/bookings/${v.id}/keep-barber`, { body: { barberId: v.barberId } }),
-        (now) => (!now.barberChanged && now.barber?.id === v.barberId ? now : null),
+        () => api<Booking>('POST', `/api/v1/bookings/${v.id}/keep-barber`, { body: { barberId: v.barberId, ...personOf({ id: v.barberId, person: v.person }) } }),
+        (now) => (!now.barberChanged && samePerson(now.barber, { id: v.barberId, person: v.person }) ? now : null),
       ),
     onSuccess: refresh,
     onError: (e, v) => {
@@ -382,15 +385,15 @@ export function useMoveBooking() {
      * person's name herself, for this move. Only while the salon's change of person waits for her answer: without it a new time is no
      * yes to the new person (an older server refuses the field)
      */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; person?: number; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
       orFindOut(
         v.id,
         () =>
           api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
             // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
-            body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.staffId && v.byName ? { byName: true } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
+            body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId, ...personOf({ id: v.staffId, person: v.person }) } : {}), ...(v.staffId && v.byName ? { byName: true } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
           }),
-        (now) => (movedThere(now, v.startAt, v.staffId) ? now : null),
+        (now) => (movedThere(now, v.startAt, v.staffId, v.person) ? now : null),
       ),
     onSuccess: refresh,
     onError: (e, v) => {

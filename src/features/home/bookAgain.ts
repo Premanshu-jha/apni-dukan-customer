@@ -1,5 +1,5 @@
 import type { Booking } from '../../api/types'
-import { canStillAsk } from '../../lib/askedFor'
+import { canStillAsk, personOf } from '../../lib/askedFor'
 
 type Asked = Pick<Booking, 'barber' | 'requestedBarber' | 'barberChanged' | 'choseWoman'>
 
@@ -17,6 +17,6 @@ export function bookAgainLink(b: Pick<Booking, 'salonId' | 'services'> & Asked):
  * His name goes beside the link (never in an address), to say so if he can't be booked there any more; and whether a woman was chosen:
  * that profile may be somebody else's since.
  */
-export function bookAgainState(b: Asked): { barberName?: string; woman?: boolean } {
-  return canStillAsk(b) ? { barberName: b.requestedBarber!.name, ...(b.choseWoman ? { woman: true } : {}) } : {}
+export function bookAgainState(b: Asked): { barberName?: string; woman?: boolean; person?: number } {
+  return canStillAsk(b) ? { barberName: b.requestedBarber!.name, ...(b.choseWoman ? { woman: true } : {}), ...personOf(b.requestedBarber) } : {}
 }

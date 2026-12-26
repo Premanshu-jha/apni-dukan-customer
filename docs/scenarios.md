@@ -1637,7 +1637,18 @@ NY is `e2e/not-a-yes.spec.ts`.
 | NY3 | Earlier time | The time is another woman's | `with` = hers | She is named on the button | NY "another woman's…" | OK-tested on the fake |
 | NY4 | Move | Which person is her own choice | `byName` only after a tap on the name, and only while unanswered | — | NY "Move: only a person she taps…" | OK-tested on the fake |
 | NY5 | Move | The profile becomes another person while the times are open | `/barbers` with another name | The booking is read again; nobody is chosen under the new name | NY "Move: that profile…" | OK-tested on the fake |
-| NY6 | Pick a time, Confirm, Book again | Chosen as a woman, and the salon doesn't say so of that profile any more | `/barbers` without `woman` | "The salon hasn't told us that Raju is a woman."; not chosen, nothing booked. Changed in the second between Confirm's reading and "Book now": the server books that profile | NY (2) | OK-tested; the last second open |
+| NY6 | Pick a time, Confirm, Book again | Chosen as a woman, and the salon doesn't say so of that profile any more | `/barbers` without `woman` | "The salon hasn't told us that Raju is a woman."; not chosen, nothing booked. In the last second: WP3 | NY (2) | OK-tested on the fake |
 | NY7 | Booking | A woman was chosen, and the one it is with now isn't told of as one | `womanNotTold` | The line under "You chose Lakshmi."; gone after "Keep it"; never for another woman | NY (3) | OK-tested on the fake |
 | NY8 | Home | Booked after a search or with a filter on | — | Home starts afresh with the booking on top; back without booking, the search stays | NY "Home after booking…" | OK-tested |
 | NY9 | Help | The six questions Kabir found missing | — | Two or three lines each, with the buttons' own names | unit guideHelp | OK-tested |
+
+## Which person — 2026-12-27 (Sneha's last check; backend: "Which person"; goes live first)
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| WP1 | Move | Her booking was given to Ravi, then Lakshmi's place to Raju | `requestedBarber.person` 1, the list has 2 | Never "Another time with Lakshmi". Move: "Lakshmi can't be booked here any more. Raju is there now.", nobody chosen, no times; Raju only after a tap on his name | NY "given to Ravi, then…" (2) | OK-tested on the fake |
+| WP2 | Earlier time | An old message about Lakshmi's time; or the time is of the person the booking is with now | link `with`, `person` | "First choose below who serves you.", no button in either name | NY "an old message…" (2), "the very person…" | OK-tested on the fake |
+| WP3 | Confirm, Move, "Keep it" | The place becomes somebody else's at that very moment | 409 `PERSON_CHANGED` | Nothing booked, moved or kept; who it is now, and they choose again | NY "Book now while…", "Move while…", "Keep it…" | OK-tested on the fake |
+| WP4 | Salon page | "Book with Lakshmi" on a page left open | the list has another number | Pick a time says it, nobody is chosen | NY "Book with Lakshmi…" | OK-tested on the fake |
+| WP5 | Pick a time, Move | A corrected name | the same number | Chosen as before, nothing said | NY "a corrected name…" | OK-tested on the fake |
+| WP6 | Move | "Anyone" tapped where a person not chosen as a woman was changed | `anyone: true` | The question is over | NY "\"Anyone\", tapped…" | OK-tested on the fake |

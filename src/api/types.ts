@@ -313,6 +313,8 @@ export interface BarberCard {
   freeThatDay: boolean | null
   /** The salon says she is a woman, with her yes; false says nothing. Missing from older backends. */
   woman?: boolean
+  /** Which person this profile is: the same id with another number is somebody else (lib/askedFor.ts). Missing from older backends. */
+  person?: number
 }
 
 /**
@@ -329,6 +331,8 @@ export interface BarberShown {
   id: string
   name: string
   photoUrl: string | null
+  /** As BarberCard's */
+  person?: number
 }
 
 export interface Slot {

@@ -979,6 +979,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **Which person a profile is** (Sneha's L1 and L2; needs the backend's `person` and 409 `PERSON_CHANGED`, backend first): a salon can put somebody
+  else on a profile, so the id alone is nobody. The app keeps the number beside the name they saw (`lib/askedFor.ts`) and sends it whenever it
+  books, moves or keeps with a named person. Another person there by now: nothing is booked, "Lakshmi can't be booked here any more. Raju is
+  there now.", whether the salon told us that he is a woman, and nobody is chosen until they choose (`salon/PersonGone.tsx`). While a change
+  waits for her answer, "An earlier time" never offers the person the booking is with. Three Help answers put right.
 - **After Kabir's last walk** (needs the backend's "After Kabir's walk": `byName`, `womanNotTold`, `with` in the earlier-time link; backend first):
   - **A new time is no yes to a new person.** While the salon's change of person waits for an answer, "An earlier time opened" names on its button
     whose time it is ("Move to 11:30 AM with Lakshmi") and books her; without a name, or when she can't be booked, there is no button: "First

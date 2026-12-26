@@ -24,6 +24,7 @@ import { SalonSays } from './SalonSays'
 import { WhoWorks } from './WhoWorks'
 import { WomenStaff } from './WomenStaff'
 import { useT } from '../../i18n'
+import { personOf, samePerson } from '../../lib/askedFor'
 import { serviceName } from '../../lib/serviceName'
 import { serviceRowLook } from '../../lib/serviceRowLook'
 import { isApiError } from '../../api/errors'
@@ -119,9 +120,10 @@ export function SalonPage() {
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
   const againBarber = params.get('barber')
-  const againState = useLocation().state as { barberName?: string; woman?: boolean } | null
+  const againState = useLocation().state as { barberName?: string; woman?: boolean; person?: number } | null
   const againName = againState?.barberName ?? ''
   const againWoman = againState?.woman === true
+  const againPerson = againState?.person
   const arrived = useLocation().state as { fromMessage?: boolean } | null
   const hereState = useRef(arrived)
   useEffect(() => {
@@ -173,10 +175,10 @@ export function SalonPage() {
     const picked = again.split(',').filter((x) => offered.has(x))
     // None still offered: keep whatever the person had picked here. The barber asked for then comes along; Pick a time
     // shows him chosen, or says he can't be booked here any more
-    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked, ...(againWoman ? { woman: true } : {}) } : null)
+    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked, ...(againWoman ? { woman: true } : {}), ...personOf({ id: againBarber, person: againPerson }) } : null)
     // The card of the same message stays in the address
     setParams((p) => { p.delete('services'); p.delete('barber'); return p }, { replace: true, state: hereState.current })
-  }, [again, againBarber, againName, againWoman, id, services.data, setParams])
+  }, [again, againBarber, againName, againWoman, againPerson, id, services.data, setParams])
 
   // An offer message: the services it covers picked (those still offered; one for every service picks nothing),
   // then the link's part goes, as above
@@ -287,7 +289,9 @@ export function SalonPage() {
   const stopped = state === undefined ? salon.data.messagesStopped : state === 'STOPPED'
   const s = stopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
-  const withWhom = draft?.salonId === id ? (draft.barber ?? null) : null
+  // Somebody else on that profile by now: not said here under the old name; Pick a time says it
+  const chosenBefore = draft?.salonId === id ? (draft.barber ?? null) : null
+  const withWhom = chosenBefore && s.people?.some((p) => p.id === chosenBefore.id && !samePerson(p, chosenBefore)) ? null : chosenBefore
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
   // With the chosen services' offer prices (only one offer's together, so the sum can really be had): "from", as an
@@ -530,13 +534,13 @@ export function SalonPage() {
       />
       <WhoWorks
         people={s.people ?? []}
-        chosen={draft?.salonId === id ? (draft.barber?.id ?? null) : null}
+        chosen={withWhom?.id ?? null}
         onBook={
           blocked || services.data.length === 0
             ? null
             : (p) => {
                 // Chosen before any service: whether they do what is ticked is checked in Pick a time
-                pickBarber({ id: p.id, name: p.name, services: [] })
+                pickBarber({ id: p.id, name: p.name, services: [], ...(p.woman ? { woman: true } : {}), ...personOf(p) })
                 window.setTimeout(toServicesNow, 0)
               }
         }

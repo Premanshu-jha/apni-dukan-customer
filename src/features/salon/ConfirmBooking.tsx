@@ -24,6 +24,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { phoneText, TEXT_LINK } from '../../components/look'
 import { kmBetween, kmText } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
+import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
 import { forgetCard } from './place'
 
@@ -112,7 +113,9 @@ export function ConfirmBooking() {
   useEffect(() => {
     if (chosenWoman) void refetchBarbers()
   }, [chosenWoman, refetchBarbers])
-  const notWoman = chosenWoman !== null && barbers.data?.barbers.some((b) => b.id === chosenWoman && !b.woman) === true
+  const reading = chosenWoman !== null && barbers.isFetching
+  const listed = barbers.data?.barbers.find((b) => b.id === draft?.barber?.id)
+  const notWoman = draft?.salonId === id && listed !== undefined && (!samePerson(listed, draft.barber) || (chosenWoman !== null && !listed.woman))
   useEffect(() => {
     if (!notWoman || leaving) return
     setLeaving(true)
@@ -197,7 +200,7 @@ export function ConfirmBooking() {
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)
 
   // Prices read again after PRICE_CHANGED: until they arrive, what is on screen is the old price
-  const rereading = priceChanged && (slots.isFetching || services.isFetching)
+  const rereading = reading || (priceChanged && (slots.isFetching || services.isFetching))
 
   function submit() {
     if (!draft?.startAt || rereading) return
@@ -205,7 +208,7 @@ export function ConfirmBooking() {
     setPriceChanged(false)
     book.mutate(
       // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, expectedPriceIsFrom: isFrom, staffId: draft.barber?.id ?? null },
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, expectedPriceIsFrom: isFrom, staffId: draft.barber?.id ?? null, ...personOf(draft.barber) },
       {
         onSuccess: (booking) => {
           setLeaving(true)
@@ -222,6 +225,16 @@ export function ConfirmBooking() {
             newAttempt()
             // The barber stays chosen; that screen says his time went, with both ways on
             backWith(navigate, `/salons/${id}/book`, { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) })
+            return
+          }
+          if (draft.barber && isApiError(e, 'PERSON_CHANGED')) {
+            // Another person has that profile since: nothing is booked, and they choose again
+            setLeaving(true)
+            const was = draft.barber
+            pickBarber(null)
+            pickSlot(null)
+            newAttempt()
+            backWith(navigate, `/salons/${id}/book`, { personChanged: { name: was.name, now: String(e.details.name ?? ''), id: was.id, askedWoman: was.woman === true } })
             return
           }
           if (draft.barber && isApiError(e, 'BARBER_NOT_AVAILABLE')) {

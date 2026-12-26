@@ -36,6 +36,8 @@ export interface ChosenBarber {
   services?: string[]
   /** Told of as a woman when chosen: once the salon doesn't say so any more (a new person on that profile), nobody is chosen */
   woman?: boolean
+  /** Which person the profile was when they saw the name (sent with the booking: somebody else there by now, and nothing is booked) */
+  person?: number
 }
 
 export interface CancelTerms {

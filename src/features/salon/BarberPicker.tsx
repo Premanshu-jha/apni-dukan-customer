@@ -6,6 +6,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
+import { personOf } from '../../lib/askedFor'
 import { firstLetter } from '../../lib/firstLetter'
 import { useTightScreen } from '../../lib/textSize'
 
@@ -163,6 +164,8 @@ export interface Chosen {
   name: string
   /** The salon told us that she is a woman */
   woman?: boolean
+  /** Which person the profile is */
+  person?: number
 }
 
 /**
@@ -249,7 +252,8 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
 
   const { barbers } = list.data
   // Asked for a woman and none was told of: even one man alone is shown, never booked without a word
-  if (!canChoose(list.data) && !(women && barbers.length > 0)) return null
+  // Nor one who came in the place of somebody they chose
+  if (!canChoose(list.data) && !((women || undecided) && barbers.length > 0)) return null
   const alone = barbers.length === 1
   const first = women ? barbers.filter((b) => b.woman) : []
   const others = women ? barbers.filter((b) => !b.woman) : barbers
@@ -277,7 +281,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
   )
   function pick(b: Barber | null) {
     setSeeAll(false)
-    onChoose(b ? { id: b.id, name: b.name, ...(b.woman ? { woman: true } : {}) } : null)
+    onChoose(b ? { id: b.id, name: b.name, ...(b.woman ? { woman: true } : {}), ...personOf(b) } : null)
   }
 
   return (

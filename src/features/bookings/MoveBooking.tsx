@@ -5,7 +5,7 @@ import { useSalon, useSalonBarbers, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
-import { canStillAsk } from '../../lib/askedFor'
+import { canStillAsk, personOf, samePerson } from '../../lib/askedFor'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { backWith } from '../../lib/nav'
@@ -15,6 +15,7 @@ import { isCut, LowestLine, WasNow } from '../salon/price'
 import { slotPriceOf, type ChosenBarber, type SlotPrice } from '../../store/bookingDraft'
 import { DateChips, Legend, SlotGrid } from '../salon/SlotGrid'
 import { BarberPicker, canChoose, onlyWoman, type Chosen } from '../salon/BarberPicker'
+import { PersonGone, type PersonChanged } from '../salon/PersonGone'
 import { useBarberChoice } from '../salon/useBarberChoice'
 import { useDayLoads } from '../salon/useDayLoads'
 
@@ -54,7 +55,7 @@ export function MoveBooking() {
   const start = loaded?.requestedBarber && goneName === null
     ? loaded.barberChanged || asked === loaded.requestedBarber.id ? loaded.requestedBarber : (loaded.barber ?? loaded.requestedBarber)
     : null
-  const barber: ChosenBarber | null = pick ? pick.barber : start ? { id: start.id, name: start.name } : null
+  const barber: ChosenBarber | null = pick ? pick.barber : start ? { id: start.id, name: start.name, ...personOf(start), ...(loaded?.barberChanged && loaded.choseWoman ? { woman: true } : {}) } : null
   const chooseBarber = useCallback((next: ChosenBarber | null) => setPick({ barber: next, tapped: next !== null }), [])
   const readAgain = booking.refetch
   const replaced = useCallback((next: ChosenBarber | null) => {
@@ -83,12 +84,16 @@ export function MoveBooking() {
   const herself = list.isPlaceholderData ? undefined : list.data?.barbers.filter((x) => x.woman && !out.includes(x.id))
   const instead = fellAway ? (herself?.find((x) => x.freeThatDay) ?? herself?.[0] ?? null) : null
   useEffect(() => {
-    if (instead) setPick({ barber: { id: instead.id, name: instead.name }, byApp: true })
+    if (instead) setPick({ barber: { id: instead.id, name: instead.name, woman: true, ...personOf(instead) }, byApp: true })
   }, [instead])
+  // Somebody else is on that profile: found in the list, said by the booking itself, or the server's answer to Move
+  const [refused, setRefused] = useState<PersonChanged | null>(null)
+  const changedTo: PersonChanged | null = refused ?? gone?.changed ?? (goneName !== null && loaded?.barber && (!pick || pick.byApp) ? { name: goneName, now: loaded.barber.name, id: loaded.barber.id, askedWoman: women } : null)
   // Who can't be asked for any more, until they choose somebody themselves
   const left = (gone?.why === 'notWoman' ? null : gone?.name) ?? (!pick || pick.byApp ? goneName : null)
   // No woman left, or who works there can't be read: nobody is chosen until she says who. While it is read: no times
-  const undecided = fellAway && (herself !== undefined ? herself.length === 0 : unread)
+  const chooseAgain = !women && changedTo !== null && barber === null && !(pick && !pick.byApp)
+  const undecided = chooseAgain || (fellAway && (herself !== undefined ? herself.length === 0 : unread))
   const finding = fellAway && !undecided
   useEffect(() => {
     if (!timesPending) switched.current = false
@@ -106,7 +111,7 @@ export function MoveBooking() {
 
   // The answer of a move was lost, and the booking says now that it stands at that time: as if the answer had come
   const wanted = move.variables
-  const movedAfterAll = isApiError(move.error, 'NO_ANSWER') && loaded !== undefined && wanted !== undefined && movedThere(loaded, wanted.startAt, wanted.staffId)
+  const movedAfterAll = isApiError(move.error, 'NO_ANSWER') && loaded !== undefined && wanted !== undefined && movedThere(loaded, wanted.startAt, wanted.staffId, wanted.person)
   useEffect(() => {
     if (movedAfterAll) backWith(navigate, `/bookings/${id}`, { movedTo: loaded!.startsAt })
   }, [movedAfterAll, navigate, id, loaded])
@@ -140,19 +145,20 @@ export function MoveBooking() {
   const day = date ?? dateOfIst(b.startsAt)
   // The booking's own time isn't a move with the barber it has (or with Anyone, who would be him again); with another
   // barber it is
-  const withHim = barber === null || !b.barber || barber.id === b.barber.id
+  const withHim = barber === null || !b.barber || samePerson(barber, b.barber)
 
   const otherWoman = (women && barber && herself?.some((x) => x.id === barber.id) && herself.find((x) => x.id !== barber.id && x.freeThatDay)) || null
   // Nothing is asked for on a day with no time to choose
   const anyTime = (slots.data?.starts ?? []).some((s) => !withHim || s.startAt !== b.startsAt)
 
   function choose(next: Chosen | null) {
-    if ((next?.id ?? null) === (barber?.id ?? null) && !pick?.byApp && !fellAway) return
+    if ((next?.id ?? null) === (barber?.id ?? null) && !pick?.byApp && !fellAway && !undecided) return
     switched.current = true
     setTaken(false)
     setChosenNow(true)
     move.reset()
     clearGone()
+    setRefused(null)
     chooseBarber(next)
   }
 
@@ -172,11 +178,17 @@ export function MoveBooking() {
           onClick={() =>
             !rereading &&
             move.mutate(
-              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, anyone, byName: b.barberChanged === true && pick?.tapped === true, expectedPricePaise: newTotal },
+              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, ...personOf(barber), anyone, byName: b.barberChanged === true && pick?.tapped === true, expectedPricePaise: newTotal },
               {
                 // The booking page says it worked ("Moved to Tue 2 Dec, 5:30 PM"), at the top, in focus
                 onSuccess: (moved) => backWith(navigate, `/bookings/${id}`, { movedTo: moved.startsAt }),
                 onError: (e) => {
+                  if (barber && isApiError(e, 'PERSON_CHANGED')) {
+                    setStartAt(null)
+                    setRefused({ name: barber.name, now: String(e.details.name ?? ''), id: barber.id, askedWoman: women || barber.woman === true })
+                    setPick({ barber: null, byApp: true })
+                    void booking.refetch()
+                  }
                   if (isApiError(e, 'SLOT_TAKEN') || isApiError(e, 'BARBER_NOT_AVAILABLE')) setStartAt(null)
                 },
               },
@@ -234,7 +246,7 @@ export function MoveBooking() {
         </div>
       )}
       {taken && !startAt && !move.isError && <Banner tone="warn">{t('bookings.timeNotFree')}</Banner>}
-      {move.isError && (
+      {move.isError && !isApiError(move.error, 'PERSON_CHANGED') && (
         <Banner tone="bad">
           {isApiError(move.error, 'SLOT_TAKEN')
             ? (barber ? t('barber.taken', { name: barber.name }) : t('bookings.slotTaken'))
@@ -244,9 +256,12 @@ export function MoveBooking() {
         </Banner>
       )}
       {gone?.why === 'notWoman' && <Banner tone="info">{t('barber.notToldWoman', { name: gone.name })}</Banner>}
-      {left && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: left, now: barber.name }) : t('barber.gone', { name: left })}</Banner>}
-      {left && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
-      <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women} undecided={undecided} />
+      {changedTo && (barber === null || !pick || pick.byApp) && (
+        <PersonGone gone={changedTo} told={list.data && !list.isFetching ? list.data.barbers.some((x) => x.id === changedTo.id && x.woman) : undefined} instead={barber?.name} />
+      )}
+      {left && !changedTo && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: left, now: barber.name }) : t('barber.gone', { name: left })}</Banner>}
+      {left && women && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
+      <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women || changedTo?.askedWoman === true} undecided={undecided} />
       {canChoose(list.data) && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}

@@ -112,7 +112,7 @@ for (const others of [true, false]) {
     await change.getByRole('button', { name: 'Move to another time' }).click()
     if (others) {
       await expect(who(page).getByRole('button', { name: /Fatima/ })).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByText("Lakshmi can't do this here now. Fatima can.")).toBeVisible()
+      await expect(page.getByText("Lakshmi can't be booked here any more. Raju is there now. The salon hasn't told us that Raju is a woman. We chose Fatima for you. You can choose somebody else.")).toBeVisible()
     } else {
       await expect(page.getByText("The salon hasn't told us of a woman who does", { exact: false })).toBeVisible()
       await expect(who(page).locator('[aria-pressed="true"]')).toHaveCount(0)

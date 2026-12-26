@@ -6,7 +6,7 @@ import { useSalonBarbers, useSlots } from '../../api/salons'
 import type { Booking } from '../../api/types'
 import { Banner, Button, Card, Loading } from '../../components/ui'
 import { useT } from '../../i18n'
-import { canStillAsk } from '../../lib/askedFor'
+import { personOf, samePerson } from '../../lib/askedFor'
 import { dateOfIst, dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
 
 /**
@@ -14,10 +14,12 @@ import { dateOfIst, dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
  * from before doesn't say it). Moving is a yes to a time, never to a person: while the salon's change of person waits for an answer
  * (`changed`), it is offered only with a person named on the button; without one, she first chooses below who serves her.
  */
-export function EarlierTime({ booking: b, earlier, withId, changed, ref, onMoved, onFailed }: {
+export function EarlierTime({ booking: b, earlier, withId, person, changed, ref, onMoved, onFailed }: {
   booking: Booking
   earlier: string
   withId: string | null
+  /** Which person that profile was when the message was sent */
+  person: number | undefined
   changed: boolean
   ref: Ref<HTMLDivElement>
   onMoved: (startsAt: string) => void
@@ -33,13 +35,17 @@ export function EarlierTime({ booking: b, earlier, withId, changed, ref, onMoved
   const ids = withId !== null && open ? b.services.map((s) => s.serviceId) : []
   const barbers = useSalonBarbers(b.salonId, ids)
   const slots = useSlots(b.salonId, ids, dateOfIst(earlier), b.id, withId)
-  // The one she asked for by the name she knows; anybody else as the salon has them now
-  const listed = barbers.data?.barbers.find((x) => x.id === withId)
-  const name = withId !== null && canStillAsk(b) && b.requestedBarber?.id === withId ? b.requestedBarber.name : listed?.name
+  // The very person of the message, as the salon has them now. A link that doesn't say which person it was (from before) can't be told
+  // from somebody else on that profile, while she hasn't answered
+  const listed = barbers.data?.barbers.find((x) => withId !== null && samePerson(x, { id: withId, person }) && !(changed && person === undefined && x.person !== undefined))
+  // Whom it is with now is the question itself: never offered in one tap while it waits for her answer
+  const itself = changed && listed !== undefined && samePerson(listed, b.barber)
+  const name = listed?.name
   const reading = ids.length > 0 && (barbers.isPending || slots.isPending)
   // Still free, with somebody we can name
   const free = slots.data?.starts.some((s) => Date.parse(s.startAt) === Date.parse(earlier)) === true
-  const known = withId !== null && listed !== undefined && name !== undefined && free
+  const known = name !== undefined && free && !itself
+  const elsewhere = isApiError(move.error, 'PERSON_CHANGED')
   const taken = isApiError(move.error, 'SLOT_TAKEN') || isApiError(move.error, 'BARBER_NOT_AVAILABLE')
   const seeOthers = (text: string) => (
     <>
@@ -49,7 +55,7 @@ export function EarlierTime({ booking: b, earlier, withId, changed, ref, onMoved
       </Button>
     </>
   )
-  const chooseFirst = open && changed && !reading && !taken && !known
+  const chooseFirst = open && changed && !reading && !taken && (elsewhere || !known)
   return (
     <div ref={ref} tabIndex={-1} className="outline-none">
       <Card className="flex flex-col gap-3">
@@ -66,7 +72,10 @@ export function EarlierTime({ booking: b, earlier, withId, changed, ref, onMoved
           seeOthers(t('bookings.earlierTooSoon', { time, current }))
         ) : reading ? (
           <Loading />
-        ) : chooseFirst ? null : withId !== null && !known && !barbers.isError && !slots.isError ? (
+        ) : chooseFirst ? null : elsewhere || (withId !== null && listed === undefined && barbers.data) ? (
+          // Not there any more: nothing is said of the time, which may well be free with others
+          seeOthers(t('bookings.timeNotFree'))
+        ) : withId !== null && !known && !barbers.isError && !slots.isError ? (
           // Read, and it is gone since the message
           seeOthers(t('bookings.earlierTaken', { time, current }))
         ) : (
@@ -78,9 +87,9 @@ export function EarlierTime({ booking: b, earlier, withId, changed, ref, onMoved
               onClick={() =>
                 move.mutate(
                   known
-                    ? { id: b.id, salonId: b.salonId, startAt: earlier, staffId: withId, byName: changed }
+                    ? { id: b.id, salonId: b.salonId, startAt: earlier, staffId: withId, ...personOf(listed), byName: changed }
                     : // A booking that asked for someone is told of his freed times only: it stays with him
-                      { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null },
+                      { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null, ...(b.requestedBarber ? personOf(b.barber) : {}) },
                   { onSuccess: (moved) => onMoved(moved.startsAt), onError: onFailed },
                 )
               }

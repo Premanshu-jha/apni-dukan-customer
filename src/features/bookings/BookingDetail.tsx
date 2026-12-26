@@ -55,6 +55,7 @@ export function BookingDetail() {
   const earlier = earlierOffer(params.get('earlier'))
   // Whose time it is (a message from before doesn't say)
   const earlierWith = params.get('with')
+  const earlierPerson = Number(params.get('person')) || undefined
   // Opened from "How was your visit?"
   const toRate = params.get('rate') === '1'
   const booking = useBooking(id)
@@ -224,11 +225,12 @@ export function BookingDetail() {
 
       {offer && (
         <EarlierTime
-          key={`${earlier} ${earlierWith}`}
+          key={`${earlier} ${earlierWith} ${earlierPerson}`}
           ref={offerRef}
           booking={b}
           earlier={earlier}
           withId={earlierWith}
+          person={earlierPerson}
           changed={changed}
           onMoved={(startsAt) => {
             setNote(t('bookings.movedTo', { when: dateTimeIst(startsAt) }))
