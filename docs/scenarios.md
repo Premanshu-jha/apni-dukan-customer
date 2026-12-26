@@ -1635,7 +1635,7 @@ NY is `e2e/not-a-yes.spec.ts`.
 | NY1 | Earlier time | The salon changed her person, she hasn't answered; the time is of the one she asked for | link `&with=`; `/reschedule` `staffId`, `byName: true` | "An earlier time with Lakshmi: …", "Move to 11:30 AM with Lakshmi"; then it is with Lakshmi and the question is over | NY "the earlier time is Lakshmi's…" (2) | OK-tested on the fake |
 | NY2 | Earlier time | The same, the message names nobody (from before), she can't be booked, or the time is taken | no `with`; not in `/barbers`; not in the free times | "An earlier time opened. First choose below who serves you.", no Move button | NY (3) | OK-tested on the fake |
 | NY3 | Earlier time | The time is another woman's | `with` = hers | She is named on the button | NY "another woman's…" | OK-tested on the fake |
-| NY4 | Move | Which person is her own choice | `byName` only after a tap on the name, and only while unanswered | — | NY "Move: only a person she taps…" | OK-tested on the fake |
+| NY4 | Move | Which person is her own choice | `byName` after every tap on a name (WP7), never otherwise | — | NY "Move: only a person she taps…" | OK-tested on the fake |
 | NY5 | Move | The profile becomes another person while the times are open | `/barbers` with another name | The booking is read again; nobody is chosen under the new name | NY "Move: that profile…" | OK-tested on the fake |
 | NY6 | Pick a time, Confirm, Book again | Chosen as a woman, and the salon doesn't say so of that profile any more | `/barbers` without `woman` | "The salon hasn't told us that Raju is a woman."; not chosen, nothing booked. In the last second: WP3 | NY (2) | OK-tested on the fake |
 | NY7 | Booking | A woman was chosen, and the one it is with now isn't told of as one | `womanNotTold` | The line under "You chose Lakshmi."; gone after "Keep it"; never for another woman | NY (3) | OK-tested on the fake |
@@ -1643,6 +1643,8 @@ NY is `e2e/not-a-yes.spec.ts`.
 | NY9 | Help | The six questions Kabir found missing | — | Two or three lines each, with the buttons' own names | unit guideHelp | OK-tested |
 
 ## Which person — 2026-12-27 (Sneha's last check; backend: "Which person"; goes live first)
+
+WS is `e2e/which-person.spec.ts`.
 
 | # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
 |---|---|---|---|---|---|---|
@@ -1652,3 +1654,15 @@ NY is `e2e/not-a-yes.spec.ts`.
 | WP4 | Salon page | "Book with Lakshmi" on a page left open | the list has another number | Pick a time says it, nobody is chosen | NY "Book with Lakshmi…" | OK-tested on the fake |
 | WP5 | Pick a time, Move | A corrected name | the same number | Chosen as before, nothing said | NY "a corrected name…" | OK-tested on the fake |
 | WP6 | Move | "Anyone" tapped where a person not chosen as a woman was changed | `anyone: true` | The question is over | NY "\"Anyone\", tapped…" | OK-tested on the fake |
+| WP7 | Move, Earlier time | A tap on a name, also of whoever stands there already, and also when no question is open | `/reschedule` `byName: true`; not for a woman the app chose, nor "Anyone" | It is with whom she tapped, also at the same time | WS "W1…" (4) | OK-tested on the fake |
+| WP8 | Move | The move changed nothing: moved there on another phone, or the same request again | `unchanged: true` | "Your booking is as it was: Thu 24 Dec, 6:30 PM.", in focus; never "Moved" | WS "W1: the server says…" | OK-tested on the fake |
+| WP9 | Move | The person she tapped gets a corrected name while the times are open | the same `person`, another name | Still chosen, and still her own choice | WS "P1…" (2) | OK-tested on the fake |
+| WP10 | Move, Pick a time | Refused, she was the only woman, and who works there can't be read again (limit, no signal) | 409 `PERSON_CHANGED`, then `/barbers` 429 or 503 | Who it is now; "We couldn't read who works here." with Try again; nobody chosen, the refused one not offered | WS "P2…" (3; 429) | OK-tested on the fake |
+| WP11 | Confirm, Move | After "can't be booked here any more" she chooses somebody else | the free times of that one | The time stays when that one is free then; else it goes without "somebody took it" | WS "P3…" (3) | OK-tested on the fake |
+| WP12 | Pick a time | Loaded again, or opened again from the salon, before she chose | — | "You chose Lakshmi before. Now 'Anyone' is chosen."; a tap ends it | WS "P4…" (2) | OK-tested on the fake |
+| WP13 | Pick a time, Move | Nobody is left who does the service | 409 `NO_BARBER_FOR_SERVICES` | "Nobody here does this service now", with Change services or Back to your booking, and Find another salon | WS "P5…" (3) | OK-tested on the fake |
+| WP14 | Confirm | Chosen as a woman, and who she is now is still being read | `/barbers` waits | Book now waits | WS "break: Confirm…" | OK-tested on the fake |
+| WP15 | Pick a time | One person works there, and it is somebody else now | one in `/barbers` | Shown, not chosen; booked only after a tap | WS "break: a salon with one…" | OK-tested on the fake |
+| WP16 | Move | The answer was lost, and somebody else has that place by now | the booking read again | Never "Moved"; the booking's time as it is now | WS "break: the answer…" | OK-tested on the fake |
+| WP17 | Salon page | "With Lakshmi" over the services, then her place is Raju's | the page read again | Neither "With Lakshmi" nor "With Raju" | WS "break: the salon's page…" | OK-tested on the fake |
+| WP18 | Pick a time, Move | A long word under "Anyone" (Tamil), 100% and 130% | — | "May be a man or a woman" whole in six languages at 360 px | WS "P4: … whole" (12) | OK-tested |

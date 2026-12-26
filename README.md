@@ -984,6 +984,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
   books, moves or keeps with a named person. Another person there by now: nothing is booked, "Lakshmi can't be booked here any more. Raju is
   there now.", whether the salon told us that he is a woman, and nobody is chosen until they choose (`salon/PersonGone.tsx`). While a change
   waits for her answer, "An earlier time" never offers the person the booking is with. Three Help answers put right.
+- **Which person, last round** (Sneha's P1 to P5 and the server's addition; needs the backend's `unchanged`, backend first):
+  - Every tap on a name when moving goes along as `byName`, also when no question is open; never when the app or "Anyone" chose. A move that
+    changed nothing (`unchanged`) is never "Moved": "Your booking is as it was: …".
+  - A corrected name keeps her tap. Somebody just refused is never chosen again from an older list: "We couldn't read who works here." with Try
+    again (`salon/useBarberChoice.ts`, `notThere`), and the app never puts the new person in the place of the one she chose.
+  - The picked time stays after "can't be booked here any more" and goes by itself when whoever she chooses next isn't free then.
+  - Pick a time opened again says that "Anyone" is chosen now (`was` in the draft). Nobody left who does the service: other services, other
+    salons, or back to the booking (`salon/NobodyDoes.tsx`).
+  - "May be a man or a woman" under "Anyone" was cut in Tamil: the card is as wide as its longest word.
 - **After Kabir's last walk** (needs the backend's "After Kabir's walk": `byName`, `womanNotTold`, `with` in the earlier-time link; backend first):
   - **A new time is no yes to a new person.** While the salon's change of person waits for an answer, "An earlier time opened" names on its button
     whose time it is ("Move to 11:30 AM with Lakshmi") and books her; without a name, or when she can't be booked, there is no button: "First
