@@ -93,7 +93,7 @@ jobs:
     # project (android/). Every run makes an installable test APK (app-debug.apk, under the run's Artifacts); with the
     # upload key in the secrets it also makes the signed bundle for the Play Store (app-release.aab).
     # Settings (Settings › Secrets and variables › Actions): variables VITE_API_URL, VITE_TURNSTILE_SITE_KEY,
-    # VITE_MAP_TILES, VITE_SUPPORT_EMAIL, PHOTO_ORIGIN (the website's, as on Railway), VITE_KIRANA_ENABLED (the launch
+    # VITE_GOOGLE_MAPS_KEY, VITE_SUPPORT_EMAIL, PHOTO_ORIGIN (the website's, as on Railway), VITE_KIRANA_ENABLED (the launch
     # switch, below); secrets GOOGLE_SERVICES_JSON
     # (Firebase's app file: notifications), ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
     # ANDROID_KEY_PASSWORD (the upload key). Without them the build still runs, pointing at a placeholder backend.
@@ -111,7 +111,7 @@ jobs:
     env:
       VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.example.com' }}
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
-      VITE_MAP_TILES: ${{ vars.VITE_MAP_TILES }}
+      VITE_GOOGLE_MAPS_KEY: ${{ vars.VITE_GOOGLE_MAPS_KEY }}
       VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
       PHOTO_ORIGIN: ${{ vars.PHOTO_ORIGIN }}
       # Google compares this number to decide what is newer: it grows with every run
