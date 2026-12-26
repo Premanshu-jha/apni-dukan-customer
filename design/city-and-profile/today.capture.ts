@@ -24,7 +24,7 @@ for (const width of [360, 390]) {
       await page.setViewportSize({ width, height: Math.min(4000, h) }); await page.waitForTimeout(300)
       await page.screenshot({ path: `${OUT}/${name}.today.en.${width}.tall.png` }); await page.setViewportSize(was)
     }
-    const after = async (page: Page, name: string) => { await page.waitForTimeout(200); await page.screenshot({ path: `${OUT}/${name}.en.${width}.png` }) }
+    const after = async (page: Page, name: string) => { await page.addStyleTag({ content: ':is(button,a,label).border-line:not(:disabled){border-color:#5a7bb5}' }); await page.waitForTimeout(200); await page.screenshot({ path: `${OUT}/${name}.en.${width}.png` }) }
     test.beforeEach(async ({ context }) => {
       api = new MockApi()
       await api.attach(context)
@@ -71,7 +71,7 @@ for (const width of [360, 390]) {
     test('agree', async ({ page }) => {
       Object.assign(api.user, { policyAccepted: null, policyVersion: null, acceptedPolicyVersion: null, consentVersion: '2026-01-01' })
       const me = api.me.bind(api); api.me = () => ({ ...me(), consentNeeded: true }) as never
-      await page.goto('/'); await page.getByText('Agree and continue').waitFor(); await shot(page, 'c12-06-before-you-start'); await page.getByText(/have an ad in the app/).evaluate((e) => e.remove()); await after(page, 'c12-06-before-you-start')
+      await page.goto('/'); await page.getByText('Agree and continue').waitFor(); await shot(page, 'c12-06-before-you-start')
     })
     test('a card from the salon', async ({ page }) => {
       const c = visitCard(); api.cards.cards.push(c); await page.goto(`/salons/s1?card=${c.id}&view=1`); const call = page.getByRole('dialog').first().getByRole('link', { name: 'Call the salon' }); await call.waitFor(); await shot(page, 'c12-05-salon-card')
@@ -79,10 +79,9 @@ for (const width of [360, 390]) {
     })
     test('place map', async ({ page }) => {
       await page.goto('/places/new'); await page.waitForTimeout(800); const use = page.getByRole('button', { name: /current location/i }).first(); if (await use.count()) await use.click(); await page.locator('[role=application]').waitFor(); await page.locator('[role=application]').scrollIntoViewIfNeeded(); await shot(page, 'c12-07-place-map')
-      await page.locator('[role=application]').evaluate((e) => { const n = document.createElement('div'); n.className = e.className.replace('leaflet-container', ''); n.style.cssText = 'position:relative;height:224px;background:#1b3158'; n.innerHTML = '<span style="position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;border:1px dashed #a9b9da;border-radius:6px;background:#0a1f44cc;color:#a9b9da;font-size:11px;padding:2px 8px">PLACEHOLDER: Google\'s map goes here</span><svg viewBox="0 0 48 60" width="44" height="56" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-90%)"><path d="M24 58C10 40 4 32 4 22a20 20 0 1 1 40 0c0 10-6 18-20 36z" fill="#3d9bff" stroke="#fff" stroke-width="3"/><circle cx="24" cy="22" r="7" fill="#fff"/></svg><span style="position:absolute;left:8px;bottom:6px;border:1px dashed #a9b9da;border-radius:4px;background:#0a1f44cc;color:#a9b9da;font-size:10px;padding:4px 10px">Google\'s logo</span>'; e.replaceWith(n) }); await after(page, 'c12-07-place-map')
     })
     test('saved', async ({ page }) => {
-      await page.goto('/salons/s1'); await page.getByRole('button', { name: /Save this salon|^Save/ }).first().click(); await page.waitForTimeout(500); await page.goto('/saved'); await page.getByText('Sree Style Salon').first().waitFor(); await shot(page, 'c12-02-saved-salons'); await page.getByText('Neighbourhood', { exact: true }).first().evaluate((e) => { e.textContent = '₹₹ Mid-range' }); await after(page, 'c12-02-saved-salons')
+      await page.goto('/salons/s1'); await page.getByRole('button', { name: /Save this salon|^Save/ }).first().click(); await page.waitForTimeout(500); await page.goto('/saved'); await page.getByText('Sree Style Salon').first().waitFor(); await shot(page, 'c12-02-saved-salons')
     })
   })
 }

@@ -7,7 +7,6 @@
     "tabHigher": "₹₹₹ Higher-priced",
     "order": "Nearest first. No salon can pay to move up.",
     "notQuality": "Shows usual prices, not quality.",
-    "knownFor": "Known for:",
     "brand": {
       "one": "{brand} · {count} branch",
       "other": "{brand} · {count} branches"
@@ -36,7 +35,13 @@
     },
     "clearFilters": "Clear filters",
     "noneTold": "No salon in {city} has told us this yet.",
-    "loading": "Looking for salons…"
+    "loading": "Looking for salons…",
+    "searchHint": "Salon or service",
+    "km": "{km} km",
+    "closedOpens": "Closed · Opens {time}",
+    "offerToday": "{service} {price} today, {from} to {to}",
+    "foundInAll": "Showing all price groups",
+    "findMe": "Find me again"
   },
   "look": {
     "womenStaff": "Women staff",
@@ -71,7 +76,12 @@
     "copyNumber": "Copy number",
     "tellUsChat": "Tell us in a chat",
     "contact": "Contact",
-    "photoWrong": "Something wrong with this photo?"
+    "photoWrong": "Something wrong with this photo?",
+    "directions": "Directions",
+    "customersLine": "Customers say: {tags}",
+    "seeServices": "See services and prices",
+    "tickHint": "Tick what you want, then pick a time.",
+    "seeAllServices": "See all {count} services"
   },
   "report": {
     "title": "What's wrong?",
@@ -88,7 +98,9 @@
   },
   "barber": {
     "anyMayBe": "May be a man or a woman",
-    "noWoman": "No woman here does {service}. Choose another service, or anyone."
+    "noWoman": "The salon hasn't told us of a woman for {service}. Choose another service, or choose who you'd like.",
+    "chooseWho": "Choose who you'd like to see free times.",
+    "seeToday": "See {name}'s times today"
   },
   "way": {
     "title": "The way there",
@@ -117,11 +129,12 @@
     "southWest": "south-west",
     "west": "west",
     "northWest": "north-west",
-    "here": "You're here. Look for the board.",
+    "here": "You're almost there. Look for this board.",
     "again": "Draw the way again",
     "leftWay": "You've left the way.",
     "loading": "Drawing the way…",
-    "showLarge": "Show the address in large letters"
+    "showLarge": "Show the address in large letters",
+    "hereNoPhoto": "You're almost there. Look for the salon's board."
   },
   "lost": {
     "button": "I can't find the salon",
@@ -145,7 +158,9 @@
     "tellUsChat": "Tell us in a chat",
     "bookAnother": "Book another time",
     "cancelFree": "Cancelling now won't count as a late cancel: the salon didn't answer.",
-    "cancelCounts": "Cancelling now counts as a late cancel."
+    "cancelCounts": "Cancelling now counts as a late cancel.",
+    "noAnswerBy": "No answer by {time}? We'll show you what to do.",
+    "nobodyYet": "Nobody yet? Call the salon:"
   },
   "ratings": {
     "paidMore": "Your booking was {price}. Did you pay more?",
@@ -153,7 +168,8 @@
     "paidYes": "Yes",
     "paidAdded": "I added a service",
     "paidWho": "Only Clozest sees this. If several people say so, we ask the salon, without names.",
-    "paidTellMore": "Want to tell us more?"
+    "paidTellMore": "Want to tell us more?",
+    "tapStar": "Tap a star"
   },
   "legal": {
     "contactCompany": "Company",
@@ -164,9 +180,23 @@
     "copy": "Copy",
     "copied": "Copied",
     "contactUs": "Contact us",
-    "noSmsContact": "No SMS after 2 minutes? Check the number above and that your phone has signal."
+    "noSmsContact": "No SMS after 2 minutes? Check the number above and that your phone has signal.",
+    "hours": "10 AM to 7 PM"
   },
   "help": {
     "common": "Common questions"
+  },
+  "book": {
+    "failed": "You're offline or the server can't be reached."
+  },
+  "booking": {
+    "bookedTitle": "You're booked!",
+    "seeYou": "See you on {when}.",
+    "code": "Your code"
+  },
+  "auth": {
+    "point1": "PLACEHOLDER 1: how we use your number, name and bookings. Pooja's final words.",
+    "point2": "PLACEHOLDER 2: Google draws the way, and gets your location for it. Pooja's final words.",
+    "point3": "PLACEHOLDER 3: deleting your account, and what the law makes us keep. Pooja's final words."
   }
 }

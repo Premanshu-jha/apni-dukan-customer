@@ -21,9 +21,9 @@ export function store({ sign, wall, trim, glow = '#ffd9a0', sky = ['#1b2c5c', '#
   <rect width="${W}" height="${H}" fill="url(#s)"/><rect y="0" x="0" width="60" height="470" fill="#0d1836" opacity=".55"/><rect x="742" y="60" width="58" height="410" fill="#0d1836" opacity=".5"/>
   <rect x="44" y="38" width="712" height="436" fill="${wall}"/><rect x="44" y="38" width="712" height="436" fill="url(#w)"/>
   <rect x="44" y="28" width="712" height="16" fill="${trim}"/>
-  <rect x="84" y="70" width="632" height="98" rx="10" fill="#141c33"/><rect x="84" y="70" width="632" height="98" rx="10" fill="none" stroke="${trim}" stroke-width="5"/>
-  ${[170, 400, 630].map((x) => `<path d="M${x} 44v18" stroke="#222" stroke-width="4"/><path d="M${x - 16} 66q16-16 32 0z" fill="#222"/><ellipse cx="${x}" cy="112" rx="120" ry="70" fill="url(#g)" opacity=".35"/>`).join('')}
-  <text x="400" y="${119 + size * 0.35}" font-family="Poppins, sans-serif" font-weight="700" font-size="${size}" fill="${signInk}" text-anchor="middle">${sign.replace('&', '&amp;')}</text>
+  <rect x="84" y="84" width="632" height="92" rx="10" fill="#141c33"/><rect x="84" y="84" width="632" height="92" rx="10" fill="none" stroke="${trim}" stroke-width="5"/>
+  ${[170, 400, 630].map((x) => `<path d="M${x} 44v18" stroke="#222" stroke-width="4"/><path d="M${x - 16} 66q16-16 32 0z" fill="#222"/><ellipse cx="${x}" cy="124" rx="120" ry="60" fill="url(#g)" opacity=".35"/>`).join('')}
+  <text x="400" y="${130 + size * 0.35}" font-family="Poppins, sans-serif" font-weight="700" font-size="${size}" fill="${signInk}" text-anchor="middle">${sign.replace('&', '&amp;')}</text>
   <rect x="84" y="206" width="430" height="238" fill="url(#i)"/><rect x="84" y="396" width="430" height="48" fill="#8a5a3c" opacity=".55"/>
   ${[160, 298, 436].map((x) => `<rect x="${x - 40}" y="232" width="80" height="104" rx="38" fill="#cfe3f5"/><rect x="${x - 40}" y="232" width="80" height="104" rx="38" fill="none" stroke="#fff" stroke-width="5"/><path d="M${x - 24} 320l40-72" stroke="#fff" stroke-width="8" opacity=".55"/>${chair(x, 372, 0.6, trim, '#2a2f45')}`).join('')}
   <rect x="84" y="206" width="430" height="238" fill="none" stroke="#1c2237" stroke-width="9"/><path d="M299 206v238" stroke="#1c2237" stroke-width="6"/><path d="M100 440l120-230h46l-120 230zM330 440l90-170h22l-90 170z" fill="#fff" opacity=".13"/>

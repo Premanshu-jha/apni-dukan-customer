@@ -1,3 +1,14 @@
 @import '../../../src/index.css';
 @source '../../../src';
 @source '.';
+
+/* Changes-2, for the whole app (here on top of the app's own parts, so the drawings show it everywhere). */
+/* Sunlight: everything that can be tapped has the 3:1 edge (#5a7bb5); a box that is only a box keeps `line`. */
+:is(button, a, label, summary).border-line:not(:disabled) { border-color: var(--color-edge); }
+/* A title in the top bar is one line; the full name stands below it. It stops growing at 5.2% of the
+   width, so "Booking K7M2QX" stays whole at large text. The line height keeps Telugu's low marks. */
+header h1 { overflow: hidden; font-size: min(1.125rem, 5.2vw); line-height: 1.7; text-overflow: ellipsis; white-space: nowrap; }
+/* Telugu and Hindi: nothing under 13 px; chips, pills and tabs 15 px medium; free space above the footer. */
+:is(:lang(te), :lang(hi)) .text-xs { font-size: 0.8125rem; }
+:is(:lang(te), :lang(hi)) .pillword { font-size: 0.9375rem; font-weight: 500; }
+:is(:lang(te), :lang(hi)) main { padding-bottom: 1rem; }

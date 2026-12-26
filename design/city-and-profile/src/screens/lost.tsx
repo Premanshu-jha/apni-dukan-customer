@@ -1,134 +1,177 @@
 import type { ReactNode } from 'react'
 import { LineIcon, type LineIconName } from '../../../../src/components/LineIcon'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../../../src/components/ServiceRow'
-import { Banner, Button, Card, Page, Sheet, Switch } from '../../../../src/components/ui'
+import { Banner, Button, Card, Page, Switch } from '../../../../src/components/ui'
 import { BarberPhoto } from '../../../../src/features/salon/BarberPicker'
-import { StatusPill } from '../../../../src/features/bookings/StatusPill'
-import { BookingServiceIcons } from '../../../../src/features/bookings/BookingServiceIcons'
 import { useT } from '../../../../src/i18n'
-import { clock12, dateTimeIst } from '../../../../src/lib/ist'
+import { clock12, dateTimeIst, dayLabel } from '../../../../src/lib/ist'
+import { StatusPill } from '../../../../src/features/bookings/StatusPill'
 import { duration, rupees } from '../../../../src/lib/money'
 import { serviceName } from '../../../../src/lib/serviceName'
-import { ADDRESS, PEOPLE, PHONE, SERVICES } from '../data'
-import { CopyButton, Note, PinIcon, Quiet, TextButton } from '../parts'
+import { ADDRESS, PEOPLE, SERVICES } from '../data'
+import { CopyBoth, Note, Phone, PinIcon, Quiet, Sheet, TextButton } from '../parts'
 import { useW } from '../words'
 import type { Scene } from '../main'
+import { Place, SearchTop } from './list'
 
 export const LANDMARK = 'Opposite the water tank, above the medical shop'
-export type Lost = 'ready' | 'sending' | 'sent' | 'seen' | 'coming' | 'willCall' | 'noAnswer' | 'noAnswerCounts' | 'offline' | 'overProtected' | 'overCounts'
-const LOOK: Partial<Record<Lost, { icon: LineIconName; tone: string; step: number }>> = {
-  sent: { icon: 'send', tone: 'bg-raised text-link', step: 1 }, seen: { icon: 'checks', tone: 'bg-raised text-link', step: 2 },
-  coming: { icon: 'you', tone: 'bg-good text-brand-ink', step: 3 }, willCall: { icon: 'phone', tone: 'bg-good text-brand-ink', step: 3 },
-  noAnswer: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1 }, noAnswerCounts: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1 },
+export type Lost = 'ready' | 'sending' | 'sent' | 'seen' | 'coming' | 'comingLong' | 'willCall' | 'willCallLong' | 'noAnswer' | 'noAnswerCounts' | 'offline' | 'overProtected' | 'overCounts'
+const LOOK: Partial<Record<Lost, { icon: LineIconName; tone: string; step: number; title: string }>> = {
+  sent: { icon: 'send', tone: 'bg-raised text-link', step: 1, title: 'lost.sent' }, seen: { icon: 'checks', tone: 'bg-raised text-link', step: 2, title: 'lost.seen' },
+  coming: { icon: 'you', tone: 'bg-good text-brand-ink', step: 3, title: 'lost.comingOut' }, comingLong: { icon: 'you', tone: 'bg-good text-brand-ink', step: 3, title: 'lost.comingOut' },
+  willCall: { icon: 'phone', tone: 'bg-good text-brand-ink', step: 3, title: 'lost.willCall' }, willCallLong: { icon: 'phone', tone: 'bg-good text-brand-ink', step: 3, title: 'lost.willCall' },
+  noAnswer: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1, title: 'lost.noAnswer' }, noAnswerCounts: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1, title: 'lost.noAnswer' },
 }
-export const PhoneLine = ({ big = false }: { big?: boolean }) => { const w = useW(); return <div><p className="text-sm text-muted">{w('page.phone')}</p><p className={`font-semibold tracking-wide whitespace-nowrap select-all ${big ? 'text-2xl' : 'text-lg'}`}>{PHONE}</p></div> }
-export const Landmark = () => <p className="flex items-start gap-2 text-[0.9375rem]"><span className="text-link"><PinIcon /></span><span className="min-w-0 break-words">{LANDMARK}</span></p>
+export const PhoneLine = ({ big = false }: { big?: boolean }) => { const w = useW(); return <div><p className="text-sm text-muted">{w('page.phone')}</p><Phone className={big ? 'text-2xl' : 'text-lg'} /></div> }
+export const Landmark = () => <p className="flex items-start gap-2 text-[0.9375rem] leading-snug"><span className="text-link"><PinIcon /></span><span className="min-w-0 text-balance break-words">{LANDMARK}</span></p>
 
-/** C9. "I can't find the salon": the button, then one card that changes in place (its words are read out). */
-export function LostCard({ state, quiet = false }: { state: Lost; /** Where the address, number and copy button already stand just above */ quiet?: boolean }) {
-  const t = useT(), w = useW()
-  const until = clock12('17:10')
-  if (state === 'ready' || state === 'sending') return <div className="flex flex-col gap-1.5"><Quiet icon="help" className="w-full">{w('lost.button')}</Quiet><p className="text-center text-sm text-muted">{w('lost.under', { time: until })}</p></div>
-  if (state === 'offline') return <Card className="flex flex-col gap-3 border-bad/40!"><div role="alert" className="flex items-center gap-3 font-semibold text-bad"><LineIcon name="wifi" />{w('lost.notSent')}</div>{!quiet && <><Landmark /><PhoneLine big /><CopyButton big>{t('bookings.copyAddress')}</CopyButton></>}<Button>{w('lost.sendAgain')}</Button></Card>
-  if (state === 'overProtected') return <Card className="flex flex-col gap-3"><p role="status" className="leading-snug font-semibold">{w('lost.overProtected')}</p><Button>{w('lost.bookAnother')}</Button></Card>
-  if (state === 'overCounts') return <Card className="flex flex-col gap-1"><p role="status" className="leading-snug font-semibold">{w('lost.overCounts')}</p><p className="text-sm text-muted">{w('lost.somethingWrong')} <TextButton>{w('lost.tellUsChat')}</TextButton></p><Button className="mt-2">{w('lost.bookAnother')}</Button></Card>
+/** A time never breaks after its number. */
+const nb = (x: string) => x.replaceAll(' ', '\u00a0')
+/** Every state is one box of the same least height, in the same place, so an answer never moves what stands under it. */
+const BOX = 'flex min-h-[8.875rem] flex-col justify-center gap-2.5 rounded-2xl border p-3.5'
+/** C9. "I can't find the salon": the button, then its answers, in the one box (its words are read out). */
+export function LostCard({ state }: { state: Lost }) {
+  const w = useW()
+  const until = nb(clock12('17:10'))
+  const kept = <p className="text-sm leading-snug text-muted">{w('lost.keptUntil', { time: until })}</p>
+  if (state === 'ready' || state === 'sending') return <section className={`${BOX} border-line bg-surface`}><button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-brand bg-raised px-3 py-1.5 text-left active:bg-line"><span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink"><LineIcon name="help" size={24} /></span><span className="min-w-0 flex-1 text-[1.0625rem] leading-snug font-semibold break-words">{w('lost.button')}</span><span aria-hidden className="text-xl text-link">›</span></button><p className="text-sm leading-snug text-pretty text-muted">{w('lost.under', { time: until })}</p></section>
+  if (state === 'offline') return <section className={`${BOX} border-bad/45 bg-surface`}><div role="alert" className="flex items-center gap-2.5 font-semibold text-bad"><LineIcon name="wifi" />{w('lost.notSent')}</div><Button className="w-full">{w('lost.sendAgain')}</Button><p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">{w('page.phone')} <Phone className="text-lg text-ink" /></p></section>
+  if (state === 'overProtected' || state === 'overCounts') return <section className={`${BOX} border-line bg-surface`}><p role="status" className="leading-snug font-semibold">{w(`lost.${state}`)}</p>{state === 'overCounts' && <p className="-my-2 text-sm text-muted">{w('lost.somethingWrong')} <TextButton>{w('lost.tellUsChat')}</TextButton></p>}<Button>{w('lost.bookAnother')}</Button></section>
   const look = LOOK[state]!
-  const no = state === 'noAnswer' || state === 'noAnswerCounts'
-  const big = state === 'coming' || state === 'willCall'
-  const title = w({ sent: 'lost.sent', seen: 'lost.seen', coming: 'lost.comingOut', willCall: 'lost.willCall', noAnswer: 'lost.noAnswer', noAnswerCounts: 'lost.noAnswer' }[state as 'sent'])
+  const no = state === 'noAnswer' || state === 'noAnswerCounts', big = look.step === 3, long = state.endsWith('Long')
   return (
-    <section className={`flex flex-col gap-3 rounded-2xl border p-4 ${big ? 'border-good/50 bg-good/10' : no ? 'border-warn/45 bg-surface' : 'border-brand/40 bg-surface'}`}>
+    <section className={`${BOX} ${big ? 'border-good/50 bg-good/10' : no ? 'border-warn/45 bg-surface' : 'border-edge/60 bg-surface'}`}>
       <div role="status" className="flex items-center gap-3">
         <span aria-hidden className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full ${look.tone}`}><LineIcon name={look.icon} size={26} /></span>
-        <div className="min-w-0"><p className={`leading-snug font-semibold ${big ? 'font-display text-lg' : ''}`}>{title}</p>{big ? <p className="mt-0.5">{w(state === 'coming' ? 'lost.comingOutDo' : 'lost.willCallDo')}</p> : <p className="mt-0.5 text-sm text-muted">{w('lost.keptUntil', { time: until })}</p>}</div>
+        <div className="flex min-w-0 flex-col gap-0.5"><p className={`leading-snug font-semibold ${big ? 'font-display text-lg' : ''}`}>{w(look.title)}</p>{big && <p className="leading-snug font-medium">{w(look.title === 'lost.comingOut' ? 'lost.comingOutDo' : 'lost.willCallDo')}</p>}{kept}</div>
       </div>
-      {!no && !big && <span aria-hidden className="grid grid-cols-3 gap-1.5">{[1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i <= look.step ? 'bg-brand' : 'bg-raised'} ${i === look.step + 1 ? 'animate-pulse bg-line! motion-reduce:animate-none' : ''}`} />)}</span>}
+      {!no && !big && <><span aria-hidden className="grid grid-cols-3 gap-1.5">{[1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i <= look.step ? 'bg-brand' : 'bg-raised'} ${i === look.step + 1 ? 'animate-pulse bg-line! motion-reduce:animate-none' : ''}`} />)}</span><p className="text-sm leading-snug text-balance">{w('lost.noAnswerBy', { time: nb(clock12('16:52')) })}</p></>}
+      {long && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-good/35 pt-2.5"><p className="min-w-0 flex-1 basis-40 text-sm leading-snug">{w('lost.nobodyYet')} <Phone className="block text-lg" /></p><Button variant="secondary" className="px-3.5! text-sm! font-semibold">{w('page.copyNumber')}</Button></div>}
       {no && <>
-        {!quiet && <><Landmark /><PhoneLine big /><CopyButton big>{t('bookings.copyAddress')}</CopyButton></>}
+        <Landmark />
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">{w('page.phone')} <Phone className="text-lg text-ink" /></p>
+        <CopyBoth />
         <Button>{w('lost.moveLater')}</Button>
-        <Button variant="secondary">{w('lost.sendAgain')}</Button>
-        <p className="text-center text-sm text-muted">{w(state === 'noAnswer' ? 'lost.wontCount' : 'lost.willCount')}</p>
+        <p className="-mt-1 text-center text-sm leading-snug text-muted">{w(state === 'noAnswer' ? 'lost.wontCount' : 'lost.willCount')}</p>
+        <TextButton className="-my-1.5 self-center">{w('lost.sendAgain')}</TextButton>
       </>}
     </section>
   )
 }
 
-const b = { status: 'CONFIRMED', cancelReasonCode: null } as const
-/** C7. Your booking (bookings/BookingDetail.tsx): the way and the help at the door right under the code. */
-export function Booking({ when = '2026-12-26T17:00:00+05:30', lost, just, over, sheet, offline, gone }: { when?: string; lost?: Lost; just?: boolean; over?: boolean; sheet?: ReactNode; offline?: boolean; gone?: boolean }) {
-  const t = useT(), w = useW()
-  const lines = [SERVICES[0], SERVICES[1]]
-  // Nothing says "go" while the salon says "stay", or when moving is the next step
-  const quiet = over || ['noAnswer', 'noAnswerCounts', 'offline', 'coming', 'willCall'].includes(lost ?? '')
+/** The edge of the ticket is cut where it folds: two half circles in the page's own colour. */
+const Notch = ({ at }: { at: string }) => <span aria-hidden className={`absolute h-[18px] w-[18px] rounded-full border border-link/45 bg-bg ${at}`} />
+export const PAPER = 'relative overflow-hidden rounded-[1.25rem] border border-link/45 bg-[linear-gradient(165deg,var(--color-brand-deep),var(--color-raised)_62%,var(--color-surface))] text-ink'
+/** The booking as a ticket: the time, the salon, who, and under the fold the code. */
+export function Ticket({ when, foot, over, status }: { when: string; foot?: string; over?: boolean; /** Only a booking that is over says what it is; then there is no code */ status?: 'CANCELLED_BY_CUSTOMER' | 'NO_SHOW' }) {
+  const t = useT()
+  const [day, time] = dateTimeIst(when).split(/, (?=[^,]*$)/)
   return (
-    <Page back="/bookings" title={t('bookings.bookingNo', { no: 'K7M2QX' })}>
+    <section className={PAPER}>
+      <div className="flex items-center gap-3 px-4 pt-3.5 pb-4">
+        <div className="min-w-0 flex-1"><p className="font-display text-[1.75rem] leading-tight font-bold text-white">{time}</p><p className="font-semibold text-white">{day}</p><p className="mt-2 text-lg leading-snug font-semibold break-words text-white">Sree Style Salon</p><p>{t('barber.with', { name: 'Ravi' })}</p>{status && <span className="mt-2.5 inline-flex rounded-full bg-bg/85 px-1 py-0.5"><StatusPill booking={{ status, cancelReasonCode: null } as never} /></span>}</div>
+        <BarberPhoto name="Ravi" url={PEOPLE[1].photo} className="h-20 w-20 shrink-0 self-center rounded-2xl" />
+      </div>
+      {!status && <><div className="relative"><span aria-hidden className="mx-4 block border-t-2 border-dashed border-ink/45" /><Notch at="-top-2 -left-[10px]" /><Notch at="-top-2 -right-[10px]" /></div>
+      <div className="flex flex-col items-center gap-0.5 px-4 pt-3 pb-3.5 text-center">
+        <p className="text-sm">{t('bookings.showCode')}</p>
+        <p className={`pl-[0.22em] font-display text-[3.25rem] leading-[1.15] font-bold tracking-[0.22em] text-white ${over ? 'opacity-60' : ''}`}>4821</p>
+        <p className="text-sm leading-snug text-balance">{foot}</p>
+      </div></>}
+    </section>
+  )
+}
+/** The same ticket, one row high: at the door only the time and the code matter. `day`: on Home. */
+export function SmallTicket({ day, name = 'Sree Style Salon', time = '17:00', href }: { day?: string; name?: string; time?: string; href?: string }) {
+  const t = useT(), w = useW()
+  const inside = <>
+    <span className="flex min-w-0 flex-1 flex-col justify-center py-2.5 pr-3 pl-4"><span className="flex flex-wrap items-baseline gap-x-2"><span className="font-display text-2xl leading-tight font-bold whitespace-nowrap text-white">{clock12(time)}</span>{day && <span className="text-sm font-semibold text-white">{day}</span>}</span><span className="line-clamp-2 leading-snug font-semibold break-words text-white">{name}</span><span className="text-sm leading-snug">{t('barber.with', { name: 'Ravi' })}</span></span>
+    <span aria-hidden className="relative my-3.5 border-l-2 border-dashed border-ink/45"><Notch at="-top-[24px] -left-[10px]" /><Notch at="-bottom-[24px] -left-[10px]" /></span>
+    <span className="flex shrink-0 flex-col items-center justify-center px-3.5 text-center"><span className="text-sm leading-snug">{w('booking.code')}</span><span className="pl-[0.12em] font-display text-[2.125rem] leading-tight font-bold tracking-[0.12em] text-white">4821</span></span>
+  </>
+  return href ? <a href={href} className={`${PAPER} flex`}>{inside}</a> : <section aria-label={t('bookings.showCode')} className={`${PAPER} flex`}>{inside}</section>
+}
+
+type Stage = 'otherDay' | 'day' | 'last30'
+/** C7. Your booking (bookings/BookingDetail.tsx): the ticket, then help at the door, then the way. */
+export function Booking({ stage = 'last30', lost, just, over, sheet, offline }: { stage?: Stage; lost?: Lost; just?: boolean; over?: boolean; sheet?: ReactNode; offline?: boolean }) {
+  const t = useT(), w = useW()
+  const when = stage === 'otherDay' ? '2026-12-28T17:00:00+05:30' : '2026-12-26T17:00:00+05:30'
+  // Nothing says "go" while the salon says "stay", or when another step is next
+  const quiet = over || !['ready', 'sending', 'sent', 'seen', undefined].includes(lost)
+  return (
+    <Page back="/bookings" title={t('bookings.bookingNo', { no: 'K7M2QX' })} tight>
       {offline && <Note icon="wifi" tone="warn">{w('list.offline', { time: clock12('16:41') })}</Note>}
-      {just && <Banner tone="good">{t('bookings.justBooked', { time: clock12('17:00') })}</Banner>}
+      {just && <div role="status" className="flex flex-col items-center gap-1 pt-2 pb-1 text-center"><span aria-hidden className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-good text-brand-ink"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg></span><p className="font-display text-[1.375rem] leading-snug font-bold">{w('booking.bookedTitle')}</p><p className="text-muted">{w('booking.seeYou', { when: dateTimeIst(when) })}</p></div>}
+      {stage === 'last30' && !over ? <SmallTicket /> : <Ticket when={when} over={over} foot={over ? t('bookings.heldOver', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: nb(clock12('17:10')) })} />}
+      {lost && <LostCard state={lost} />}
+      {stage === 'day' && <TextButton className="-my-1.5 self-center text-center text-sm">{t('bookings.runningLate')}</TextButton>}
       <Card className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3"><p className="min-w-0 text-lg font-semibold break-words">Sree Style Salon</p><StatusPill booking={b as never} /></div>
-        <p className="text-xl font-bold text-link">{dateTimeIst(when)}</p>
-        <div className="flex items-center gap-4 border-t border-line pt-3"><BarberPhoto name="Ravi" url={PEOPLE[1].photo} className="h-14 w-14 shrink-0 rounded-2xl" /><p className="min-w-0 text-lg leading-snug font-semibold break-words">{t('barber.with', { name: 'Ravi' })}</p></div>
-      </Card>
-      <Card className="flex flex-col items-center gap-1.5 text-center">
-        <p className="text-sm text-muted">{t('bookings.showCode')}</p><p className="font-mono text-5xl font-bold tracking-[0.3em] pl-[0.3em]">4821</p>
-        <p className="text-sm text-muted">{over ? t('bookings.heldOver', { time: clock12('17:10') }) : lost === 'noAnswer' ? w('lost.keptUntil', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: clock12('17:10') })}</p>
-        {when > '2026-12-27' && <TextButton className="text-sm">{t('bookings.runningLate')}</TextButton>}
-      </Card>
-      {over && lost && <LostCard state={lost} />}
-      <Card className="flex flex-col gap-3">
-        <button type="button" aria-label={`${ADDRESS}. ${w('way.showLarge')}`} className="-m-1 flex min-h-12 items-center gap-3 rounded-xl p-1 text-left active:bg-raised"><span className="min-w-0 flex-1 break-words">{ADDRESS}</span><span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-raised font-display text-link"><span className="text-xs">A</span><span className="text-lg leading-none">A</span></span></button>
+        <button type="button" aria-label={`${ADDRESS}. ${w('way.showLarge')}`} className="-m-1 flex min-h-12 items-center gap-3 rounded-xl p-1 text-left active:bg-raised"><span className="min-w-0 flex-1 break-words">{ADDRESS}</span><span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-raised font-display text-link"><span className="text-[0.75rem]!">A</span><span className="text-lg leading-none">A</span></span></button>
         <Landmark />
         {quiet ? <Quiet icon="pin">{t('bookings.getDirections')}</Quiet> : <Button><PinIcon />{t('bookings.getDirections')}</Button>}
         <div className="border-t border-line pt-3"><PhoneLine /></div>
-        <CopyButton big>{t('bookings.copyAddress')}</CopyButton>
+        <CopyBoth />
       </Card>
-      {!over && lost && <LostCard state={lost} quiet />}
       <Card className="flex flex-col gap-2">
-        <ul className="flex flex-col gap-2">{lines.map((s) => <li key={s.name} className="flex items-center gap-3"><ServiceCircle service={s} /><ServiceText name={serviceName(s.name)}>{duration(s.min)}</ServiceText><ServicePrice>{rupees(s.paise)}</ServicePrice></li>)}</ul>
+        <ul className="flex flex-col gap-2">{[SERVICES[0], SERVICES[1]].map((s) => <li key={s.name} className="flex items-center gap-3"><ServiceCircle service={s} /><ServiceText name={serviceName(s.name)}>{duration(s.min)}</ServiceText><ServicePrice>{rupees(s.paise)}</ServicePrice></li>)}</ul>
         <div className="flex justify-between gap-3 border-t border-line pt-2 font-bold"><span>{t('bookings.totalAbout', { duration: duration(50) })}</span><span>{rupees(40000)}</span></div>
         <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>
       </Card>
-      {when > '2026-12-27' && <Card><Switch label={t('bookings.earlierAlert')} hint={t('bookings.earlierAlertHint')} on={false} onChange={() => {}} /></Card>}
-      {!over && <div className="flex flex-col gap-2">{when > '2026-12-27' ? <Button variant="secondary">{t('bookings.moveToAnother')}</Button> : !['noAnswer', 'noAnswerCounts'].includes(lost ?? '') && <p className="text-center text-sm text-muted">{t('bookings.noMoveWithinHour')}</p>}{when > '2026-12-27' && <p className="text-center text-sm text-muted">{t('bookings.freeToCancel', { when: dateTimeIst('2026-12-28T16:00:00+05:30') })}</p>}<Button variant="danger">{t('bookings.cancelBooking')}</Button></div>}
+      {stage === 'otherDay' && <Card><Switch label={t('bookings.earlierAlert')} hint={t('bookings.earlierAlertHint')} on={false} onChange={() => {}} /></Card>}
+      {!over && <div className="flex flex-col gap-2">{stage !== 'last30' ? <><Button variant="secondary">{t('bookings.moveToAnother')}</Button><p className="text-center text-sm text-muted">{t('bookings.freeToCancel', { when: dateTimeIst(when.replace('17:00', '16:00')) })}</p></> : !['noAnswer', 'noAnswerCounts'].includes(lost ?? '') && <p className="text-center text-sm text-muted">{t('bookings.noMoveWithinHour')}</p>}<Button variant="danger">{t('bookings.cancelBooking')}</Button></div>}
       <p className="text-center text-sm text-muted"><a href="#again" className="inline-flex min-h-11 items-center underline">{t('bookings.bookAgain', { salon: 'Sree Style Salon' })}</a></p>
       <div className="-mt-3 flex justify-center"><TextButton className="gap-2"><LineIcon name="chat" size={20} />{w('page.tellUsChat')}</TextButton></div>
-      {sheet}{gone}
+      {sheet}
+    </Page>
+  )
+}
+/** A booking that is over: the ticket without its code, what happened, and the one next step. */
+function Past({ status }: { status: 'CANCELLED_BY_CUSTOMER' | 'NO_SHOW' }) {
+  const t = useT(), w = useW()
+  return (
+    <Page back="/bookings" title={t('bookings.bookingNo', { no: 'K7M2QX' })} tight>
+      <Ticket when="2026-12-24T17:00:00+05:30" status={status} />
+      <Card className="flex flex-col gap-2"><ul className="flex flex-col gap-2">{[SERVICES[0], SERVICES[1]].map((s) => <li key={s.name} className="flex items-center gap-3"><ServiceCircle service={s} /><ServiceText name={serviceName(s.name)}>{duration(s.min)}</ServiceText><ServicePrice>{rupees(s.paise)}</ServicePrice></li>)}</ul></Card>
+      <Button>{t('bookings.bookAnotherTime')}</Button>
+      {status === 'NO_SHOW' && <p className="text-center text-sm text-muted">{t('bookings.missedByMistake')} <TextButton>{w('page.tellUsChat')}</TextButton></p>}
     </Page>
   )
 }
 /** The address for an auto driver: large, and nothing else. */
-const Large = () => { const t = useT(); return <Sheet open title="Sree Style Salon" onClose={() => {}}><div className="flex flex-col gap-5"><p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{ADDRESS}</p><p className="text-xl leading-snug">{LANDMARK}</p><PhoneLine big /><div className="flex flex-col gap-2"><CopyButton big>{t('bookings.copyAddress')}</CopyButton><Button variant="secondary">{t('common.close')}</Button></div></div></Sheet> }
-const CancelSheet = ({ counts }: { counts: boolean }) => { const t = useT(), w = useW(); return <Sheet open title={t('bookings.cancelTitle')} onClose={() => {}}><div className="flex flex-col gap-4">{counts ? <Banner tone="warn">{w('lost.cancelCounts')}</Banner> : <Banner tone="good">{w('lost.cancelFree')}</Banner>}<Button variant="danger">{t('bookings.yesCancel')}</Button><Button variant="secondary">{t('bookings.keepIt')}</Button></div></Sheet> }
+const Large = () => { const t = useT(); return <Sheet title="Sree Style Salon"><div className="flex flex-col gap-5"><p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{ADDRESS}</p><p className="text-xl leading-snug">{LANDMARK}</p><PhoneLine big /><div className="flex flex-col gap-2"><CopyBoth /><Button variant="secondary">{t('common.close')}</Button></div></div></Sheet> }
+const CancelSheet = ({ counts }: { counts: boolean }) => { const t = useT(), w = useW(); return <Sheet title={t('bookings.cancelTitle')}><div className="flex flex-col gap-4">{counts ? <Banner tone="warn">{w('lost.cancelCounts')}</Banner> : <Banner tone="good">{w('lost.cancelFree')}</Banner>}<Button variant="danger">{t('bookings.yesCancel')}</Button><Button variant="secondary">{t('bookings.keepIt')}</Button></div></Sheet> }
 
-/** Home's "Your booking" (home/YourBooking.tsx). */
+/** Home's "Your booking" (home/YourBooking.tsx): the small ticket, then the same block in the same place. */
 function HomeBooking({ lost, later }: { lost?: Lost; later?: boolean }) {
   const t = useT()
-  const [before, after = ''] = t('home.startCode').split('{code}')
-  const no = lost === 'noAnswer' || lost === 'coming'
+  const quiet = lost !== undefined && !['ready', 'sent', 'seen'].includes(lost)
   return (
     <Page>
-      <div className="flex flex-col gap-0.5"><h1 className="font-display text-xl font-bold">{t('home.greetingWithName', { greeting: t('misc.greetingAfternoon'), name: 'Kiran' })}</h1><p className="text-muted">{t('home.subtitle')}</p></div>
-      <section aria-labelledby="your-booking" className="flex flex-col gap-3">
-        <h2 id="your-booking" className="font-display text-lg font-semibold">{t('home.yourBooking')}</h2>
-        <a href="#b" className="flex flex-col gap-1.5 rounded-2xl border border-brand/40 bg-brand/10 p-4"><span className="flex items-start justify-between gap-3"><span className="min-w-0 font-semibold break-words">Sree Style Salon</span><StatusPill booking={b as never} /></span><span className="font-semibold text-link">{t('home.bookingWhen', { day: t(later ? 'misc.dayTomorrow' : 'misc.dayToday'), start: clock12('17:00'), end: clock12('17:50') })}</span><BookingServiceIcons services={[SERVICES[0], SERVICES[1]] as never} /><span className="text-sm text-muted">{serviceName('Haircut')}, {serviceName('Beard trim')} · {rupees(40000)}</span><span className="text-sm">{before}<span className="text-2xl font-bold tracking-widest">4821</span>{after}</span></a>
-        {no && <LostCard state={lost} />}
-        {!later && !no && <p className="text-sm break-words text-muted">{ADDRESS}</p>}
-        {later ? <TextButton className="gap-2 self-start"><PinIcon />{t('bookings.getDirections')}</TextButton> : <div className="flex flex-wrap gap-2">{no ? <Quiet icon="pin" className="flex-1">{t('bookings.getDirections')}</Quiet> : <Button className="flex-1 px-3!"><PinIcon />{t('bookings.getDirections')}</Button>}{!no && <CopyButton>{t('bookings.copyAddress')}</CopyButton>}</div>}
-        {lost && !no && <LostCard state={lost} />}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div className="min-w-0 flex-1 basis-40"><p className="font-semibold">{t('home.bookAgainTitle')}</p><p className="text-sm text-muted">Sree Style Salon · {serviceName('Haircut')}, {serviceName('Beard trim')}</p></div><Quiet className="ml-auto whitespace-nowrap">{t('home.bookNow')}</Quiet></div>
+      <h1 className="font-display text-xl leading-snug font-bold">{t('home.greetingWithName', { greeting: t('misc.greetingAfternoon'), name: 'Kiran' })}</h1>
+      <section aria-labelledby="your-booking" className="flex flex-col gap-2.5">
+        <h2 id="your-booking" className="font-display text-lg leading-snug font-semibold">{t('home.yourBooking')}</h2>
+        <SmallTicket href="#b" day={later ? dayLabel('2026-12-28') : t('misc.dayToday')} />
+        {lost && <LostCard state={lost} />}
+        {quiet ? <Quiet icon="pin">{t('bookings.getDirections')}</Quiet> : later ? <Quiet icon="pin">{t('bookings.getDirections')}</Quiet> : <Button><PinIcon />{t('bookings.getDirections')}</Button>}
+        {!later && lost !== 'noAnswer' && <CopyBoth />}
       </section>
+      <div className="mt-1 flex flex-col gap-1 border-t border-line pt-3"><Place /><SearchTop /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div className="min-w-0 flex-1 basis-40"><p className="font-semibold">{t('home.bookAgainTitle')}</p><p className="text-sm text-muted">Sree Style Salon · {serviceName('Haircut')}, {serviceName('Beard trim')}</p></div><Quiet className="ml-auto whitespace-nowrap">{t('home.bookNow')}</Quiet></div>
     </Page>
   )
 }
 const at = '/bookings/b1', L = ['te', 'hi']
 export const lostScenes: Scene[] = [
-  { id: 'c7-01-another-day', at, el: <Booking when="2026-12-28T17:00:00+05:30" just />, tall: true, langs: ['te'] },
-  { id: 'c7-02-on-the-day', at, el: <Booking />, tall: true },
+  { id: 'c7-01-another-day', at, el: <Booking stage="otherDay" just />, tall: true, langs: L },
+  { id: 'c7-02-on-the-day', at, el: <Booking stage="day" />, tall: true, langs: L },
   { id: 'c7-03-last-30-minutes', at, el: <Booking lost="ready" />, tall: true, langs: L },
-  { id: 'c7-04-address-in-large-letters', at, el: <Booking sheet={<Large />} /> },
+  { id: 'c7-04-address-in-large-letters', at, el: <Booking stage="day" sheet={<Large />} /> },
   { id: 'c7-05-offline', at, el: <Booking offline lost="ready" />, tall: true },
   { id: 'c7-06-home-on-the-day', at: '/', tab: true, el: <HomeBooking lost="ready" />, langs: L },
   { id: 'c7-07-home-another-day', at: '/', tab: true, el: <HomeBooking later /> },
+  { id: 'c7-08-cancelled', at, el: <Past status="CANCELLED_BY_CUSTOMER" /> },
+  { id: 'c7-09-missed', at, el: <Past status="NO_SHOW" /> },
   { id: 'c9-01-ready', at, el: <Booking lost="ready" />, tall: true, langs: L },
   { id: 'c9-02-sent', at, el: <Booking lost="sent" />, tall: true, langs: L },
   { id: 'c9-03-seen', at, el: <Booking lost="seen" />, tall: true, langs: L },
@@ -139,6 +182,8 @@ export const lostScenes: Scene[] = [
   { id: 'c9-08-not-sent', at, el: <Booking lost="offline" />, tall: true, langs: L },
   { id: 'c9-09-over-does-not-count', at, el: <Booking lost="overProtected" over />, tall: true, langs: L },
   { id: 'c9-10-over-counts', at, el: <Booking lost="overCounts" over />, tall: true },
+  { id: 'c9-15-nobody-came-yet', at, el: <Booking lost="comingLong" />, tall: true, langs: L },
+  { id: 'c9-16-nobody-called-yet', at, el: <Booking lost="willCallLong" />, tall: true, langs: L },
   { id: 'c9-11-home-no-answer', at: '/', tab: true, el: <HomeBooking lost="noAnswer" /> },
   { id: 'c9-14-home-coming-out', at: '/', tab: true, el: <HomeBooking lost="coming" /> },
   { id: 'c9-12-cancel-does-not-count', at, el: <Booking lost="noAnswer" sheet={<CancelSheet counts={false} />} /> },
