@@ -129,6 +129,22 @@ test('he has no free time on any day: only anyone is offered', async ({ page, co
   await expect(page.getByRole('button', { name: /^See Ravi's times on / })).toHaveCount(0)
 })
 
+test('on a Saturday, tomorrow is the salon\'s weekly closing day: said so, never "no free time with him"; Monday is one tap away', async ({ page, context, api }) => {
+  // The suite's day is a Wednesday (clock.ts); this one is about the weekend
+  await page.clock.setFixedTime(new Date(istInstant('2026-12-26', '11:00')))
+  await withThree(context, api)
+  api.noTimesOn.add('2026-12-27')
+  api.dayLevels = { '2026-12-27': null }
+  await toTimes(page)
+  await expect(page.getByText('The salon is closed on Sunday, 27 December')).toBeVisible()
+  await who(page).getByRole('button', { name: /^Ravi/ }).click()
+  await expect(page.getByText('The salon is closed on Sunday, 27 December')).toBeVisible()
+  await expect(page.getByText(/No free time with Ravi|fully booked/)).toHaveCount(0)
+  await page.getByRole('button', { name: /^Try Mon/ }).click()
+  await expect(time(page, '10:00 AM')).toBeVisible()
+  expect(api.calls.filter((c) => c.path.includes('/availability')).at(-1)!.path).toContain('date=2026-12-28')
+})
+
 test('someone takes his time meanwhile: he stays chosen, anyone free then is one tap away, and nothing is swapped', async ({ page, context, api }) => {
   await withThree(context, api)
   const tomorrow = addDays(todayIst(), 1)
