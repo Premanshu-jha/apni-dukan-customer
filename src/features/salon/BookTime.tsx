@@ -82,7 +82,7 @@ export function BookTime() {
   }, [forThem, ready, draft?.serviceIds, pickBarber])
   // No woman told of for these services: they say themselves who they'd like, and see times only then
   const undecided = asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0
-  const finding = asksWomen && open && (forThem !== null || (list.isPending && list.fetchStatus !== 'paused'))
+  const finding = asksWomen && open && (forThem !== null || list.isPending)
   // His times are in: from now on a time that goes was taken by someone (declared after the times' own effects ran)
   useEffect(() => {
     if (!timesPending) switched.current = false

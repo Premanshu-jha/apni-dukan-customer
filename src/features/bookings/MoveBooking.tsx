@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
-import { useBooking, useMoveBooking } from '../../api/bookings'
+import { movedThere, useBooking, useMoveBooking } from '../../api/bookings'
 import { useSalon, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
@@ -70,6 +70,13 @@ export function MoveBooking() {
   // Refused for the price: Move waits until the prices are read again
   const rereading = isApiError(move.error, 'PRICE_CHANGED') && slots.isFetching
   const dayLoads = useDayLoads(loaded?.salonId ?? '', serviceIds, shownDate, loaded?.id, barber?.id)
+
+  // The answer of a move was lost, and the booking says now that it stands at that time: as if the answer had come
+  const wanted = move.variables
+  const movedAfterAll = isApiError(move.error, 'NO_ANSWER') && loaded !== undefined && wanted !== undefined && movedThere(loaded, wanted.startAt, wanted.staffId)
+  useEffect(() => {
+    if (movedAfterAll) void navigate(`/bookings/${id}`, { replace: true, state: { movedTo: loaded!.startsAt } })
+  }, [movedAfterAll, navigate, id, loaded])
 
   if (booking.isPending) {
     return (

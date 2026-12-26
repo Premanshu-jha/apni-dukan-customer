@@ -190,9 +190,8 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
     if (left - 16 < box.scrollLeft) box.scrollLeft = left - 16
     else if (left + card.offsetWidth + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = left + card.offsetWidth + 16 - box.clientWidth
   }, [chosenId, shown])
-  const waiting = list.isPending && list.fetchStatus !== 'paused'
 
-  if (waiting) {
+  if (list.isPending) {
     // The row's own size, so the times don't jump down under the thumb when it arrives
     return (
       <div aria-hidden="true" className="flex flex-col gap-1.5">

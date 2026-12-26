@@ -18,13 +18,13 @@ const HOME_STALE_MS = 30_000
  */
 function useBookingHistory() {
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
-  const nothingAhead = upcoming.isSuccess && upcoming.data.length === 0
+  const nothingAhead = upcoming.data?.length === 0
   const last = useLastVisit({ enabled: nothingAhead })
   return {
     /** Both read (or something is coming up): whether they booked is known */
-    known: upcoming.isSuccess && (!nothingAhead || last.isSuccess),
-    neverBooked: nothingAhead && last.isSuccess && last.data === null,
-    lastVisit: nothingAhead && last.isSuccess ? last.data : null,
+    known: upcoming.data !== undefined && (!nothingAhead || last.data !== undefined),
+    neverBooked: nothingAhead && last.data === null,
+    lastVisit: nothingAhead ? (last.data ?? null) : null,
   }
 }
 
@@ -203,7 +203,7 @@ export function SaveHomeOffer() {
   const howItWorks = useHowItWorksShown()
   const ahead = useUpcomingBookings({ staleTime: HOME_STALE_MS }).data?.length ?? 0
   // Nothing saved yet (with any place saved, the chips' "＋ Add Home" asks the same: one ask at a time)
-  if (!shown || !places.isSuccess || places.data.length > 0 || !howItWorks.known || howItWorks.shown || ahead > 0) {
+  if (!shown || !places.data || places.data.length > 0 || !howItWorks.known || howItWorks.shown || ahead > 0) {
     return null
   }
   return (

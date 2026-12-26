@@ -49,7 +49,5 @@ export function useCard(id: string | null) {
     enabled: id !== null,
     staleTime: 0,
     retry: false,
-    // Without internet it fails at once (and says so) instead of waiting
-    networkMode: 'always',
   })
 }

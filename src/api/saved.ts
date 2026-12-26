@@ -91,7 +91,7 @@ export function useSavedSalons({ point = null, screen = false }: { point?: Point
     staleTime: 60_000,
     refetchOnMount: screen ? 'always' : true,
     refetchOnWindowFocus: !screen,
-    refetchOnReconnect: !screen,
+    refetchOnReconnect: (q) => !screen || q.state.data === undefined,
   })
 }
 
@@ -136,8 +136,6 @@ function patchSalon(qc: QueryClient, id: string, change: Partial<SalonDetails>) 
 export function useSaveSalon() {
   const qc = useQueryClient()
   return useMutation({
-    // Offline it fails at once and says so, rather than waiting unseen and saving later
-    networkMode: 'always',
     mutationFn: ({ id, saved }: { id: string; saved: boolean }) =>
       inTurn(`save:${id}`, () => api<{ saved: boolean; total: number }>(saved ? 'PUT' : 'DELETE', `/api/v1/me/saved-salons/${id}`)),
     onMutate: async ({ id, saved }) => {
@@ -164,7 +162,6 @@ export function useSaveSalon() {
 export function useSalonMessages() {
   const qc = useQueryClient()
   return useMutation({
-    networkMode: 'always',
     mutationFn: ({ id, on }: { id: string; on: boolean }) =>
       inTurn(`messages:${id}`, () => api<{ on: boolean; offerMessages: boolean | null }>('PUT', `/api/v1/salons/${id}/messages`, { body: { on } })),
     onSuccess: (answer, { id }) => {

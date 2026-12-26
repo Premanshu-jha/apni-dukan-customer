@@ -204,7 +204,7 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
 
   // ---------- not read yet ----------
   if (!page || noSuchTab) {
-    const refused = list.isError || (list.isPending && list.fetchStatus === 'paused')
+    const refused = list.isError
     const again = () => void list.refetch()
     if (cards.length > 0 && !noSuchTab) {
       // The salons of this tab that All had brought, at once; the rest is on its way, or says why not

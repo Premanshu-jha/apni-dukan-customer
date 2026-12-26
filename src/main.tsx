@@ -45,7 +45,14 @@ const queryClient = new QueryClient({
       // Waits as long as the backend's Retry-After asks (SERVICE_BUSY), else 1 s, 2 s
       retryDelay,
       refetchOnWindowFocus: true,
+      // Asked even when the phone says it is offline: it fails at once and the screen says so (what was read stays), instead of
+      // waiting without a word. The library then no longer reads again by itself when the internet is back: it must here
+      networkMode: 'always',
+      refetchOnReconnect: true,
     },
+    // A change made offline fails at once ("Nothing was sent"). The library's own default keeps it and sends it when the
+    // internet is back, though the person gave up long ago
+    mutations: { networkMode: 'always' },
   },
 })
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { atBookingLimit, useBooking, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
+import { isApiError } from '../../api/errors'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
 import { addDays, compareTimes, dateOfIst, dayLabel, todayIst } from '../../lib/ist'
@@ -16,10 +17,13 @@ import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { SavedRow, useSavedChips } from '../saved/SavedRow'
 
+/** Its page was read, and it hasn't gone since. A refresh that failed (no internet) takes nothing away. */
+const canOpen = (salon: ReturnType<typeof useSalon>) => salon.data !== undefined && !isApiError(salon.error, 'SALON_NOT_FOUND')
+
 /** One other salon to book the same services at again: shown only while that salon can be opened. */
 function BookAgainChip({ booking }: { booking: Booking }) {
   const salon = useSalon(booking.salonId)
-  if (!salon.isSuccess) return null
+  if (!canOpen(salon)) return null
   return (
     <Link
       to={bookAgainLink(booking)}
@@ -51,7 +55,7 @@ export function YourBooking() {
   // When Home opened (the reminders line's "an hour still to go" needs no ticking clock)
   const [openedAt] = useState(() => Date.now())
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
-  const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
+  const ahead = upcoming.data ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
   const listed = ahead[0] ?? null
   // In its last half hour the booking itself is followed: "I can't find the salon" and what the salon answers
   const now = useNow()
@@ -66,13 +70,13 @@ export function YourBooking() {
   const next = fresh && !ended ? fresh : listed
   const lost = useLost(next, now)
   // The last visit only once the upcoming list says there is nothing ahead (never from a cache while it loads)
-  const pastWanted = upcoming.isSuccess && next === null
+  const pastWanted = upcoming.data !== undefined && next === null
   const lastVisit = useLastVisit({ enabled: pastWanted })
   const others = useOtherRecentSalons({ enabled: pastWanted })
   const last = pastWanted ? (lastVisit.data ?? null) : null
   // Its salon may have closed or been taken off the app since: offered only while it can be opened
   const salon = useSalon(last?.salonId ?? '')
-  const lastOk = last !== null && salon.isSuccess
+  const lastOk = last !== null && canOpen(salon)
   const again = next ?? (lastOk ? last : null)
   // With saved salons to name, their row takes the place of "Book the same again at:"
   const hasSaved = useSavedChips(again?.salonId).length > 0
@@ -164,7 +168,7 @@ function BookAgain({ booking, ahead = false }: { booking: Booking; ahead?: boole
 /** While a booking is ahead, booking there again comes after the search: getting to the salon is first. Not at the limit. */
 export function BookAgainWhileBooked() {
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
-  const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
+  const ahead = upcoming.data ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
   if (!ahead[0] || atBookingLimit(ahead)) return null
   return <BookAgain booking={ahead[0]} ahead />
 }

@@ -16,8 +16,6 @@ export function useDirectionsYes(enabled = true) {
 export function useSetDirectionsYes() {
   const qc = useQueryClient()
   return useMutation({
-    // Offline it fails at once and says so: a yes or a no is never sent later, unseen
-    networkMode: 'always',
     mutationFn: (allowed: boolean) => api<DirectionsYes>('PUT', '/api/v1/me/directions', { body: { allowed } }),
     onSuccess: (now) => qc.setQueryData<DirectionsYes>(yesKey, now),
   })

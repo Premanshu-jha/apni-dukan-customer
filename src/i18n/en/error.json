@@ -18,5 +18,7 @@
   "TOO_MANY_UPLOADS": "That's the most files for one day. You can still write, or send the rest tomorrow.",
   "FILES_FULL": "We can't keep more files from you right now. You can still write or call us.",
   "TOO_MANY_SAVED": "You can save up to {max} salons. Take one off, then save this one.",
-  "TOO_MANY_BOOKINGS": "You already have 2 upcoming bookings. Cancel one to book another."
+  "TOO_MANY_BOOKINGS": "You already have 2 upcoming bookings. Cancel one to book another.",
+  "NOTHING_SENT": "You're offline. Nothing was sent. Try again.",
+  "NO_ANSWER": "No answer came back, so we don't know if it went through. Try again."
 }

@@ -66,7 +66,7 @@ export function SavedSalons() {
   return (
     <Page back="/" title={t('saved.title')}>
       {saved.isPending ? (
-        saved.fetchStatus === 'paused' ? <ErrorState message={t('error.NETWORK')} onRetry={() => saved.refetch()} /> : <Loading />
+        <Loading />
       ) : saved.isError && !saved.data ? (
         <ErrorState message={messageOf(saved.error)} onRetry={() => saved.refetch()} />
       ) : shown.length === 0 && total === 0 ? (

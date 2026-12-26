@@ -483,6 +483,17 @@ export class MockApi {
   inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean; card?: unknown }[] = []
   /** Start times (ISO) that answer 409 SLOT_TAKEN once. */
   takenOnce = new Set<string>()
+  /** The phone has no internet (context.setOffline). */
+  private offline = false
+  /** Changes whose answer is lost on the way back: done here, never heard of there ("POST /api/v1/bookings"). */
+  loseAnswers: RegExp | null = null
+  private losesAnswer(route: Route): Route {
+    const asked = `${route.request().method()} ${new URL(route.request().url()).pathname}`
+    if (!this.loseAnswers?.test(asked)) return route
+    return new Proxy(route, { get: (r, k) => (k === 'fulfill' ? () => r.abort('connectionreset') : typeof r[k as keyof Route] === 'function' ? (r[k as keyof Route] as () => unknown).bind(r) : r[k as keyof Route]) })
+  }
+  /** Which booking each Idempotency-Key made. */
+  private bookedWith = new Map<string, { id: string; same: string }>()
   /** More free times ("HH:mm" on an India date), e.g. one starting within the hour. */
   extraTimes: { date: string; time: string }[] = []
   /** Start times (ISO) no longer offered. */
@@ -842,9 +853,16 @@ export class MockApi {
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
     await context.route('https://accounts.google.com/**', (route) => route.abort())
+    const setOffline = context.setOffline.bind(context)
+    context.setOffline = async (offline) => {
+      this.offline = offline
+      await setOffline(offline)
+    }
     await context.route(`${API}/**`, async (route) => {
+      // Playwright answers a routed request also while the browser is offline: here nothing leaves the phone then, as in life
+      if (this.offline) return route.abort('internetdisconnected')
       try {
-        await this.handle(route)
+        await this.handle(this.losesAnswer(route))
       } catch (e) {
         console.error('mock api failed on', route.request().method(), route.request().url(), e)
         await route.fulfill({ status: 500, body: JSON.stringify({ code: 'MOCK_FAILED', message: String(e) }) })
@@ -1377,6 +1395,14 @@ export class MockApi {
       // BookingRequests.Book; the backend refuses any other field
       const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'staffId'].includes(k))
       if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      // BookingService.book: the same key again is the same booking (200, nothing made); for another salon, services, time or barber, 409
+      const key = req.headers()['idempotency-key'] ?? null
+      const same = JSON.stringify([body.salonId, [...body.serviceIds].sort(), body.startAt, body.staffId ?? null])
+      const before = key ? this.bookedWith.get(key) : undefined
+      if (before) {
+        if (before.same !== same) return fail(409, 'IDEMPOTENCY_KEY_REUSED', 'This booking attempt was already used for something else. Start again.')
+        return ok(200, this.booking(before.id))
+      }
       if (this.bookError) {
         const e = this.bookError
         this.bookError = null
@@ -1436,6 +1462,7 @@ export class MockApi {
         booking.requestedBarber = { id: asked.id, name: asked.name, photoUrl: null }
       }
       this.bookings.push(booking)
+      if (key) this.bookedWith.set(key, { id: booking.id, same })
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
     }

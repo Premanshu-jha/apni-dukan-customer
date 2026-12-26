@@ -77,6 +77,17 @@ export function BookingDetail() {
   const offerRef = useRef<HTMLDivElement>(null)
   const noteRef = useRef<HTMLDivElement>(null)
   const focusNote = useRef(movedTo !== undefined)
+  // The answer of a cancel was lost, and the booking says now that it is cancelled: the question goes, and it is said
+  const cancelledAfterAll = isApiError(cancel.error, 'NO_ANSWER') && booking.data?.status === 'CANCELLED_BY_CUSTOMER'
+  const countedLate = cancelledAfterAll && cancelIsLate(booking.data!)
+  const resetCancel = cancel.reset
+  useEffect(() => {
+    if (!cancelledAfterAll) return
+    resetCancel()
+    setAsking(false)
+    focusNote.current = true
+    setNote(t(countedLate ? 'bookings.cancelledLate' : 'bookings.cancelled'))
+  }, [cancelledAfterAll, countedLate, resetCancel, t])
   useEffect(() => {
     if (note && focusNote.current && noteRef.current) {
       focusNote.current = false
@@ -84,6 +95,12 @@ export function BookingDetail() {
       noteRef.current.scrollIntoView?.({ block: 'center' })
     }
   })
+
+  // Asked afresh: what a try before said is over
+  const askCancel = () => {
+    cancel.reset()
+    setAsking(true)
+  }
 
   if (booking.isPending) {
     return (
@@ -237,7 +254,7 @@ export function BookingDetail() {
           now={b.barber!}
           asked={b.requestedBarber!}
           withinHour={withinHour}
-          onCancel={() => setAsking(true)}
+          onCancel={askCancel}
           onKept={(name) => {
             focusNote.current = true
             setNote(t('barber.kept', { name }))
@@ -382,7 +399,7 @@ export function BookingDetail() {
             </p>
           )}
           {b.canChange && (
-            <Button variant="danger" onClick={() => setAsking(true)}>
+            <Button variant="danger" onClick={askCancel}>
               {t('bookings.cancelBooking')}
             </Button>
           )}

@@ -68,7 +68,8 @@ export function useCityList(ask: CityAsk, enabled = true) {
     staleTime: Infinity,
     gcTime: KEPT_MS,
     refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    // Nothing read yet (opened offline): with the internet back it is
+    refetchOnReconnect: (q) => q.state.data === undefined,
     refetchOnMount: false,
     retry: (count, e) => (isLimited(e) ? count < 1 && waitsForLimit(e) : retryRead(count, e)),
     retryDelay: (attempt, e) => (isLimited(e) ? (e.retryAfterSeconds ?? 5) * 1000 : retryDelay(attempt, e)),

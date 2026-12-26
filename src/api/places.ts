@@ -175,6 +175,8 @@ export function useAddressNear(lat: number, lng: number, enabled: boolean) {
       } catch (e) {
         if (isApiError(e, 'GEOCODING_OFF')) markAddressSearchOff()
         else if (isApiError(e, 'ADDRESS_NOT_FOUND')) keep(null)
+        // No internet is no answer: looked up when it is back ("nothing there" would stay for as long as the app is open)
+        else if (isApiError(e, 'NETWORK')) throw e
         return null
       }
     },

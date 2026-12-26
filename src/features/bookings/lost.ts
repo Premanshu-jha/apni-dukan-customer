@@ -32,7 +32,7 @@ function changed(e: unknown): boolean {
 }
 
 function whyNot(e: unknown): string {
-  if (e instanceof ApiError && e.status === 0) return t('lost.notSent')
+  if (e instanceof ApiError && e.nothingSent) return t('lost.notSent')
   if (isApiError(e, 'WRONG_STATUS') && typeof e.details.sendFrom === 'string') return t('lost.tooEarly', { time: timeIst(e.details.sendFrom) })
   return messageOf(e)
 }

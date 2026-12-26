@@ -246,20 +246,6 @@ export function SalonPage() {
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
-  // No internet and nothing kept: said, with Try again (the read waits by itself until the internet is back)
-  if ((salon.isPending && salon.fetchStatus === 'paused') || (services.isPending && services.fetchStatus === 'paused')) {
-    return (
-      <Page back="/" title={salon.data?.name ?? t('home.categorySalon')}>
-        <ErrorState
-          message={t('error.NETWORK')}
-          onRetry={() => {
-            void salon.refetch()
-            void services.refetch()
-          }}
-        />
-      </Page>
-    )
-  }
   if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
     return (
       <Page back="/" title={t('home.categorySalon')} tight>
@@ -270,7 +256,7 @@ export function SalonPage() {
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
     const failed = (
-      <Page back="/">
+      <Page back="/" title={salon.data?.name ?? t('home.categorySalon')}>
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
           onRetry={() => {

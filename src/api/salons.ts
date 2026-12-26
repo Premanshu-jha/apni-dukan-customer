@@ -74,8 +74,6 @@ export function useReportPhoto(salonId: string) {
   const takeOff = (photoId: string) =>
     qc.setQueryData<SalonDetails>(salonKeys.one(salonId), (s) => s && { ...s, workPhotos: s.workPhotos?.filter((p) => p.id !== photoId) })
   return useMutation({
-    // Offline it fails at once and says so: what was chosen stays, and nothing is sent later unseen
-    networkMode: 'always',
     mutationFn: ({ photoId, reason }: { photoId: string; reason: PhotoReport }) =>
       api<{ hidden: boolean; already: boolean }>('POST', `/api/v1/salons/${salonId}/work-photos/${photoId}/reports`, { body: { reason } }),
     onSuccess: (answer, { photoId }) => {

@@ -35,7 +35,7 @@ export function SalonWay() {
   if (!s) {
     return (
       <Page back={back} title={t('page.directions')}>
-        {salon.isError || salon.fetchStatus === 'paused' ? <ErrorState message={salon.isError ? messageOf(salon.error) : t('error.NETWORK')} onRetry={isGone(salon.error) ? undefined : () => void salon.refetch()} /> : <Loading />}
+        {salon.isError ? <ErrorState message={messageOf(salon.error)} onRetry={isGone(salon.error) ? undefined : () => void salon.refetch()} /> : <Loading />}
       </Page>
     )
   }
@@ -55,7 +55,7 @@ export function BookingWay() {
   if (!b) {
     return (
       <Page back={back} title={t('page.directions')}>
-        {booking.isError || booking.fetchStatus === 'paused' ? <ErrorState message={booking.isError ? messageOf(booking.error) : t('error.NETWORK')} onRetry={isGone(booking.error) ? undefined : () => void booking.refetch()} /> : <Loading />}
+        {booking.isError ? <ErrorState message={messageOf(booking.error)} onRetry={isGone(booking.error) ? undefined : () => void booking.refetch()} /> : <Loading />}
       </Page>
     )
   }
@@ -66,7 +66,7 @@ export function BookingWay() {
     <TheWay
       salonId={b.salonId}
       salon={salon.data}
-      reading={salon.isPending && salon.fetchStatus !== 'paused'}
+      reading={salon.isPending}
       name={b.salonName}
       address={b.salonAddress}
       landmark={landmark}

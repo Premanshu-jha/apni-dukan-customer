@@ -252,7 +252,12 @@ export function ConfirmBooking() {
           const until = isApiError(e, 'BOOKING_BLOCKED') && typeof e.details.until === 'string' ? e.details.until : null
           setError({
             code: isApiError(e) ? e.code : 'UNKNOWN',
-            message: until ? t('salon.blockedUntil', { message: messageOf(e), time: dateTimeIst(until) }) : messageOf(e),
+            message: until
+              ? t('salon.blockedUntil', { message: messageOf(e), time: dateTimeIst(until) })
+              : isApiError(e, 'NETWORK')
+                ? // Offline nothing left the phone. Its answer lost: it may be booked, and the same key can't book it twice
+                  t(e.nothingSent ? 'book.offline' : 'book.noAnswer')
+                : messageOf(e),
             until,
           })
         },
@@ -272,7 +277,7 @@ export function ConfirmBooking() {
             <div role="alert" className="mb-2">
         <Banner tone="bad" live={false}>
           {/* The way on is the link beside it: said once */}
-          {error.code === 'NETWORK' ? t('book.failed') : error.message}
+          {error.message}
           {/* Paused for missed bookings: one marked missed by mistake is put right by our support team */}
           {error.code === 'BOOKING_BLOCKED' && (
             <>
