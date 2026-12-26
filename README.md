@@ -88,18 +88,18 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/signin/recover` | Lost phone: email + new number, a code to each | `POST auth/recover/start`, `auth/recover/complete` |
 | `/welcome/email` | Step 2 of 3: email and its code | `POST auth/email/send-code`, `auth/email/verify` |
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
-| `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then location and salons within 2 km, 30 at a time ("Show more salons") | `GET salons?lat&lng[&afterDistance&afterId]`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
-| `/salons/:id` | Salon: photos (front, inside, large view), level, kind, brand, address, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then where they are looking (one line, "Change"), search, price tabs and every salon of the city, nearest first | `GET salons/list?lat&lng[&q&chip&category&womenStaff&priceGroup&cursor]`, `salons/list/count`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
+| `/salons/:id` | Salon: photos (front, inside, large view), rating, price group, kind, brand, Directions, Share and Save, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
 | `/saved` | Saved salons, the last saved first: book, take off and Undo, 30 at a time | `GET me/saved-salons`, `PUT`/`DELETE me/saved-salons/{id}` |
 | `/stopped-salons` | Salons whose messages are stopped, with Start again | `GET me/stopped-salons`, `PUT salons/{id}/messages` |
 | `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
 | `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
-| `/bookings/:id` | Start code, arrive-by time, services, the barber, Move, Cancel, notifications offer; when the salon changed the barber you asked for: Keep, Another time or Cancel (never a late cancel then); a finished visit: "Something wrong with this visit? Tell us in a chat" | `GET bookings/{id}`, `POST bookings/{id}/cancel`, `POST bookings/{id}/keep-barber` |
+| `/bookings/:id` | A ticket with the time, the salon, the barber and the start code; the address and the salon's number to copy; services, Move, Cancel, notifications offer; when the salon changed the barber you asked for: Keep, Another time or Cancel (never a late cancel then); a finished visit: "Something wrong with this visit? Tell us in a chat" | `GET bookings/{id}`, `POST bookings/{id}/cancel`, `POST bookings/{id}/keep-barber` |
 | `/bookings/:id/move` | New day and time, and the barber (the same picker) | `POST bookings/{id}/reschedule` (with `staffId` when chosen) |
-| `/help` | Help: the chat with Clozest support (with our newest reply and "New reply" when there is one), Call us, WhatsApp us, Email us, and Quick answers | `GET helpdesk/chat/state` |
+| `/help` | Help: the chat with Clozest support (with our newest reply and "New reply" when there is one), Common questions, and Contact | `GET helpdesk/chat/state` |
 | `/help/chat` | Chat with Clozest support: typing, a voice message, photos, videos and files; quick topics and the visit it is about; Seen; lines for solved, opened again and a new question; older messages on request | `GET helpdesk/chat[?before|after]`, `GET helpdesk/chat/state`, `PUT helpdesk/chat/read`, `POST helpdesk/chat/messages`, `POST files/ticket`, `files/ticket/voice`, `files/ticket/videos` |
-| `/help/answers` | Quick answers: 18 searchable how-tos, each with "Take me there"; what isn't answered goes into the chat | — |
+| `/help/answers` | Common questions: 18 searchable how-tos, each with "Take me there"; what isn't answered goes into the chat | — |
 | `/notifications` | Messages: newest first, unread marked, tap to open the booking, Mark all read, Show older | `GET me/notifications?app=customer`, `POST me/notifications/read` |
 | `/profile` | "Language: <name>" button at the top; name, mobile, email, notifications switch, come-back reminders and offers switches, Language, help email, sign out, sign out everywhere | `PATCH auth/me` (name; `language`), `PUT me/salon-preferences`, `POST auth/logout`, `auth/logout-all` |
 | `/profile/email` | Change email (SMS code first when the old email is verified) | `POST auth/email/change-phone-code`, `auth/email/send-code`, `auth/email/verify` |
@@ -138,8 +138,8 @@ No customer should need anyone to explain the app:
   `GET helpdesk/chat/state`: asked when a screen opens or the app comes back (2-minute stale time, no timer), never
   signed out or before the sign-up is finished.
 - **The help page puts the chat first:** "Chat with us" (or, when we replied and it isn't read, our reply itself with
-  "New reply"), then Call us, WhatsApp us and Email us (calls 10 AM-7 PM, WhatsApp anytime), then Quick answers (18
-  searchable how-tos, each with "Take me there"). The rules quoted are the backend's own (free to cancel until 1
+  "New reply"), then Common questions (18 searchable how-tos, each with "Take me there"), then Contact, where our
+  number (10 AM to 7 PM) and email stand as text to copy. Nothing in the app calls or opens WhatsApp or a mail app. The rules quoted are the backend's own (free to cancel until 1
   hour before and for 10 minutes after booking; 3 missed or late cancels in 60 days pause online booking for 30
   days; 2 upcoming bookings at most). Writing needs no email and no name. Opened from a screen, the chat knows it
   (`from`, a key the backend keeps as `about`; a link may bring `topic`, `booking` and `text`, never over words
@@ -201,8 +201,8 @@ flowchart TD
   loc -- blocked or off --> guide[Step-by-step guide → Try again]
   guide --> loc
   loc -- outside India --> india[Clozest works only in India]
-  loc -- ok --> list[Salons within 2 km]
-  list -- none --> empty[No salons near you yet → Let us know]
+  loc -- ok --> list[Every salon of the city, nearest first]
+  list -- none --> empty[No salons near you yet → Ask us to add a salon]
   list --> salon["/salons/:id: tick services"]
   salon --> time["/salons/:id/book: day chips, free times"]
   time --> confirm["/salons/:id/confirm: Book now + Idempotency-Key"]
@@ -269,7 +269,8 @@ src/
   app/          routes (App.tsx), guards, shell with the bottom bar
   api/          client.ts (fetch, refresh, retries), errors.ts, types.ts, one file per backend area
   features/     auth, home, location, salon, bookings, profile — one folder per part of the app
-  components/   Button, Field, Card, Banner, Sheet, Chip, CodeInput, Turnstile
+  components/   Button, Field, Card, Banner, Sheet, Chip, CodeInput, Turnstile; look.tsx (a photo or a salon's first
+                letters, notes, facts, copy buttons) and Rating
   store/        session, location, booking draft (Zustand)
   lib/          India time, money, phone, storage, device name, config, serviceName, accountLanguage
   i18n/         the app's languages: index.ts (t, useT, setLanguage, setAccount), sync.ts, LanguagePicker,
@@ -299,27 +300,35 @@ public/         sw.js (push notifications), manifest, icon, offline.html and off
 - Known trade-off for now: a refresh token in `localStorage` can be read by a script injected into the page. Before
   launch it can move to an HttpOnly cookie (needs a small backend change).
 
-### Searching nearby salons
+### The city's list, price tabs, search and filters
 
-A box above the list on Home: "Salon or service (haircut, facial…)", plus chips for common services (their own
-pictures). `GET /salons?lat&lng&q=` (backend V85) matches the salon's name or a service an active barber does,
-in part, ignoring case, a small spelling slip forgiven word by word, and a service's picture ("facial" finds "Face clean-up"); same
-2 km, same order and paging. Requests wait for a 300 ms pause in typing, none below 2 letters; chips are sent as
-their English word, whatever the language (the chip tapped is kept, so switching the language keeps the search). A
-word in Hindi or another script that the app itself uses for a service ("फेशियल" without its nukta, "हेयर", "बियर्ड",
-"मसाज") is sent as the English word (`englishSearch`, matched against every language's `service.json`); Latin text
-and other words go as typed. The text is kept for the tab (sessionStorage), so opening a salon and coming back keeps
-the search; it is cleared on sign-out. Nothing found offers "Show all salons near you" and "Let us know". Too many
-searches (the backend's per-person limit, 429 `TOO_MANY_REQUESTS` with `Retry-After`): "Too many searches. Wait a
-moment…", then one more try by itself after `Retry-After`, the words kept.
+`api/cityList.ts` reads it; `features/salon/SalonList.tsx` draws it (`PriceTabs`, `SalonCard`, `ListStates`). Needs backend
+`feat/city-and-profile-2026-12` (#188).
+
+- **Every salon of the city, nearest first**, 30 a page (`GET /salons/list`, `cursor`). The next page comes by itself when 10
+  cards are left; the end is said. No salon can pay to move up, and the list says so.
+- **Nothing is read again by itself.** The list is kept for an hour, so opening a salon and coming back shows the same tab
+  and the same card in the same place (`place.ts`). Older than 5 minutes it says from when it is, with Refresh, which reads
+  one page. It is kept for a starting point: within 200 m of it, walking about changes nothing.
+- **Price tabs** (All, ₹, ₹₹, ₹₹₹) come with the first page (`tabs`; null on later pages, empty: no tabs). A tab shows the
+  cards All has already brought at once, then its own list.
+- **A card** says when you can come (`lib/salonCard.ts` `pillOf`), how far, two prices, the price group, the brand, and
+  today's offer only when it is really lower and still has a free time; its usual price is then left off, since two prices
+  for one service would need the 30-day lowest beside them.
+- **Search** (`q`, or `chip` for a service's picture): a name looks in the whole city and moves the tab to where the salon is
+  (`foundIn`), with the filters off (`filtersIgnored`); a service stays in the tab. Requests wait for a 300 ms pause, none
+  below 2 letters. A word in Hindi or another script that the app itself uses for a service is sent as the English word
+  (`englishSearch`). The text is kept for the tab of the browser and cleared on sign-out.
+- **Filters:** kinds (several) and women staff. The button counts (`GET /salons/list/count`) and says "Show 12 salons".
+- **Limits:** the server's `Retry-After` is waited for, then asked once more; the cards on screen stay. Offline the cards stay
+  too, with the time they were read.
 
 ### Location and nearby salons
 
 - Salons are found near the phone's location, or near a saved place. Before the browser's Allow/Block prompt the app
   explains why. If location is blocked or off, a guide shows the steps for Android, iPhone or a computer, and "Or
   enter an address" leads to the saved places.
-- The location is saved on the phone (`ad.location`) and shown as "Near your current location · ±30 m · Update ·
-  Change", with the address there underneath ("Lake View Apartments, Kondapur"), from
+- The location is saved on the phone (`ad.location`) and shown in one line with "Change" ("Lake View Apartments, Kondapur"), from
   `POST /me/places/reverse-geocode` (the point rounded to 3 decimals). Sparing with Google lookups: within 300 m of
   the last point looked up its words are shown again, and Home looks up at most 3 times a day, so the person's own
   10 a day stay for setting places. Kept on the phone (`ad.locationAddress`, forgotten on sign-out). Not shown for a
@@ -329,14 +338,10 @@ moment…", then one more try by itself after `Retry-After`, the words kept.
   then "Find on map", or "Use current location" (the pin at the GPS point, empty fields filled from the address
   there); then the pin is dragged (or the map tapped) onto the building. The map is Leaflet with OpenStreetMap tiles
   (`VITE_MAP_TILES`).
-- Picking a place keeps a copy of it on the phone (`ad.chosenPlace`) and Home shows "Near Home · Flat 4B, …". Home
+- Picking a place keeps a copy of it on the phone (`ad.chosenPlace`) and Home's line says "Home, Flat 4B, …". Home
   reads the saved list and follows a change to the picked place, or goes back to the current location when it was
   deleted (here or on another phone). Signing out forgets both.
 - Accuracy worse than 1 km (usual on laptops) shows a warning that results may be off.
-- The backend returns approved salons within 2 km, nearest first, 30 at a time (found by a map index, so a dense
-  city is as fast as a quiet one). "Show more salons" asks for the next 30 after the last one's distance and id,
-  until a shorter page comes back. None → "No salons near you yet" with "Let us know", which opens the chat with
-  the words and the location filled in.
 
 ### Booking
 
@@ -435,24 +440,18 @@ move screen, same picker) or **Cancel**, which is never a late cancel while the 
 start). A `BOOKING_YOUR_BARBER_CHANGED` notification opens the booking. The fake backend (`e2e/mockApi.ts`) answers all
 of this as the server does, including `UNKNOWN_FIELD` for any field the contract doesn't have.
 
-### Search in the city, filters, and the salon's photos (round 2026-12)
+### The salon's page and its photos
 
-- **A name finds a salon anywhere in the city.** `GET /salons?q=` returns the salons within 2 km first, then the rest of
-  the city found by name only, each with `farInCity` (the city's name; null on near ones). The list says "Near you"
-  and "Elsewhere in {city}" over the two parts and never "within 2 km" above far ones; with only far ones it says "None
-  near you, but here it is:"; with none, "No salon named ‘x’ in {city}" and a way to ask us to add it. A service word
-  (haircut) stays near you and a line says how to find one salon anywhere in the city. `GET /salons/city?lat&lng` gives
-  the city's name (`name` null when none; cached for the visit), only while a search is on.
-- **Filters** (`category`, `level` on the list): the Filter button beside the search box opens "Show me" with the kinds
-  (Men's, Beauty, Unisex, Spa, Other) and the levels (Neighbourhood, Premium, City Brand, Big Brand). Its button counts
-  the salons (`GET /salons/count`, `{count, more}`, one request after a 350 ms pause, a salon read like the list) and
-  says "Show 12 salons"; with more than 500 it says only "Show me". What is on shows as removable chips under the box,
-  is kept in the tab (`sessionStorage` `ad.salonFilters`) like the typed words, and goes at sign-out. A card shows
-  "Premium · Unisex" under its services. **The Licensed badge is gone** from cards and the salon page.
-- **The salon's page** shows its front photo, then the inside ones (`insidePhotoUrls`, the owner's order): swipe the
-  strip or tap a small photo; a tap on the big one opens it large (`?photo=N`, a history entry: the phone's Back and
-  Escape close the photo, not the salon; arrows, a swipe or the arrow keys move along). One photo alone: no counter,
-  no small photos. Level and kind sit beside the rating; a brand shows "Brand · branch · 12 branches".
+- **Photos:** the front one, then the inside ones (`insidePhotoUrls`, the owner's order): swipe the strip; a tap opens one large
+  (`?photo=N`, a history entry: the phone's Back and Escape close the photo, not the salon; arrows, a swipe or the arrow keys
+  move along). One photo alone: no counter. None: the salon's first letters.
+- **Facts** (`SalonFacts.tsx`): rating, price group (a tap says what it means), kind, what customers say, open till, how far, next
+  free time. The next free time comes from the list's card, so it is missing when the page was opened from a link. What the backend doesn't tell yet (work photos, public profile, landmark, who works here, women staff) isn't shown.
+- **Directions, Share and Save** are three equal buttons. The first services are on the first screen; a list of more than 7 starts
+  with 6 and "See all".
+- **The way there** (`bookings/Directions.tsx`): Get directions opens the route in Google Maps for now; the address and the salon's
+  number (only while it shows one) are text with copy buttons.
+- **A booking is a ticket** (`bookings/Ticket.tsx`): the time, the salon, who and the code; one row in the last half hour and on Home.
 
 ### Continue with Google, on the email step (round 2026-12)
 
@@ -532,19 +531,15 @@ in development and test builds.
 What a customer sees (`src/features/cards`, the salon's page and Messages), when the backend sends a card:
 
 - **Messages:** a small picture beside the message.
-- **A reminder** opens the salon's page as before, with the card as the first photo ("From the salon") and the salon's
-  video or page as a small tile after the photos. A tap on the card shows it large: **Book**, then "Watch the video" (or
-  "See the post" / "See their page", naming the app it opens) and "Call the salon" when the salon gave them. Links open
-  outside the app; Back comes back to the card.
-- **A birthday wish** opens large at once: Share (the card as a picture) and "See the salon". No booking button, link or
-  Call.
-- While the salon shows its number, its page has "Call the salon" too (the owner is told so when he turns it on).
+- **A reminder** opens the salon's page as before, with the card as the first photo ("From the salon").
+  A tap on the card shows it large, with **Book**. The card's own link and number are not shown: nothing leaves the app.
+- **A birthday wish** opens large at once: Share (the card as a picture) and "See the salon". No booking button.
+- While the salon shows its number, its page has it as text (the owner is told so when he turns it on).
 - On every card: "Stop messages from this salon" (with Undo) and "Tell us" (the chat with Clozest support answers;
   "It isn't my birthday" opens the birthday on You).
 - A card that was taken off says so. Without internet the salon's first letter stands in, with "Try again". Messages
   without a card, and a backend without cards, look as before.
-- Counted and sent to the backend (`features/cards/seen.ts`): picture shown, opened large, link tapped, Call tapped;
-  once each, gathered for 3 seconds.
+- Counted and sent to the backend (`features/cards/seen.ts`): picture shown, opened large; once each, gathered for 3 seconds.
 - Sharing the picture in the Android app uses `@capacitor/share` and `@capacitor/filesystem` (`lib/appShare.ts`), so it
   needs a new app build (native level 7).
 
@@ -859,7 +854,7 @@ nothing of this runs on the website).
 
 ## Languages
 
-The app is in English, Hindi, Telugu, Marathi, Tamil and Kannada (about 960 texts per language, 253 of them the
+The app is in English, Hindi, Telugu, Marathi, Tamil and Kannada (about 1,550 texts per language, 275 of them the
 backend's fixed messages). The language is chosen on the sign-in screen (each shown in its own script) and changed
 any time under Profile → Language (also from the "Language: <name>" button with a globe at the top of Profile); it
 applies at once and keeps whatever was typed. The language code is the partner app's (`src/i18n/index.ts`, `sync.ts`,
@@ -909,9 +904,21 @@ applies at once and keeps whatever was typed. The language code is the partner a
   as entered.
 - **CI check.** `src/i18n/i18n.test.ts` fails when a language lacks a text English has, has one English doesn't, an
   empty one, or different blanks. The first translations were written by AI (rules shared with the partner app) and
-  should be read once by a native speaker of each language.
+  should be read once by a native speaker of each language; `docs/i18n-to-check.md` lists the ones not read yet.
 
 ## Changelog
+
+### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
+
+- **Home lists every salon of the city**, nearest first, with price tabs, one search for names and services, and filters for the
+  kind of salon and women staff. The next salons come by themselves; coming back from a salon keeps the place.
+- **New cards:** a wide photo, when you can come, how far, two prices, the price group and today's offer.
+- **The salon's page** puts the facts and the first prices on the first screen, with Directions, Share and Save as three buttons.
+- **Pick a time** says "Choose a time." instead of a grey button. **A booking** is a ticket with its code.
+- **Contact** has our number, email and hours as text to copy; Help is the chat first.
+- **Removed:** "Featured nearby" ads in full, links and Call on salon cards, Share and Copy location, every Call and WhatsApp
+  button, the place chips on Home, the field team's level (Premium, City Brand).
+- Large text: two-line buttons and switches have room in Tamil and Kannada at 130%.
 
 ### Unreleased — before the Google Play release: tests on any day, and screens sent only when everything passed (26 December 2026)
 
@@ -947,15 +954,6 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - Confirm and the booking, for a time within the hour: only the rules that hold for it. After the 10 minutes the salon keeps a booking: "The salon kept this until …", with Call (if the salon shows its number) and "Book another time".
 - A missed mark the salon took back says so in our words (`cancelReasonCode`), not "Reason: No-show undone". The place bar on Home is one line with address search on or off.
 - A booking that is over no longer says "Pay at the salon"; "Call us" and "WhatsApp us" go one under the other when they don't fit.
-
-### Unreleased — ads of salons nearby ("Featured nearby")
-
-- Home shows one ad from a salon within 2 km, under search and filters, always marked "Ad". "See all" lists the others.
-- Opened, the ad offers Book, the salon's video or page, Call, Share and "Hide or report", with "Don't show me this ad" and Undo; after that, no other ad on Home that day.
-- An ad counts as shown only after half its picture has been on the screen for 3 seconds, once a day; an app left open reads the ads again on a new day. A server without ads shows nothing.
-- The place bar on Home is one line, with "Change" as a plain link. A card she says isn't right to show is gone for her at once, ads and salon cards alike.
-- Small pictures say "AI"; the opened picture says "Made with AI".
-- The privacy policy, terms and the agree screen say how ads are chosen, and the terms say what to do when a service goes wrong; a shared "Our prices" picture carries the day of its prices; "Tell us" on a salon card can be sent again.
 
 ### Unreleased — salon cards: a reminder opens on the card
 
