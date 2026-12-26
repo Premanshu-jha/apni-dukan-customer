@@ -22,6 +22,14 @@ From her third read:
 - Hindi: `barber.notRead` "देख नहीं पाए" (पता नहीं कर पाए is the other choice); "इसका समय एक बार बदल सकते हैं" under the title "बाद के समय पर ले जाएँ".
 - Marathi: हलवणे for moving a booking (the app's word).
 
+From her fourth read (27 December 2026: every text changed since her third):
+
+- Hindi: `barber.earlierChooseFirst` उसके लिए; `howto.freeA` सैलून पर (सैलून में is the other choice).
+- Telugu: `howto.freeCancelA` సరైన టైమ్ for "the exact time".
+- Kannada: `howto.freeA` answers ಇಲ್ಲ (ಬೇಕಿಲ್ಲ is the other choice).
+- All five: `error.PERSON_CHANGED` "this place" (a place among the salon's staff; could be heard as a time slot).
+- Tamil: `howto.missedCountQ` and `howto.missedCountA` தவறின beside the label வரவில்லை.
+
 ## list.offerTodayAll (an offer with no hours)
 
 - en: {service} {price} today
@@ -475,7 +483,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - kn: ಪುರುಷ ಅಥವಾ ಮಹಿಳೆ ಇರಬಹುದು
 - mr: पुरुष किंवा महिला असू शकते
 
-## After Kabir's last walk (27 December 2026): drafts, not read by Lakshmi yet
+## After Kabir's last walk (27 December 2026): drafts, read by Lakshmi in her fourth read
 
 Written by Kavya (AI). Button names inside the answers were put in by script from the app's own words.
 
@@ -500,11 +508,11 @@ Written by Kavya (AI). Button names inside the answers were put in by script fro
 ### barber.earlierChooseFirst
 
 - en: An earlier time opened. First choose below who serves you.
-- hi: पहले का एक समय ख़ाली हुआ है। पहले नीचे चुनें कि आपकी सर्विस कौन करे।
-- te: ముందు టైమ్ ఒకటి ఖాళీ అయింది. ముందుగా, మీకు ఎవరు సర్వీస్ చేయాలో కింద ఎంచుకోండి.
+- hi: पहले का एक समय ख़ाली हुआ है। उसके लिए, नीचे चुनें कि आपकी सर्विस कौन करे।
+- te: ముందు టైమ్ ఒకటి ఖాళీ అయింది. దాని కోసం, మీకు ఎవరు సర్వీస్ చేయాలో కింద ఎంచుకోండి.
 - ta: முந்தைய நேரம் ஒன்று ஃப்ரீ ஆகியுள்ளது. முதலில், உங்களுக்கு யார் சர்வீஸ் செய்ய வேண்டும் என்று கீழே தேர்ந்தெடுங்கள்.
 - kn: ಮುಂಚಿನ ಸಮಯ ಒಂದು ಖಾಲಿಯಾಗಿದೆ. ಮೊದಲು, ನಿಮಗೆ ಯಾರು ಸೇವೆ ಮಾಡಬೇಕು ಎಂದು ಕೆಳಗೆ ಆರಿಸಿ.
-- mr: आधीची एक वेळ मोकळी झाली आहे. आधी खाली निवडा की तुम्हाला सेवा कोणी द्यावी.
+- mr: आधीची एक वेळ मोकळी झाली आहे. त्यासाठी, तुम्हाला सेवा कोणी द्यावी ते खाली निवडा.
 
 ### barber.notToldWoman
 
@@ -519,9 +527,9 @@ Written by Kavya (AI). Button names inside the answers were put in by script fro
 
 - en: {name} can't be booked here any more. {now} is there now.
 - hi: {name} की बुकिंग अब यहाँ नहीं होती। उनकी जगह अब {now} हैं।
-- te: {name} దగ్గర ఇప్పుడు ఇక్కడ బుక్ చేయలేరు. వారి స్థానంలో ఇప్పుడు {now} ఉన్నారు.
+- te: {name} దగ్గర ఇకపై ఇక్కడ బుక్ చేయలేరు. వారి స్థానంలో ఇప్పుడు {now} ఉన్నారు.
 - ta: {name}-ஐ இனி இங்கே புக் செய்ய முடியாது. அவர் இடத்தில் இப்போது {now} இருக்கிறார்.
-- kn: {name} ಅವರನ್ನು ಈಗ ಇಲ್ಲಿ ಬುಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಅವರ ಜಾಗದಲ್ಲಿ ಈಗ {now} ಇದ್ದಾರೆ.
+- kn: {name} ಅವರನ್ನು ಇನ್ನು ಇಲ್ಲಿ ಬುಕ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. ಅವರ ಜಾಗದಲ್ಲಿ ಈಗ {now} ಇದ್ದಾರೆ.
 - mr: {name} यांची बुकिंग आता इथे होत नाही. त्यांच्या जागी आता {now} आहेत.
 
 ### barber.choseInstead
@@ -609,8 +617,8 @@ Written by Kavya (AI). Button names inside the answers were put in by script fro
 
 - en: No. Booking on Clozest is free. You pay only the salon, at the salon, for its services.
 - hi: नहीं। Clozest पर बुकिंग फ़्री है। आप सिर्फ़ सैलून को, सैलून पर, उसकी सर्विस के पैसे देते हैं।
-- te: లేదు. Clozestలో బుకింగ్ ఫ్రీ. సర్వీస్‌కి డబ్బు సెలూన్‌కి మాత్రమే, సెలూన్‌లోనే కడతారు.
-- ta: இல்லை. Clozest-இல் புக்கிங் இலவசம். சர்வீஸுக்கான பணத்தை சலூனுக்கு மட்டும், சலூனிலேயே கட்டுகிறீர்கள்.
+- te: అక్కర్లేదు. Clozestలో బుకింగ్ ఫ్రీ. సర్వీస్‌కి డబ్బు సెలూన్‌కి మాత్రమే, సెలూన్‌లోనే కడతారు.
+- ta: தேவையில்லை. Clozest-இல் புக்கிங் இலவசம். சர்வீஸுக்கான பணத்தை சலூனுக்கு மட்டும், சலூனிலேயே கட்டுகிறீர்கள்.
 - kn: ಇಲ್ಲ. Clozest ನಲ್ಲಿ ಬುಕಿಂಗ್ ಉಚಿತ. ಸೇವೆಯ ಹಣವನ್ನು ಸಲೂನ್‌ಗೆ ಮಾತ್ರ, ಸಲೂನ್‌ನಲ್ಲೇ ಕೊಡುತ್ತೀರಿ.
 - mr: नाही. Clozest वर बुकिंग फ्री आहे. तुम्ही फक्त सलूनला, सलूनमध्येच, त्यांच्या सेवेचे पैसे देता.
 
@@ -618,7 +626,7 @@ Written by Kavya (AI). Button names inside the answers were put in by script fro
 
 - en: How many missed bookings do I have?
 - hi: मेरी कितनी बुकिंग छूटी हैं?
-- te: నావి ఎన్ని బుకింగ్‌లు మిస్ అయ్యాయి?
+- te: నా బుకింగ్‌లలో ఎన్ని మిస్ అయ్యాయి?
 - ta: என் புக்கிங்குகளில் எத்தனை தவறின?
 - kn: ನನ್ನ ಎಷ್ಟು ಬುಕಿಂಗ್‌ಗಳು ತಪ್ಪಿವೆ?
 - mr: माझ्या किती बुकिंग चुकल्या?
