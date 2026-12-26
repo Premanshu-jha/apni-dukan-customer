@@ -1,97 +1,121 @@
 # City list, salon page, directions, "I can't find the salon": the customer app's screens
 
-Drawn by Riya (product designer), 26 Dec 2026, on customer `cdaa0b10`. For the developers. **Behaviour:** `direction.md` (Kabir), with `direction-changes-1.md` winning where they differ. **Why:** `plan.md`, `plan-directions.md`. **This file:** sizes, parts, motion, focus, words, and the few places where the drawing differs from the direction (part 3).
+Drawn by Riya (product designer), 26 Dec 2026, on customer `cdaa0b10`; **redrawn the same day after review.** For the developers. **What wins:** `direction-changes-2.md`, then `direction-changes-1.md`, then `direction.md` (behaviour). **Why:** `plan.md`, `plan-directions.md`. **This file:** sizes, parts, motion, focus, words, and where the drawing differs (part 3).
 
-Partner screens are not here yet.
+The partner screens are in their own folder.
 
 ## 1. How to see it
-- **Live, in the browser:** `npx vite -c design/city-and-profile/vite.config.ts`, open the address, pick a drawing. `?s=c1-01-all&lang=te` opens one directly. They are built from the app's real `src/` (styles, `Page`, `Card`, `Button`, `Sheet`, `SalonGallery`, `ServiceRow`, logo, words), so what you see is what those parts do. Copy the markup from `src/screens/*.tsx`.
-- **Pictures:** `overview/` has one picture for each group, today's screen beside the new one. `shots/` has every state: `<id>.<language>.<width>.webp`, `.today.` is the real app with its fake backend, `.tall.` the whole page.
-- **Made again with:** `shoot.mjs` (drawings), `today.capture.ts` (today's app), `sheet.mjs` (overviews). `shoot.mjs` also prints a warning for: page wider than the phone, touch area under 44 px, cut words, two orange buttons.
-- **Never shipped:** nothing here is imported by the app or built by CI. Leave `shots/` and `overview/` out when this branch's words go to main.
-- Salons, people and prices are made up; the pictures are drawn in code (`src/art.ts`). The email shows as `support@example.com` (the test setting). Striped map areas are placeholders: Google draws the real one.
+- **Start with** `overview/0-first-looks.png`: before, and new, side by side.
+- **Live:** `npx vite -c design/city-and-profile/vite.config.ts`, then pick a drawing. `?s=c1-01-all&lang=te` opens one directly. They are built from the app's real `src/` (styles, `Page`, `Card`, `Button`, `ServiceRow`, logo, words). Copy the markup from `src/screens/*.tsx` and `src/parts.tsx`.
+- **Pictures:** `overview/` has one for each group. `shots/` has every state: `<id>.<language>.<width>.webp`; `.today.` the real app; `.tall.` the whole page; `.large.` text at 130%.
+- **Made again with:** `shoot.mjs` (drawings; also warns of a page too wide, touch areas under 44 px, cut words, two orange buttons), `measure.mjs` (the first views, in px), `today.capture.ts` (today's app), `sheet.mjs` (overviews). Android's fonts (Roboto, Noto Sans) must be the system fonts, or widths differ.
+- **Never shipped:** nothing here is imported by the app or built by CI. Leave `shots/` and `overview/` out when the words go to main.
+- Salons, people and prices are made up; the pictures are drawn in code. **The streets in C8 and C12 are a stand-in for Google's map,** and say so.
 
 ## 2. Rules used on every screen
-- Colours, radii and type only from `src/index.css`. No new colour. **Sizes in rem, never px,** so they follow the phone's text size (checked at 130%).
-- Page margin 16; between parts 16 (12 in the list); card padding 12 to 16, radius 16; buttons 48 high, radius 12; small links at least 44 high.
-- **One orange button a screen.** When the next step changes, the orange moves (C7, C9).
-- **Motion:** today's 150 ms colour change on press. New: the tab's underline grows from its middle in 200 ms; an answer card fades in over 150 ms where the old one stood. Nothing slides or bounces. All of it off with reduced motion.
-- **Contrast:** only today's checked pairs (`src/theme.test.ts`). Links that stand inside text are underlined.
-- **Focus:** a sheet takes the focus and gives it back to what opened it (`Sheet` does this). Order is top to bottom as drawn unless said below.
+- Colours, radii and type only from `src/index.css`. No new colour. **Sizes in rem,** so they follow the phone's text size (checked at 130%).
+- Page margin 16; between parts 12 to 16; radius 16 (cards), 12 (buttons), 20 (ticket). Buttons 48 high, links at least 44.
+- **Sunlight (`src/app.css`, for the whole app):** everything that can be tapped has the `edge` border (#5a7bb5); `line` is only for boxes that do nothing. Salon cards: `edge` at 60%.
+- **One orange button a screen,** never a grey one where a sentence says it better (C3).
+- **Top bar title:** one line, cut with "…"; the full name stands below. It doesn't grow past 5.2% of the width, so "Booking K7M2QX" stays whole at large text.
+- **No typed symbols** (✂ ⌖ ★): SVG only. **No photo** (`NoPhoto`): 96 px band, 165° `brand-deep` to `raised`, first letters of the first two words, Poppins 48/700.
+- **Telugu, Hindi:** chips, pills, tabs (class `pillword`) 15 px weight 500; nothing under 13 px; 16 px free above a footer.
+- **Sheets (`Sheet` in `src/parts.tsx`):** grab bar 40 × 4; the first focus goes to the title (`tabindex="-1"`), and back to what opened it on closing.
+- **Motion:** 150 ms colour change on press; the tab's underline grows from its middle in 200 ms; an answer fades in over 150 ms where the old one stood. All off with reduced motion.
+- **On the ticket's blue:** only white or `ink`.
 
-New shared parts (`src/parts.tsx`): `Quiet` (outlined button with icon: today's quiet "Get directions", now shared), `Note` (one line about the screen, with an optional action), `TextButton` (44 px link), `CopyButton`, `PhotoPills`. **New icons, need the icon check:** copy (two sheets), "show where I am" (target), large letters (two As).
+**New icons, need the icon check:** copy, "show where I am" (target), large letters (two As), star.
 
-## 3. What differs from the direction, and why
-1. **C1, card:** rating moved under the name, price group and kind beside the photo, the rest across the full width. Same facts. At 360 px the old layout cut long names after one word and broke times over two lines.
-2. **C1, tabs stay under the top bar** while scrolling. "Tap the open tab again → top of the list" only works if the tab can be reached far down.
-3. **C1, end of the list** also has "Ask us to add a salon".
-4. **C3, "Pick one or more services" in the footer is a button** that goes to Services. With everything filled in, Services start about a screen and a half down (part 4, C3), and the direction wants prices found fast.
-5. **C3, "Good to know"**: only "Women staff" looks like a button (only it opens something); the others are plain words with a tick.
-6. **C5, no free time that day:** the second photo of her is gone, so both buttons are seen at 360 × 720.
-7. **C7 to C9, the answer stands exactly where the button was**, below the address. On the booking and in Directions the landmark, number and Copy address are right above it, so "no answer" doesn't repeat them. On Home, where they aren't shown, it does.
-8. **C9, when the salon is coming out or will call, "Get directions" is no longer orange:** "Stay where you are" and an orange "go" would contradict each other. In "no answer", "Bookings can't be moved within 1 hour" goes away, because this one can.
-9. **C7, Home: "Book now" (again) is outlined while a booking is shown today**; today there are two orange buttons.
-10. **C8, notes stand above the map, not on it.** Nothing of ours covers Google's map except the pin, the dot, the line and the round button.
-11. **C11, sign-in needs no change:** its bottom row already has "Contact".
+## 3. Where the drawing differs from what was decided, and why
+1. **C1, price line:** 14 px, not 15, and the price group stands at the right end, under the rating. At 15 px the second price almost never fitted at 360. At 14 px "Haircut ₹250 · Beard trim ₹150 · ₹₹ Mid-range" fits. The second price is shown whole or not at all.
+2. **C1, offer's sample hours are 2:00 PM to 7:00 PM,** not to 5:00 PM: at 4:48 PM with the next free time at 5:00 PM, the decided rule would hide the example.
+3. **C3, "Women staff ›"** stands between the three buttons and Services, and no longer also in "Good to know".
+4. **C5, photos of people are 88 high** (104 on the salon page): with 52 px times, the last times and the colours' meaning would otherwise fall under the footer.
+5. **C5, footer keeps today's grey "Pick a time"** until a time is chosen. The "never a grey button" decision named only C3. Worth deciding for C5 too.
+6. **C9, every short state is one box of the same height (142),** so nothing under it moves when the answer comes. Two states are taller, and grow downwards only: "no answer", and "Nobody yet?" after 3 minutes.
+7. **C9, "Copy number" in "Nobody yet?"** has no icon: with it the number breaks at 360.
+8. **C10, the visit's card** has the ticket's blue, without the code.
 
-## 4. Screen by screen
+Kept from the first drawing: tabs stay under the top bar while scrolling; "Ask us to add a salon" also at the end of the list; when the salon is coming or will call, "Get directions" isn't orange; "Book now" (again) on Home is outlined while a booking is shown; notes stand above the map, never on it.
 
-### C1. Home, list and tabs · `home/Home.tsx`, `salon/SalonList.tsx`, `salon/SalonSearchBox.tsx` (box unchanged) · `src/screens/list.tsx`
-- **Tabs (new, `PriceTabs`):** height 48, side padding 12, at least 48 wide, text 0.9375rem, underline 3 px in `link`, line under the row in `line`. Sticks at 56 px (60 px from 390 wide), background `bg`. The open tab scrolls to the middle of the row. `role="tablist"`; left and right arrows move, one tab stop. The list is its `tabpanel`.
-- **Card (changed):** padding 12, gap 8. Photo 92 × 92, radius 12. Name 1.0625rem, two lines at most. Then rating · area (one line, cut at its end), group · kind, brand (0.75rem). Full width under it: busy label, offer, "Known for:", prices, distance · open. "+9 more" and times never break inside.
-- "Known for" and the priced services the same: one line with prices.
-- **Line above the first card:** 0.875rem muted. City sentences 1rem semibold as `h2`. "Found in …" is a `Note`, `role="status"`.
-- **Loading:** four grey cards of the card's own size; no tabs yet.
-- **Focus:** search → clear → Filter → chips → chosen filters → tabs → (Refresh / Try again) → cards. After the tab moves by itself the focus stays in the search box.
+## 4. The first views, measured at 360 × 720 (px from the top)
 
-### C2. Filter · `salon/FilterSheet.tsx` · `src/screens/list.tsx`
-`Sheet`, today's chips. "Women staff" has its own small heading "Who serves you" and its sentence under it (`aria-describedby`). Level part removed. Chosen: `FilterChips`, unchanged.
+| Screen | English | Telugu | Hindi |
+|---|---|---|---|
+| C1 first card | 361–589 | 361–590 | 361–590 |
+| C1 second card starts (bar at 664) | 601 | 602 | 602 |
+| C3 "Services" | 482 | 501 | 482 |
+| C3 first and second price (footer at 671) | 536–555, 607–626 | 556–575, 627–646 | 536–555, 607–626 |
+| C3 with an offer: second price | 649–668 | | |
+| C7 last 30 minutes: ticket | 68–161 | 68–161 | 68–161 |
+| C7/C9 block: ready, sent, seen, coming, will call | 173–316 | 173–316 | 173–315 |
+| C9 "Nobody yet?" | 173–342 | 173–396 | 173–361 |
+| C9 no answer, with "Move" and "Send again" | 173–524 | 173–524 | 173–524 |
+| Home, last 30 minutes: block | 242–384 | | |
+| C8 last 30 minutes: block | 375–517 | | |
+
+**Not in the first view:** a salon with a three-line name and a brand shows one price (615–634) and the start of the next. At 130% text C1 shows most of one card, and C3 shows the footer's orange button instead of prices when they are below. C8 "no answer" ends at 726, 6 px under the edge ("Send again" is above it).
+
+## 5. Screen by screen
+
+### C1. Home, list and tabs · `home/Home.tsx`, `salon/SalonList.tsx`, `salon/SalonSearchBox.tsx` · `src/screens/list.tsx`
+- **Top:** greeting (Poppins 20/700), then one 44 px line: pin, place, "Change" (one button). "Find me again" is the first row inside Change (`c1-20`). "What do you need today?" and the place box are gone.
+- **Services (`ServicePicks`):** 40 px cream circles, 13 px labels, at least 68 wide, the row slides. Chosen: 3 px `brand` ring, 2 px gap, label in `link`.
+- **Tabs (`PriceTabs`):** 48 high, side padding 12, underline 3 px. Sticks at 56 px (60 from 390 wide). `role="tablist"`, arrows move.
+- **Card (`SalonCard`):** photo full width × 132, `object-position: 50% 30%`, fade of 80 px into `surface`. Pill 8 px from the corner, 32 high, `scrim` 85%, 14/500, dot 10 px: green, yellow with yellow words, or a hollow red ring; none when closed. Below, padding 12: name 17/600 (two lines at most) and rating; "0.4 km · Yapral · Unisex"; brand (13 px) if any; prices; offer pill if any. At large text the rating goes under the name.
+- **Which prices:** the kind's most common service, then the first "Known for". A service searched for stands first. **Offer:** hidden when no free time is left inside its hours.
+- **None in the city:** "Ask us to add a salon" directly under the sentence. **Several groups found:** "Showing all price groups".
+- **Focus:** Change → search → clear → Filter → services → chosen filters → tabs → cards.
+
+### C2. Filter · `salon/FilterSheet.tsx`
+Kinds, then "Women staff" with its sentence. "Clear all" is a text link under the orange button.
 
 ### C3. Salon page · `salon/SalonPage.tsx`, `SalonGallery.tsx`, `AboutSalon.tsx` · `src/screens/salon.tsx`
-- **Photos** as today. Share and Save: two 48 px pills, 8 apart. (Opened from the salon's own link, today's Save bar at the bottom stays; then only Share is on the photo.)
-- **Two voices (new, `Voice`):** card, padding 14, 32 px round icon and title. Customers: people icon, light orange. Salon: scissors icon, blue. Never in one card. The salon's line: Poppins 1.125rem.
-- **Known for:** up to 3 tiles, one row, 88 high, `ServiceCircle` + name. One alone fills the row. Tap: ticks the service and scrolls to it; the footer's count changes.
-- **Person card:** `ChoiceCard` of `BarberPicker.tsx`, 118 wide, photo 104 high, "Woman" 0.75rem semibold in `link`. Share this one component with C5.
-- **Our work:** 3 across, gap 6, square, radius 12, service name 0.75rem semibold on a dark fade. "See all": 2 across on its own page.
-- **Address and phone:** address selectable; number 1.125rem, selectable, no link. The two copy buttons go under each other when they don't fit.
-- **Where Services start:** 1128 px down at 360 wide with everything filled in, 501 px with little content. The footer button and "Known for" both jump there.
-- **Focus:** Back → Help → photos → Share → Save → price group → Known for → Women staff → Get directions → services → people → work → copy buttons → chat → Contact → footer.
-- **Seen today, worth fixing:** the ring round the chosen small photo is cut at its top (the row needs 4 px of room above).
+- **Order:** photo → name → facts → Directions, Share, Save → (paused note) → Women staff → offer → **Services** → offer-messages switch → The salon says → Who works here → Our work → hours → address and phone → complaint.
+- **Photo** 208 high, only "1 / 4" on it. **Name** Poppins 22/700. Gaps 4 between fact lines, 12 between parts, 20 after Services. Facts wrap whole, without a loose dot (`Facts`).
+- **Three buttons:** equal, 48 high, `raised` with `edge`. At large text the icon stands over a long word.
+- **Services:** "Known for" first, then the salon's order; 6, then "See all 33 services" (one list up to 7). Row 63 high.
+- **Footer:** first price row out of sight → orange "See services and prices" (scrolls to it). In sight → only "Tick what you want, then pick a time." Ticked → count, price, "Pick a time".
+- "Known for" tiles tick the service and scroll to it.
 
-### C4. Something wrong with this photo (new) · from `PhotoViewer` · `src/screens/salon.tsx`
-Link 44 high above the arrows. Sheet: photo 80 × 80, five rows at least 48 high, `role="radio"`, arrows move. "Send" is grey until one is chosen. **Hidden at once:** the photo behind the sheet turns grey too, and it is gone from the page. "This is me" and "under 18" follow the same guards (changes-1, 12): the app shows what the server answers (`hidden`, `already`) and never decides itself.
+### C4. Something wrong with this photo (new) · from `PhotoViewer`
+As before, with the new sheet. "Send" is off until one is chosen. The app shows what the server answers and never decides itself.
 
 ### C5. Pick a time · `salon/BookTime.tsx`, `BarberPicker.tsx` · `src/screens/rest.tsx`
-The person card of C3. With "Women staff" on: women → Anyone ("May be a man or a woman") → the others. At large text keep today's `tight` card (photo beside the name) and put "Woman" under the name. Footer as today.
+- **Times (`Slot`):** 52 high, start 16/600, end 12 (13 in Telugu and Hindi); as many across as fit (3 at 360; 2 at 130%).
+- **No woman told:** nobody chosen, no women's faces on "Anyone", and a dashed box where the times stand. **Only one does it:** she stands alone, chosen. **She is full:** another free woman first (orange), then her next day, then "Show anyone's times" with "May be a man or a woman".
 
-### C6. Confirm · `salon/ConfirmBooking.tsx` · `src/screens/rest.tsx`
-Under the name: address, then number · distance, 0.875rem muted. From 5 km the distance becomes its own row: border and words in `warn`, 1rem semibold. In errors `CallUs` becomes the chat link.
+### C6. Confirm · `salon/ConfirmBooking.tsx`
+Same service, person, time and price as C5. The error is one sentence and one "Try again".
 
 ### C7. Your booking · `bookings/BookingDetail.tsx`, `home/YourBooking.tsx` · `src/screens/lost.tsx`
-Way card: address row (the whole row is a button, 48 high, "AA" circle 40) → landmark → Get directions → number → Copy address. **Large letters:** `Sheet`, address 1.75rem Poppins, landmark 1.25rem, number 1.5rem.
+- **Ticket (`Ticket`):** 165°, `brand-deep` → `raised` 62% → `surface`, border `link` 45%, radius 20. Time Poppins 28/700, date, salon 18/600, person; photo 80 × 80. Fold: 2 px dashes, `ink` 45%, 18 px half circles in the page's colour. Code Poppins 52/700.
+- **Last 30 minutes, and on Home (`SmallTicket`):** one row, 93 high: time 24/700, salon, person | "Your code", 34/700.
+- **Just booked:** 48 px green tick, "You're booked!" 22/700, "See you on …", read out once.
+- **"Running late?"** only on the day itself. **Status pill** only for Cancelled, Missed, Done.
 
-### C8. Directions (new screen) · `src/screens/way.tsx`
-Suggested addresses: `/bookings/:id/way`, `/salons/:id/way`.
-- Distance 1.25rem Poppins bold, the rest muted, `role="status"`. **Map:** full width, 46% of the screen's height (38% in the last 30 minutes), at least 230. Under it "Riding?", then address, landmark, number, Copy address, C9, Google's notice.
-- Pin: cream (`service`) with the scissors, navy edge. Dot: blue, white ring, pale circle. Line: `link` 6 px on navy 11 px. Round button 48, bottom right, 36 above the edge so Google's terms stay readable. **Keep clear:** bottom left 84 × 24 for Google's logo, bottom right 126 × 20 for its terms.
-- Loading: the panel at once, "Riding?" keeps its room so nothing jumps.
-- **Map for screen readers:** the distance line and the address say it all; the map itself is skipped (`aria-hidden`), the round button is not.
+### C8. Directions (new) · `src/screens/way.tsx`
+- Distance Poppins 22/700. Map 44% of the screen's height, 31% in the last 30 minutes, at least 210. Then "Riding?", **the C9 block**, address, landmark, number, both copy buttons, Google's notice.
+- **Google's dark style:** Tanvi confirms it is allowed and free. Pin: cream, scissors, navy edge. Line: `link` 6 px on navy 11. **Keep clear:** bottom left 84 × 24, bottom right 126 × 20.
+- **Under 50 m:** "You're almost there. Look for this board." with the photo and the C9 block directly under it; other words without a photo. **Location off:** "Turn on" is orange.
 
 ### C9. "I can't find the salon" (new) · `LostCard` in `src/screens/lost.tsx`
-One component for C7, C8 and Home. Icon circle 48. Three small bars show sent, seen, answered. **Coming out / will call:** green edge and circle, title Poppins 1.125rem. The words are in one `role="status"`, so each change is read out once. The button is off from the tap until the server answers, with the spinner. From the notification: scroll to this card and focus it.
+One component for C7, C8 and Home, directly under the ticket (C7, Home) or "Riding?" (C8). Words in one `role="status"`. "Your time is kept until 5:10 PM." in every waiting and answered state; whether it counts as missed is said once, in "no answer". From the notification: scroll to it and focus it.
 
-### C10. Rate your visit · `ratings/RateVisit.tsx` · `src/screens/rest.tsx`
-Price box: `fieldset`, background `bg`, border `line`, padding 14; `Chip`s that can be taken off. The three answers share one row (1 : 1 : 2.1), so choosing one never moves the others. The word for the stars is centred under them. **Only the rating card is new:** the drawing leaves out the services, "Book again" and the "Something wrong with this visit?" card, which stay as today; `CallUs` at the end goes.
+### C10. Rate your visit · `ratings/RateVisit.tsx`
+Only the stars (42 px) and "Tap a star" at first; the rest comes after a tap. Only the rating card is new; services, "Book again" and "Something wrong with this visit?" stay as today; `CallUs` goes.
 
-### C11. Contact · `CodeStep`, `RecoverStep`, `EmailStep`, `ErrorBoundary`, `UpdateWebView`, `AppUpdate`, `legal/Contact.tsx`
-Code step: `CallUs` becomes "Contact us". Make "Wrong number? Change it" 44 high too (20 today). Crash and update screens: number 1.25rem and email as selectable text. Contact: rows with "Copy" (48 high), which says "Copied" for 3 seconds. Grievance paragraph as today, without links to call or write.
+### C11. Contact
+"10 AM to 7 PM" under the number, on the crash screen too, which now has the logo. "Can't sign in?" only when signed out; "Signed in?" and the chat only when signed in. Make "Wrong number? Change it" 44 high (20 today).
 
 ### C12. Help and removals
-Pictures 01 to 07. `HowToList`: "Call us" becomes "Tell us in a chat". `PinMap` in Google's map, same height (224), same pin.
+Saved salons: Home's card, heart 48 px on the photo. Agree: **the date and the three points are placeholders, Pooja writes them.** Address map: the same pin, + and − stay, a real pin before "Drag the pin". `c12-03` to `c12-05` are the real app with the calls removed.
 
-## 5. Words
-- **`words/en.json` is final English, ready for the app.** Each top name is a file in `src/i18n/en/`. New files: `list`, `page`, `report`, `way`, `lost`. Add to today's: `look`, `barber`, `ratings`, `legal`, `help`. No key clashes with today's.
-- `words/te.json`, `words/hi.json`: **Riya's drafts for C1, C3, C5, C8, C9.** Lakshmi owns the final ones, and Marathi, Tamil and Kannada. `ui.help` and all words already in the app are used as they are.
-- "Known for:" in the list ends with a colon, on the page it doesn't. `barber.nextDay`, `barber.showAny` stay today's words.
-- Pooja checks: `way.consent`, `ratings.paidWho`, `report.*`, `legal.*`.
-- Go with this round: every sentence with "{km} km" in `salon`, `look`, `city`; `look.level`, `level.json`, `featured.json`, `auth.agreeAds`, `bookings.shareLocation`, `copyLocation`, `locationText`.
+## 6. Words
+- **`words/en.json` is final English, except `auth.point1` to `point3` (Pooja).** Each top name is a file in `src/i18n/en/`. New files: `list`, `page`, `report`, `way`, `lost`, `book`, `booking`. Add to today's: `look`, `barber`, `ratings`, `legal`, `help`, `auth`.
+- `words/te.json`, `words/hi.json`: **Riya's drafts.** Lakshmi owns the final ones, and Marathi, Tamil and Kannada.
+- Pooja checks: `way.consent`, `ratings.paidWho`, `report.*`, `legal.*`, `lost.wontCount`, `lost.willCount`, `lost.over*`.
+- Go with this round: `home.subtitle`, `level.json`, `look.level`, `featured.json`, `auth.agreeAds`, `bookings.shareLocation`, `copyLocation`, `locationText`.
+
+## 7. What the backend must send for the card
+Photo copy about 640 px wide; area name; next free time; the two prices, with the searched service first; whether an offer still has a free time inside its hours.

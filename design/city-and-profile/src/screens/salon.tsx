@@ -57,7 +57,7 @@ function Photos({ urls, name }: { urls: string[]; name: string }) {
 /** Directions, Share, Save: three of one size, 48 high, under the facts and never on the photo. */
 function Three({ saved }: { saved?: boolean }) {
   const t = useT(), w = useW()
-  const one = 'flex min-h-12 min-w-0 flex-wrap content-center items-center justify-center gap-x-1.5 rounded-xl border border-edge bg-raised px-1 py-1.5 text-[0.9375rem] font-semibold active:bg-line'
+  const one = 'flex min-h-12 min-w-0 flex-wrap content-center items-center justify-center gap-x-1 rounded-xl border border-edge bg-raised px-0.5 py-1.5 text-[0.9375rem] font-semibold active:bg-line'
   return <div className="grid grid-cols-3 gap-2"><button type="button" className={one}><span className="text-link"><PinIcon /></span>{w('page.directions')}</button><button type="button" className={one}><span className="text-link"><LineIcon name="share" size={20} /></span>{w('page.share')}</button><button type="button" aria-pressed={saved} className={one}><span className="text-link"><Heart on={saved} size={20} /></span>{t(saved ? 'saved.saved' : 'saved.save')}</button></div>
 }
 
