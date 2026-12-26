@@ -74,6 +74,8 @@ export function SlotGrid({
   salonName = '',
   barber = null,
   onAnyone,
+  anyoneNote,
+  otherWoman = null,
   offers,
 }: {
   /** The salon's offers, for the days' offer hours. */
@@ -82,6 +84,10 @@ export function SlotGrid({
   barber?: { id: string; name: string; photoUrl: string | null } | null
   /** "Show anyone's times", when the barber chosen has none on this day. */
   onAnyone?: () => void
+  /** Under it: "May be a man or a woman", for somebody who asked for women staff. */
+  anyoneNote?: string
+  /** Another woman who is free on this day, when the one chosen isn't: offered first. */
+  otherWoman?: { name: string; onChoose: () => void } | null
   /** The salon's name, for its loyalty terms */
   salonName?: string
   /** A picked service's price is a "from" price: the reward's prices on the times say so too. */
@@ -196,14 +202,20 @@ export function SlotGrid({
         <div className="flex flex-col gap-3 pt-1">
           <p className="text-center font-display text-lg leading-snug font-semibold text-balance">{t('barber.noneTitle', { name: barber.name })}</p>
           <div className="flex w-full flex-col gap-2">
+            {otherWoman && (
+              <Button className="w-full" onClick={otherWoman.onChoose}>
+                {date === todayIst() ? t('barber.seeToday', { name: otherWoman.name }) : t('barber.nextDay', { name: otherWoman.name, day: dayLabel(date) })}
+              </Button>
+            )}
             {his && onDate && (
-              <Button className="w-full" onClick={() => onDate(his)}>
+              <Button variant={otherWoman ? 'secondary' : 'primary'} className="w-full" onClick={() => onDate(his)}>
                 {t('barber.nextDay', { name: barber.name, day: dayLabel(his) })}
               </Button>
             )}
             {onAnyone && (
-              <Button variant={his && onDate ? 'secondary' : 'primary'} className="w-full" onClick={onAnyone}>
-                {t('barber.showAny')}
+              <Button variant={otherWoman || (his && onDate) ? 'secondary' : 'primary'} className="w-full flex-col gap-0! py-1.5" onClick={onAnyone}>
+                <span>{t('barber.showAny')}</span>
+                {anyoneNote && <span className="text-[0.8125rem] font-normal">{anyoneNote}</span>}
               </Button>
             )}
           </div>

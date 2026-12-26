@@ -13,7 +13,7 @@ import { useSession } from '../../store/session'
 import { authApi } from '../../api/auth'
 import { rememberAfterEmail, rememberReturn } from '../auth/flow'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
-import { BarberPhoto, BestAtLine } from './BarberPicker'
+import { BarberPhoto, BestAtLine, WomanLine } from './BarberPicker'
 import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
@@ -23,6 +23,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { phoneText, TEXT_LINK } from '../../components/look'
 import { kmBetween, kmText } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
+import { useSalonSearch } from '../../store/salonSearch'
 import { forgetCard } from './place'
 
 /** From this far the distance stands out before they book. */
@@ -93,7 +94,8 @@ export function ConfirmBooking() {
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
   const slots = useSlots(id, draft?.date && draft.startAt ? liveIds : [], draft?.date ?? '', undefined, draft?.barber?.id)
   // The face they chose (the list Pick a time just read); without it, his first letter
-  const barbers = useSalonBarbers(id, draft?.serviceIds ?? [], Boolean(draft?.barber))
+  const women = useSalonSearch((s) => s.filters.women)
+  const barbers = useSalonBarbers(id, draft?.barber ? draft.serviceIds : [], women ? draft?.date : null)
   // Once on opening, even if the times were read a moment ago: the price shown is the one asked for now
   const refetchSlots = slots.refetch
   const slotsOn = liveIds.length > 0 && Boolean(draft?.date)
@@ -374,12 +376,12 @@ export function ConfirmBooking() {
           <div className="flex flex-col gap-1">
             <p className="text-lg leading-snug font-semibold break-words">{salon.data.name}</p>
             <p className="text-sm break-words text-muted">{[salon.data.addressLine, salon.data.area, `${salon.data.city} ${salon.data.pincode}`].filter(Boolean).join(', ')}</p>
-            {(salon.data.phone || (km !== null && km < FAR_KM)) && (
+            {(salon.data.publicPhone || (km !== null && km < FAR_KM)) && (
               <p className="text-sm text-muted">
-                {salon.data.phone && <span className="whitespace-nowrap select-all">{phoneText(salon.data.phone)}</span>}
+                {salon.data.publicPhone && <span className="whitespace-nowrap select-all">{phoneText(salon.data.publicPhone)}</span>}
                 {km !== null && km < FAR_KM && (
                   <span className="whitespace-nowrap">
-                    {salon.data.phone && ' · '}
+                    {salon.data.publicPhone && ' · '}
                     {t('salon.kmAway', { km: kmText(km) })}
                   </span>
                 )}
@@ -399,6 +401,7 @@ export function ConfirmBooking() {
             <BarberPhoto name={draft.barber.name} url={barber?.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-lg leading-snug font-semibold break-words">{t('barber.with', { name: draft.barber.name })}</p>
+              {barber?.woman && <WomanLine large />}
               {barber && <BestAtLine bestAt={barber.bestAt} />}
             </div>
           </div>

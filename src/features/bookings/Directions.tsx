@@ -25,10 +25,11 @@ export function DirectionsButton({ mapLink, quiet = false }: { mapLink: string |
 }
 
 /**
- * How to get to the salon, on a booking: the address (a tap shows it in large letters, for an auto driver), "Get directions", the
+ * How to get to the salon, on a booking: the address (a tap shows it in large letters, for an auto driver) and what is near the door,
+ * "Get directions", the
  * salon's number to read, and both to copy. All of it is there without internet.
  */
-export function WayThere({ name, address, mapLink, phone, quiet = false }: { name: string; address: string; mapLink: string | null; phone: string | null | undefined; quiet?: boolean }) {
+export function WayThere({ name, address, landmark, mapLink, phone, quiet = false }: { name: string; address: string; landmark?: string | null; mapLink: string | null; phone: string | null | undefined; quiet?: boolean }) {
   const t = useT()
   const [large, setLarge] = useState(false)
   const number = (size: string) =>
@@ -47,12 +48,21 @@ export function WayThere({ name, address, mapLink, phone, quiet = false }: { nam
           <LargeLetters />
         </span>
       </button>
+      {landmark && (
+        <p className="-mt-1.5 flex items-start gap-2 text-sm text-muted">
+          <span className="shrink-0 text-link">
+            <LineIcon name="pin" size={18} />
+          </span>
+          <span className="min-w-0 break-words">{landmark}</span>
+        </p>
+      )}
       <DirectionsButton mapLink={mapLink} quiet={quiet} />
       {phone && <div className="border-t border-line pt-3">{number('text-lg')}</div>}
       {copies}
       <Sheet open={large} title={name} onClose={() => setLarge(false)}>
         <div className="flex flex-col gap-5">
           <p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{address}</p>
+          {landmark && <p className="text-xl leading-snug break-words">{landmark}</p>}
           {number('text-2xl')}
           <div className="flex flex-col gap-2">
             {copies}

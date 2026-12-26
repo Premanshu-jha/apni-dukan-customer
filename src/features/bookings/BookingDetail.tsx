@@ -54,7 +54,7 @@ export function BookingDetail() {
   const booking = useBooking(id)
   // The salon no longer keeps it: past the time it is held until, not started
   const heldOver = booking.data?.status === 'CONFIRMED' && now > Date.parse(booking.data.heldUntil)
-  // Its number, when the salon shows one
+  // Its number and what is near its door, when the answer of a booking just made doesn't have them yet
   const ahead = booking.data?.status === 'CONFIRMED' || booking.data?.status === 'IN_SERVICE'
   const salon = useSalon(ahead ? booking.data!.salonId : '')
   const cancel = useCancelBooking()
@@ -268,7 +268,7 @@ export function BookingDetail() {
         ) : null
       )}
       {heldOver && !gone && bookAnother}
-      {ahead && <WayThere name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} phone={salon.data?.phone} quiet={quietWay} />}
+      {ahead && <WayThere name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} landmark={b.landmark ?? salon.data?.landmark} phone={b.publicPhone ?? salon.data?.publicPhone} quiet={quietWay} />}
       {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t(cameLate(b) ? 'bookings.cameLate' : 'bookings.missedTakenBack')}</Banner>}
       {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>

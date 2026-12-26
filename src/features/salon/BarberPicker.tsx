@@ -57,6 +57,12 @@ export function BestAtLine({ bestAt }: { bestAt: BestAt[] }) {
   )
 }
 
+/** Under a name: the salon told us she is a woman, with her yes. Nothing under anybody else's, which says nothing. */
+export function WomanLine({ large = false }: { large?: boolean }) {
+  const t = useT()
+  return <span className={`font-semibold text-link ${large ? '' : 'text-[0.8125rem] leading-snug'}`}>{t('page.woman')}</span>
+}
+
 /** One of this booking's services first: what the customer is choosing him for. */
 function bookedFirst(bestAt: BestAt[], serviceIds: string[]): BestAt[] {
   return [...bestAt.filter((s) => serviceIds.includes(s.serviceId)), ...bestAt.filter((s) => !serviceIds.includes(s.serviceId))]
@@ -138,8 +144,13 @@ function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: 
   )
 }
 
-/** One working barber, or only one who does all of these services: nothing to choose, so nothing is shown. */
-export const canChoose = (list: BarberChoice | undefined): boolean => list !== undefined && list.choose && list.barbers.length > 1
+/**
+ * One working barber, or only one who does all of these services: nothing to choose, so nothing is shown. Unless that one is a woman:
+ * whoever wants a woman must see that it is one.
+ */
+export const canChoose = (list: BarberChoice | undefined): boolean => list !== undefined && list.choose && (list.barbers.length > 1 || list.barbers.some((b) => b.woman))
+/** The one woman who does these services: she stands alone, already chosen; there is no "Anyone" beside her. */
+export const onlyWoman = (list: BarberChoice | undefined): Barber | null => (list?.barbers.length === 1 && canChoose(list) ? list.barbers[0] : null)
 
 /** The least the picker needs to know of who is chosen. */
 export interface Chosen {
@@ -151,8 +162,12 @@ export interface Chosen {
  * "Who would you like?": Anyone (chosen until they tap someone) and the barbers who do all the chosen services. Not
  * shown at all when there is nobody to choose between. A list that can't be read never stops a booking: Anyone stays,
  * with the person already chosen beside it.
+ * @param women     they asked for women staff: women first, and "Anyone" says it may be a man
+ * @param undecided nobody is chosen, not even Anyone: they must say who themselves
  */
-export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
+export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false, undecided = false }: {
+  women?: boolean
+  undecided?: boolean
   list: ReturnType<typeof useSalonBarbers>
   serviceIds: string[]
   chosen: Chosen | null
@@ -219,21 +234,33 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
   }
 
   const { barbers } = list.data
-  if (!canChoose(list.data)) return null
+  // Asked for a woman and none was told of: even one man alone is shown, never booked without a word
+  if (!canChoose(list.data) && !(women && barbers.length > 0)) return null
+  const alone = barbers.length === 1
+  const first = women ? barbers.filter((b) => b.woman) : []
+  const others = women ? barbers.filter((b) => !b.woman) : barbers
 
   const anyone = (wall: boolean) => (
-    <ChoiceCard on={chosen === null} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
-      {wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
+    <ChoiceCard on={chosen === null && !undecided} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
+      {first.length > 0 ? <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span> : wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
     </ChoiceCard>
   )
   const card = (b: Barber, wall: boolean) => {
     const best = bookedFirst(b.bestAt, serviceIds)
     return (
-      <ChoiceCard key={b.id} on={chosen?.id === b.id} wall={wall} tight={tight && !wall} name={b.name} picture={<BarberPhoto small={tight && !wall} name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+      <ChoiceCard key={b.id} on={chosen?.id === b.id || (alone && chosen === null && !undecided)} wall={wall} tight={tight && !wall} name={b.name} picture={<BarberPhoto small={tight && !wall} name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+        {b.woman && <WomanLine />}
         {wall ? <BestAtLine bestAt={best} /> : <BestAtShort bestAt={best} />}
       </ChoiceCard>
     )
   }
+  const everyone = (wall: boolean) => (
+    <>
+      {first.map((b) => card(b, wall))}
+      {!alone && anyone(wall)}
+      {others.map((b) => card(b, wall))}
+    </>
+  )
   function pick(b: Barber | null) {
     setSeeAll(false)
     onChoose(b ? { id: b.id, name: b.name } : null)
@@ -252,14 +279,12 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
         )}
       </div>
       <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
-        {anyone(false)}
-        {barbers.map((b) => card(b, false))}
+        {everyone(false)}
       </div>
       <Sheet open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('barber.title')} className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">
-            {anyone(true)}
-            {barbers.map((b) => card(b, true))}
+            {everyone(true)}
           </div>
           <Button variant="secondary" onClick={() => setSeeAll(false)}>
             {t('common.close')}

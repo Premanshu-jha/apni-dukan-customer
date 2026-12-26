@@ -11,7 +11,7 @@ import { serviceName } from '../../lib/serviceName'
 import { isCut, LowestLine, WasNow } from '../salon/price'
 import { slotPriceOf, type ChosenBarber, type SlotPrice } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from '../salon/SlotGrid'
-import { BarberPicker, canChoose, type Chosen } from '../salon/BarberPicker'
+import { BarberPicker, canChoose, onlyWoman, type Chosen } from '../salon/BarberPicker'
 import { useBarberChoice } from '../salon/useBarberChoice'
 import { useDayLoads } from '../salon/useDayLoads'
 
@@ -211,7 +211,7 @@ export function MoveBooking() {
         priceIsFrom={b.priceIsFrom}
         serviceIds={serviceIds}
         barber={barber ? { ...barber, photoUrl: list.data?.barbers.find((x) => x.id === barber.id)?.photoUrl ?? (b.barber?.id === barber.id ? b.barber.photoUrl : null) } : null}
-        onAnyone={() => choose(null)}
+        onAnyone={onlyWoman(list.data) ? undefined : () => choose(null)}
         date={day}
         selected={startAt}
         onPick={(at, _terms, p) => {
