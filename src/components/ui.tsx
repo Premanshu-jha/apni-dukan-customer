@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
 import { useT } from '../i18n'
+import { LineIcon } from './LineIcon'
 import { InTabShell } from './tabShell'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -34,7 +35,7 @@ export function Button({
       aria-busy={busy || rest['aria-busy'] || undefined}
       aria-disabled={(busy && variant === 'primary') || rest['aria-disabled'] || undefined}
       onClick={busy && variant === 'primary' ? (e) => e.preventDefault() : rest.onClick}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-base transition disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-base transition disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
     >
       {busy && <Spinner small />}
       {children}
@@ -210,16 +211,13 @@ export function Page({
                 if (typeof back === 'string') navigate(back, { replace: backReplace })
                 else navigate(-1)
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-raised"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-raised"
             >
-              ←
+              <LineIcon name="back" size={24} />
             </button>
           )}
-          {/* A long title (a salon's name, a Tamil or Telugu one at large text) wraps onto as many lines as it needs, never
-              cut, and never pushes Help off the screen */}
-          {title && (
-            <h1 className={`min-w-0 flex-1 font-display font-semibold break-words ${tight === 'small' ? 'text-base leading-snug' : 'text-lg'} ${back ? '' : 'px-2'}`}>{title}</h1>
-          )}
+          {/* One line, cut with "…" (index.css): a screen whose title can be long shows it whole below */}
+          {title && <h1 className={`bar-title min-w-0 flex-1 font-display font-semibold ${back ? '' : 'px-2'}`}>{title}</h1>}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">
               <HelpButton about={help ? help.about : undefined} text={help ? help.text : undefined} screen={help ? help.screen : undefined} />
@@ -237,7 +235,10 @@ export function Page({
   )
 }
 
-/** A panel that slides up over the screen, for confirmations. */
+/**
+ * A panel that slides up over the screen, for confirmations and choices. The first focus goes to its title, so a screen
+ * reader hears what it is and no choice looks chosen; on closing, back to what opened it.
+ */
 export function Sheet({
   open,
   title,
@@ -250,6 +251,7 @@ export function Sheet({
   children: ReactNode
 }) {
   const panel = useRef<HTMLDivElement>(null)
+  const head = useRef<HTMLHeadingElement>(null)
   // The latest onClose, so a parent re-render (a new inline function) doesn't re-run the focus handling
   const close = useRef(onClose)
   useEffect(() => {
@@ -260,7 +262,7 @@ export function Sheet({
     const before = document.activeElement as HTMLElement | null
     const focusable = () =>
       Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, [tabindex="0"]') ?? [])
-    focusable()[0]?.focus()
+    head.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close.current()
       if (e.key !== 'Tab') return
@@ -268,7 +270,7 @@ export function Sheet({
       if (!list.length) return
       const first = list[0]
       const last = list[list.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
+      if (e.shiftKey && (document.activeElement === first || document.activeElement === head.current)) {
         e.preventDefault()
         last.focus()
       } else if (!e.shiftKey && document.activeElement === last) {
@@ -291,9 +293,10 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
-        <h2 className="mb-3 font-display text-lg font-semibold">{title}</h2>
+        <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-edge" />
+        <h2 ref={head} tabIndex={-1} className="mb-3 font-display text-lg font-semibold outline-none!">{title}</h2>
         {children}
       </div>
     </div>
@@ -319,7 +322,7 @@ export function Switch({
   const id = useId()
   return (
     <div className="flex items-center justify-between gap-3">
-      <div>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <p id={`${id}-label`} className="font-medium">
           {label}
         </p>

@@ -7,9 +7,9 @@ const TILES = (import.meta.env.VITE_MAP_TILES as string | undefined) || 'https:/
 
 const pin = L.divIcon({
   className: '',
-  html: '<div style="width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--color-brand);border:3px solid var(--color-bg);box-shadow:0 2px 6px color-mix(in srgb, var(--color-scrim) 50%, transparent)"></div>',
-  iconSize: [28, 28],
-  iconAnchor: [14, 28],
+  html: '<svg viewBox="-24 -61 48 65" width="44" height="60" aria-hidden="true" style="display:block"><path d="M0 2C-10-13-22-22-22-37a22 22 0 1 1 44 0C22-22 10-13 0 2z" fill="var(--color-brand)" stroke="#fff" stroke-width="2.5"/><circle cy="-37" r="7.5" fill="#fff"/></svg>',
+  iconSize: [44, 60],
+  iconAnchor: [22, 58],
 })
 
 /**

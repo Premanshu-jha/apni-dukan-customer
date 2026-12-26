@@ -4,6 +4,7 @@ import { HelpButton } from '../features/help/HelpButton'
 import { Bell } from '../features/notifications/Bell'
 import { LanguageButton } from '../i18n/LanguageButton'
 import { useSession } from '../store/session'
+import { LineIcon } from './LineIcon'
 import { Logo } from './Logo'
 
 /**
@@ -33,7 +34,7 @@ export function AppHeader() {
             tab order; ringed while that screen is open */}
         <NavLink to="/profile" aria-hidden="true" tabIndex={-1} className="group flex h-[44px] w-[44px] items-center justify-center rounded-full">
           <span className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-brand font-semibold text-brand-ink group-aria-[current=page]:ring-2 group-aria-[current=page]:ring-link group-aria-[current=page]:ring-offset-2 group-aria-[current=page]:ring-offset-surface">
-            {initial || '◉'}
+            {initial || <LineIcon name="you" />}
           </span>
         </NavLink>
       </div>
