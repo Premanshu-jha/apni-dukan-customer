@@ -88,7 +88,7 @@ export function YourBooking() {
           {next.status === 'CONFIRMED' && (
             <>
               <DirectionsButton mapLink={next.mapLink} quiet={!isToday} />
-              {isToday && <CopyBoth address={`${next.salonName}, ${next.salonAddress}`} phone={nextSalon.data?.phone} />}
+              {isToday && <CopyBoth address={`${next.salonName}, ${next.salonAddress}`} phone={nextSalon.data?.publicPhone} />}
             </>
           )}
           {/* Only where a reminder is still to come (sent 1 hour before, for a booking made more than 75 minutes ahead) */}

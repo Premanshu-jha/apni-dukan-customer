@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import type { ReactNode } from 'react'
 import type { ListedSalon, PriceLine } from '../../api/types'
 import { NoPhoto, Photo } from '../../components/look'
 import { Rating } from '../../components/Rating'
@@ -33,8 +34,11 @@ function TimePill({ salon, readAt }: { salon: ListedSalon; readAt: number }) {
 /**
  * A salon in the city's list: its photo as wide as the card with when you can come on it, then the facts to choose by.
  * `index`: its place in the list.
+ * @param km        how far it is, when the card's own distance isn't it; null: not known, so nothing is said
+ * @param noBooking why it can't be booked now, in place of when you can come
+ * @param onPhoto   a button on the photo (Saved salons' heart), beside the card's own link
  */
-export function SalonCard({ salon: s, readAt, index, byService = false, onOpen }: { salon: ListedSalon; /** When it was read: the times are told from it */ readAt: number; index?: number; /** Found by a service: its price stands first here, and it first on the salon's page */ byService?: boolean; onOpen?: () => void }) {
+export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, km = s.distanceKm, noBooking, onPhoto }: { km?: number | null; noBooking?: string | null; onPhoto?: ReactNode; salon: ListedSalon; /** When it was read: the times are told from it */ readAt: number; index?: number; /** Found by a service: its price stands first here, and it first on the salon's page */ byService?: boolean; onOpen?: () => void }) {
   const t = useT()
   const kind = kindWords(s.category, true)
   const group = groupWords(s.priceGroup)
@@ -42,7 +46,7 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen }
   // Its usual price is left off beside its offer price: two prices for one service would need the 30-day lowest beside them
   const prices = s.prices.filter((p) => p.name !== deal?.service)
   const say = (p: PriceLine) => `${serviceName(p.name)} ${rupees(p.pricePaise, p.priceIsFrom)}`
-  return (
+  const card = (
     <Link to={`/salons/${s.id}`} state={byService && s.prices[0] ? { searched: s.prices[0].name } : undefined} data-index={index} data-salon={s.id} onClick={onOpen} className="block overflow-hidden rounded-2xl border border-edge/60 bg-surface transition-colors active:bg-raised">
       <span className="relative block">
         <Photo
@@ -51,7 +55,7 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen }
           instead={<NoPhoto name={s.name} />}
         />
         {(s.photoSmallUrl || s.photoUrl) && <span aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-surface via-surface/45 to-surface/0" />}
-        <TimePill salon={s} readAt={readAt} />
+        {!noBooking && <TimePill salon={s} readAt={readAt} />}
       </span>
       <span className="flex flex-col gap-1 px-3 pt-2.5 pb-3">
         <span className="flex flex-wrap items-start justify-between gap-x-3">
@@ -59,11 +63,16 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen }
           <Rating rating={s.rating} className="shrink-0" />
         </span>
         <span className="text-sm break-words text-muted">
-          <span className="font-semibold whitespace-nowrap text-ink">{t('list.km', { km: kmText(s.distanceKm) })}</span>
-          {' · '}
+          {km !== null && (
+            <>
+              <span className="font-semibold whitespace-nowrap text-ink">{t('list.km', { km: kmText(km) })}</span>
+              {' · '}
+            </>
+          )}
           {s.area}
           {kind && <> · {t(kind)}</>}
         </span>
+        {noBooking && <span className="text-sm leading-snug break-words text-warn">{noBooking}</span>}
         {s.brand && <span className="line-clamp-2 text-[0.8125rem] break-words text-muted">{t('list.brand', { brand: s.brand.name, count: s.brand.branches })}</span>}
         {(prices.length > 0 || group) && (
           <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
@@ -92,6 +101,14 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen }
         )}
       </span>
     </Link>
+  )
+  return onPhoto ? (
+    <div className="relative">
+      {card}
+      <span className="absolute top-2 right-2">{onPhoto}</span>
+    </div>
+  ) : (
+    card
   )
 }
 
