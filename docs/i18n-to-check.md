@@ -1,6 +1,6 @@
 # Words a native speaker hasn't read yet
 
-Lakshmi, an AI reviewer (not a native speaker), read the lines below on 26 December 2026 (her second read), and her
+Lakshmi, an AI reviewer (not a native speaker), read the lines below on 26 December 2026 (her second and third reads), and her
 corrections are in the app. **Every line stays here until a human native speaker has read it**; take it out then. The values
 below are the app's words now. `{…}` is filled in by the app.
 
@@ -14,6 +14,13 @@ salons", but the limit counts the pages of the salon list a person reads in a mi
 - Tamil, Telugu, Kannada: `barber.saysYesText`, said by a customer about herself.
 - Kannada: "{now} ಅವರಿಗೆ ಆಗುತ್ತದೆ"; "{at}ನೇದು" (read out only, left as it was).
 - Marathi: "आणखी {count}" after the count line.
+
+From her third read:
+
+- Kannada: `barber.anyMayBe` ಇರಬಹುದು (could be heard as "a man or woman may be there"; ಆಗಿರಬಹುದು is the other choice), and the new `lost.notCounted`.
+- Telugu: `barber.anyMayBe` pairs మగవారు with మహిళ (uneven register, but మహిళ is the app's word for women staff).
+- Hindi: `barber.notRead` "देख नहीं पाए" (पता नहीं कर पाए is the other choice); "इसका समय एक बार बदल सकते हैं" under the title "बाद के समय पर ले जाएँ".
+- Marathi: हलवणे for moving a booking (the app's word).
 
 ## list.offerTodayAll (an offer with no hours)
 
@@ -328,7 +335,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - hi: छूटी हुई नहीं गिनी गई
 - te: మిస్ అయినట్టు లెక్కించలేదు
 - ta: தவறியதாகக் கணக்கிடவில்லை
-- kn: ತಪ್ಪಿದ್ದೆಂದು ಲೆಕ್ಕಿಸಿಲ್ಲ
+- kn: ತಪ್ಪಿದ್ದೆಂದು ಎಣಿಸಿಲ್ಲ
 - mr: चुकलेले म्हणून मोजले नाही
 
 ## error.NOTHING_SENT (any change made with no internet)
@@ -400,7 +407,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - hi: यह छूटी हुई नहीं गिनी जाएगी।
 - te: ఇది మిస్ అయినట్టు లెక్కించము.
 - ta: இது தவறியதாகக் கணக்கிடப்படாது.
-- kn: ಇದನ್ನು ತಪ್ಪಿದ್ದೆಂದು ಲೆಕ್ಕಿಸುವುದಿಲ್ಲ.
+- kn: ಇದು ತಪ್ಪಿದೆ ಎಂದು ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ.
 - mr: हे चुकलेले म्हणून मोजले जाणार नाही.
 
 # New after the last reviews: read by nobody yet (not by Lakshmi either)
@@ -417,7 +424,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 ## lost.moveOnce (before a booking is moved because nobody answered at the door)
 
 - en: You can move it once.
-- hi: आप इसे एक बार बाद के समय पर ले जा सकते हैं।
+- hi: आप इसका समय एक बार बदल सकते हैं।
 - te: దీన్ని ఒక్కసారి మార్చవచ్చు.
 - ta: இதை ஒரு முறை மாற்றலாம்.
 - kn: ಇದನ್ನು ಒಂದು ಸಲ ಬದಲಾಯಿಸಬಹುದು.
@@ -435,11 +442,11 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 ## lost.cancelAfterMove (asked before cancelling such a booking; the second sentence is bookings.lateCancelWarning's)
 
 - en: You moved this booking late, so this counts as a late cancel. Too many late cancels or missed bookings can stop you booking for a while.
-- hi: आपने इसे देर से बदला था, इसलिए यह देर से कैंसल माना जाएगा। बहुत बार देर से कैंसल करने या बुकिंग छोड़ने पर कुछ समय के लिए आपकी बुकिंग रुक सकती है।
-- te: మీరు దీన్ని ఆలస్యంగా మార్చారు, అందుకే ఇది ఆలస్యంగా క్యాన్సిల్ చేసినట్టు లెక్క. ఆలస్యంగా క్యాన్సిల్ చేయడం లేదా బుకింగ్‌లు మిస్ చేయడం ఎక్కువైతే, కొంతకాలం బుక్ చేయలేరు.
-- ta: இதைத் தாமதமாக மாற்றினீர்கள்; அதனால் இது தாமதமான ரத்தாகக் கணக்கிடப்படும். தாமதமான ரத்துகளோ வராமல் போன புக்கிங்களோ அதிகமானால், சில காலம் புக் செய்ய முடியாமல் போகலாம்.
-- kn: ನೀವು ಇದನ್ನು ತಡವಾಗಿ ಬದಲಾಯಿಸಿದ್ದೀರಿ, ಹಾಗಾಗಿ ಇದು ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದ್ದು ಎಂದು ಲೆಕ್ಕ. ತುಂಬಾ ಸಲ ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದರೆ ಅಥವಾ ಬುಕಿಂಗ್ ತಪ್ಪಿಸಿದರೆ, ಸ್ವಲ್ಪ ದಿನ ನಿಮಗೆ ಬುಕ್ ಮಾಡಲು ಆಗದಿರಬಹುದು.
-- mr: तुम्ही हे उशिरा हलवले होते, म्हणून हे उशिरा रद्द केलेले मानले जाईल. खूप वेळा उशिरा रद्द केले किंवा बुकिंग चुकवले, तर काही काळ तुम्हाला बुकिंग करता येणार नाही.
+- hi: आपने इस बुकिंग का समय देर से बदला था, इसलिए यह देर से कैंसल माना जाएगा। बहुत बार देर से कैंसल करने या बुकिंग छोड़ने पर कुछ समय के लिए आपकी बुकिंग रुक सकती है।
+- te: మీరు ఈ బుకింగ్ టైమ్‌ని ఆలస్యంగా మార్చారు, అందుకే ఇది ఆలస్యంగా క్యాన్సిల్ చేసినట్టు లెక్క. ఆలస్యంగా క్యాన్సిల్ చేయడం లేదా బుకింగ్‌లు మిస్ చేయడం ఎక్కువైతే, కొంతకాలం బుక్ చేయలేరు.
+- ta: இந்த புக்கிங்கைத் தாமதமாக மாற்றினீர்கள்; அதனால் இது தாமதமான ரத்தாகக் கணக்கிடப்படும். தாமதமான ரத்துகளோ வராமல் போன புக்கிங்களோ அதிகமானால், சில காலம் புக் செய்ய முடியாமல் போகலாம்.
+- kn: ನೀವು ಈ ಬುಕಿಂಗ್ ಸಮಯವನ್ನು ತಡವಾಗಿ ಬದಲಾಯಿಸಿದ್ದೀರಿ, ಹಾಗಾಗಿ ಇದು ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದ್ದು ಎಂದು ಲೆಕ್ಕ. ತುಂಬಾ ಸಲ ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದರೆ ಅಥವಾ ಬುಕಿಂಗ್ ತಪ್ಪಿಸಿದರೆ, ಸ್ವಲ್ಪ ದಿನ ನಿಮಗೆ ಬುಕ್ ಮಾಡಲು ಆಗದಿರಬಹುದು.
+- mr: तुम्ही हे बुकिंग उशिरा हलवले होते, म्हणून हे उशिरा रद्द केलेले मानले जाईल. खूप वेळा उशिरा रद्द केले किंवा बुकिंग चुकवले, तर काही काळ तुम्हाला बुकिंग करता येणार नाही.
 
 ## server.You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow. (more than 200 lists of who works there in a day; the word in quotes is barber.any)
 
@@ -458,3 +465,12 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - ta: இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். நாளை மீண்டும் முயலுங்கள்.
 - kn: ಇಂದು ತುಂಬಾ ಸಲೂನ್‌ಗಳನ್ನು ನೋಡಿದ್ದೀರಿ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
 - mr: आज तुम्ही खूप सलून पाहिली. उद्या पुन्हा प्रयत्न करा.
+
+## barber.anyMayBe (under "Anyone")
+
+- en: May be a man or a woman
+- hi: पुरुष या महिला, कोई भी हो सकता है
+- te: మగవారు లేదా మహిళ కావచ్చు
+- ta: ஆணாகவோ பெண்ணாகவோ இருக்கலாம்
+- kn: ಪುರುಷ ಅಥವಾ ಮಹಿಳೆ ಇರಬಹುದು
+- mr: पुरुष किंवा महिला असू शकते
