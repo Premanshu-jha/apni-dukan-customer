@@ -48,6 +48,8 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
     lost.send()
   }
   const until = whole(c.sendUntil)
+  // "Won't count" is also true where our team took a "missed" away: the salon's silence is said only where there was one
+  const silent = !b.salonSaysYes && c.sentAt !== null && c.answeredAt === null
   const kept = <p className="text-sm leading-snug text-muted">{t('lost.keptUntil', { time: until })}</p>
   const number = phone && (
     <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
@@ -102,7 +104,7 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
     inside = (
       <>
         <p role="status" className="leading-snug font-semibold">
-          {t(view === 'overCounts' ? 'lost.overCounts' : b.salonSaysYes ? 'lost.notCounted' : 'lost.overProtected')}
+          {t(view === 'overCounts' ? 'lost.overCounts' : silent ? 'lost.overProtected' : 'lost.notCounted')}
         </p>
         {view === 'overCounts' && (
           <p className="-my-2 text-sm text-muted">

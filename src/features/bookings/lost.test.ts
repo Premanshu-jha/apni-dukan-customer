@@ -33,6 +33,8 @@ describe('"I can\'t find the salon": what the box shows', () => {
     expect(view(11, { state: 'ENDED' }, 'NO_SHOW')).toBe('overCounts')
     expect(view(11, { state: 'ENDED', wontCount: true }, 'NO_SHOW')).toBe('overWontCount')
     expect(view(11, {}, 'NO_SHOW')).toBeNull()
+    // A "missed" our team took away: it won't count, though nothing was ever sent
+    expect(view(11, { wontCount: true }, 'NO_SHOW')).toBe('overWontCount')
   })
   it('nothing once started, cancelled or done, for a walk-in, or from an older backend', () => {
     for (const s of ['IN_SERVICE', 'COMPLETED', 'CANCELLED_BY_SALON', 'CANCELLED_BY_CUSTOMER'] as const) expect(view(-5, { state: 'COMING_OUT' }, s)).toBeNull()
