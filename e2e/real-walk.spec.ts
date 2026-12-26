@@ -135,7 +135,7 @@ test('Confirm for a later time keeps the usual rules', async ({ page, context, a
 
 test('12 minutes after the start: no "go as soon as you can", but where to ask, and booking again', async ({ page, context, api }) => {
   await signedIn(context, api)
-  api.salonPhone = '+919848012345'
+  api.salonPhone = '9848012345'
   api.bookings.push({ ...api.makeBooking('b1', ['v1'], new Date(Date.now() - 12 * 60_000).toISOString()), canMove: false })
   await page.goto('/bookings/b1')
   await expect(page.getByText(/The salon kept this until \d+:\d\d (AM|PM)\./)).toBeVisible()

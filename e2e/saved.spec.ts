@@ -238,3 +238,31 @@ test('a backend from before saving: no heart, no row, no stop line, and nothing 
   await expect(page.getByRole('switch', { name: /Come-back reminders/ })).toBeVisible()
   await expect(page.getByText('Only one salon bothering you?', { exact: false })).toHaveCount(0)
 })
+
+test('the saved card is the one of the city’s list: price group, two prices, brand and small photo; the heart on it doesn’t open the salon', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const small = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="40"/%3E'
+  const { salon } = api.saving.cardOf('s1')
+  api.saving.add('s1', { salon: { ...salon, priceGroup: 'MID', brand: { name: 'Shine', branches: 3 }, photoUrl: `${small}#big`, photoSmallUrl: small, topServices: [{ name: 'Haircut', pricePaise: 20000, priceIsFrom: false }, { name: 'Beard trim', pricePaise: 10000, priceIsFrom: false }] } })
+  await page.goto('/saved')
+  const card = page.getByRole('main').getByRole('listitem')
+  await expect(card).toContainText('₹₹ Mid-range')
+  await expect(card).toContainText('Haircut ₹200 · Beard trim ₹100')
+  await expect(card).toContainText('Shine · 3 branches')
+  await expect(card.locator('img')).toHaveAttribute('src', small)
+  await card.getByRole('button', { name: /^Save / }).click()
+  await expect(page).toHaveURL(/\/saved$/)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await card.getByRole('link').click()
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+})
+
+test('without a place the saved card says no distance, never "0.0 km"', async ({ page, context, api }) => {
+  await signedIn(context, api, { location: false })
+  await context.clearPermissions()
+  api.saving.add('s1')
+  await page.goto('/saved')
+  await expect(page.getByRole('main').getByRole('listitem')).toContainText('Kondapur')
+  await expect(page.getByRole('main')).not.toContainText('km')
+})

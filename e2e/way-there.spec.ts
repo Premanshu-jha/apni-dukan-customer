@@ -16,7 +16,7 @@ test.use({ viewport: { width: 360, height: 720 }, permissions: ['geolocation', '
 test('another day: the ticket with the time, the salon, who and the code; the address, large on a tap; both to copy; nothing calls', async ({ page, context, api }) => {
   const b = at(api, inMinutes(3 * 24 * 60))
   api.bookings = [b]
-  api.salonPhone = '+919848012345'
+  api.salonPhone = '9848012345'
   await signedIn(context, api)
   await page.goto(`/bookings/${b.id}`)
   await expect(page.getByText('With Ravi')).toBeVisible()
@@ -82,7 +82,7 @@ test('missed, done and cancelled say so on the ticket, without a code or the way
 test('offline the booking stays, with its code, address and number, and when it was read', async ({ page, context, api }) => {
   const b = at(api, inMinutes(120))
   api.bookings = [b]
-  api.salonPhone = '+919848012345'
+  api.salonPhone = '9848012345'
   await signedIn(context, api)
   await page.goto(`/bookings/${b.id}`)
   await expect(page.getByText('+91 98480 12345')).toBeVisible()

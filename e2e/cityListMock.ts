@@ -208,7 +208,7 @@ export class CityListMock {
 }
 
 /** ListedSalon.of: the card, field by field; the service searched for first among its two prices. */
-function listed(s: Row, q: string, matches: (s: Row, q: string) => boolean) {
+export function listed(s: Row, q: string, matches: (s: Row, q: string) => boolean) {
   const all: Row[] = s.prices ?? s.topServices ?? []
   const first = q ? all.find((x) => matches({ name: '', topServices: [x], searchServices: undefined }, q)) : undefined
   return {
@@ -233,6 +233,6 @@ function listed(s: Row, q: string, matches: (s: Row, q: string) => boolean) {
     category: s.category ?? null,
     priceGroup: s.priceGroup ?? null,
     brand: s.brand ?? null,
-    knownFor: [],
+    knownFor: s.knownFor ?? [],
   }
 }

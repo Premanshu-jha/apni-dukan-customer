@@ -170,7 +170,7 @@ test("the salon's page shows its number as text, only while the salon shows it",
   await page.goto('/salons/s1')
   await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
   await expect(page.getByText(/98480 12345/)).toHaveCount(0)
-  api.salonPhone = '+919848012345'
+  api.salonPhone = '9848012345'
   await page.reload()
   await expect(page.getByText(/98480 12345/).first()).toBeVisible()
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
