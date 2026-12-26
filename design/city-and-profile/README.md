@@ -81,7 +81,7 @@ Suggested addresses: `/bookings/:id/way`, `/salons/:id/way`.
 One component for C7, C8 and Home. Icon circle 48. Three small bars show sent, seen, answered. **Coming out / will call:** green edge and circle, title Poppins 1.125rem. The words are in one `role="status"`, so each change is read out once. The button is off from the tap until the server answers, with the spinner. From the notification: scroll to this card and focus it.
 
 ### C10. Rate your visit · `ratings/RateVisit.tsx` · `src/screens/rest.tsx`
-Price box: `fieldset`, background `bg`, border `line`, padding 14; `Chip`s that can be taken off. The word for the stars is centred under them.
+Price box: `fieldset`, background `bg`, border `line`, padding 14; `Chip`s that can be taken off. The three answers share one row (1 : 1 : 2.1), so choosing one never moves the others. The word for the stars is centred under them. **Only the rating card is new:** the drawing leaves out the services, "Book again" and the "Something wrong with this visit?" card, which stay as today; `CallUs` at the end goes.
 
 ### C11. Contact · `CodeStep`, `RecoverStep`, `EmailStep`, `ErrorBoundary`, `UpdateWebView`, `AppUpdate`, `legal/Contact.tsx`
 Code step: `CallUs` becomes "Contact us". Make "Wrong number? Change it" 44 high too (20 today). Crash and update screens: number 1.25rem and email as selectable text. Contact: rows with "Copy" (48 high), which says "Copied" for 3 seconds. Grievance paragraph as today, without links to call or write.
