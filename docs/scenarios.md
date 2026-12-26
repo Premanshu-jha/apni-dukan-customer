@@ -1666,3 +1666,4 @@ WS is `e2e/which-person.spec.ts`.
 | WP16 | Move | The answer was lost, and somebody else has that place by now | the booking read again | Never "Moved"; the booking's time as it is now | WS "break: the answer…" | OK-tested on the fake |
 | WP17 | Salon page | "With Lakshmi" over the services, then her place is Raju's | the page read again | Neither "With Lakshmi" nor "With Raju" | WS "break: the salon's page…" | OK-tested on the fake |
 | WP18 | Pick a time, Move | A long word under "Anyone" (Tamil), 100% and 130% | — | "May be a man or a woman" whole in six languages at 360 px | WS "P4: … whole" (12) | OK-tested |
+| WP19 | Move, Earlier time | The move worked, but its answer and the reading after it were both lost; she taps again | `unchanged: true` | "Moved to …". Read since, and it hadn't moved: "as it was" | WS "W1: … the first try…" (3) | OK-tested on the fake |

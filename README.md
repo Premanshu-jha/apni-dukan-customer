@@ -984,9 +984,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
   books, moves or keeps with a named person. Another person there by now: nothing is booked, "Lakshmi can't be booked here any more. Raju is
   there now.", whether the salon told us that he is a woman, and nobody is chosen until they choose (`salon/PersonGone.tsx`). While a change
   waits for her answer, "An earlier time" never offers the person the booking is with. Three Help answers put right.
+- **For the go-live: once this app is out, the server never goes back below `69d5750f`.** `unchanged`, and "Anyone" at the same time, come from
+  there; below `ebab8481` booking or moving with a named person is refused ("'person' is not a field of this request").
 - **Which person, last round** (Sneha's P1 to P5 and the server's addition; needs the backend's `unchanged`, backend first):
   - Every tap on a name when moving goes along as `byName`, also when no question is open; never when the app or "Anyone" chose. A move that
-    changed nothing (`unchanged`) is never "Moved": "Your booking is as it was: …".
+    changed nothing (`unchanged`) is never "Moved": "Your booking is as it was: …"; unless a
+    try before it, whose answer was lost, had moved it.
   - A corrected name keeps her tap. Somebody just refused is never chosen again from an older list: "We couldn't read who works here." with Try
     again (`salon/useBarberChoice.ts`, `notThere`), and the app never puts the new person in the place of the one she chose.
   - The picked time stays after "can't be booked here any more" and goes by itself when whoever she chooses next isn't free then.

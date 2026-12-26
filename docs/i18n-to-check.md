@@ -28,6 +28,8 @@ From her fourth read (27 December 2026: every text changed since her third):
 - Telugu: `howto.freeCancelA` సరైన టైమ్ for "the exact time".
 - Kannada: `howto.freeA` answers ಇಲ್ಲ (ಬೇಕಿಲ್ಲ is the other choice).
 - All five: `error.PERSON_CHANGED` "this place" (a place among the salon's staff; could be heard as a time slot).
+- Hindi (fifth read): `salon.nobodyMoveBody` "वैसे ही रहने दें" after उसे, where `salon.noBarberMoveBody` says "वैसी ही रखें" after "अपनी बुकिंग".
+- Marathi (fifth read): the app uses both सेवा and सर्व्हिस; the lines about nobody doing a service say सेवा.
 - Tamil: `howto.missedCountQ` and `howto.missedCountA` தவறின beside the label வரவில்லை.
 
 ## list.offerTodayAll (an offer with no hours)
@@ -667,7 +669,7 @@ Written by Kavya (AI). Button names inside the answers were put in by script fro
 - kn: ಶುರುವಾಗುವ 1 ಗಂಟೆ ಮೊದಲವರೆಗೆ ರದ್ದು ಉಚಿತ, ಬುಕ್ ಮಾಡಿದ ಮೊದಲ 10 ನಿಮಿಷಗಳಲ್ಲೂ ಉಚಿತ. ಅದರ ನಂತರ ಅದು ತಡವಾದ ರದ್ದು ಎಂದು ಲೆಕ್ಕಕ್ಕೆ ಬರುತ್ತದೆ. ಎರಡು ವಿನಾಯಿತಿಗಳು: "ಸಲೂನ್ ಸಿಗುತ್ತಿಲ್ಲ" ಕಳುಹಿಸಿದರೆ ಆ 10 ನಿಮಿಷ ಮುಗಿಯುತ್ತದೆ, ತಡವಾಗಿ ಸಮಯ ಬದಲಾಯಿಸಿದ ನಂತರ ಪ್ರತಿ ರದ್ದು ತಡವಾದದ್ದೇ. ಸರಿಯಾದ ಸಮಯ ಬುಕಿಂಗ್ ಪುಟದಲ್ಲಿ ಇರುತ್ತದೆ.
 - mr: सुरू होण्याच्या 1 तास आधीपर्यंत रद्द करणे फ्री आहे, आणि बुक केल्यानंतरच्या पहिल्या 10 मिनिटांतही. त्यानंतर ते उशिरा रद्द केलेले मोजले जाते. दोन अपवाद: "सलून सापडत नाही" पाठवल्यावर ती 10 मिनिटे संपतात, आणि उशिरा वेळ बदलल्यानंतर प्रत्येक रद्द करणे उशिराचेच मोजले जाते. नेमकी वेळ बुकिंगच्या पेजवर असते.
 
-## After Sneha's check of "Which person" (27 December 2026): drafts, read by nobody yet
+## After Sneha's check of "Which person" (27 December 2026): drafts, read by Lakshmi in her fifth read; still to be heard by a native speaker
 
 Written by Kavya (AI).
 
@@ -710,7 +712,7 @@ Written by Kavya (AI).
 ### salon.nobodyMoveBody
 
 - en: So your booking can't be moved now. Keep it as it is, or cancel it.
-- hi: इसलिए आपकी बुकिंग का समय अभी नहीं बदल सकता। उसे वैसी ही रखें, या कैंसल करें।
+- hi: इसलिए आपकी बुकिंग का समय अभी नहीं बदल सकता। उसे वैसे ही रहने दें, या कैंसल करें।
 - te: అందుకే మీ బుకింగ్ టైమ్ ఇప్పుడు మార్చలేరు. దాన్ని అలాగే ఉంచండి, లేదా క్యాన్సిల్ చేయండి.
 - ta: அதனால் உங்கள் புக்கிங் நேரத்தை இப்போது மாற்ற முடியாது. அதை அப்படியே வைத்திருங்கள், அல்லது ரத்து செய்யுங்கள்.
 - kn: ಹಾಗಾಗಿ ನಿಮ್ಮ ಬುಕಿಂಗ್ ಸಮಯವನ್ನು ಈಗ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ. ಅದನ್ನು ಹಾಗೆಯೇ ಇಡಿ, ಅಥವಾ ರದ್ದು ಮಾಡಿ.
