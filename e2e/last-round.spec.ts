@@ -81,7 +81,7 @@ test('R3: My bookings without internet says from when the list is, Upcoming and 
   await expect(page.getByText('No past bookings', { exact: false })).toBeVisible()
   await page.getByRole('button', { name: 'Upcoming' }).click()
   await expect(page.getByText(/Shine Unisex/)).toBeVisible()
-  const note = page.getByText(/^You're offline\. This is from 11:0\d AM and may be out of date\.$/)
+  const note = page.getByText(/^You're offline\. This is from 11:0\d\sAM and may be out of date\.$/)
   await expect(note).toHaveCount(0)
   await context.setOffline(true)
   await expect(note).toBeVisible()

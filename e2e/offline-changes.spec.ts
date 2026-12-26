@@ -134,7 +134,7 @@ test('the answer is lost and the booking can’t be read: we say we don’t know
   await expect(page.getByText(UNKNOWN)).toBeVisible()
   await context.unroute(unread)
   await backOnline(page)
-  await expect(page.getByText(/^Moved to .*6:30 PM/)).toBeVisible()
+  await expect(page.getByText(/^Moved to .*6:30\sPM/)).toBeVisible()
 
   await context.route(unread, (r) => r.abort())
   api.loseAnswers = /cancel/

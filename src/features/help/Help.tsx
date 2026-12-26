@@ -3,7 +3,7 @@ import { useChatState } from '../../api/chat'
 import { LineIcon } from '../../components/LineIcon'
 import { TEXT_LINK } from '../../components/look'
 import { Page } from '../../components/ui'
-import { useT } from '../../i18n'
+import { useT, wholeTimes } from '../../i18n'
 import { useSession } from '../../store/session'
 import { SupportFace } from '../chat/ChatScreen'
 import { chatLink } from './helpLink'
@@ -36,7 +36,7 @@ export function Help() {
                 </span>
                 <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold text-accent ring-1 ring-accent/55">{t('chat.newReply')}</span>
               </div>
-              <p className="line-clamp-3 text-base leading-relaxed [overflow-wrap:anywhere]">{reply.preview || t('chat.fileOnly')}</p>
+              <p className="line-clamp-3 text-base leading-relaxed [overflow-wrap:anywhere]">{reply.preview ? wholeTimes(reply.preview) : t('chat.fileOnly')}</p>
             </>
           ) : (
             <>

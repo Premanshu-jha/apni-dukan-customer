@@ -293,7 +293,7 @@ test('once sent, the free 10 minutes after booking are over; the server says so 
   b.createdAt = inMinutes(-1)
   b.lateCancelFrom = inMinutes(9)
   await page.goto(`/bookings/${b.id}`)
-  await expect(page.getByText(new RegExp(`^Free to cancel until .*${minutesAfter(b.lateCancelFrom, 0)}`))).toBeVisible()
+  await expect(page.getByText(new RegExp(`^Free to cancel until .*${minutesAfter(b.lateCancelFrom, 0).replace(' ', '\\s')}`))).toBeVisible()
   await button(page).click()
   await expect(page.getByText('Cancelling now counts as a late cancel.')).toBeVisible()
   await expect(page.getByText(/^Free to cancel until/)).toHaveCount(0)

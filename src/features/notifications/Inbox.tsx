@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { INBOX_MAX_PAGES, useInbox, useMarkRead, type InboxItem } from '../../api/notifications'
 import { messageOf } from '../../api/errors'
 import { Button, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
-import { t, useT } from '../../i18n'
+import { t, useT, wholeTimes } from '../../i18n'
 import { titleOf } from './titleOf'
 import { dateTimeIst, minutesUntil } from '../../lib/ist'
 import { NeedOlder } from '../help/NeedOlder'
@@ -95,7 +95,7 @@ export function Inbox() {
                       </span>
                     )}
                   </span>
-                  <span className="text-sm text-muted">{m.body}</span>
+                  <span className="text-sm text-muted">{wholeTimes(m.body)}</span>
                   <span className="text-xs text-muted">{when(m.sentAt)}</span>
                 </span>
                 {m.card && <SmallCard card={m.card} />}

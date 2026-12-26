@@ -42,14 +42,14 @@ test('S2: Saved salons left open say from when they are, with Refresh; without i
   await expect(page.getByText(/This list is from/)).toHaveCount(0)
   await page.clock.setSystemTime(new Date(istInstant(todayIst(), '21:00')))
   await cameBack(page)
-  await expect(page.getByText(/^This list is from 11:0\d AM\.$/)).toBeVisible()
+  await expect(page.getByText(/^This list is from 11:0\d\sAM\.$/)).toBeVisible()
   const reads = () => api.calls.filter((c) => c.path.startsWith('/api/v1/me/saved-salons')).length
   const before = reads()
   await page.getByRole('button', { name: 'Refresh' }).click()
   await expect(page.getByText(/This list is from/)).toHaveCount(0)
   expect(reads()).toBe(before + 1)
   await context.setOffline(true)
-  await expect(page.getByText(/^You're offline\. This is from 9:0\d PM and may be out of date\.$/)).toBeVisible()
+  await expect(page.getByText(/^You're offline\. This is from 9:0\d\sPM and may be out of date\.$/)).toBeVisible()
   await expect(page.locator('a[data-salon="s1"]')).toBeVisible()
 })
 

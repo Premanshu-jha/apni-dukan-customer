@@ -372,7 +372,7 @@ test('offline: the cards stay, with the time they were read; back online the nex
   await page.goto('/')
   await expect(cards(page)).toHaveCount(30)
   await context.setOffline(true)
-  await expect(page.getByText(/^You're offline\. This is from 11:\d\d AM and may be out of date\.$/)).toBeVisible()
+  await expect(page.getByText(/^You're offline\. This is from 11:\d\d\sAM and may be out of date\.$/)).toBeVisible()
   await cards(page).last().scrollIntoViewIfNeeded()
   await expect(page.getByRole('alert')).toContainText("Couldn't load more.")
   // A tab that was never read: what All had brought

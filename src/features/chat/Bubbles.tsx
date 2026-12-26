@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { ChatFile, ChatMessage, ChatTopic } from '../../api/chat'
 import { LineIcon, type LineIconName } from '../../components/LineIcon'
 import { Button } from '../../components/ui'
-import { t as tr, useT } from '../../i18n'
+import { t as tr, useT, wholeTimes } from '../../i18n'
 import { dateTimeIst, timeIst } from '../../lib/ist'
 import { serviceName } from '../../lib/serviceName'
 import { sizeText } from '../help/files'
@@ -115,7 +115,7 @@ export function Message({ m, named, onBroken }: { m: ChatMessage; named: boolean
       {m.files.map((f) => (
         <FileView key={f.id} f={f} onBroken={() => onBroken(m.seq)} />
       ))}
-      {m.body && <p className="whitespace-pre-wrap">{m.body}</p>}
+      {m.body && <p className="whitespace-pre-wrap">{wholeTimes(m.body)}</p>}
     </div>
   )
   const at = timeIst(m.at)
@@ -230,7 +230,7 @@ export function Waiting({ m, onDropped }: { m: WaitingMessage; onDropped: () => 
         {m.files.map((f) => (
           <WaitingFileView key={f.key} f={f} progress={m.status === 'sending' ? (m.progress ?? null) : null} onCancel={() => { dropMessage(m.id); onDropped() }} />
         ))}
-        {m.text && <p className="whitespace-pre-wrap">{m.text}</p>}
+        {m.text && <p className="whitespace-pre-wrap">{wholeTimes(m.text)}</p>}
       </div>
     </Mine>
   )

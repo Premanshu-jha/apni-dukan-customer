@@ -30,10 +30,10 @@ describe('India time', () => {
   })
 
   it('shows times in India', () => {
-    expect(timeIst('2026-11-05T11:00:00Z')).toBe('4:30 PM')
-    expect(clock12('09:05')).toBe('9:05 AM')
-    expect(clock12('12:00')).toBe('12:00 PM')
-    expect(clock12('00:30')).toBe('12:30 AM')
+    expect(timeIst('2026-11-05T11:00:00Z')).toBe('4:30\u00a0PM')
+    expect(clock12('09:05')).toBe('9:05\u00a0AM')
+    expect(clock12('12:00')).toBe('12:00\u00a0PM')
+    expect(clock12('00:30')).toBe('12:30\u00a0AM')
     expect(clock12('24:00')).toBe('midnight')   // a salon open till the end of the day
     expect(weekdayName(1)).toBe('Mon')
     expect(weekdayName(7)).toBe('Sun')
@@ -94,9 +94,9 @@ describe('day chips for a salon', () => {
 
 describe('when a visit ends, and the greeting', () => {
   it('adds the services\' minutes to the start, in India time, across noon and midnight', () => {
-    expect(endTimeIst('2026-11-14T04:30:00Z', 30)).toBe('10:30 AM')    // 10:00 IST
-    expect(endTimeIst('2026-11-14T06:15:00Z', 45)).toBe('12:30 PM')    // 11:45 IST
-    expect(endTimeIst('2026-11-14T18:00:00Z', 60)).toBe('12:30 AM')    // 11:30 PM IST
+    expect(endTimeIst('2026-11-14T04:30:00Z', 30)).toBe('10:30\u00a0AM')    // 10:00 IST
+    expect(endTimeIst('2026-11-14T06:15:00Z', 45)).toBe('12:30\u00a0PM')    // 11:45 IST
+    expect(endTimeIst('2026-11-14T18:00:00Z', 60)).toBe('12:30\u00a0AM')    // 11:30 PM IST
   })
 
   it('says morning, afternoon or evening by the clock in India, whatever the phone\'s zone', () => {
@@ -140,8 +140,8 @@ describe('dates and times in the app\'s language', () => {
   it('English exactly as always; another language with its own day and month names and the app\'s time words', async () => {
     const lateUtc = new Date('2026-11-05T12:00:00Z')
     expect(dayLabel('2026-11-09', lateUtc)).toBe('Mon 9 Nov')
-    expect(timeIst('2026-11-05T11:00:00Z')).toBe('4:30 PM')
-    expect(dateTimeIst('2026-11-05T11:00:00Z')).toBe('Thu 5 Nov, 4:30 PM')
+    expect(timeIst('2026-11-05T11:00:00Z')).toBe('4:30\u00a0PM')
+    expect(dateTimeIst('2026-11-05T11:00:00Z')).toBe('Thu 5 Nov, 4:30\u00a0PM')
     await setLanguage('hi')
     expect(timeIst('2026-11-05T11:00:00Z')).toBe(clock12('16:30'))
     expect(dayLabel('2026-11-09', lateUtc)).not.toBe('Mon 9 Nov')

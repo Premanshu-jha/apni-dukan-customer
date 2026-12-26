@@ -18,14 +18,15 @@ function TimePill({ salon, readAt }: { salon: ListedSalon; readAt: number }) {
   return (
     <span className="absolute bottom-2 left-2 flex min-h-8 max-w-[calc(100%-1rem)] items-center gap-2 rounded-[1rem] bg-scrim/85 px-3 py-1 text-sm leading-snug font-medium text-ink">
       {pill.dot !== 'none' && <span aria-hidden data-dot={pill.dot} className={`h-2.5 w-2.5 shrink-0 rounded-full ${DOT[pill.dot]}`} />}
-      <span className="pillword min-w-0">
-        {pill.first && (
-          <>
-            <span className={`font-semibold ${pill.dot === 'warn' ? 'text-warn' : ''}`}>{pill.first}</span>
-            {' · '}
-          </>
-        )}
-        {pill.rest}
+      {/* Both on one line with a dot between; when they don't fit, one under the other, and the dot is cut off at the left */}
+      <span className="pillword min-w-0 overflow-hidden">
+        <span className={`flex flex-wrap ${pill.first ? '-ml-3.5 *:pl-3.5' : ''}`}>
+          {pill.first && <span className={`font-semibold ${pill.dot === 'warn' ? 'text-warn' : ''}`}>{pill.first}</span>}
+          <span className="relative">
+            {pill.first && <span className="absolute left-0 whitespace-pre"> · </span>}
+            {pill.rest}
+          </span>
+        </span>
       </span>
     </span>
   )

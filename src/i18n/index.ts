@@ -312,6 +312,22 @@ function fill(text: string, vars: Vars | undefined): string {
 }
 
 
+/** The words for a part of the day before an hour ("सुबह 10", "సాయంత్రం 7"), as the app's texts and the server's write it. */
+const DAY_PART = /(सुबह|दोपहर|शाम|रात|सकाळी|दुपारी|संध्याकाळी|सायंकाळी|रात्री|ఉదయం|మధ్యాహ్నం|సాయంత్రం|రాత్రి|காலை|மதியம்|மாலை|இரவு|ಬೆಳಿಗ್ಗೆ|ಮಧ್ಯಾಹ್ನ|ಸಂಜೆ|ರಾತ್ರಿ) (?=\d)/g
+
+/**
+ * A time is one piece: "12:45 PM", "10 AM" and "సాయంత్రం 7" never break over two lines. Every text of the app comes through here
+ * ({@link t}); words that come from the server or are typed go through it where they are drawn. {@link plainSpaces} takes it back.
+ */
+export function wholeTimes(text: string): string {
+  return text.replace(/(\d) (?=[AP]M(?![A-Za-z]))/g, '$1\u00a0').replace(DAY_PART, '$1\u00a0')
+}
+
+/** The same with ordinary spaces: for words that leave the screen (a message to write, a shared text). */
+export function plainSpaces(text: string): string {
+  return text.replaceAll('\u00a0', ' ')
+}
+
 function pick(entry: string | Plural, vars: Vars | undefined, lang: Lang): string {
   if (typeof entry === 'string') return entry
   const count = typeof vars?.count === 'number' ? vars.count : 0
@@ -324,10 +340,10 @@ function pick(entry: string | Plural, vars: Vars | undefined, lang: Lang): strin
  */
 export function t(key: string, vars?: Vars, fallback?: string): string {
   const mine = lookup(current, key)
-  if (mine !== undefined) return fill(pick(mine, vars, current), vars)
+  if (mine !== undefined) return wholeTimes(fill(pick(mine, vars, current), vars))
   const en = lookup('en', key)
-  if (en !== undefined) return fill(pick(en, vars, 'en'), vars)
-  return fallback ?? key
+  if (en !== undefined) return wholeTimes(fill(pick(en, vars, 'en'), vars))
+  return fallback === undefined ? key : wholeTimes(fallback)
 }
 
 /** A text in English whatever the language: for words saved as data (a tapped reason), shown later via {@link shownAs}. */

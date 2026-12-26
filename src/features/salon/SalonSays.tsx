@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react'
 import type { SalonDetails } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { ServiceCircle } from '../../components/ServiceRow'
-import { useT } from '../../i18n'
+import { useT, wholeTimes } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 
 /** "Good to know", in the order it is shown. "Women staff" isn't here: it stands under the three buttons (WomenStaff). */
@@ -19,7 +19,7 @@ const READY = ['ready1', 'ready2', 'ready3', 'ready4', 'ready5']
 
 /** What the salon stands for, in the reader's language when it is a ready line, as typed when it is the owner's own; null: nothing to show. */
 export function saysLine(says: SalonDetails['says'], t: (key: string) => string): string | null {
-  if (says?.ownWords) return says.ownWords
+  if (says?.ownWords) return wholeTimes(says.ownWords)
   return says?.readyLine && READY.includes(says.readyLine) ? t(`says.${says.readyLine}`) : null
 }
 

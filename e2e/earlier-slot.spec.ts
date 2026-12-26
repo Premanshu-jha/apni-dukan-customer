@@ -53,10 +53,10 @@ test('the earlier-time message moves the booking in one tap', async ({ page, con
   await page.goto('/notifications')
   await page.getByText('Earlier time at Shine Unisex Salon').click()
   await expect(page).toHaveURL(/\/bookings\/b1\?earlier=/)
-  await expect(page.getByText(/An earlier time opened: .*11:30 AM/)).toBeVisible()
+  await expect(page.getByText(/An earlier time opened: .*11:30\sAM/)).toBeVisible()
   await page.getByRole('button', { name: 'Move to 11:30 AM' }).click()
 
-  await expect(page.getByText(/Moved to .*11:30 AM/)).toBeVisible()
+  await expect(page.getByText(/Moved to .*11:30\sAM/)).toBeVisible()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   expect(api.calls.find((c) => c.path.endsWith('/reschedule'))?.body).toEqual({ startAt: offered })
   await expect(page.getByText('An earlier time opened')).toHaveCount(0)
@@ -74,7 +74,7 @@ test('someone else took the earlier time first: the customer is told and can see
   await page.goto(`/bookings/b1?earlier=${offered}`)
   await page.getByRole('button', { name: 'Move to 11:30 AM' }).click()
   await expect(page.getByText('Someone else took 11:30 AM first.')).toBeVisible()
-  await expect(page.getByText(/5:15 PM/).first()).toBeVisible()   // the booking stays where it was
+  await expect(page.getByText(/5:15\sPM/).first()).toBeVisible()   // the booking stays where it was
   await page.getByRole('button', { name: 'See other times' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1\/move$/)
 })
@@ -217,6 +217,6 @@ test('an offer whose time has passed, or is now too soon, says so instead of fai
   const soon = new Date(Math.ceil((Date.now() + 10 * 60_000) / 60_000) * 60_000).toISOString()
   await page.goto(`/bookings/b1?earlier=${soon}`)
   await page.getByRole('button', { name: /^Move to \d/ }).click()
-  await expect(page.getByText(/is too soon to book now\. Your booking stays at 5:15 PM\./)).toBeVisible()
+  await expect(page.getByText(/is too soon to book now\. Your booking stays at 5:15\sPM\./)).toBeVisible()
   await expect(page.getByRole('button', { name: 'See other times' })).toBeVisible()
 })

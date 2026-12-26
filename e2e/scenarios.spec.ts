@@ -110,6 +110,6 @@ test('a refresh answered 304 (nothing changed) keeps the booking on screen', asy
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect.poll(() => api.notModified).toContain('/api/v1/bookings/b1')
   await expect(page.getByRole('button', { name: 'Move to another time' })).toBeVisible()
-  await expect(page.getByText(/10:00 AM/).first()).toBeVisible()
+  await expect(page.getByText(/10:00\sAM/).first()).toBeVisible()
   await expect(page.getByRole('alert')).toHaveCount(0)
 })

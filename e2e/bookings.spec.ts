@@ -49,7 +49,7 @@ test('moving a booking, then cancelling it', async ({ page, context, api }) => {
   })
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
-  await expect(page.getByText(/5:15 PM/).first()).toBeVisible()
+  await expect(page.getByText(/5:15\sPM/).first()).toBeVisible()
   expect(await page.evaluate(() => (window as unknown as { flashed?: boolean }).flashed)).toBe(false)
   expect(api.calls.find((c) => c.path.endsWith('/reschedule'))?.body).toEqual({ startAt: istInstant(tomorrow, '17:15'), expectedPricePaise: 20000 })
   // Free to cancel until 1 hour before the new start

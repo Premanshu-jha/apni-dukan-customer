@@ -1,5 +1,5 @@
 import { formatInTimeZone } from 'date-fns-tz'
-import { language, t } from '../i18n'
+import { language, t, wholeTimes } from '../i18n'
 
 /** Salons work in India time, whatever zone the phone is set to. */
 export const IST = 'Asia/Kolkata'
@@ -51,7 +51,7 @@ function local(at: Date, timeZone: string, options: Intl.DateTimeFormatOptions):
 /** "4:30 PM" for an instant, in India time. */
 export function timeIst(instant: string): string {
   // In another language: the same "4:30 PM" words as opening hours use (clock12), so one screen never mixes styles
-  return language() === 'en' ? formatInTimeZone(new Date(instant), IST, 'h:mm a')
+  return language() === 'en' ? wholeTimes(formatInTimeZone(new Date(instant), IST, 'h:mm a'))
     : clock12(formatInTimeZone(new Date(instant), IST, 'HH:mm'))
 }
 
@@ -63,7 +63,7 @@ export function endTimeIst(startAt: string, minutes: number): string {
 /** "Fri 7 Nov, 4:30 PM" for an instant, in India time. */
 export function dateTimeIst(instant: string): string {
   const day = local(new Date(instant), IST, DAY)
-  return day === null ? formatInTimeZone(new Date(instant), IST, 'EEE d MMM, h:mm a') : `${day}, ${timeIst(instant)}`
+  return `${day ?? formatInTimeZone(new Date(instant), IST, 'EEE d MMM')}, ${timeIst(instant)}`
 }
 
 /** "Fri 7 Nov" for an instant, in India time. */
