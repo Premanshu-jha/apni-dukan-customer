@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cancelIsLate, lateCancelFromOf, lateCancelSoon, termsFor } from './lateCancel'
+import { cancelIsLate, countedLate, movedLate, lateCancelFromOf, lateCancelSoon, termsFor } from './lateCancel'
 
 const now = Date.parse('2026-11-07T10:00:00Z')
 const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString()
@@ -33,5 +33,19 @@ describe('late cancel', () => {
     // An older backend without lateCancelFrom: 1 hour before the start
     expect(lateCancelFromOf({ startsAt: at(90) })).toBe(at(30))
     expect(cancelIsLate({ startsAt: at(50) }, now)).toBe(true)
+  })
+
+  it('moved late: from the move on, however far ahead it is; an ordinary one, or one made for soon, is not', () => {
+    expect(movedLate({ startsAt: at(3000), lateCancelFrom: at(-5) })).toBe(true)
+    expect(movedLate({ startsAt: at(90), lateCancelFrom: at(30) })).toBe(false)
+    expect(movedLate({ startsAt: at(50), lateCancelFrom: at(9) })).toBe(false)
+    expect(movedLate({ startsAt: at(3000), lateCancelFrom: at(3000) })).toBe(false)
+  })
+
+  it('a lost answer: what the booking said before the cancel counts, unless it was let off', () => {
+    const far = { startsAt: at(3000), lateCancelFrom: at(2940) }
+    expect(countedLate(far, true, now)).toBe(true)
+    expect(countedLate(far, false, now)).toBe(false)
+    expect(countedLate({ ...far, cantFind: { wontCount: true } as never }, true, now)).toBe(false)
   })
 })

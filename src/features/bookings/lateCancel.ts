@@ -28,6 +28,19 @@ export function lateCancelFromOf(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>
   return b.lateCancelFrom ?? new Date(Date.parse(b.startsAt) - LATE_CANCEL_MS).toISOString()
 }
 
+/** It was moved although it was too late for that: from then on a cancel is late, however far ahead the new time is. */
+export function movedLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>): boolean {
+  return Date.parse(lateCancelFromOf(b)) < Date.parse(b.startsAt) - LATE_CANCEL_MS
+}
+
+/**
+ * A cancel whose answer was lost, read from the cancelled booking. `wasLate`: what it said before, since a cancelled booking no longer
+ * tells that it had been moved late. Let off because nobody answered: `wontCount`.
+ */
+export function countedLate(now: Pick<Booking, 'startsAt' | 'lateCancelFrom' | 'cantFind'>, wasLate: boolean, at: number = Date.now()): boolean {
+  return (wasLate || cancelIsLate(now, at)) && !now.cantFind?.wontCount
+}
+
 /** Cancelling now would count as late: past the moment (at it, it is not). */
 export function cancelIsLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>, now: number = Date.now()): boolean {
   return now > Date.parse(lateCancelFromOf(b))

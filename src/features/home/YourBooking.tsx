@@ -84,7 +84,7 @@ export function YourBooking() {
   const nextSalon = useSalon(next && dateOfIst(next.startsAt) === todayIst() ? next.salonId : '')
   if (!again) return <SavedRow />
   const phone = next?.publicPhone ?? nextSalon.data?.publicPhone
-  const lostShown = next?.barberChanged ? null : lost.view
+  const lostShown = lost.view
   const full = atBookingLimit(ahead)
   const isToday = next !== null && dateOfIst(next.startsAt) === todayIst()
   // Who they chose; while the salon's change waits for an answer, that is said instead

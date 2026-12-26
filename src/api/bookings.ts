@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import { cancelIsLate } from '../features/bookings/lateCancel'
+import { cancelIsLate, countedLate } from '../features/bookings/lateCancel'
 import { ApiError, isApiError } from './errors'
 import { cursorQuery, nextAfterLast, type AfterCursor } from './pages'
 import type { Booking, CancelResult, RateVisit, SalonPreferences } from './types'
@@ -291,12 +291,15 @@ export function useCancelBooking() {
   const refresh = useRefreshAfterChange()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) =>
-      orFindOut(
+    mutationFn: (id: string) => {
+      const before = qc.getQueryData<Booking>(bookingKeys.one(id))
+      const wasLate = before !== undefined && cancelIsLate(before)
+      return orFindOut(
         id,
         () => api<CancelResult>('POST', `/api/v1/bookings/${id}/cancel`),
-        (now): CancelResult | null => (now.status === 'CANCELLED_BY_CUSTOMER' ? { booking: now, countedAsLate: cancelIsLate(now) && !now.cantFind?.wontCount } : null),
-      ),
+        (now): CancelResult | null => (now.status === 'CANCELLED_BY_CUSTOMER' ? { booking: now, countedAsLate: countedLate(now, wasLate) } : null),
+      )
+    },
     onSuccess: (r) => refresh(r.booking),
     onError: (e, id) => {
       if (mayHaveChanged(e)) void qc.invalidateQueries({ queryKey: bookingKeys.one(id) })

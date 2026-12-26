@@ -19,7 +19,7 @@ import { lostLeads, useLost } from './lost'
 import { SmallTicket, Ticket } from './Ticket'
 import { BarberChanged } from './BarberChanged'
 import { RateVisit } from '../ratings/RateVisit'
-import { cancelIsLate, lateCancelFromOf } from './lateCancel'
+import { cancelIsLate, countedLate, lateCancelFromOf, movedLate } from './lateCancel'
 import { cameLate, earlierOffer, isEarlier } from './status'
 import { serviceName } from '../../lib/serviceName'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
@@ -89,15 +89,16 @@ export function BookingDetail() {
   const focusNote = useRef(movedTo !== undefined)
   // The answer of a cancel was lost, and the booking says now that it is cancelled: the question goes, and it is said
   const cancelledAfterAll = isApiError(cancel.error, 'NO_ANSWER') && booking.data?.status === 'CANCELLED_BY_CUSTOMER'
-  const countedLate = cancelledAfterAll && cancelIsLate(booking.data!)
+  const [wasLate, setWasLate] = useState(false)
+  const afterAllLate = cancelledAfterAll && countedLate(booking.data!, wasLate)
   const resetCancel = cancel.reset
   useEffect(() => {
     if (!cancelledAfterAll) return
     resetCancel()
     setAsking(false)
     focusNote.current = true
-    setNote(t(countedLate ? 'bookings.cancelledLate' : 'bookings.cancelled'))
-  }, [cancelledAfterAll, countedLate, resetCancel, t])
+    setNote(t(afterAllLate ? 'bookings.cancelledLate' : 'bookings.cancelled'))
+  }, [cancelledAfterAll, afterAllLate, resetCancel, t])
   useEffect(() => {
     if (note && focusNote.current && noteRef.current) {
       focusNote.current = false
@@ -164,7 +165,7 @@ export function BookingDetail() {
   const atTheDoor = b.status === 'CONFIRMED' && !heldOver && minutesUntil(b.startsAt, new Date(now)) <= AT_THE_DOOR_MIN
   const offer = earlier !== null && b.status === 'CONFIRMED' && isEarlier(earlier, b.startsAt)
   // The way there is the one orange button, unless something else is the next thing to do
-  const lostHere = gone || changed ? null : lost.view
+  const lostHere = gone ? null : lost.view
   const lostOver = lostHere === 'overWontCount' || lostHere === 'overCounts'
   const landmark = b.landmark ?? salon.data?.landmark
   const phone = b.publicPhone ?? salon.data?.publicPhone
@@ -173,6 +174,21 @@ export function BookingDetail() {
     <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
       {t('bookings.bookAnotherTime')}
     </Link>
+  )
+
+  // The salon's change waits for an answer: first on the page, and at the door right under the block for somebody who is lost
+  const whoNow = changed && (
+    <BarberChanged
+      booking={b}
+      now={b.barber!}
+      asked={b.requestedBarber!}
+      withinHour={withinHour}
+      onCancel={askCancel}
+      onKept={(name) => {
+        focusNote.current = true
+        setNote(t('barber.kept', { name }))
+      }}
+    />
   )
 
   return (
@@ -260,19 +276,7 @@ export function BookingDetail() {
         </div>
       )}
 
-      {changed && (
-        <BarberChanged
-          booking={b}
-          now={b.barber!}
-          asked={b.requestedBarber!}
-          withinHour={withinHour}
-          onCancel={askCancel}
-          onKept={(name) => {
-            focusNote.current = true
-            setNote(t('barber.kept', { name }))
-          }}
-        />
-      )}
+      {changed && !atTheDoor && whoNow}
 
       {atTheDoor ? (
         <SmallTicket booking={b} who={who} />
@@ -295,6 +299,7 @@ export function BookingDetail() {
       )}
       {/* Always here, in every state: an answer comes where the button was */}
       {lostHere && <LostCard booking={b} lost={lost} now={now} landmark={landmark} phone={phone} />}
+      {atTheDoor && whoNow}
       {b.status === 'CONFIRMED' && b.startCode && !heldOver && dateOfIst(b.startsAt) === todayIst(new Date(now)) && (
         b.canMove && !withinHour ? (
           <Link to={`/bookings/${b.id}/move`} className={`${TEXT_LINK} -my-1.5 self-center text-center text-sm`}>
@@ -430,9 +435,9 @@ export function BookingDetail() {
         <div className="flex flex-col gap-4">
           {late ? (
             <Banner tone="warn">
-              {t('bookings.lateCancelWarning', { time: timeIst(lateCancelFromOf(b)) })}
+              {movedLate(b) ? t('lost.cancelAfterMove') : t('bookings.lateCancelWarning', { time: timeIst(lateCancelFromOf(b)) })}
             </Banner>
-          ) : b.cantFind?.wontCount && !b.salonSaysYes && Date.parse(lateCancelFromOf(b)) === Date.parse(b.startsAt) ? (
+          ) : b.cantFind?.wontCount && !b.salonSaysYes && !changed && Date.parse(lateCancelFromOf(b)) === Date.parse(b.startsAt) ? (
             <Banner tone="good">{t('lost.cancelFree')}</Banner>
           ) : (
             <p className="text-muted">{t('bookings.cancelInfo')}</p>
@@ -446,7 +451,8 @@ export function BookingDetail() {
           <Button
             variant="danger"
             busy={cancel.isPending}
-            onClick={() =>
+            onClick={() => {
+              setWasLate(late)
               cancel.mutate(b.id, {
                 onSuccess: (r) => {
                   setAsking(false)
@@ -455,7 +461,7 @@ export function BookingDetail() {
                   setNote(r.countedAsLate ? t('bookings.cancelledLate') : t('bookings.cancelled'))
                 },
               })
-            }
+            }}
           >
             {t('bookings.yesCancel')}
           </Button>

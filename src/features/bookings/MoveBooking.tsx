@@ -53,12 +53,12 @@ export function MoveBooking() {
   const chooseBarber = useCallback((next: ChosenBarber | null) => setPick({ barber: next }), [])
   const replaced = useCallback((next: ChosenBarber | null) => setPick({ barber: next, byApp: next === null }), [])
   // She chose a woman for this booking: women first here too, and never a man without a word. An older server doesn't say it: then
-  // whether the one she asked for is told of as a woman
+  // whether the one she asked for is told of as a woman (not to be read: as if she had, so that "Anyone" says who it may be)
   const known = useSalonBarbers(loaded?.salonId ?? '', loaded && loaded.choseWoman === undefined && loaded.requestedBarber ? serviceIds : [])
-  const women = loaded?.choseWoman ?? known.data?.barbers.some((x) => x.woman && x.id === loaded?.requestedBarber?.id) ?? false
+  const women = loaded?.choseWoman ?? known.data?.barbers.some((x) => x.woman && x.id === loaded?.requestedBarber?.id) ?? known.isError
   // "Anyone", tapped by herself: only then a man's times are asked for
   const anyone = loaded?.choseWoman === true && pick !== null && pick.barber === null && !pick.byApp
-  const { list, gone, clearGone, timesPending } = useBarberChoice({
+  const { list, unread, out, gone, clearGone, timesPending } = useBarberChoice({
     salonId: loaded?.salonId ?? '',
     serviceIds,
     date: shownDate,
@@ -70,12 +70,14 @@ export function MoveBooking() {
   })
   // Hers can't be booked any more: another woman, the first one free that day. None: she says herself who
   const fellAway = women && pick?.byApp === true && pick.barber === null
-  const herself = list.isPlaceholderData ? undefined : list.data?.barbers.filter((x) => x.woman)
+  const herself = list.isPlaceholderData ? undefined : list.data?.barbers.filter((x) => x.woman && !out.includes(x.id))
   const instead = fellAway ? (herself?.find((x) => x.freeThatDay) ?? herself?.[0] ?? null) : null
   useEffect(() => {
     if (instead) setPick({ barber: { id: instead.id, name: instead.name }, byApp: true })
   }, [instead])
-  const undecided = fellAway && herself !== undefined && herself.length === 0
+  // No woman left, or who works there can't be read: nobody is chosen until she says who. While it is read: no times
+  const undecided = fellAway && (herself !== undefined ? herself.length === 0 : unread)
+  const finding = fellAway && !undecided
   useEffect(() => {
     if (!timesPending) switched.current = false
   }, [timesPending, barber?.id])
@@ -148,7 +150,7 @@ export function MoveBooking() {
       title={t(onlyLater ? 'lost.moveLater' : 'bookings.moveTitle')}
       help={{ about: t('bookings.helpAbout', { no: b.bookingNo ?? '' }), screen: `bookings/${(b.bookingNo ?? '').toLowerCase()}` }}
       footer={
-        undecided || (!startAt && !anyTime) ? undefined : !startAt || timesPending ? (
+        undecided || finding || (!startAt && !anyTime) ? undefined : !startAt || timesPending ? (
           // As in Pick a time: a sentence while times wait to be chosen, never a grey button, and nothing where there are none
           <p className="py-0.5 text-center text-sm font-semibold text-ink">{t('book.chooseTime')}</p>
         ) : (
@@ -179,6 +181,13 @@ export function MoveBooking() {
         <span className="text-ink">{dateTimeIst(b.startsAt)}</span>
         {t('bookings.nowAfter', { salon: b.salonName })}
       </p>
+      {/* Said before the move: late once is late, also when the new time is days away (the server's lateCancelFrom) */}
+      {onlyLater && (
+        <Banner tone="info">
+          {t('lost.moveOnce')}
+          {!b.cantFind?.wontCount && ` ${t('lost.moveOnceLate')}`}
+        </Banner>
+      )}
       {startAt && price && newTotal !== undefined && newTotal !== b.totalPricePaise && (
         <div role="status" className="flex flex-col gap-1">
           <p>
@@ -223,7 +232,7 @@ export function MoveBooking() {
         </Banner>
       )}
       {gone && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: gone.name, now: barber.name }) : t('barber.gone', { name: gone.name })}</Banner>}
-      {gone && undecided && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
+      {gone && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
       <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women} undecided={undecided} />
       {canChoose(list.data) && (
         <p aria-live="polite" className="sr-only">
@@ -243,6 +252,8 @@ export function MoveBooking() {
       />
       {undecided ? (
         <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
+      ) : finding ? (
+        <Loading label={t('salon.checkingTimes')} />
       ) : (
       <SlotGrid
         salonId={b.salonId}
