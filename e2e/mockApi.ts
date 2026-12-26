@@ -730,10 +730,13 @@ export class MockApi {
   barbers: MockBarber[] = [{ id: 'r1', name: 'Suresh', photoUrl: null }]
   /** Lists of barbers one person may ask in a day (BookingService.BARBER_LISTS_PER_DAY, 200); past it 429. */
   barberListsLeft = 200
+  /** Whom the salon ever gave a booking to (AppointmentStore.givenTo): "booking person". */
+  private given = new Set<string>()
   /** The salon gives a booking to another barber (SalonDayService.reassign), as the owner would: the customer is told. */
   reassign(id: string, barberId: string) {
     const b = this.booking(id)!
     const to = this.barbers.find((x) => x.id === barberId)!
+    this.given.add(`${id} ${barberId}`)
     const asked = b.requestedBarber as { id: string; name: string; person?: number } | null
     const changed = asked !== null && !this.isAsked(b, to)
     Object.assign(b, {
@@ -786,7 +789,7 @@ export class MockApi {
   private notTold(json: any): any {
     if (Array.isArray(json)) return json.map((x) => this.notTold(x))
     if (json === null || typeof json !== 'object') return json
-    if ('bookingNo' in json && 'heldUntil' in json) return { ...json, ...this.numbered(json), ...(this.womenKnown ? { womanNotTold: json.choseWoman === true && json.barberChanged === true && !this.barbers.some((x) => x.id === json.barber?.id && x.woman) } : {}) }
+    if ('bookingNo' in json && 'heldUntil' in json) return { ...(this.personKnown ? { unchanged: false } : {}), ...json, ...this.numbered(json), ...(this.womenKnown ? { womanNotTold: json.choseWoman === true && json.barberChanged === true && !this.barbers.some((x) => x.id === json.barber?.id && x.woman) } : {}) }
     return 'booking' in json && 'countedAsLate' in json ? { ...json, booking: this.notTold(json.booking) } : json
   }
   /** `barber.person` and `requestedBarber.person` on every booking of an answer; a test's own booking without a number is the first person. */
@@ -1416,6 +1419,7 @@ export class MockApi {
       const staffId = url.searchParams.get('staffId')
       // BookingService.availability: nothing to offer while it takes no new bookings (a move may)
       if (this.notTakingBookings && !moving) return fail(409, 'SALON_NOT_BOOKABLE', "This salon isn't taking online bookings right now. Try again later.")
+      if (this.able(ids).length === 0) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No one person here does all of these services together. Try booking them separately.')
       const him = staffId === null ? null : this.able(ids).find((b) => b.id === staffId)
       if (staffId !== null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
       const hers = moving && staffId === null ? this.forHer(moving, url.searchParams.get('anyone') === 'true', ids) : null
@@ -1714,6 +1718,31 @@ export class MockApi {
         const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
         const other = this.otherPerson(body.staffId, body.person)
         if (other) return fail(409, 'PERSON_CHANGED', 'Somebody else has this place now. Choose again.', other)
+        // BookingService.reschedule at the booking's own time: "Keep it", "Anyone", or nothing changes (`unchanged`). A person sent without
+        // `byName` whom the salon once gave it to is an old request sent again (appsOwn)
+        const withId = (b.barber as { id: string } | null)?.id
+        const wasGiven = body.staffId != null && this.given.has(`${b.id as string} ${body.staffId}`)
+        if (this.personKnown && Date.parse(body.startAt) === Date.parse(b.startsAt as string)) {
+          const open = b.barberChanged === true
+          const asksFor = b.requestedBarber as { id: string } | null
+          const sent = this.barbers.find((x) => x.id === body.staffId)
+          const appsOwn = body.staffId != null && !(sent && this.isAsked(b, sent))
+            && ((open && this.newOnHers(b) && (body.person === undefined || (body.byName !== true && body.staffId === asksFor?.id)))
+              || (body.byName !== true && ((open && body.staffId === withId) || wasGiven)))
+          if (body.staffId == null || body.staffId === withId || (appsOwn && !open)) {
+            if (open && body.byName === true && body.staffId != null && !appsOwn) {
+              Object.assign(b, { barberChanged: false, salonSaysYes: false })
+              return ok(200, b)
+            }
+            if (open && body.anyone === true && body.staffId == null) {
+              Object.assign(b, { barberChanged: false, salonSaysYes: false, requestedBarber: null, choseWoman: false })
+              return ok(200, b)
+            }
+            return ok(200, { ...b, unchanged: true })
+          }
+        }
+        // SalonCalendar.barbersFor, before anybody is looked for
+        if (this.able(bookedIds).length === 0) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No one person here does all of these services together. Try booking them separately.')
         const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
         if (body.staffId != null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
         const at = new Date(Date.parse(body.startAt) + IST).toISOString()
@@ -1751,7 +1780,7 @@ export class MockApi {
         const unanswered = this.womenKnown && b.barberChanged === true && asked !== null && body.anyone !== true && (!him
           // The profile of the one asked for, somebody else's now: without a number that is no choice of hers, also with `byName`
           || (asked.id === him.id && him !== hers && body.person === undefined && this.personKnown)
-          || (body.byName !== true && him !== hers && him === withNow))
+          || (body.byName !== true && him !== hers && (him === withNow || wasGiven)))
         if (unanswered) {
           const women = b.choseWoman ? this.able(bookedIds).filter((x) => x.woman) : []
           const got = [hers, ...women, him, ...(b.choseWoman ? [] : [withNow, ...this.able(bookedIds)])].find((x) => x && free(x))
