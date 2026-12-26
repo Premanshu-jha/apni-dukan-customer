@@ -403,7 +403,7 @@ export function BookingDetail() {
             <Banner tone="warn">
               {t('bookings.lateCancelWarning', { time: timeIst(lateCancelFromOf(b)) })}
             </Banner>
-          ) : b.cantFind?.wontCount && b.cantFind.state === 'NO_ANSWER' ? (
+          ) : b.cantFind?.wontCount && Date.parse(lateCancelFromOf(b)) === Date.parse(b.startsAt) ? (
             <Banner tone="good">{t('lost.cancelFree')}</Banner>
           ) : (
             <p className="text-muted">{t('bookings.cancelInfo')}</p>

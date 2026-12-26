@@ -136,6 +136,12 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
         {c.noAnswerAt && now > Date.parse(c.noAnswerAt) + UNHEARD_MS
           ? call(t('lost.nobodyYet'))
           : c.noAnswerAt && <p className="text-sm leading-snug text-balance">{t('lost.noAnswerBy', { time: whole(c.noAnswerAt) })}</p>}
+        {/* Sent a second time: the way out they were shown stays */}
+        {c.canMoveLater && (
+          <Link to={`/bookings/${b.id}/move`} className={`${TEXT_LINK} -my-1.5 self-center`}>
+            {t('lost.moveLater')}
+          </Link>
+        )}
       </>
     )
   } else {

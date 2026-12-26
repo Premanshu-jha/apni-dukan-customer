@@ -24,6 +24,8 @@ const metres = (a: { lat: number; lng: number }, b: { lat: number; lng: number }
 
 interface Sent {
   startsAt: string
+  /** The first sending: from it the salon has had its 3 minutes */
+  firstAt: string
   sentAt: string
   times: number
   seenAt: string | null
@@ -99,6 +101,8 @@ export class WayMock {
     const noAnswerAt = s ? Date.parse(s.sentAt) + NO_ANSWER_MIN * MIN : null
     const ended = b.status !== 'CONFIRMED' || now >= until
     const nobody = s !== undefined && s.answer === null && now >= noAnswerAt!
+    // CantFindMessage.waitedInVain: from the first sending, so also while a second is on its way
+    const inVain = this.inVain(s)
     const state = !s ? 'NONE' : ended ? 'ENDED' : s.answer ?? (nobody ? 'NO_ANSWER' : s.seenAt ? 'SEEN' : 'SENT')
     return {
       state,
@@ -107,9 +111,14 @@ export class WayMock {
       sentAt: s?.sentAt ?? null, seenAt: s?.seenAt ?? null, answeredAt: s?.answeredAt ?? null,
       noAnswerAt: noAnswerAt === null ? null : new Date(noAnswerAt).toISOString(),
       canSendAgain: state === 'NO_ANSWER' && s!.times === 1,
-      wontCount: nobody && !this.protectionUsed && noAnswerAt! <= until,
-      canMoveLater: state === 'NO_ANSWER' && !this.movedLater.has(b.id),
+      // Told from the sending on; it says nothing about an answer that may still come
+      wontCount: s !== undefined && s.answer === null && !this.protectionUsed && Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN <= until,
+      canMoveLater: !ended && inVain && !this.movedLater.has(b.id),
     }
+  }
+
+  private inVain(s: Sent | undefined): boolean {
+    return s !== undefined && s.answer === null && Date.now() >= Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN
   }
 
   /** An answer that is a booking, holds one or lists them: each with its cantFind, and free to cancel until the start while nobody answered. */
@@ -118,7 +127,7 @@ export class WayMock {
     if (json === null || typeof json !== 'object') return json
     if ('bookingNo' in json && 'heldUntil' in json) {
       const cantFind = this.view(json)
-      return { ...json, cantFind, ...(cantFind?.state === 'NO_ANSWER' && cantFind.wontCount ? { lateCancelFrom: json.startsAt } : {}) }
+      return { ...json, cantFind, ...(cantFind?.wontCount && this.inVain(this.of(json)) ? { lateCancelFrom: json.startsAt } : {}) }
     }
     return 'booking' in json && 'countedAsLate' in json ? { ...json, booking: this.into(json.booking) } : json
   }
@@ -132,7 +141,7 @@ export class WayMock {
     if (Date.now() < Date.parse(v.sendFrom)) return no('TOO_EARLY', { sendFrom: v.sendFrom })
     if (Date.now() >= Date.parse(v.sendUntil)) return no('HELD_OVER', { heldUntil: b.heldUntil })
     const s = this.of(b)
-    if (!s) this.sent.set(b.id, { startsAt: b.startsAt, sentAt: new Date().toISOString(), times: 1, seenAt: null, answer: null, answeredAt: null })
+    if (!s) this.sent.set(b.id, { startsAt: b.startsAt, firstAt: new Date().toISOString(), sentAt: new Date().toISOString(), times: 1, seenAt: null, answer: null, answeredAt: null })
     else if (v.canSendAgain) Object.assign(s, { sentAt: new Date().toISOString(), times: 2, seenAt: null })
     return { status: 200, json: b }
   }
@@ -146,7 +155,8 @@ export class WayMock {
   }
   /** As if it had been sent that many minutes ago. */
   sentAgo(b: B, minutes: number, times = 1) {
-    this.sent.set(b.id, { startsAt: b.startsAt, sentAt: new Date(Date.now() - minutes * MIN).toISOString(), times, seenAt: null, answer: null, answeredAt: null })
+    const at = new Date(Date.now() - minutes * MIN).toISOString()
+    this.sent.set(b.id, { startsAt: b.startsAt, firstAt: at, sentAt: at, times, seenAt: null, answer: null, answeredAt: null })
   }
   canMoveLater(b: B): boolean {
     return this.view(b)?.canMoveLater === true

@@ -502,7 +502,7 @@ export interface CantFind {
   /** 3 minutes after the sending */
   noAnswerAt: string | null
   canSendAgain: boolean
-  /** A miss won't count, or didn't */
+  /** A miss won't count, or didn't; true from the sending on, while nobody answered */
   wontCount: boolean
   /** It may move to a later time although it is too late for an ordinary move */
   canMoveLater: boolean

@@ -1516,7 +1516,7 @@ export class MockApi {
       if (!b) return fail(404, 'NOT_FOUND', 'No such booking.')
       if (one[2] === '/cant-find') {
         const sent = this.way.send(b)
-        return ok(sent.status, sent.json)
+        return ok(sent.status, sent.status === 200 ? { ...b, publicPhone: this.salonPhone, landmark: this.landmark } : sent.json)
       }
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
@@ -1593,7 +1593,8 @@ export class MockApi {
         const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise'].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
         const onlyLater = this.way.canMoveLater(b) && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS
-        if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', 'That time is too soon or too far ahead for this salon.')
+        if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', "Choose a later time than your booking's.")
+        if (!onlyLater && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS) return fail(409, 'TOO_LATE_TO_MOVE', "Less than 1 hour to go: this booking can't be moved any more. You can still cancel it.")
         const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
         const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
         if (body.staffId != null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")

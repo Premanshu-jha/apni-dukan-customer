@@ -1484,7 +1484,7 @@ CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/sc
 | KL4 | Large text | Footer button, titles, times, hints | — | Inside the screen; the number whole; one row of times; "Got it" under the words | LT; barber.spec | OK-tested |
 | KL5 | Chat | Back pressed the moment it opens | — | The screen before, not the chat | RA "to the chat and back…" (40 of 40; 18 of 30 before) | OK-tested |
 
-## The way to the salon, and "I can't find the salon" — 2026-12-26 (backend #188; contract "piece 3a")
+## The way to the salon, and "I can't find the salon" — 2026-12-26 (backend #188, fb6601a2)
 
 API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking, `POST /bookings/{id}/cant-find`, `availability?moving` and `reschedule` while
 `canMoveLater`. Tests: `WY` = `e2e/way.spec.ts`; `CF` = `e2e/cant-find.spec.ts`; `NK` = `src/features/way/noKey.test.tsx`; `GM` = `src/lib/googleMap.test.ts`; `LO` = `src/features/bookings/lost.test.ts`; `PL` = `e2e/places.spec.ts`. The map is a stand-in in all of them.
@@ -1514,12 +1514,12 @@ API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking
 | CF1 | Can't find | Before the last half hour; it begins while the page is open | `sendFrom` | Nothing; then the button | CF "not before…"; LO | OK-tested |
 | CF2 | Can't find | Tapped twice; seen; coming out | `SENT`, `SEEN`, `COMING_OUT` | One message; each answer in the same place, the same height; the focus stays there | CF "sent once…" | OK-tested |
 | CF3 | Can't find | "I'll call you"; 3 minutes later nobody | `WILL_CALL`, `answeredAt` | "Keep your phone near."; then the number to copy, no call button | CF "an answer comes…", "three minutes after…" | OK-tested |
-| CF4 | Can't find | 3 minutes, no answer; sent again; a late answer | `NO_ANSWER`, `canSendAgain` | Landmark, number, address, later time, send again once; the answer replaces it | CF "no answer: landmark…" | OK-tested |
+| CF4 | Can't find | 3 minutes, no answer; sent again; a late answer | `NO_ANSWER`, `canSendAgain` | Landmark, number, address, later time, send again once (the later time stays); the answer replaces it | CF "no answer: landmark…" | OK-tested |
 | CF5 | Can't find | The protected miss used before | `wontCount` false | "…it counts as missed." | CF "no answer, with…" | OK-tested |
 | CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Only later times; once; otherwise as before | CF "to a later time…", "an ordinary booking…" | OK-tested |
 | CF7 | Can't find | Cancelling meanwhile | `lateCancelFrom` = start | "Cancelling now won't count as a late cancel…" | CF "cancelling…" | OK-tested |
 | CF8 | Can't find | No internet; the answer got lost | network | "Not sent. Check your internet.", never "Sent"; the booking is read again | CF "no internet…", "sent, but…" | OK-tested |
-| CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | LO; by reading | OK-untested (the first half) |
+| CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | CF "sent, then no internet…"; LO | OK-tested |
 | CF10 | Can't find | Started, cancelled, moved meanwhile | 409 CHANGED | The booking is read again; the box is gone | CF "cancelled by the salon…" | OK-tested |
 | CF11 | Can't find | The kept time over; marked missed | `ENDED`, `wontCount` | Doesn't count (and "Missed" isn't said), or counts with the chat | CF "the kept time over…" | OK-tested |
 | CF12 | Can't find | On Home; on the map's screen | — | The same box, followed there too | CF "on Home…", "beside the map…" | OK-tested |

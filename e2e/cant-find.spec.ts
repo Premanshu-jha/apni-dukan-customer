@@ -96,6 +96,7 @@ test('no answer: landmark, number, address, a later time, send again once; a lat
   await expect(box(page).getByRole('link', { name: 'Move to a later time' })).toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await box(page).getByRole('button', { name: 'Send again' }).click()
   await expect(page.getByText('Sent. Waiting for the salon.')).toBeVisible()
+  await expect(box(page).getByRole('link', { name: 'Move to a later time' })).toBeVisible()
   api.way.sentAgo(b, 4, 2)
   await expect(page.getByText("The salon hasn't answered yet.")).toBeVisible(SOON)
   await expect(box(page).getByRole('button', { name: 'Send again' })).toHaveCount(0)
@@ -160,6 +161,18 @@ test('no internet: "Not sent", never "Sent"; the number stays; Send again', asyn
   await context.unroute('**/cant-find')
   await box(page).getByRole('button', { name: 'Send again' }).click()
   await expect(page.getByText('Sent. Waiting for the salon.')).toBeVisible()
+})
+
+test('sent, then no internet: past the 3 minutes the number to call stands there, and nothing is claimed for the salon', async ({ page, context, api }) => {
+  await page.clock.install()
+  const b = await visit(context, api, 10)
+  api.way.sentAgo(b, 2.5)
+  await page.goto(`/bookings/${b.id}`)
+  await expect(page.getByText(/^No answer by /)).toBeVisible()
+  await context.route('**/api/v1/bookings/**', (route) => route.abort('internetdisconnected'))
+  await page.clock.fastForward(75_000)
+  await expect(box(page)).toContainText('Nobody yet? Call the salon: +91 98480 12345')
+  await expect(page.getByText("The salon hasn't answered yet.")).toHaveCount(0)
 })
 
 test('sent, but its answer got lost: the booking is read again and says so', async ({ page, context, api }) => {
