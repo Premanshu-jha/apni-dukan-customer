@@ -1,32 +1,59 @@
 import { Link } from 'react-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useRateVisit } from '../../api/bookings'
 import { fieldError, isApiError, messageOf } from '../../api/errors'
-import type { Booking, RatingTag } from '../../api/types'
+import type { Booking, PaidMore, RatingTag } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
+import { TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
 import { dateTimeIst } from '../../lib/ist'
+import { rupees } from '../../lib/money'
 import { isWalkInVisit } from '../bookings/walkIn'
 import { canRate, MAX_COMMENT, TAGS, tagText } from '../../lib/ratings'
 
 /** The key of the word for each number of stars (translated where shown). */
 const WORDS = ['', 'ratings.wordPoor', 'ratings.wordNotGreat', 'ratings.wordOkay', 'ratings.wordGood', 'ratings.wordExcellent']
 
+/** "Did you pay more?": the answers, with their words. */
+const PAID: Array<{ answer: PaidMore; words: string }> = [
+  { answer: 'NO', words: 'ratings.paidNo' },
+  { answer: 'YES', words: 'ratings.paidYes' },
+  { answer: 'ADDED_SERVICE', words: 'ratings.paidAdded' },
+]
+
+/** What they had given so far. */
+interface Unsent {
+  stars: number
+  tags: RatingTag[]
+  comment: string
+  paid: PaidMore | null
+}
+/** Ratings begun and not sent, by booking: still there after a look at the chat and back. Only while the app is open, never on the phone. */
+const unsent = new Map<string, Unsent>()
+
 /**
- * Rating a completed visit (and changing the rating until `rateUntil`): stars, what went well, and a comment only the
- * salon sees. After `rateUntil` the rating stays as it was, read only.
+ * Rating a completed visit (and changing the rating until `rateUntil`): only the stars at first; after a tap on one what went
+ * well, "Did you pay more?" where one price was said (only Clozest sees the answer), and a comment only the salon sees. After `rateUntil` the rating stays as it was, read only.
  * @param focus opened from the "How was your visit?" message: the card is scrolled to and its first star focused
  */
 export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean }) {
   const t = useT()
   const rate = useRateVisit()
   const mine = booking.rating
-  const [editing, setEditing] = useState(mine === null)
-  const [stars, setStars] = useState(mine?.stars ?? 0)
-  const [tags, setTags] = useState<RatingTag[]>(mine?.tags ?? [])
-  const [comment, setComment] = useState(mine?.comment ?? '')
+  const asked = booking.priceQuestion ?? null
+  const before = unsent.get(booking.id)
+  const [editing, setEditing] = useState(mine === null || before !== undefined)
+  const [stars, setStars] = useState(before?.stars ?? mine?.stars ?? 0)
+  const [tags, setTags] = useState<RatingTag[]>(before?.tags ?? mine?.tags ?? [])
+  const [comment, setComment] = useState(before?.comment ?? mine?.comment ?? '')
+  const [paid, setPaid] = useState<PaidMore | null>(before ? before.paid : (asked?.answer ?? null))
+  const question = useId()
+  useEffect(() => {
+    if (editing && stars > 0) unsent.set(booking.id, { stars, tags, comment, paid })
+    else unsent.delete(booking.id)
+  }, [booking.id, editing, stars, tags, comment, paid])
   const [saved, setSaved] = useState(false)
   const first = useRef<HTMLButtonElement | null>(null)
   const [now] = useState(Date.now)
@@ -90,7 +117,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
 
   const save = () =>
     rate.mutate(
-      { id: booking.id, rating: { stars, tags, comment: comment.trim() || null } },
+      { id: booking.id, rating: { stars, tags, comment: comment.trim() || null, ...(asked && paid ? { paidMore: paid } : {}) } },
       {
         onSuccess: () => {
           setEditing(false)
@@ -100,11 +127,12 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
     )
 
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-4">
       <div>
         <p className="font-semibold">{t('ratings.howWasVisit')}</p>
         <p className="text-sm text-muted">{t('ratings.helpsOthers', { salon: booking.salonName })}</p>
       </div>
+      <div className="flex flex-col gap-1">
       <div role="radiogroup" aria-label={t('ratings.stars')} className="flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -132,7 +160,11 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
           </button>
         ))}
       </div>
-      {stars > 0 && <p className="text-sm text-muted">{t(WORDS[stars])}</p>}
+      <p role="status" className={`text-center ${stars > 0 ? 'text-lg font-semibold' : 'text-sm text-muted'}`}>{t(stars > 0 ? WORDS[stars] : 'ratings.tapStar')}</p>
+      </div>
+      {/* The rest only once a star is tapped: one thing at a time, and never a grey button */}
+      {stars > 0 && (
+      <>
       <div role="group" aria-label={t('ratings.whatWentWell')} className="flex flex-wrap gap-2">
         {TAGS.map((tg) => (
           <Chip
@@ -144,6 +176,38 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
           </Chip>
         ))}
       </div>
+      {asked && (
+        <div role="group" aria-labelledby={question} className="flex flex-col gap-3 rounded-xl border border-line bg-bg p-3.5">
+          <p id={question} className="leading-snug font-semibold">
+            {t('ratings.paidMore', { price: rupees(asked.pricePaise) })}
+          </p>
+          {/* Nothing is chosen beforehand, and a second tap takes an answer off. As wide as their words need: one under the other with large text */}
+          <div className="flex flex-wrap gap-2">
+            {PAID.map((a) => (
+              <button
+                key={a.answer}
+                type="button"
+                aria-pressed={paid === a.answer}
+                onClick={() => setPaid(paid === a.answer ? null : a.answer)}
+                className={`min-h-12 max-w-full rounded-xl border px-3 py-1.5 text-sm leading-snug transition ${a.answer === 'ADDED_SERVICE' ? 'flex-[2_1_8rem]' : 'flex-[1_1_3.5rem]'} ${paid === a.answer ? 'border-brand bg-brand-deep font-semibold text-brand-deep-ink' : 'border-edge bg-surface'}`}
+              >
+                <span className="pillword">{t(a.words)}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-muted">{t('ratings.paidWho')}</p>
+          <div role="status" className="empty:hidden">
+            {paid === 'YES' && (
+              <p className="flex flex-wrap items-center gap-x-1.5 border-t border-line pt-1.5 text-sm">
+                {t('ratings.paidTellMore')}{' '}
+                <Link className={TEXT_LINK} to={chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('ratings.badVisitText', { no: booking.bookingNo ?? '', salon: booking.salonName }) })}>
+                  {t('page.tellUsChat')}
+                </Link>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
       <label className="flex flex-col gap-2 text-sm">
         <span className="font-medium text-muted">{t('ratings.commentLabel')}</span>
         <textarea
@@ -165,9 +229,11 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
         </span>
       </label>
       {rate.isError && !commentError && <Banner tone="bad">{messageOf(rate.error)}</Banner>}
-      <Button busy={rate.isPending} disabled={stars === 0} onClick={save}>
+      <Button busy={rate.isPending} onClick={save}>
         {mine ? t('ratings.saveRating') : t('ratings.sendRating')}
       </Button>
+      </>
+      )}
       {mine && (
         <Button
           variant="secondary"
@@ -176,6 +242,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             setStars(mine.stars)
             setTags(mine.tags)
             setComment(mine.comment ?? '')
+            setPaid(asked?.answer ?? null)
             rate.reset()
             setEditing(false)
           }}
