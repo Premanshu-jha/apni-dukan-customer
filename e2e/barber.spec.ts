@@ -332,7 +332,7 @@ for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 1]
     const group = page.getByRole('group', { name: words(lang, 'barber').title })
     await expect(group.getByRole('button', { name: words(lang, 'barber').any })).toBeVisible()
     await expect(page.getByRole('button', { name: /^10:00 AM/ })).toBeVisible()
-    expect(await rowsShown(page, /^1?\d:\d\d [AP]M/)).toBeGreaterThanOrEqual(rows)
+    expect(await rowsShown(page, /^1?\d:\d\d\s[AP]M/)).toBeGreaterThanOrEqual(rows)
     // The days are always whole on the first view
     await expect(page.getByRole('button', { name: new RegExp(`^${words(lang, 'misc').dayTomorrow}`) })).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)

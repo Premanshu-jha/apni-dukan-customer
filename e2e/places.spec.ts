@@ -212,7 +212,7 @@ test('an address edited after Find on map says to search again; Home taken: Save
 
   api.geocodeError = { status: 429, code: 'TRY_LATER', retryAfter: 80_000 }
   await page.getByRole('button', { name: 'Find on map' }).click()
-  await expect(page.getByText(/^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2} [AP]M, or use your current location\.$/)).toBeVisible()
+  await expect(page.getByText(/^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2}\s[AP]M, or use your current location\.$/)).toBeVisible()
 })
 
 test('a lost answer on Save: the second tap finds it saved, no copy; a reload keeps what was typed', async ({ page, context, api }) => {

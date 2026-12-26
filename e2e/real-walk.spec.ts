@@ -138,7 +138,7 @@ test('12 minutes after the start: no "go as soon as you can", but where to ask, 
   api.salonPhone = '9848012345'
   api.bookings.push({ ...api.makeBooking('b1', ['v1'], new Date(Date.now() - 12 * 60_000).toISOString()), canMove: false })
   await page.goto('/bookings/b1')
-  await expect(page.getByText(/The salon kept this until \d+:\d\d (AM|PM)\./)).toBeVisible()
+  await expect(page.getByText(/The salon kept this until \d+:\d\d\s(AM|PM)\./)).toBeVisible()
   await expect(page.getByText(/Go as soon as you can/)).toHaveCount(0)
   await expect(page.getByText(/^Arrive by/)).toHaveCount(0)
   await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
