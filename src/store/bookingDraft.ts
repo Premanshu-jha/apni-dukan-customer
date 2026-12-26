@@ -20,6 +20,8 @@ export interface Draft {
   price?: SlotPrice | null
   /** The barber they chose; none: anyone (kept through Back, Confirm and a change of day). */
   barber?: ChosenBarber | null
+  /** They tapped "Anyone" themselves: with "Women staff" on, nobody is chosen for them again. */
+  anyone?: boolean
   /** One key per booking attempt, so a retried Book never makes two bookings. */
   idempotencyKey: string
   /** "Tell me if an earlier time opens", as set on Confirm (kept across a taken time or a sign-up step). */
@@ -87,7 +89,7 @@ interface DraftState {
   pickDate: (date: string) => void
   pickSlot: (startAt: string | null, terms?: CancelTerms | null, price?: SlotPrice | null) => void
   /** null: anyone. The day and time stay; the screen takes the time off once his free times say he isn't free then. */
-  pickBarber: (barber: ChosenBarber | null) => void
+  pickBarber: (barber: ChosenBarber | null, anyone?: boolean) => void
   setEarlierAlert: (on: boolean) => void
   /** Forgets picked services this salon no longer offers. */
   keepOnly: (salonId: string, serviceIds: string[]) => void
@@ -147,7 +149,7 @@ export const useDraft = create<DraftState>((set, get) => {
     },
     pickDate: (date) => update({ date, startAt: null }),
     pickSlot: (startAt, terms = null, price = null) => update({ startAt, terms, price }),
-    pickBarber: (barber) => update({ barber }),
+    pickBarber: (barber, anyone = false) => update({ barber, anyone }),
     setEarlierAlert: (on) => update({ earlierAlert: on }),
     newAttempt: () => update({ idempotencyKey: crypto.randomUUID() }),
     keepOnly: (salonId, serviceIds) => {
@@ -158,7 +160,7 @@ export const useDraft = create<DraftState>((set, get) => {
     },
     pickOnly: (salonId, serviceIds, barber = null) => {
       get().open(salonId)
-      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null, barber })
+      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null, barber, anyone: false })
     },
     clear: () => {
       save(null)

@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError, isApiError } from './errors'
 import { cursorQuery, nextAfterLast, type AfterCursor } from './pages'
@@ -143,11 +143,19 @@ export function useBooking(id: string, enabled = true) {
   })
 }
 
+/**
+ * A change's answer in place of the booking on screen. How to find and call the salon comes only when the one booking is read, so
+ * it stays as it was: with no internet after a move, the number and the landmark are still there.
+ */
+function keepInPlace(qc: QueryClient, b: Booking) {
+  qc.setQueryData<Booking>(bookingKeys.one(b.id), (before) => ({ ...b, publicPhone: b.publicPhone ?? before?.publicPhone ?? null, landmark: b.landmark ?? before?.landmark ?? null }))
+}
+
 /** After any change: bookings and the salon's free times are stale. */
 function useRefreshAfterChange() {
   const qc = useQueryClient()
   return (booking: Booking) => {
-    qc.setQueryData(bookingKeys.one(booking.id), booking)
+    keepInPlace(qc, booking)
     void qc.invalidateQueries({ queryKey: ['bookings'] })
     void qc.invalidateQueries({ queryKey: ['salons', booking.salonId, 'slots'] })
   }
@@ -247,7 +255,7 @@ export function useRateVisit() {
     mutationFn: (v: { id: string; rating: RateVisit }) =>
       api<Booking>('POST', `/api/v1/bookings/${v.id}/rating`, { body: v.rating }),
     onSuccess: (b) => {
-      qc.setQueryData(bookingKeys.one(b.id), b)
+      keepInPlace(qc, b)
       void qc.invalidateQueries({ queryKey: ['bookings', 'past'] })
       // The salon's average and count on its page and card
       void qc.invalidateQueries({ queryKey: ['salons'] })

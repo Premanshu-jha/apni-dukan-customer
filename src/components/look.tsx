@@ -130,7 +130,7 @@ export function CopyBoth({ address, phone }: { address: string; phone: string | 
   return (
     <div className="flex flex-wrap gap-2">
       <CopyButton text={address}>{t('bookings.copyAddress')}</CopyButton>
-      <CopyButton text={phone}>{t('page.copyNumber')}</CopyButton>
+      <CopyButton text={phoneText(phone).replace(/ /g, '')}>{t('page.copyNumber')}</CopyButton>
     </div>
   )
 }
@@ -139,7 +139,7 @@ export function CopyBoth({ address, phone }: { address: string; phone: string | 
 export function PhoneText({ phone, className = '' }: { phone: string; className?: string }) {
   return <span className={`font-semibold tracking-wide whitespace-nowrap select-all ${className}`}>{phoneText(phone)}</span>
 }
-/** "+919848012345", or "9848012345" as the owner may have given it, as "+91 98480 12345"; any other number (a landline) as it came. */
+/** "9848012345" as the backend sends it, or with +91, as "+91 98480 12345"; any other number (a landline, "04027891234") as it came. */
 export function phoneText(phone: string): string {
   const m = /^(?:\+91)?([6-9]\d{4})(\d{5})$/.exec(phone.replace(/\s/g, ''))
   return m ? `+91 ${m[1]} ${m[2]}` : phone

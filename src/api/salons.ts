@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import type { BarberChoice, SalonDetails, SalonService, Slots } from './types'
+import { isApiError } from './errors'
+import type { BarberChoice, PhotoReport, SalonDetails, SalonService, Slots } from './types'
 
 /** How often free times on screen are checked again. */
 export const SLOTS_REFRESH_MS = 30_000
@@ -13,7 +14,7 @@ export const salonKeys = {
   services: (id: string) => ['salons', id, 'services'] as const,
   slots: (id: string, services: string[], date: string, moving?: string, staffId?: string | null) =>
     ['salons', id, 'slots', [...services].sort(), date, moving ?? null, staffId ?? null] as const,
-  barbers: (id: string, services: string[]) => ['salons', id, 'barbers', [...services].sort()] as const,
+  barbers: (id: string, services: string[], date: string | null = null) => ['salons', id, 'barbers', [...services].sort(), date] as const,
 }
 
 export function useSalon(id: string) {
@@ -64,6 +65,28 @@ export function useSalonServices(id: string) {
   })
 }
 
+/**
+ * "Something wrong with this photo?" (POST /salons/{id}/work-photos/{photoId}/reports). `hidden`: nobody sees it until our team has
+ * looked; `already`: I told us of this photo before. One that is hidden, or gone meanwhile (404), leaves the page at once.
+ */
+export function useReportPhoto(salonId: string) {
+  const qc = useQueryClient()
+  const takeOff = (photoId: string) =>
+    qc.setQueryData<SalonDetails>(salonKeys.one(salonId), (s) => s && { ...s, workPhotos: s.workPhotos?.filter((p) => p.id !== photoId) })
+  return useMutation({
+    // Offline it fails at once and says so: what was chosen stays, and nothing is sent later unseen
+    networkMode: 'always',
+    mutationFn: ({ photoId, reason }: { photoId: string; reason: PhotoReport }) =>
+      api<{ hidden: boolean; already: boolean }>('POST', `/api/v1/salons/${salonId}/work-photos/${photoId}/reports`, { body: { reason } }),
+    onSuccess: (answer, { photoId }) => {
+      if (answer.hidden) takeOff(photoId)
+    },
+    onError: (e, { photoId }) => {
+      if (isApiError(e, 'PHOTO_NOT_FOUND')) takeOff(photoId)
+    },
+  })
+}
+
 /** How long a salon's barbers are kept before they are read again: names and photos hardly change (200 lists a day). */
 export const BARBERS_STALE_MS = 5 * 60_000
 
@@ -71,15 +94,19 @@ export const BARBERS_STALE_MS = 5 * 60_000
  * The barbers who do all of these services, to choose from. Read without a day, so one answer serves every day (who is
  * free is in the free times). Counts as a salon read, and 200 lists a day per person: kept 5 minutes. One who left in
  * between is found by the free times (409 BARBER_NOT_AVAILABLE).
+ * @param date only for somebody who asked for women staff: also who is free that day (freeThatDay), a list for each day opened;
+ *             the faces stay while the next day's comes
  */
-export function useSalonBarbers(id: string, services: string[], enabled = true) {
+export function useSalonBarbers(id: string, services: string[], date?: string | null) {
   const params = new URLSearchParams()
   services.forEach((s) => params.append('services', s))
+  if (date) params.set('date', date)
   return useQuery({
-    queryKey: salonKeys.barbers(id, services),
+    queryKey: salonKeys.barbers(id, services, date ?? null),
     queryFn: () => api<BarberChoice>('GET', `/api/v1/salons/${id}/barbers?${params.toString()}`),
-    enabled: enabled && id !== '' && services.length > 0,
+    enabled: id !== '' && services.length > 0,
     staleTime: BARBERS_STALE_MS,
+    placeholderData: date ? keepPreviousData : undefined,
   })
 }
 

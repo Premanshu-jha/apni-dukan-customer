@@ -2,7 +2,7 @@ import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type 
 import { api } from './client'
 import { isApiError } from './errors'
 import { salonKeys } from './salons'
-import type { SalonDetails, SalonSummary } from './types'
+import type { ListedSalon, SalonDetails } from './types'
 
 /** Saving a salon, and stopping one salon's messages (backend part B). Older backends have none of these calls. */
 
@@ -14,10 +14,10 @@ export interface SavedSalon {
   savedAt: string
   state: SavedState
   pausedUntil: string | null
-  /** Use this one, not salon.distanceKm (0 when no point was sent). */
+  /** Use this one, not card.distanceKm (0 when no point was sent). */
   distanceKm: number | null
-  /** The card as in the salon list; null once it left Clozest. */
-  salon: SalonSummary | null
+  /** The very card of the city's list; null once it left Clozest. */
+  card: ListedSalon | null
   /** Taken off on this phone: the row keeps its place, hidden, so that Undo puts it back where it was. */
   off?: boolean
 }
