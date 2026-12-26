@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, signedIn, test } from './helpers'
+import { expect, minutesAfter, signedIn, test } from './helpers'
 import type { MockApi } from './mockApi'
 
 /** The booking as a ticket, on its page and on Home, with the way to the salon (C7 of design/city-and-profile). */
@@ -57,13 +57,14 @@ test('on the day "Running late?"; in the last half hour one row with the code; t
   await signedIn(context, api)
   await page.goto(`/bookings/${b.id}`)
   await expect(page.getByRole('link', { name: 'Running late? Move it to a later time' })).toBeVisible()
+  await expect(page.getByText(`Arrive by ${minutesAfter(b.startsAt, 10)} or the booking may be marked missed.`)).toBeVisible()
   Object.assign(b, at(api, inMinutes(20)), { canMove: false })
   await page.reload()
   await expect(page.getByText('Your code')).toBeVisible()
   await expect(page.getByText('Show this code at the salon when you arrive')).toHaveCount(0)
   Object.assign(b, at(api, inMinutes(-15)), { canMove: false })
   await page.reload()
-  await expect(page.getByText(/^The salon kept this until/)).toBeVisible()
+  await expect(page.getByText(`The salon kept this until ${minutesAfter(b.startsAt, 10)}.`)).toBeVisible()
   await expect(page.getByRole('img', { name: /Start code/ })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Book another time' })).toBeVisible()
 })

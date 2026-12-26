@@ -693,6 +693,9 @@ export class MockApi {
    * past it, 429 TOO_MANY_REQUESTS with Retry-After until the minute is over.
    */
   readsPerMinute = 60
+  /** Different salons whose page one person may open in a day (app.salon.pages-per-day); past it 429. */
+  salonsPerDay = 200
+  salonsOpened = new Set<string>()
   /** The salon reads counted in the current minute, and when that minute started. */
   salonReads: number[] = []
   /** Makes "sign out everywhere" fail on the backend. */
@@ -1276,6 +1279,12 @@ export class MockApi {
       const id = this.shopCodes[byCode[1]]
       return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
     }
+    // OwnerNumbers.requirePageLeft: so many different salons a day; the same one again is free
+    const opened = method === 'GET' && /^\/salons\/([^/]+)$/.exec(p)?.[1]
+    if (opened && !this.salonsOpened.has(opened)) {
+      if (this.salonsOpened.size >= this.salonsPerDay) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
+      this.salonsOpened.add(opened)
+    }
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
@@ -1323,7 +1332,7 @@ export class MockApi {
     // BookingService.barbers: the working ones who do all the chosen services; choose: at least two work here, or one who does them
     // is a woman. With `date`: who is free that day
     if (p === '/salons/s1/barbers') {
-      if (this.barberListsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Book with any barber, or try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
+      if (this.barberListsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
       this.barberListsLeft -= 1
       const ids = url.searchParams.getAll('services').flatMap((s) => s.split(','))
       if (ids.length === 0 || ids.some((s) => !SERVICES.some((x) => x.id === s))) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { services: 'choose 1 to 10 services' })
@@ -1567,7 +1576,7 @@ export class MockApi {
       }
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
-        const late = Date.now() > Date.parse(this.way.into(b).lateCancelFrom as string)
+        const late = this.way.cancelled(b)
         // The reward this booking held is given back
         const held = heldReward(b)
         if (held !== null) this.loyaltyReward = held

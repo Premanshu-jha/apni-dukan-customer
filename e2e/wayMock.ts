@@ -43,7 +43,10 @@ export class WayMock {
   via: { lat: number; lng: number }[] | null = null
 
   private sent = new Map<string, Sent>()
-  private movedLater = new Set<string>()
+  /** CantFindMessage.notCounted: the ones that were let off */
+  private notCounted = new Set<string>()
+  /** Moved although it was too late for that: when, and whether nobody had answered then (CantFindMessage.movedAt) */
+  private movedLater = new Map<string, { at: string; unanswered: boolean }>()
   /** The one visit in 90 days that doesn't count was used before */
   protectionUsed = false
 
@@ -112,7 +115,8 @@ export class WayMock {
       noAnswerAt: noAnswerAt === null ? null : new Date(noAnswerAt).toISOString(),
       canSendAgain: state === 'NO_ANSWER' && s!.times === 1,
       // Told from the sending on; it says nothing about an answer that may still come
-      wontCount: s !== undefined && s.answer === null && !this.protectionUsed && Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN <= until,
+      // Also with nothing sent, while the salon says that they agreed to somebody else
+      wontCount: b.salonSaysYes === true || (s !== undefined && this.notCounted.has(b.id)) || s !== undefined && s.answer === null && !this.protectionUsed && Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN <= until,
       canMoveLater: !ended && inVain && !this.movedLater.has(b.id),
     }
   }
@@ -126,10 +130,35 @@ export class WayMock {
     if (Array.isArray(json)) return json.map((x) => this.into(x))
     if (json === null || typeof json !== 'object') return json
     if ('bookingNo' in json && 'heldUntil' in json) {
-      const cantFind = this.view(json)
-      return { ...json, cantFind, ...(cantFind?.wontCount && this.inVain(this.of(json)) ? { lateCancelFrom: json.startsAt } : {}) }
+      return { ...json, cantFind: this.view(json), lateCancelFrom: this.lateCancelFrom(json) }
     }
     return 'booking' in json && 'countedAsLate' in json ? { ...json, booking: this.into(json.booking) } : json
+  }
+
+  /**
+   * BookingService.lateCancelFrom. Let off because nobody answered (once in 90 days), or given to somebody else: the start. Moved late:
+   * from the move on. Sent: the free minutes after booking are over. Told of a booking that is still to come, or was near its start.
+   */
+  private lateCancelFrom(b: B): string {
+    if (b.status !== 'CONFIRMED' && Date.now() < Date.parse(b.startsAt) - FROM_MIN * MIN) return b.lateCancelFrom
+    const s = this.of(b)
+    const moved = this.movedLater.get(b.id)
+    if (this.letOff(b) || b.barberChanged) return b.startsAt
+    if (moved) return moved.at
+    return s ? new Date(Date.parse(b.startsAt) - 60 * MIN).toISOString() : b.lateCancelFrom
+  }
+  private letOff(b: B): boolean {
+    if (this.protectionUsed) return false
+    return (this.inVain(this.of(b)) && Date.parse(this.of(b)!.firstAt) + NO_ANSWER_MIN * MIN <= Date.parse(b.heldUntil)) || this.movedLater.get(b.id)?.unanswered === true
+  }
+  /** BookingService.cancel: whether it counts as late; one let off is the customer's one in 90 days. */
+  cancelled(b: B): boolean {
+    const late = Date.now() > Date.parse(this.lateCancelFrom(b))
+    if (!late && !b.barberChanged && this.letOff(b)) {
+      this.protectionUsed = true
+      this.notCounted.add(b.id)
+    }
+    return late
   }
 
   /** POST /bookings/{id}/cant-find */
@@ -162,6 +191,6 @@ export class WayMock {
     return this.view(b)?.canMoveLater === true
   }
   moved(b: B) {
-    this.movedLater.add(b.id)
+    this.movedLater.set(b.id, { at: new Date().toISOString(), unanswered: this.sent.get(b.id)?.answer === null })
   }
 }

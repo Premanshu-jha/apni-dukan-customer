@@ -56,7 +56,7 @@ export class CityListMock {
   asked: string[] = []
   counted: string[] = []
   pagesPerMinute = 60
-  pagesPerDay = 400
+  pagesPerDay = 100
   searchesPerMinute = 30
   /** The next this many first pages of a search answer 429 with this Retry-After (a test needn't wait a whole minute). */
   limitSearches = { times: 0, retryAfter: 2 }
@@ -102,6 +102,8 @@ export class CityListMock {
   private wanted(url: URL): { ask: Ask; kind: Kind | null; stay: boolean } | Answer {
     const p = url.searchParams
     const lat = Number(p.get('lat'))
+    // The exact point never stands in an address (Nikhil's N7)
+    for (const k of ['lat', 'lng']) if (/\.\d{4}/.test(p.get(k) ?? '')) throw new Error(`GET /salons/list: ${k} is more exact than 100 m`)
     if (lat < 6 || lat > 37.6) return refused({ lat: 'the point must be in India' })
     const known = new Set(['lat', 'lng', 'q', 'qKind', 'group', 'category', 'womenStaff', 'stayInGroup', 'cursor'])
     // Spring ignores a parameter it doesn't know: here it is a mistake of the app's
@@ -126,6 +128,13 @@ export class CityListMock {
     if ('status' in w) return w
     if (path === '/salons/list/count') {
       this.counted.push(url.search)
+      // With words it counts as a search
+      if (w.ask.q) {
+        const now = Date.now()
+        this.searches = this.searches.filter((t) => now - t < 60_000)
+        if (this.searches.length >= this.searchesPerMinute) return limited('Too many searches at once. Wait a few seconds and try again.', Math.max(1, Math.ceil((this.searches[0] + 60_000 - now) / 1000)))
+        this.searches.push(now)
+      }
       const n = this.select(w.ask.q ? this.choose(w.ask, w.kind, w.stay).ask : w.ask).length
       return { status: 200, json: { count: Math.min(n, COUNT_MAX), more: n > COUNT_MAX } }
     }

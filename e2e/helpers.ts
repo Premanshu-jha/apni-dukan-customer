@@ -106,3 +106,9 @@ export async function languageKept(context: BrowserContext) {
     if (!localStorage.getItem('language')) localStorage.setItem('language', 'en')
   })
 }
+
+/** "11:20 AM": so many minutes after this start, in India, worked out here and not taken from an answer. */
+export const minutesAfter = (startsAt: unknown, minutes: number): string => {
+  const ist = new Date(Date.parse(String(startsAt)) + (330 + minutes) * 60_000)
+  return `${ist.getUTCHours() % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, '0')} ${ist.getUTCHours() < 12 ? 'AM' : 'PM'}`
+}

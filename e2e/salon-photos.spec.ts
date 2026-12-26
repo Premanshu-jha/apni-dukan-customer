@@ -55,6 +55,18 @@ test('all the photos at once, the outside one first; a tap opens that one large;
   await expect(big).toHaveCount(0)
 })
 
+test('more inside photos than customers see: the first three, and the large view counts four, not all', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salonPhoto = pic(0)
+  api.insidePhotos = [pic(1), pic(2), pic(3), pic(4), pic(5), pic(6)]
+  await page.goto('/salons/s1')
+  await expect(block(page).getByRole('button')).toHaveCount(4)
+  await block(page).getByRole('button').last().click()
+  const big = page.getByRole('dialog')
+  await expect(big.getByRole('heading')).toHaveText('4 of 4')
+  await expect(big.getByRole('button', { name: 'Next photo' })).toHaveCount(0)
+})
+
 for (const [width, want] of [
   [360, { 1: [[360, 240]], 2: [[239, 240], [119, 240]], 3: [[239, 240], [119, 119], [119, 119]], 4: [[360, 150], [119, 88], [119, 88], [119, 88]] }],
   [390, { 1: [[390, 240]], 2: [[259, 240], [129, 240]], 3: [[259, 240], [129, 119], [129, 119]], 4: [[390, 150], [129, 88], [129, 88], [129, 88]] }],

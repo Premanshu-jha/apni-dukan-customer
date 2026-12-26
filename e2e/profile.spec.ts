@@ -417,6 +417,103 @@ test('no woman told of for the service: nobody is chosen and no times show until
   await expect(page.getByText("The salon hasn't told us", { exact: false })).toHaveCount(0)
 })
 
+const sentBooking = (api: MockApi) => api.calls.find((c) => c.method === 'POST' && c.path.endsWith('/bookings'))
+for (const why of ['too many lists today', 'too many a minute', 'the connection is lost'] as const) {
+  test(`"Women staff" on and who works there can’t be read (${why}): said, no times and nobody chosen; Try again finds her`, async ({ page, context, api }) => {
+    await page.setViewportSize({ width: 360, height: 720 })
+    await signedIn(context, api)
+    api.salons[0].womenStaff = true
+    api.barbers = copy(RAVI, LAKSHMI)
+    const lists = '**/api/v1/salons/s1/barbers?**'
+    if (why === 'too many lists today') api.barberListsLeft = 0
+    else if (why === 'the connection is lost') await context.route(lists, (route) => route.abort('connectionreset'))
+    else await context.route(lists, (route) => route.fulfill({ status: 429, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Expose-Headers': 'Retry-After', 'Retry-After': '20' }, json: { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once. Wait a few seconds and try again.', details: {} } }))
+    await askingForWomen(page, /Haircut/)
+    await expect(page.getByText("We couldn't read who works here.")).toBeVisible({ timeout: 15_000 })
+    if (why === 'too many lists today') await expect(page.getByText("You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow.")).toBeVisible()
+    if (why === 'too many a minute') await expect(page.getByText('Too many tries — wait a minute, then try again.')).toBeVisible()
+    await expect(page.getByText('You can still book with anyone', { exact: false })).toHaveCount(0)
+    await expect(who(page).getByRole('button')).toHaveText([/^AnyoneMay be a man or a woman/])
+    await expect(who(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+    await expect(page.getByText("Choose who you'd like to see free times.")).toBeVisible()
+    await expect(time(page, '3:45 PM')).toHaveCount(0)
+    await expect(page.getByText('Choose a time.', { exact: true })).toHaveCount(0)
+    await page.addStyleTag({ content: 'html{font-size:130%!important}' })
+    expect(await wide(page)).toBeLessThanOrEqual(0)
+    api.barberListsLeft = 5
+    await context.unroute(lists)
+    await page.getByRole('button', { name: 'Try again' }).click()
+    await expect(who(page).getByRole('button', { name: /^Lakshmi/ })).toHaveAttribute('aria-pressed', 'true')
+    await expect(time(page, '3:45 PM')).toBeVisible()
+  })
+}
+
+test('who works there can’t be read and she says "Anyone" herself: only then times, and Confirm says who it may be', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].womenStaff = true
+  api.barbers = copy(RAVI, LAKSHMI)
+  api.barberListsLeft = 0
+  await askingForWomen(page, /Haircut/)
+  await who(page).getByRole('button', { name: /^Anyone/ }).click()
+  await expect(who(page).getByRole('button', { name: /^Anyone/ })).toHaveAttribute('aria-pressed', 'true')
+  await time(page, '3:45 PM').click()
+  await page.getByRole('button', { name: /Continue with/ }).click()
+  await expect(page.getByRole('main').getByText('May be a man or a woman')).toBeVisible()
+  await page.getByRole('button', { name: 'Book now' }).click()
+  await expect(page).toHaveURL(/\/bookings\/b1/)
+  expect(sentBooking(api)!.body).not.toHaveProperty('staffId')
+})
+
+test('a time picked with anyone, then "Women staff" on and the list not to be read: the time can’t be booked without a word', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].womenStaff = true
+  api.barbers = copy(RAVI, LAKSHMI)
+  await page.goto('/salons/s1')
+  await page.getByRole('checkbox', { name: /Haircut/ }).check()
+  await page.getByRole('button', { name: 'Pick a time' }).click()
+  await time(page, '3:45 PM').click()
+  await expect(page.getByRole('button', { name: /Continue with/ })).toBeVisible()
+  api.barberListsLeft = 0
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.getByRole('button', { name: 'Women staff' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Show/ }).click()
+  await page.locator('#salon-list').getByRole('link', { name: /Shine Unisex Salon/ }).click()
+  await page.getByRole('button', { name: 'Pick a time' }).click()
+  await expect(page.getByText("We couldn't read who works here.")).toBeVisible()
+  await expect(page.getByRole('button', { name: /Continue with/ })).toHaveCount(0)
+})
+
+test('no woman told of, and "Anyone" tapped: the times come, with who it may be', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].womenStaff = true
+  api.barbers = copy(RAVI, { ...RAVI, id: 'r4', name: 'Imran' }, LAKSHMI)
+  await askingForWomen(page, /Beard trim/)
+  await expect(time(page, '3:45 PM')).toHaveCount(0)
+  await who(page).getByRole('button', { name: /^Anyone/ }).click()
+  await expect(time(page, '3:45 PM')).toBeVisible()
+  await expect(who(page).getByRole('button', { name: /^Anyone/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('she can’t be booked any more and the list can’t be read again: asked once, not without end, and nobody else in silence', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].womenStaff = true
+  api.barbers = copy(RAVI, LAKSHMI)
+  await context.route('**/api/v1/salons/s1/availability?**', (route) => {
+    if (!route.request().url().includes('staffId=r2')) return route.fallback()
+    api.barberListsLeft = 0
+    asked += 1
+    return route.fulfill({ status: 409, headers: { 'Access-Control-Allow-Origin': '*' }, json: { code: 'BARBER_NOT_AVAILABLE', message: "This barber can't be booked for these services now.", details: {} } })
+  })
+  let asked = 0
+  await askingForWomen(page, /Haircut/)
+  await expect(page.getByText("Choose who you'd like to see free times.")).toBeVisible()
+  await page.waitForTimeout(1500)
+  expect(asked).toBeLessThanOrEqual(2)
+  await expect(page.getByText("We chose 'Anyone' for you", { exact: false })).toHaveCount(0)
+  await expect(time(page, '3:45 PM')).toHaveCount(0)
+})
+
 test('only one woman does it: she stands alone, chosen, without "Anyone"; full today: her next day, not "anyone"', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.barbers = copy({ ...RAVI, does: ['v1', 'v2'] }, { ...LAKSHMI, fullOn: [todayIst()] })

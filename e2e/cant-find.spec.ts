@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { expect, signedIn, test } from './helpers'
+import { expect, minutesAfter, signedIn, test } from './helpers'
 import type { MockApi } from './mockApi'
 
 /** C9. "I can't find the salon": one box under the ticket, on the booking, on the map's screen and on Home, in every state. */
@@ -21,6 +21,8 @@ async function visit(context: BrowserContext, api: MockApi, minutes: number, { p
 }
 /** Screens ask again by themselves every 10 seconds while something was sent. */
 const SOON = { timeout: 13_000 }
+/** The salon gave it to somebody else than the one they chose, and they haven't answered. */
+const givenAway = (b: Record<string, any>) => Object.assign(b, { barber: { id: 'r1', name: 'Ravi', photoUrl: null }, requestedBarber: { id: 'r2', name: 'Lakshmi', photoUrl: null }, barberChanged: true, canMove: false })
 test.use({ viewport: { width: 360, height: 720 }, permissions: ['geolocation', 'clipboard-read', 'clipboard-write'] })
 
 test('not before the last half hour; it comes by itself while the page is open', async ({ page, context, api }) => {
@@ -231,6 +233,96 @@ test('on Home: the same box under the ticket, followed there too', async ({ page
   Object.assign(b, { status: 'IN_SERVICE' })
   await expect(box(page)).toHaveCount(0, { timeout: 13_000 })
 })
+
+test('given to somebody else and not answered: the button and the salon’s answer stand on the booking and on Home, with keep and cancel', async ({ page, context, api }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const b = givenAway(await visit(context, api, 10))
+  await page.goto(`/bookings/${b.id}`)
+  await expect(button(page)).toBeInViewport({ ratio: 1 })
+  const words = page.getByRole('heading', { name: /^Ravi will serve you now/ })
+  for (const way of [words, page.getByRole('button', { name: 'Keep it with Ravi' }), page.getByRole('button', { name: /^Cancel \(/ })]) await expect(way).toBeVisible()
+  // Not crowded out: keeping it is on the first screen too
+  await page.setViewportSize({ width: 360, height: 720 })
+  await expect(page.getByRole('button', { name: 'Keep it with Ravi' })).toBeInViewport({ ratio: 1 })
+  await page.goto('/')
+  await expect(page.getByText(/^Ravi will serve you now/)).toBeVisible()
+  await button(page).click()
+  await expect(page.getByText('Sent. Waiting for the salon.')).toBeVisible()
+  // Sent a moment ago: free because of the change, not because nobody answered
+  await page.goto(`/bookings/${b.id}`)
+  await expect(page.getByText('Sent. Waiting for the salon.')).toBeVisible()
+  await page.getByRole('button', { name: /^Cancel \(/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('The salon will be told')
+  await expect(page.getByRole('dialog')).not.toContainText("didn't answer")
+  await page.getByRole('button', { name: 'Keep it', exact: true }).click()
+  api.way.answer(b, 'COMING_OUT')
+  await expect(page.getByText('The salon is coming out.')).toBeVisible(SOON)
+  await page.goto('/')
+  await expect(page.getByText('The salon is coming out.')).toBeVisible()
+  await page.goto(`/bookings/${b.id}`)
+  await page.getByRole('button', { name: 'Keep it with Ravi' }).click()
+  await expect(words).toHaveCount(0)
+  await expect(page.getByText('The salon is coming out.')).toBeVisible()
+})
+
+test('two phones: sent on one, it is on the other within half a minute', async ({ page, context, api }) => {
+  await page.clock.install()
+  const b = await visit(context, api, 10)
+  await page.goto(`/bookings/${b.id}`)
+  await expect(button(page)).toBeVisible()
+  api.way.send(b)
+  await page.clock.fastForward(31_000)
+  await expect(page.getByText('Sent. Waiting for the salon.')).toBeVisible()
+  expect(sends(api)).toHaveLength(0)
+})
+
+test('"kept until" is 10 minutes after the start, before and after sending', async ({ page, context, api }) => {
+  const b = await visit(context, api, 10)
+  const kept = `Your time is kept until ${minutesAfter(b.startsAt, 10)}.`
+  await page.goto(`/bookings/${b.id}`)
+  await expect(page.getByText(`We'll tell the salon. ${kept}`)).toBeVisible()
+  await button(page).click()
+  await expect(page.getByText(kept, { exact: true })).toBeVisible()
+  api.way.answer(b, 'COMING_OUT')
+  await expect(page.getByText('The salon is coming out.')).toBeVisible(SOON)
+  await expect(page.getByText(kept, { exact: true })).toBeVisible()
+})
+
+test('once sent, the free 10 minutes after booking are over; the server says so and the page follows', async ({ page, context, api }) => {
+  const b = await visit(context, api, 20)
+  b.createdAt = inMinutes(-1)
+  b.lateCancelFrom = inMinutes(9)
+  await page.goto(`/bookings/${b.id}`)
+  await expect(page.getByText(new RegExp(`^Free to cancel until .*${minutesAfter(b.lateCancelFrom, 0)}`))).toBeVisible()
+  await button(page).click()
+  await expect(page.getByText('Cancelling now counts as a late cancel.')).toBeVisible()
+  await expect(page.getByText(/^Free to cancel until/)).toHaveCount(0)
+})
+
+for (const free of [true, false]) {
+  test(`moved late: said before the move${free ? ' without the late cancel while the one free time is there' : ', and cancelling afterwards counts as late'}`, async ({ page, context, api }) => {
+    const b = await visit(context, api, -2)
+    Object.assign(b, { canMove: false, canChange: false })
+    api.way.protectionUsed = !free
+    api.way.sentAgo(b, 4)
+    await page.goto(`/bookings/${b.id}/move`)
+    await expect(page.getByText(free ? 'You can move it once.' : 'You can move it once. If you cancel after that, it counts as a late cancel.', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /\d:\d\d [AP]M/ }).last().click()
+    await page.getByRole('button', { name: /^Move to / }).click()
+    await expect(page.getByText(/^Moved to /)).toBeVisible()
+    Object.assign(b, { canChange: true })
+    await page.reload()
+    await page.getByRole('button', { name: 'Cancel booking' }).click()
+    const ask = page.getByRole('dialog')
+    if (free) await expect(ask).toContainText('The salon will be told')
+    else await expect(ask).toContainText('You moved this booking late, so this counts as a late cancel. Too many late cancels')
+    // The answer is lost on the way: the cancelled booking no longer tells that it was moved late
+    if (!free) api.loseAnswers = /cancel/
+    await page.getByRole('button', { name: 'Yes, cancel' }).click()
+    await expect(page.getByText(free ? 'Cancelled.' : 'Cancelled. This was counted as a late cancel.', { exact: true })).toBeVisible()
+    expect(api.way.protectionUsed).toBe(true)
+  })
+}
 
 test('beside the map: under the warnings, above the address', async ({ page, context, api }) => {
   await visit(context, api, 10)

@@ -424,9 +424,59 @@ test('limits: too many searches waits and searches again by itself; the day’s 
   api.city.pagesPerDay = 0
   await page.reload()
   await expect(page.getByText("You've looked at a lot of salons today. Try again tomorrow, or search for one by name.")).toBeVisible()
-  api.city.pagesPerDay = 400
+  api.city.pagesPerDay = 100
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(cards(page).first()).toBeVisible()
+})
+
+test('a limit that stays: the list is asked for once more after the wait, then the person decides', async ({ page, context, api }) => {
+  api.salons = town(12)
+  await signedIn(context, api)
+  await page.goto('/')
+  await expect(cards(page)).toHaveCount(12)
+  api.city.limitSearches = { times: 1000, retryAfter: 1 }
+  const before = api.city.asked.length
+  await box(page).fill('salon 3')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 10_000 })
+  await page.waitForTimeout(2500)
+  expect(api.city.asked.length - before).toBe(2)
+})
+
+test('where they are is asked about to 100 m only: the list, its next pages, the count, Saved salons and "Ask us to add a salon"', async ({ page, context, api }) => {
+  api.salons = town(40)
+  await signedIn(context, api)
+  await context.setGeolocation({ latitude: 28.627456, longitude: 77.372449, accuracy: 10 })
+  await context.addInitScript(() => localStorage.setItem('ad.location', JSON.stringify({ lat: 28.627456, lng: 77.372449, accuracy: 10, at: Date.now() })))
+  await page.goto('/')
+  await expect(cards(page)).toHaveCount(30)
+  await cards(page).last().scrollIntoViewIfNeeded()
+  await expect(cards(page)).toHaveCount(40)
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await page.getByRole('button', { name: 'Women staff' }).click()
+  await expect.poll(() => api.city.counted.length).toBeGreaterThan(0)
+  for (const q of [...api.city.asked, ...api.city.counted].map((x) => new URLSearchParams(x))) expect([q.get('lat'), q.get('lng')]).toEqual(['28.627', '77.372'])
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('link', { name: 'Ask us to add a salon' })).toHaveAttribute('href', /28\.627%2C(\+|%20)77\.372(?!\d)/)
+  await page.goto('/')
+  await expect(cards(page).first()).toBeVisible()
+  await page.goto('/saved')
+  await expect.poll(() => api.calls.filter((c) => c.path.includes('/me/saved-salons?lat=')).map((c) => c.path)).toEqual(['/api/v1/me/saved-salons?lat=28.627&lng=77.372'])
+})
+
+test('the 201st salon opened today: said in the server’s words; one opened before still opens, and so do bookings and Saved', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.bookings.push(api.makeBooking('b1', ['v1'], new Date(Date.now() + 26 * 3600_000).toISOString()))
+  api.salonsPerDay = 0
+  await page.goto('/salons/s1')
+  await expect(page.getByText("You've looked at a lot of salons today. Try again tomorrow.")).toBeVisible()
+  await expect(page.getByText('wait a minute', { exact: false })).toHaveCount(0)
+  await page.goto('/bookings/b1')
+  await expect(page.getByRole('link', { name: 'Get directions' })).toBeVisible()
+  await page.goto('/bookings/b1/way')
+  await expect(page.getByText('Shop', { exact: false }).first()).toBeVisible()
+  api.salonsPerDay = 1
+  await page.goto('/salons/s1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
 test('nothing read: offline says so, and the salons come with the internet; a point outside India', async ({ page, context, api }) => {
@@ -475,6 +525,11 @@ test('walking about keeps the list; past 200 m it starts again from there', asyn
   }
   await find(28.628)   // 111 m
   expect(api.city.asked).toHaveLength(1)
+  // Saved salons too: read from the same point as the list, although this one would round to another
+  await page.evaluate(() => { history.pushState(null, '', '/saved'); dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+  await expect.poll(() => api.calls.filter((c) => c.path.includes('/me/saved-salons?lat=')).at(-1)?.path).toContain('lat=28.627&')
+  await page.goBack()
+  await expect(cards(page)).toHaveCount(12)
   await find(28.63)   // 333 m
   await expect.poll(() => api.city.asked.length).toBe(2)
 })

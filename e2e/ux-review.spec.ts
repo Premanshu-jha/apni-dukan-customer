@@ -107,6 +107,35 @@ test('S4: she can’t be booked any more: another woman is chosen, never a man i
   await expect(who(page).locator('[aria-pressed="true"]')).toHaveCount(0)
 })
 
+test('S4: moving, she can’t be booked any more and who works there can’t be read: said, no times until she says "Anyone" or it is read', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.barbers = [{ ...RAVI }, { ...LAKSHMI, off: true }, { ...FATIMA }]
+  api.barberListsLeft = 0
+  const her = { id: 'r2', name: 'Lakshmi', photoUrl: null }
+  api.bookings.push({ ...api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '11:30')), barber: her, requestedBarber: her, choseWoman: true })
+  await page.goto('/bookings/b1/move')
+  await expect(page.getByText("We couldn't read who works here.")).toBeVisible()
+  await expect(page.getByText("Choose who you'd like to see free times.")).toBeVisible()
+  await expect(who(page).getByRole('button')).toHaveText([/^AnyoneMay be a man or a woman/])
+  await expect(who(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^6:30 PM/ })).toHaveCount(0)
+  api.barberListsLeft = 5
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(who(page).getByRole('button', { name: /^Fatima/ })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: /^6:30 PM/ })).toBeVisible()
+})
+
+test('S4: moving while the list can’t be read: she stays chosen, and "Anyone" beside her says who it may be', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.barbers = [{ ...RAVI }, { ...LAKSHMI }]
+  api.barberListsLeft = 0
+  const her = { id: 'r2', name: 'Lakshmi', photoUrl: null }
+  api.bookings.push({ ...api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '11:30')), barber: her, requestedBarber: her, choseWoman: true })
+  await page.goto('/bookings/b1/move')
+  await expect(who(page).getByRole('button')).toHaveText([/^AnyoneMay be a man or a woman/, /Lakshmi/])
+  await expect(who(page).getByRole('button', { name: /^Lakshmi/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
 test('S4: the salon says she agreed to a man: said to her, with keep, move, cancel and the chat', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.barbers = [{ ...RAVI }, { ...LAKSHMI }]

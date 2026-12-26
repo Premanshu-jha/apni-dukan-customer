@@ -5,7 +5,7 @@ import type { BrowserContext, Page } from '@playwright/test'
  * nothing of a real place. It knows only what the app uses (src/lib/googleMap.ts), draws invented streets and says that it is not a
  * real map. What stands on it is the app's own: the pins, the dot and the way.
  */
-function fake() {
+function fake(draws: boolean) {
   type P = { lat: number; lng: number }
   type Fn = (e: { latLng: { lat(): number; lng(): number } | null }) => void
   const w = window as unknown as Record<string, any>
@@ -35,6 +35,7 @@ function fake() {
         this.tell('click', this.pointAt(e.clientX - r.left, e.clientY - r.top))
       })
       new ResizeObserver(() => this.draw()).observe(el)
+      if (draws) setTimeout(() => this.tell('tilesloaded', this.center), 50)
     }
     private k() {
       return (256 * 2 ** this.zoom) / 360
@@ -197,9 +198,9 @@ function fake() {
   w.clozestMapReady()
 }
 
-/** How Google answers for its map: as ever, not at all (no connection to it), or with a refused key a moment after the map is there. */
+/** How Google answers for its map: as ever, not at all (no connection to it), with a refused key a moment after the map is there, or with a map that is never drawn. */
 export class FakeMap {
-  mode: 'ok' | 'down' | 'refused' | 'slow' = 'ok'
+  mode: 'ok' | 'down' | 'refused' | 'slow' | 'blank' = 'ok'
   /** The script's addresses asked for */
   asked: URL[] = []
 
@@ -208,7 +209,7 @@ export class FakeMap {
       this.asked.push(new URL(route.request().url()))
       if (this.mode === 'down') return route.abort('connectionreset')
       if (this.mode === 'slow') await new Promise((r) => setTimeout(r, 3_000))
-      const body = `(${fake.toString()})();${this.mode === 'refused' ? 'setTimeout(() => window.gm_authFailure(), 300)' : ''}`
+      const body = `(${fake.toString()})(${this.mode !== 'refused' && this.mode !== 'blank'});${this.mode === 'refused' ? 'setTimeout(() => window.gm_authFailure(), 300)' : ''}`
       return route.fulfill({ status: 200, contentType: 'text/javascript', body }).catch(() => {})
     })
   }

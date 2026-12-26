@@ -165,6 +165,35 @@ test('a yes that can’t be saved is said, and nothing goes to Google; taken bac
   await expect(line(page)).toHaveCount(0)
 })
 
+for (const read of ['slow', 'failing'] as const) {
+  test(`the yes was taken back on another phone and reading it is ${read}: one question, then the sheet, and after a new yes one more`, async ({ page, context, api }) => {
+    await start(context, api)
+    await page.goto('/salons/s1')
+    await page.getByRole('link', { name: 'Directions', exact: true }).click()
+    await expect(line(page)).toHaveCount(2)
+    await page.getByRole('button', { name: 'Back' }).click()
+    api.way.yes = null
+    let reads = 0
+    await context.route('**/api/v1/me/directions', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      reads += 1
+      if (read === 'failing') return route.fulfill({ status: 503, headers: { 'Access-Control-Allow-Origin': '*' }, json: { code: 'INTERNAL_ERROR', message: 'x', details: {} } })
+      await new Promise((r) => setTimeout(r, 400))
+      return route.fallback()
+    })
+    const before = asks(api).length
+    await page.getByRole('link', { name: 'Directions', exact: true }).click()
+    const sheet = page.getByRole('dialog', { name: 'Show the way?' })
+    await expect(sheet).toBeVisible()
+    await page.waitForTimeout(1500)
+    expect(asks(api).length - before).toBe(1)
+    expect(reads).toBeLessThanOrEqual(1)
+    await sheet.getByRole('button', { name: 'Show the way' }).click()
+    await expect(line(page)).toHaveCount(2)
+    expect(asks(api).length - before).toBe(2)
+  })
+}
+
 for (const [code, again] of [['DIRECTIONS_UNAVAILABLE', true], ['DIRECTIONS_LIMIT', false], ['DIRECTIONS_OFF', false], ['NO_ROUTE', false]] as const) {
   test(`${code}: address, how far and which way, ${again ? 'and Try again' : 'and no Try again that can’t help'}`, async ({ page, context, api }) => {
     await start(context, api, { at: FAR })
@@ -196,7 +225,7 @@ test('the map doesn’t load: the address, no paid question for a way; Try again
   await expect(line(page)).toHaveCount(2)
 })
 
-test('Google refuses the key after the map is there: never Google’s error box, but the address', async ({ page, context, api }) => {
+test('Google refuses the key after the map is there: never Google’s error box, but the address; the place was sent to nobody', async ({ page, context, api }) => {
   await start(context, api, { at: FAR })
   api.map.mode = 'refused'
   await page.goto('/salons/s1/way')
@@ -204,6 +233,21 @@ test('Google refuses the key after the map is there: never Google’s error box,
   await expect(map(page)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Copy address' })).toBeVisible()
+  // Neither the place nor a paid way, on the very first opening (Nikhil's N2)
+  expect(asks(api)).toHaveLength(0)
+})
+
+test('a map that is never drawn: nothing asked, then the address, and Try again', async ({ page, context, api }) => {
+  await page.clock.install()
+  await start(context, api, { at: FAR })
+  api.map.mode = 'blank'
+  await page.goto('/salons/s1/way')
+  await expect(map(page)).toBeVisible()
+  await expect(page.getByText('Drawing the way…')).toBeAttached()
+  await page.clock.fastForward(21_000)
+  await expect(page.getByText("Couldn't draw the way.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+  expect(asks(api)).toHaveLength(0)
 })
 
 test('slow: the address and number stand there at once, the map’s place is grey', async ({ page, context, api }) => {
