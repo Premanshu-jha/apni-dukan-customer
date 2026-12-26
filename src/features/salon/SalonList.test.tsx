@@ -5,9 +5,15 @@ import { MemoryRouter } from 'react-router'
 import { api } from '../../api/client'
 import { useSalonSearch } from '../../store/salonSearch'
 import { setLanguage } from '../../i18n'
+import { pillOf } from '../../lib/salonCard'
 import { SalonList } from './SalonList'
 
 vi.mock('../../api/client', () => ({ api: vi.fn() }))
+// Asked once each time a card is drawn
+vi.mock('../../lib/salonCard', async (real) => {
+  const all = await real<typeof import('../../lib/salonCard')>()
+  return { ...all, pillOf: vi.fn(all.pillOf) }
+})
 // The list waits 300 ms after typing: give a busy test machine room beyond the default 1 s
 configure({ asyncUtilTimeout: 4000 })
 const mocked = vi.mocked(api)
@@ -140,5 +146,15 @@ describe('the salon list search', () => {
     show()
     await userEvent.type(await screen.findByRole('searchbox'), 'फेशियल{Enter}')
     await waitFor(() => expect(searched()).toEqual([null, 'facial']))
+  })
+
+  it('a letter typed draws no card again', async () => {
+    answer(Array.from({ length: 30 }, (_, i) => salon(`x${i}`, `Salon ${i}`)))
+    show()
+    await card(/Salon 29/)
+    vi.mocked(pillOf).mockClear()
+    await userEvent.type(screen.getByRole('searchbox'), 's')
+    expect(screen.getByText('Type at least 2 letters to search')).toBeInTheDocument()
+    expect(pillOf).not.toHaveBeenCalled()
   })
 })

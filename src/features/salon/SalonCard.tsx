@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import type { ReactNode } from 'react'
+import { memo, type ReactNode } from 'react'
 import type { ListedSalon, PriceLine } from '../../api/types'
 import { NoPhoto, Photo } from '../../components/look'
 import { Rating } from '../../components/Rating'
@@ -37,8 +37,9 @@ function TimePill({ salon, readAt }: { salon: ListedSalon; readAt: number }) {
  * @param km        how far it is, when the card's own distance isn't it; null: not known, so nothing is said
  * @param noBooking why it can't be booked now, in place of when you can come
  * @param onPhoto   a button on the photo (Saved salons' heart), beside the card's own link
+ * Kept as drawn while nothing of it changed: with hundreds of them open, a letter typed in the search must not draw them again.
  */
-export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, km = s.distanceKm, noBooking, onPhoto }: { km?: number | null; noBooking?: string | null; onPhoto?: ReactNode; salon: ListedSalon; /** When it was read: the times are told from it */ readAt: number; index?: number; /** Found by a service: its price stands first here, and it first on the salon's page */ byService?: boolean; onOpen?: () => void }) {
+export const SalonCard = memo(function SalonCard({ salon: s, readAt, index, byService = false, onOpen, km = s.distanceKm, noBooking, onPhoto }: { km?: number | null; noBooking?: string | null; onPhoto?: ReactNode; salon: ListedSalon; /** When it was read: the times are told from it */ readAt: number; index?: number; /** Found by a service: its price stands first here, and it first on the salon's page */ byService?: boolean; onOpen?: (id: string) => void }) {
   const t = useT()
   const kind = kindWords(s.category, true)
   const group = groupWords(s.priceGroup)
@@ -47,7 +48,7 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, 
   const prices = s.prices.filter((p) => p.name !== deal?.service)
   const say = (p: PriceLine) => `${serviceName(p.name)} ${rupees(p.pricePaise, p.priceIsFrom)}`
   const card = (
-    <Link to={`/salons/${s.id}`} state={byService && s.prices[0] ? { searched: s.prices[0].name } : undefined} data-index={index} data-salon={s.id} onClick={onOpen} className="block overflow-hidden rounded-2xl border border-edge/60 bg-surface transition-colors active:bg-raised">
+    <Link to={`/salons/${s.id}`} state={byService && s.prices[0] ? { searched: s.prices[0].name } : undefined} data-index={index} data-salon={s.id} onClick={onOpen && (() => onOpen(s.id))} className="block overflow-hidden rounded-2xl border border-edge/60 bg-surface transition-colors active:bg-raised">
       <span className="relative block">
         <Photo
           urls={[s.photoSmallUrl, s.photoUrl]}
@@ -114,7 +115,7 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, 
   ) : (
     card
   )
-}
+})
 
 /** The size and shape of a card while the salons are read, so nothing jumps when they come. */
 export function GreyCard() {

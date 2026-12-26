@@ -248,7 +248,7 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   )
   const card = (c: ListedCard, i: number) => (
     <li key={c.salon.id} ref={i === Math.max(0, cards.length - CARDS_LEFT) ? nearEnd : undefined}>
-      <SalonCard salon={c.salon} readAt={c.readAt} index={i} byService={page?.matchedBy === 'SERVICE'} onOpen={() => rememberCard(c.salon.id)} />
+      <SalonCard salon={c.salon} readAt={c.readAt} index={i} byService={page?.matchedBy === 'SERVICE'} onOpen={rememberCard} />
     </li>
   )
 
