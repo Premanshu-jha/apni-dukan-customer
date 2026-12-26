@@ -99,12 +99,15 @@ jobs:
     # ANDROID_KEY_PASSWORD (the upload key). Without them the build still runs, pointing at a placeholder backend.
     # Screen updates (see "App updates" in the README): variable CAPGO_PUBLIC_KEY (built into the app: it installs
     # only screens signed with the matching private key); secrets CAPGO_PRIVATE_KEY and APP_RELEASE_TOKEN (after a
-    # merge to main this job signs the screens it built and sends them to the backend: phones get them at their next
-    # start). Without them the app downloads no screen updates and none are sent.
+    # merge to main the job send-screens signs the screens this job built and sends them to the backend, once every
+    # other job has passed: phones get them at their next start). Without them the app downloads no screen updates and
+    # none are sent.
     # Kirana (scripts/kirana-build.mjs, "Kirana switch" in the README): on when the variable VITE_KIRANA_ENABLED is
     # true (the launch switch, main included) or for a branch named kirana… (a push to it or a PR from it). A build with
     # kirana on only because of its branch is a kirana test build: no screen updates, no Play Store bundle, never sent.
     runs-on: ubuntu-24.04
+    outputs:
+      test_build: ${{ steps.kirana.outputs.test_build }}
     env:
       VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.example.com' }}
       VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
@@ -231,17 +234,18 @@ jobs:
         if: steps.kirana.outputs.test_build != 'true' && hashFiles('android/keystore.properties') != ''
         working-directory: android
         run: ./gradlew --no-daemon bundleRelease
-      - name: Send the screens as an update for the app (after a merge to main)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.kirana.outputs.test_build != 'true'
-        env:
-          APP_RELEASE_TOKEN: ${{ secrets.APP_RELEASE_TOKEN }}
-          # As when the screens were built (Capgo's CLI reads capacitor.config.ts)
-          CAPGO_PUBLIC_KEY: ${{ vars.CAPGO_PUBLIC_KEY }}
-          CAPGO_PRIVATE_KEY: ${{ secrets.CAPGO_PRIVATE_KEY }}
-          # A PR titled "[urgent] …" makes this release urgent (scripts/urgent-note.mjs); passed as a variable, never
-          # pasted into the command, so a title can't run anything
-          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
-        run: node scripts/release-screens.mjs
+      # For the job send-screens, exactly as built here: packed as one file, so none is left out or renamed on the way
+      - name: Pack the screens for the update
+        if: steps.kirana.outputs.test_build != 'true'
+        run: tar -czf "$RUNNER_TEMP/screens.tgz" dist
+      - name: Keep the screens for the job that sends them
+        if: steps.kirana.outputs.test_build != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: screens
+          path: ${{ runner.temp }}/screens.tgz
+          if-no-files-found: error
+          retention-days: 7
       - name: Forget the upload key
         if: always()
         run: rm -f android/upload.jks android/keystore.properties android/app/google-services.json
@@ -265,3 +269,51 @@ jobs:
       - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  send-screens:
+    # What reaches phones: the screens the android job built, sent as an update for the app after a merge to main. Only
+    # once every other job of this run has passed: one that failed, was cancelled or was skipped stops this one. A new
+    # job goes into `needs` and `if` here too (src/lib/releaseGate.test.ts fails otherwise). When a failed job passes on
+    # "Re-run failed jobs", this one runs then. A pull request goes through every step but the last, so the way to phones
+    # is tried before a merge; nothing is sent, and no secret is read.
+    needs: [build, e2e, headers, android, secrets]
+    if: >-
+      needs.build.result == 'success'
+      && needs.e2e.result == 'success'
+      && needs.headers.result == 'success'
+      && needs.android.result == 'success'
+      && needs.secrets.result == 'success'
+      && needs.android.outputs.test_build == 'false'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: The screens the android job built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: screens
+          path: ${{ runner.temp }}
+      - name: Unpack them where the build had them
+        run: |
+          tar -xzf "$RUNNER_TEMP/screens.tgz"
+          test -s dist/index.html
+      - name: Send the screens as an update for the app (after a merge to main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.android.outputs.test_build == 'false'
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.example.com' }}
+          # The same number as the android job's: one run, one number
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+          APP_RELEASE_TOKEN: ${{ secrets.APP_RELEASE_TOKEN }}
+          # As when the screens were built (Capgo's CLI reads capacitor.config.ts)
+          CAPGO_PUBLIC_KEY: ${{ vars.CAPGO_PUBLIC_KEY }}
+          CAPGO_PRIVATE_KEY: ${{ secrets.CAPGO_PRIVATE_KEY }}
+          # A PR titled "[urgent] …" makes this release urgent (scripts/urgent-note.mjs); passed as a variable, never
+          # pasted into the command, so a title can't run anything
+          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
+        run: node scripts/release-screens.mjs

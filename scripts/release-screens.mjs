@@ -1,6 +1,6 @@
 // Sends the app's screens (dist/, the website built for the app by `npm run android`) to the backend as a screen
-// update for the Play Store app: CI runs it after every merge to main (.github/workflows/ci.yml, android job). See
-// "App updates" in the README.
+// update for the Play Store app: CI runs it after every merge to main (.github/workflows/ci.yml, job send-screens),
+// once every other job has passed. See "App updates" in the README.
 //
 //   1. zips dist/ and signs it with the app's private key (Capgo's CLI, offline: nothing goes to Capgo), so the app
 //      installs it only if it was signed with our key
