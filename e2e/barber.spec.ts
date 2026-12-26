@@ -304,8 +304,8 @@ test('book again brings the same barber; gone since, it says so', async ({ page,
 })
 
 /**
- * How many rows of times are whole above the footer, before any scrolling. At 130% what the colours mean stands between the
- * days and the times (the approved drawing), so there one row at least (and in Telugu at 100%: CI's own Telugu font is wider than a phone's); in Tamil the times start just below (a short scroll).
+ * How many rows of times are whole above the footer, before any scrolling: two, and one at least with what the colours mean in
+ * between in Telugu (CI's own Telugu font is wider than a phone's) and at 130% in every language (there the colours' line stands under the times).
  */
 const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   window.scrollTo(0, 0)
@@ -314,7 +314,7 @@ const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   return new Set(tops.map((b) => Math.round(b.getBoundingClientRect().top))).size
 }, slot.source)
 
-for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 1], ['hi', 130, 1], ['te', 130, 1], ['ta', 130, 0], ['kn', 130, 1], ['mr', 130, 1], ['en', 130, 1]] as const) {
+for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 1], ['hi', 130, 1], ['te', 130, 1], ['ta', 130, 1], ['kn', 130, 1], ['mr', 130, 1], ['en', 130, 1]] as const) {
   test(`${lang} at ${zoom}% on a 360x640 phone: the times still show under the barbers, and no name is cut`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await withThree(context, api)

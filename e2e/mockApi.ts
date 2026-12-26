@@ -649,6 +649,9 @@ export class MockApi {
       landmark: this.landmark,
       people: this.facesLeft ? staff.map((b) => this.person(b, null)) : [],
       workPhotos: this.workPhotos,
+      photoSmallUrl: this.salonPhotoSmall, insidePhotoSmallUrls: this.insidePhotos.map((_, i) => this.insidePhotosSmall[i] ?? null),
+      // As on its card in the list; null while it takes no online bookings
+      load: this.notTakingBookings || this.salonPausedUntil ? null : ((this.salons.find((x) => x.id === 's1')?.load as object | undefined) ?? null),
     }
   }
   /** BookingService.asked: a booking of theirs, completed, still open for a rating, at one price; else null */
@@ -656,7 +659,10 @@ export class MockApi {
     const asks = b.bookingNo !== null && b.status === 'COMPLETED' && b.rateUntil !== null && !b.priceIsFrom && (b.totalPricePaise as number) > 0
     return asks ? { pricePaise: b.totalPricePaise as number, answer: this.priceAnswers.get(b.id as string) ?? null } : null
   }
-  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
+  /** The small copies (640 px wide) of the front photo and of the inside ones; none: null in the answer */
+  salonPhotoSmall: string | null = null
+  insidePhotosSmall: (string | null)[] = []
+  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order, the first 3), kind, level and brand of s1 */
   insidePhotos: string[] = []
   salonCategory: string | null = 'UNISEX_SALON'
   salonLevel: string | null = 'NEIGHBOURHOOD'
@@ -1231,7 +1237,7 @@ export class MockApi {
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
-      return ok(200, { ...SALON, phone: null, publicPhone: null, priceGroup: null, says: null, knownFor: [], goodToKnow: [], landmark: null, people: [], workPhotos: [], id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
+      return ok(200, { ...SALON, phone: null, publicPhone: null, priceGroup: null, says: null, knownFor: [], goodToKnow: [], landmark: null, people: [], workPhotos: [], photoSmallUrl: null, insidePhotoSmallUrls: [], load: null, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
     const part = this.saving.handle(method, url, body, (id) => (id === 's1' && this.visitedS1 ? !this.mutedS1 && !this.saving.isStopped(id) : null))
     if (part) return ok(part.status, part.json)

@@ -291,6 +291,17 @@ test('ten reports today: the chat for the rest; a photo gone meanwhile: said, an
   await expect(page.getByRole('region', { name: 'Our work' }).getByRole('listitem')).toHaveCount(2)
 })
 
+test('the next free time stands on the page also for somebody who came by a link; not while no bookings are taken', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.salons[0].load = { date: todayIst(), level: 'MANY', nextFree: istInstant(todayIst(), '15:45'), nextFreeTime: '15:45' }
+  await page.goto('/salons/s1')
+  await expect(page.getByText('Next free: 3:45 PM')).toBeVisible()
+  api.notTakingBookings = true
+  await page.reload()
+  await expect(page.getByText('Not taking online bookings right now')).toBeVisible()
+  await expect(page.getByText('Next free', { exact: false })).toHaveCount(0)
+})
+
 test('an old address of a work photo that is gone opens the salon’s page', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.workPhotos = work(2)

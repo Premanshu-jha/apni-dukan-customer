@@ -317,13 +317,16 @@ test('a returning customer on a 360×640 phone in Hindi: the place, the search a
     localStorage.setItem('language', 'hi')
     localStorage.setItem(`ad.guide.${id}.visitTip`, '1')
   }, api.user.id)
+  // A city with price tabs
+  const near = api.salons[0]
+  api.salons = Array.from({ length: 12 }, (_, i) => ({ ...near, id: `t${i}`, name: `Salon ${i}`, distanceKm: 0.4 + i / 10, distanceMetres: 400 + i * 100, priceGroup: ['POCKET', 'MID', 'HIGHER'][i % 3] }))
   await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
+  await expect(page.getByRole('tab')).toHaveCount(4)
   await expect(page.locator('a[data-index="0"]')).toBeVisible()
   const tabs = (await page.locator('nav').last().boundingBox())!
   const first = (await page.locator('a[data-index="0"]').boundingBox())!
-  // About 70 px of it with a phone's fonts, 35 with CI's wider ones
-  expect(first.y + 16).toBeLessThanOrEqual(tabs.y)
+  expect(first.y + 64).toBeLessThanOrEqual(tabs.y)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 

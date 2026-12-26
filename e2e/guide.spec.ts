@@ -220,7 +220,7 @@ test('Profile: Help is the first card, Write to support opens the chat, the answ
   await page.getByRole('link', { name: 'Write to support' }).click()
   await expect(box(page)).toBeVisible()
   await page.goto('/profile')
-  await page.getByRole('link', { name: /^Quick answers/ }).click()
+  await page.getByRole('link', { name: 'Common questions' }).click()
   await expect(page.getByRole('heading', { name: 'How do I…?' })).toBeVisible()
 })
 
@@ -260,6 +260,10 @@ test('first-time hints on the list and Pick a time: once per account; the salon 
   await signedIn(context, api)
   await page.goto('/')
   const listHint = page.getByRole('note').filter({ hasText: 'Tap a salon to see its photos, prices and free times.' })
+  // One note at a time: it waits while How booking works stands above it
+  await expect(page.locator('#salon-list a[data-salon]').first()).toBeVisible()
+  await expect(listHint).toHaveCount(0)
+  await page.getByRole('region', { name: 'How booking works' }).getByRole('button', { name: 'Got it' }).click()
   await expect(listHint).toBeVisible()
   await listHint.getByRole('button', { name: 'Got it' }).click()
   await expect(listHint).toBeHidden()
@@ -479,6 +483,12 @@ test('signed out in this tab, then any other screen: the next sign-in still star
   await expect(page).toHaveURL(/\/$/)
 })
 
+/** A city with price tabs: twelve salons in three groups. */
+function withTabs(api: import('./mockApi').MockApi) {
+  const first = api.salons[0]
+  api.salons = Array.from({ length: 12 }, (_, i) => ({ ...first, id: i === 0 ? 's1' : `t${i}`, name: i === 0 ? first.name : `Salon ${i}`, distanceKm: 0.4 + i / 10, distanceMetres: 400 + i * 100, priceGroup: ['POCKET', 'MID', 'HIGHER'][i % 3] }))
+}
+
 /** Signed in with a name but the email still pending: Home's Verify email banner shows (a brand-new customer). */
 async function newCustomer(context: import('@playwright/test').BrowserContext, api: import('./mockApi').MockApi) {
   await signedIn(context, api)
@@ -498,6 +508,7 @@ for (const lang of ['en', 'hi'] as const) {
     await newCustomer(context, api)
     if (lang === 'hi') await context.addInitScript(() => localStorage.setItem('language', 'hi'))
     await page.setViewportSize({ width: 360, height: 640 })
+    withTabs(api)
     await page.goto('/')
     await expect(page.locator('html')).toHaveAttribute('lang', lang)
     await expect(page.getByRole('link', { name: lang === 'hi' ? 'अभी वेरिफ़ाई करें' : 'Verify now' })).toBeVisible()
@@ -506,11 +517,14 @@ for (const lang of ['en', 'hi'] as const) {
     await expect(page.getByRole('button', { name: lang === 'hi' ? '1 और बात' : '1 more thing' })).toBeVisible()
     const search = page.getByRole('searchbox')
     await expect(search).toBeInViewport({ ratio: 1 })
-    // The first salon's card starts above the tab bar: about 58 px of it with a phone's fonts, 20 with CI's wider ones
+    // The list's own hint waits while a note stands above it
+    await expect(page.getByRole('note')).toHaveCount(0)
+    await expect(page.getByRole('tab')).toHaveCount(4)
+    // At least 64 px of the first salon above the tab bar, with the price tabs a real city has
     await expect(page.locator('a[data-index="0"]')).toBeVisible()
     const tabs = (await page.locator('nav').last().boundingBox())!
     const first = (await page.locator('a[data-index="0"]').boundingBox())!
-    expect(first.y + 16).toBeLessThanOrEqual(tabs.y)
+    expect(first.y + 64).toBeLessThanOrEqual(tabs.y)
     expect((await search.boundingBox())!.y + 48).toBeLessThanOrEqual(tabs.y)
     // No "Save as Home" on top of it while How booking works shows
     await expect(page.getByRole('region', { name: lang === 'hi' ? 'अभी घर पर हैं?' : 'At home right now?' })).toHaveCount(0)

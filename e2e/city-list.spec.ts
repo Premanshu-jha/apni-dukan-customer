@@ -179,6 +179,50 @@ test('few salons: how many there are, no tabs; one is "1 salon"; none in the cit
   await expect(page.getByRole('heading', { name: 'The nearest salons:' })).toBeVisible()
 })
 
+test('few salons and some just outside the city: the sentence counts both, and agrees with the cards', async ({ page, context, api }) => {
+  const near = (n: number, out: number) => town(n + out, (i) => (i >= n ? { elsewhere: true, distanceMetres: 1500 + i, distanceKm: 1.5 } : {}))
+  api.salons = near(3, 1)
+  await signedIn(context, api)
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'All 3 salons on Clozest in Hyderabad so far, and 1 just outside it.' })).toBeVisible()
+  await expect(cards(page)).toHaveCount(4)
+  api.salons = near(1, 2)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: '1 salon on Clozest in Hyderabad so far, and 2 just outside it.' })).toBeVisible()
+  // More of them than the first page holds
+  api.salons = near(3, 40)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'All 3 salons on Clozest in Hyderabad so far, and more just outside it.' })).toBeVisible()
+  await toTheEnd(page, 43)
+  await expect(page.getByRole('heading', { name: 'All 3 salons on Clozest in Hyderabad so far, and 40 just outside it.' })).toBeAttached()
+})
+
+test('a tab tapped on a name’s results is asked for, page by page: 2 of 400 come at once, and none is said with how many are in All', async ({ page, context, api }) => {
+  api.salons = town(400, (i) => ({ name: `Raju ${i}`, priceGroup: i === 20 || i === 390 ? 'HIGHER' : 'POCKET' }))
+  api.salons.push(...town(1, () => ({ id: 'other', name: 'Nawab', distanceMetres: 90_000, priceGroup: 'MID' })))
+  await signedIn(context, api)
+  await page.goto('/')
+  await box(page).fill('raju')
+  await expect.poll(() => lastAsked(api).get('q')).toBe('raju')
+  await expect(cards(page).first()).toContainText('Raju 0')
+  const before = api.city.asked.length
+  await tab(page, '₹₹₹ Higher-priced').click()
+  await expect(cards(page)).toHaveCount(2)
+  await expect(cards(page).nth(1)).toContainText('Raju 390')
+  // One request, not one after another through everything found
+  expect(api.city.asked.length - before).toBe(1)
+  expect(lastAsked(api).get('stayInGroup')).toBe('true')
+  expect(lastAsked(api).get('group')).toBe('HIGHER')
+  await tab(page, '₹₹ Mid-range').click()
+  await expect(page.getByText('No salons here with: ‘raju’.')).toBeVisible()
+  await page.getByRole('button', { name: 'See 100+ in All' }).click()
+  await expect(cards(page)).toHaveCount(30)
+  // Another search opens where its salons are again
+  await box(page).fill('nawab')
+  await expect(cards(page)).toHaveCount(1)
+  expect(lastAsked(api).get('stayInGroup')).toBeNull()
+})
+
 test('a name from a price tab: the tab moves and says where; clearing goes back; the filters are off and say so', async ({ page, context, api }) => {
   api.salons = town(40, (i) => (i === 35 ? { name: 'Nawab Lounge', priceGroup: 'HIGHER' } : i === 36 ? { name: 'Raju Hair', priceGroup: 'HIGHER' } : i === 37 ? { name: 'Raju Cuts', priceGroup: 'POCKET' } : {}))
   await signedIn(context, api)
@@ -276,7 +320,21 @@ test('the filter: kinds and women staff, the number on its button, kept after a 
   await page.reload()
   await page.getByRole('button', { name: 'Filter' }).click()
   await sheet.getByRole('button', { name: 'Women staff' }).click()
-  await sheet.getByRole('button', { name: 'Show 0 salons' }).click()
+  // None with these: said in words with "Clear all" under it, no button to an empty list
+  await expect(sheet.getByText('No salons with these choices').last()).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /^Show/ })).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Clear all' }).click()
+  await expect(sheet.getByRole('button', { name: 'Show 12 salons' })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Show 12 salons' })).toBeFocused()
+  // A filter kept from before, and the last such salon gone since
+  api.salons[0].womenStaff = true
+  await page.reload()
+  await page.getByRole('button', { name: 'Filter' }).click()
+  await sheet.getByRole('button', { name: 'Women staff' }).click()
+  await sheet.getByRole('button', { name: 'Show 1 salon' }).click()
+  await expect(cards(page)).toHaveCount(1)
+  api.salons = town(12)
+  await page.reload()
   await expect(page.getByText('No salon in Hyderabad has told us this yet.')).toBeVisible()
   await page.getByRole('button', { name: 'Clear filters' }).click()
   await expect(cards(page)).toHaveCount(12)

@@ -88,22 +88,22 @@ export class CityListMock {
   }
 
   /** CitySalons.choose */
-  private choose(ask: Ask, said: Kind | null): Choice {
+  private choose(ask: Ask, said: Kind | null, stay = false): Choice {
     const unfiltered = { ...ask, kinds: [], women: false }
     const kind = said ?? (this.namesAService(ask.q) ? 'SERVICE' : null)
     const filtered = ask.kinds.length > 0 || ask.women
     if (kind === 'SERVICE' || (kind === null && ask.group === null && !filtered)) return { ask, by: kind, foundIn: null }
-    if (kind === 'NAME' && ask.group === null) return { ask: unfiltered, by: kind, foundIn: null }
+    if (kind === 'NAME' && (stay || ask.group === null)) return { ask: unfiltered, by: kind, foundIn: null }
     const found = this.select({ ...unfiltered, group: null })
     if (kind === null && found.length > 0 && !found.some((s) => this.byName(s, ask.q))) return { ask, by: 'SERVICE', foundIn: null }
-    return this.moved(unfiltered, 'NAME', found)
+    return stay ? { ask: unfiltered, by: 'NAME', foundIn: null } : this.moved(unfiltered, 'NAME', found)
   }
 
-  private wanted(url: URL): { ask: Ask; kind: Kind | null } | Answer {
+  private wanted(url: URL): { ask: Ask; kind: Kind | null; stay: boolean } | Answer {
     const p = url.searchParams
     const lat = Number(p.get('lat'))
     if (lat < 6 || lat > 37.6) return refused({ lat: 'the point must be in India' })
-    const known = new Set(['lat', 'lng', 'q', 'qKind', 'group', 'category', 'womenStaff', 'cursor'])
+    const known = new Set(['lat', 'lng', 'q', 'qKind', 'group', 'category', 'womenStaff', 'stayInGroup', 'cursor'])
     // Spring ignores a parameter it doesn't know: here it is a mistake of the app's
     for (const k of p.keys()) if (!known.has(k)) throw new Error(`GET /salons/list has no "${k}"`)
     const group = p.get('group')
@@ -114,7 +114,7 @@ export class CityListMock {
     const q = (p.get('q') ?? '').trim().replace(/\s+/g, ' ')
     if (q !== '' && ([...q].length < 2 || [...q].length > 60)) return refused({ q: [...q].length < 2 ? 'type at least 2 letters' : 'at most 60 letters' })
     const total = this.inCity().length
-    return { ask: { city: this.name !== null && total > 0, group: group as Group | null, kinds: p.getAll('category'), women: p.get('womenStaff') === 'true', q }, kind: kind as Kind | null }
+    return { ask: { city: this.name !== null && total > 0, group: group as Group | null, kinds: p.getAll('category'), women: p.get('womenStaff') === 'true', q }, kind: kind as Kind | null, stay: p.get('stayInGroup') === 'true' }
   }
   private inCity(): Row[] {
     return this.name === null ? [] : this.rows().filter((s) => !s.elsewhere)
@@ -126,7 +126,7 @@ export class CityListMock {
     if ('status' in w) return w
     if (path === '/salons/list/count') {
       this.counted.push(url.search)
-      const n = this.select(w.ask.q ? this.choose(w.ask, w.kind).ask : w.ask).length
+      const n = this.select(w.ask.q ? this.choose(w.ask, w.kind, w.stay).ask : w.ask).length
       return { status: 200, json: { count: Math.min(n, COUNT_MAX), more: n > COUNT_MAX } }
     }
     const text = url.searchParams.get('cursor')
@@ -168,9 +168,9 @@ export class CityListMock {
       const after = unhex(cursor[4])
       found = this.select(ask).filter((s) => s.distanceMetres > after || (s.distanceMetres === after && byId(s.id, cursor[5]) > 0))
     } else {
-      choice = w.ask.q ? this.choose(w.ask, w.kind) : { ask: w.ask, by: null, foundIn: null }
+      choice = w.ask.q ? this.choose(w.ask, w.kind, w.stay) : { ask: w.ask, by: null, foundIn: null }
       found = this.select(choice.ask)
-      if (w.ask.q && choice.by === 'SERVICE' && found.length === 0 && choice.ask.group !== null) {
+      if (!w.stay && w.ask.q && choice.by === 'SERVICE' && found.length === 0 && choice.ask.group !== null) {
         const move = this.moved(choice.ask, 'SERVICE', this.select({ ...choice.ask, group: null }))
         if (move.foundIn) {
           choice = move
@@ -179,7 +179,7 @@ export class CityListMock {
       }
       if (w.ask.q && choice.by === null) choice = { ...choice, by: found.slice(0, PAGE + 1).some((s) => this.byName(s, w.ask.q)) ? 'NAME' : 'SERVICE' }
       const filtered = choice.ask.kinds.length > 0 || choice.ask.women
-      if (found.length === 0 && !w.ask.q && choice.ask.group !== null && filtered) allCount = Math.min(COUNT_MAX, this.select({ ...choice.ask, group: null }).length)
+      if (found.length === 0 && choice.ask.group !== null && (w.ask.q ? w.stay : filtered)) allCount = Math.min(COUNT_MAX, this.select({ ...choice.ask, group: null }).length)
     }
     const page = found.slice(0, PAGE)
     const by = page.length === 0 ? null : choice.by
