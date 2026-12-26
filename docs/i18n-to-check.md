@@ -110,3 +110,44 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 - ta: இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். நாளை மீண்டும் முயலுங்கள், அல்லது பெயரால் தேடுங்கள்.
 - kn: ಇಂದು ತುಂಬಾ ಸಲೂನ್‌ಗಳನ್ನು ನೋಡಿದ್ದೀರಿ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ, ಅಥವಾ ಹೆಸರಿನಿಂದ ಹುಡುಕಿ.
 - mr: आज तुम्ही खूप सलून पाहिली. उद्या पुन्हा प्रयत्न करा, किंवा नावाने शोधा.
+
+## report.tooMany (more than 10 photo reports in a day)
+
+- en: You've told us about many photos today. Tell us the rest in a chat.
+- hi: आज आपने हमें कई फ़ोटो के बारे में बताया है। बाकी हमें चैट में बताएँ।
+- te: ఈరోజు మీరు చాలా ఫోటోల గురించి చెప్పారు. మిగతావి చాట్‌లో చెప్పండి.
+- ta: இன்று நிறைய ஃபோட்டோக்களைப் பற்றிச் சொல்லிவிட்டீர்கள். மீதியை சாட்டில் சொல்லுங்கள்.
+- kn: ಇಂದು ನೀವು ತುಂಬಾ ಫೋಟೋಗಳ ಬಗ್ಗೆ ಹೇಳಿದ್ದೀರಿ. ಉಳಿದದ್ದನ್ನು ಚಾಟ್‌ನಲ್ಲಿ ಹೇಳಿ.
+- mr: आज तुम्ही बऱ्याच फोटोंबद्दल सांगितले आहे. बाकीचे आम्हाला चॅटमध्ये सांगा.
+
+## report.gone (the photo was taken off meanwhile)
+
+- en: This photo isn't on the page any more.
+- hi: यह फ़ोटो अब इस पेज पर नहीं है।
+- te: ఈ ఫోటో ఇప్పుడు ఈ పేజీలో లేదు.
+- ta: இந்த ஃபோட்டோ இப்போது இந்தப் பக்கத்தில் இல்லை.
+- kn: ಈ ಫೋಟೋ ಈಗ ಈ ಪುಟದಲ್ಲಿ ಇಲ್ಲ.
+- mr: हा फोटो आता या पेजवर नाही.
+
+## page.womenWrongText (what the chat starts with after "Is this wrong? Tell us"; a space must follow the colon)
+
+- en: About women staff at {salon}: 
+- hi: {salon} में महिला स्टाफ़ के बारे में: 
+- te: {salon} లో మహిళా స్టాఫ్ గురించి: 
+- ta: {salon} இல் பெண் ஸ்டாஃப் பற்றி: 
+- kn: {salon} ನಲ್ಲಿ ಮಹಿಳಾ ಸ್ಟಾಫ್ ಬಗ್ಗೆ: 
+- mr: {salon} मधील महिला स्टाफबद्दल: 
+
+## barber.onlyOther ({now} is the one woman who does the service; {name} was chosen before)
+
+- en: {name} can't do this here now. {now} can.
+- hi: {name} यहाँ अभी यह नहीं कर सकते। {now} कर सकती हैं।
+- te: {name} ఇప్పుడు ఇక్కడ దీన్ని చేయలేరు. {now} చేయగలరు.
+- ta: {name} இப்போது இங்கே இதைச் செய்ய முடியாது. {now} செய்ய முடியும்.
+- kn: {name} ಈಗ ಇಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. {now} ಮಾಡಬಹುದು.
+- mr: {name} आता इथे हे करू शकत नाही. {now} करू शकतात.
+
+## Her words, used as she wrote them, with one thing to look at
+
+- `page.knownFor` and `page.goodToKnow` in Tamil are the shorter ones from her partner notes (பெயர் பெற்றவை, தெரிந்துகொள்ள), as she asked.
+- `barber.noWoman` and `report.nudityOrFake` in English are her "better" lines. Pooja still says whether "fake" covers a real photo changed by computer.

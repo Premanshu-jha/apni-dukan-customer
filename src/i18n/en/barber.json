@@ -25,5 +25,10 @@
   "gone": "{name} isn't taking bookings here any more. We chose 'Anyone' for you.",
   "notAll": "{name} doesn't do all of these services. We chose 'Anyone' for you.",
   "timesChanged": "The times below changed.",
-  "listFailed": "We couldn't show who you can choose. You can still book with anyone."
+  "listFailed": "We couldn't show who you can choose. You can still book with anyone.",
+  "anyMayBe": "May be a man or a woman",
+  "noWoman": "The salon hasn't told us of a woman who does {service}. Choose another service, or choose who you'd like.",
+  "chooseWho": "Choose who you'd like to see free times.",
+  "seeToday": "See {name}'s times today",
+  "onlyOther": "{name} can't do this here now. {now} can."
 }

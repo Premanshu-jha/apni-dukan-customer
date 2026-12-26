@@ -25,6 +25,7 @@ const SAME_AS_ENGLISH = new Set([
   'misc.clockAm', 'misc.clockPm', // AM and PM after a time
   'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
   'list.km', // "{km} km": the unit is written so in every language
+  'page.ac', // "AC": written so in every language (Lakshmi's words)
 ])
 
 /**
