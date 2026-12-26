@@ -6,9 +6,11 @@ import { uniqueById } from '../../api/pages'
 import type { Booking } from '../../api/types'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
-import { dateTimeIst } from '../../lib/ist'
+import { dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { canRate } from '../../lib/ratings'
+import { useOnline } from '../../lib/useOnline'
+import { Note } from '../../components/look'
 import { BookingServiceIcons } from './BookingServiceIcons'
 import { StatusPill } from './StatusPill'
 import { serviceName } from '../../lib/serviceName'
@@ -33,13 +35,24 @@ export function MyBookings() {
   )
 }
 
+/** Offline, the list kept on screen says from when it is, as Home and the booking do. */
+function Offline({ readAt }: { readAt: number }) {
+  const t = useT()
+  return (
+    <Note icon="wifi" tone="warn">
+      {t('list.offline', { time: timeIst(new Date(readAt).toISOString()) })}
+    </Note>
+  )
+}
+
 function Upcoming() {
   const t = useT()
   const list = useUpcomingBookings()
+  const online = useOnline()
   if (list.isPending) return <Loading />
   // Only when nothing is on screen yet: a failed refresh keeps the bookings (and their start codes) and says so
   if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
-  const stale = list.isError && <Banner tone="warn">{t('bookings.refreshFailed')}</Banner>
+  const stale = !online ? <Offline readAt={list.dataUpdatedAt} /> : list.isError && <Banner tone="warn">{t('bookings.refreshFailed')}</Banner>
   if (list.data.length === 0) {
     return (
       <>
@@ -74,6 +87,7 @@ function Upcoming() {
 function Past() {
   const t = useT()
   const list = usePastBookings()
+  const online = useOnline()
   const listRef = useRef<HTMLUListElement | null>(null)
   const countRef = useRef<HTMLParagraphElement | null>(null)
   // Index of the first booking the next page brings (set when "Show more bookings" is tapped)
@@ -107,22 +121,26 @@ function Past() {
   if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
   if (loaded === 0) {
     return (
-      <EmptyState
-        title={t('bookings.noPast')}
-        action={
-          <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
-            {t('bookings.findSalon')}
-          </Link>
-        }
-      />
+      <>
+        {!online && <Offline readAt={list.dataUpdatedAt} />}
+        <EmptyState
+          title={t('bookings.noPast')}
+          action={
+            <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
+              {t('bookings.findSalon')}
+            </Link>
+          }
+        />
+      </>
     )
   }
   const capped = full && afterCap.data === true
   const moreFailed = list.isFetchNextPageError
-  const refreshFailed = list.isRefetchError
+  const refreshFailed = online && list.isRefetchError
 
   return (
     <section aria-label={t('bookings.pastBookings')} className="flex flex-col gap-3">
+      {!online && <Offline readAt={list.dataUpdatedAt} />}
       <p ref={countRef} tabIndex={-1} className="text-sm text-muted focus:outline-none">
         {list.hasNextPage || capped
           ? t('bookings.latestCount', { count: loaded })
