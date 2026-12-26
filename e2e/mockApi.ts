@@ -1,3 +1,4 @@
+import './clock'   // the fixed clock first, before anything here reads the time
 import { ChatMock, type ChatReply } from './chatMock'
 import { FeaturedMock } from './featuredMock'
 import { CardsMock } from './cardsMock'

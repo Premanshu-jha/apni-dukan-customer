@@ -66,6 +66,9 @@ reviews walk the list against the code.
   to booking, blocked location, a time taken by someone else, move and cancel, a late cancel, messages, sign-out
   and the next person, two tabs sharing one session, a failed "sign out everywhere", a removed service in a saved
   draft. A failed run in CI keeps its traces as an artifact.
+- **The tests' clock** (`e2e/clock.ts`): every end-to-end test starts at 11 am India time on Wednesday 23 December 2026,
+  whenever it runs, so none depends on the hour, the weekday or the end of a month. A test about another time or day
+  sets it itself with `page.clock`.
 
 ## Screens
 
@@ -763,8 +766,8 @@ link code, as in `clozest.in/s/87v5vig`; before 25 December 2026 its shop code, 
 that salon's page. The salon's web page (`clozest.in/salons/<id>`, or `clozest.in/s/<code>`) sends the same
 `from=`, with `day=` when it shows a day's free times: the app then opens Pick a time on that day.
 - **Reading it:** `InstallReferrerPlugin` (Google's Install Referrer library 2.2) is read once per install, at start
-  (`src/lib/fromSalon.ts readInstallReferrer`). Only the digits cross the bridge (`ReferrerCode`, junit), never the
-  referrer itself. The page checks them again: digits, from 1001, at most 12. A referrer clicked more than a day
+  (`src/lib/fromSalon.ts readInstallReferrer`). Only the code crosses the bridge (`ReferrerCode`, junit), never the
+  referrer itself. The page checks it again: a link code, or digits from 1001, at most 12 (native level 8; before it, digits only). A referrer clicked more than a day
   before (an old install getting this version) opens nothing. If Play's service can't be reached, it is asked again
   at the next start.
 - **With the app installed:** the manifest already claims `https://clozest.in` (App Links, with the websites'
@@ -797,8 +800,10 @@ The app's screens are the website built for the app, packed inside it, so normal
 release and Google's review. Instead the app updates its own screens, and asks for a Play Store update only when one
 is really needed (`src/lib/appUpdates.ts`, `src/app/AppUpdate.tsx`; the backend side is "App updates" in its README;
 nothing of this runs on the website).
-- **Screen updates (live updates):** after every merge to `main`, CI's `android` job signs the screens it built and
-  sends them to the backend (`scripts/release-screens.mjs`). The app asks the backend on every start (and when it comes
+- **Screen updates (live updates):** after every merge to `main`, CI's `send-screens` job signs the screens the `android` job
+  built and sends them to the backend (`scripts/release-screens.mjs`), only once every other job of that run has passed:
+  one that failed, was cancelled or was skipped stops it, and nothing reaches phones. A pull request runs the same job
+  without the sending step. A new CI job must be added to what it waits for (`src/lib/releaseGate.test.ts`). The app asks the backend on every start (and when it comes
   back after half an hour): `GET /api/v1/app-updates/customer?nativeLevel=&versionCode=&debug=`. A newer bundle is
   downloaded quietly by [Capgo's updater](https://github.com/Cap-go/capacitor-updater) (self-hosted: it talks only to
   our backend and storage, sends no statistics) and used **from the next time the app is opened** (`switchScreensAtStart`
@@ -908,6 +913,12 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — before the Google Play release: tests on any day, and screens sent only when everything passed (26 December 2026)
+
+- **Screens reach phones only after a fully green run.** Before, CI's `android` job sent them by itself after a merge to `main`, even when the tests of the same run failed. Now the job `send-screens` sends them, and only when every other job (`build`, `e2e`, `headers`, `android`, `secrets`) passed. Pull requests get their test APK as before. `src/lib/releaseGate.test.ts` fails when a job is added that the sending doesn't wait for.
+- **e2e on a fixed day:** every e2e test starts at 11 am India time on Wednesday 23 December 2026 (`e2e/clock.ts`), in the test, in the fake backend and on the page. Before, three tests failed every Saturday and two every Sunday: the test salon is closed on Sundays. The app was right. A Saturday has its own test now: the weekly closing day says closed.
+- **Words.** Hindi, an earlier time that is now too near (`bookings.earlierTooSoon`): it said "too early", now that too little time is left. Telugu: "sign in" is లాగిన్ everywhere (it was సైన్ ఇన్ in five places).
+
 ### Unreleased — services look the same as on the salon's web page
 
 - On the salon page, Confirm and a booking, a service has its picture in navy on a round cream background, its name in bold, the minutes under the name and the price in bold. An offer's price on the salon page is the light orange, as on the web page.
@@ -923,6 +934,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 ### Unreleased — came late, and links with a salon's link code (the backend goes live first)
 
 - A booking marked missed, whose customer came late and was added as a walk-in, says "Came late" in a quiet colour, and that it doesn't count as a missed booking (`cancelReasonCode` `CAME_LATE`). No "Cancelled by the salon", nothing to complain about.
+- **Native change:** `android/native-level` 7 → 8: Google Play's install referrer may carry a link code too (`ReferrerCode`). It reaches phones only with a new app build; an older app still reads the number.
 - `clozest.in/?from=` opens the salon with its link code (`87v5vig`, as in `clozest.in/s/87v5vig`) as with its number, once the backend's look-up knows link codes.
 
 ### Unreleased — from the first walk through the app against the real backend
