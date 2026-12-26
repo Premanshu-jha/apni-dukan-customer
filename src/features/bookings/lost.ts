@@ -12,11 +12,11 @@ export type LostView = 'ready' | 'notSent' | 'waiting' | 'comingOut' | 'willCall
  * From what the server said, and the clock only for when the button starts and ends. Null: nothing to show (before the last half
  * hour, started, cancelled, or over with nothing sent).
  */
-export function lostView(b: Pick<Booking, 'status' | 'cantFind'>, now: number, failed = false): LostView | null {
+export function lostView(b: Pick<Booking, 'status' | 'cantFind' | 'salonSaysYes'>, now: number, failed = false): LostView | null {
   const c = b.cantFind
   if (!c) return null
-  // Not counted without anything sent: the salon said that they agreed to somebody else
-  if (b.status === 'NO_SHOW') return c.state === 'NONE' && !c.wontCount ? null : c.wontCount ? 'overWontCount' : 'overCounts'
+  // The salon said that they agreed to somebody else: it isn't counted, sent or not (`wontCount` says so only where something was sent)
+  if (b.status === 'NO_SHOW') return c.wontCount || b.salonSaysYes ? 'overWontCount' : c.state === 'NONE' ? null : 'overCounts'
   if (b.status !== 'CONFIRMED') return null
   const over = now >= Date.parse(c.sendUntil)
   if (c.state === 'NONE') return !over && (c.canSend || now >= Date.parse(c.sendFrom)) ? (failed ? 'notSent' : 'ready') : null

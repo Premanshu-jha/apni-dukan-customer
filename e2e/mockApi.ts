@@ -735,6 +735,13 @@ export class MockApi {
       barberChanged: changed,
       lateCancelFrom: changed ? b.startsAt : b.lateCancelFrom,
     })
+    // She chose a woman and it goes to somebody else: only with the salon's word that she agreed (piece 3b)
+    const onSalonsWord = this.womenKnown && changed && b.choseWoman === true && to.woman !== true
+    if (this.womenKnown) b.salonSaysYes = onSalonsWord
+    if (onSalonsWord) {
+      this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_YOUR_BARBER_CHANGED', title: 'Someone else will serve you', body: `${SALON.name} says you agreed that ${to.name} will serve you. Not right? Cancel free, or tell us in a chat.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
+      return
+    }
     this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: changed ? 'BOOKING_YOUR_BARBER_CHANGED' : 'BOOKING_BARBER_CHANGED', title: 'Your barber changed', body: changed ? `You asked for ${asked.name} at ${SALON.name}. Your booking is now with ${to.name}. You can keep it, move it or cancel it.` : `Now with ${to.name}.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
   }
   /** A backend with `choseWoman`, `salonSaysYes` and `anyone` (piece 3b); false: the one before it. */
@@ -1351,7 +1358,9 @@ export class MockApi {
       if (this.notTakingBookings && !moving) return fail(409, 'SALON_NOT_BOOKABLE', "This salon isn't taking online bookings right now. Try again later.")
       const him = staffId === null ? null : this.able(ids).find((b) => b.id === staffId)
       if (staffId !== null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
-      const hers = moving ? this.forHer(moving, url.searchParams.get('anyone') === 'true', ids) : null
+      const hers = moving && staffId === null ? this.forHer(moving, url.searchParams.get('anyone') === 'true', ids) : null
+      // BookingService.mayServe: nobody of those who may serve her does these services
+      if (hers?.length === 0) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
       const minutes = moving
         ? Math.round((Date.parse(moving.endsAt as string) - Date.parse(moving.startsAt as string)) / 60_000)
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
@@ -1562,6 +1571,7 @@ export class MockApi {
         // The reward this booking held is given back
         const held = heldReward(b)
         if (held !== null) this.loyaltyReward = held
+        if (b.salonSaysYes) b.salonSaysYes = false
         Object.assign(b, { status: 'CANCELLED_BY_CUSTOMER', startCode: null, canChange: false, canMove: false, cancelReason: 'Cancelled by you' })
         return ok(200, { booking: b, countedAsLate: late })
       }
@@ -1664,6 +1674,7 @@ export class MockApi {
         // She chose a woman: without `anyone` only the one it is with, the one asked for, and women (piece 3b)
         const others = this.forHer(b, body.anyone === true, bookedIds)
         const free = (x: MockBarber) => this.barberFree(x, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
+        if (!him && others?.length === 0) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
         if (!him && others && !others.some(free)) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [], anyBarberFree: this.able(bookedIds).some(free) })
         const stays = withNow !== undefined && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
@@ -1674,6 +1685,10 @@ export class MockApi {
             : !stays && others ? { barber: this.shown(others.find(free)!), requestedBarber: null, choseWoman: b.choseWoman && others.find(free)!.woman === true }
             : stays ? { barber: b.barber, requestedBarber: b.requestedBarber, barberChanged: b.barberChanged } : {}) })
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
+        // Somebody named, or "Anyone": what she chose is that now; and the salon's word about the one before is over
+        if (him && this.womenKnown) Object.assign(b, { choseWoman: him.woman === true, salonSaysYes: false, barberChanged: false })
+        else if (body.anyone === true) Object.assign(b, { choseWoman: false, salonSaysYes: false })
+        else if (!stays && others) b.salonSaysYes = false
         if (onlyLater) this.way.moved(b)
         return ok(200, b)
       }
