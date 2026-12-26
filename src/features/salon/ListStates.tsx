@@ -13,7 +13,7 @@ import { chatLink } from '../help/helpLink'
 /** What the city's list says around its cards: whose salons they are, none found, not read, and "Ask us to add a salon". */
 
 /** The one line above the first card: whose salons these are, or where the search opened (`moved`). */
-export function TopLine({ page, group, plain, moved, ask }: { page: SalonListPage; group: PriceGroup | null; /** No words and no filters */ plain: boolean; moved: boolean; ask: CityAsk }) {
+export function TopLine({ page, group, plain, moved, ask, outside }: { /** How many of these are just outside the city; null: more than are read yet */ outside: number | null; page: SalonListPage; group: PriceGroup | null; /** No words and no filters */ plain: boolean; moved: boolean; ask: CityAsk }) {
   const t = useT()
   const heading = 'text-base leading-snug font-semibold'
   const small = 'text-sm text-muted'
@@ -36,19 +36,21 @@ export function TopLine({ page, group, plain, moved, ask }: { page: SalonListPag
     )
   }
   if (page.scope === 'NEAREST_CITY_UNKNOWN') return <h2 className={heading}>{t('list.cityUnknown')}</h2>
-  if (page.cityTotal !== null && plain && page.city) return <h2 className={heading}>{t('list.soFar', { count: page.cityTotal, city: page.city })}</h2>
+  if (page.cityTotal !== null && plain && page.city) {
+    const soFar = t('list.soFar', { count: page.cityTotal, city: page.city })
+    return <h2 className={heading}>{outside === 0 ? soFar : `${soFar}, ${outside === null ? t('list.outsideMore') : t('list.outside', { count: outside })}`}</h2>
+  }
   return <p className={small}>{t(group ? 'list.notQuality' : 'list.order')}</p>
 }
 
+/** The backend counts `allCount` no further than this. */
+const COUNTED_TO = 100
+
 /** Nothing to show: said for what was asked (a name, a service, filters, a tab), with the way on. */
-export function NoneFound({ page, ask, shown, picked, total, onAll, onClearSearch, onClearFilters }: {
+export function NoneFound({ page, ask, shown, onAll, onClearSearch, onClearFilters }: {
   page: SalonListPage
   ask: CityAsk
   shown: string
-  /** A tab was tapped on a name's results: none of them is in it */
-  picked: boolean
-  /** How many the name found in all */
-  total: number
   onAll: () => void
   onClearSearch: () => void
   onClearFilters: () => void
@@ -61,10 +63,13 @@ export function NoneFound({ page, ask, shown, picked, total, onAll, onClearSearc
       {t('list.clearSearch')}
     </Button>
   )
-  if (picked) {
+  const inAll = page.allCount ?? 0
+  const seeInAll = inAll >= COUNTED_TO ? t('list.seeManyInAll') : t('list.seeInAll', { count: inAll })
+  // A tab tapped on a search's results: what they look for is in others
+  if (q && ask.group && inAll > 0) {
     return (
       <None title={t('list.noneInTab', { filters: `‘${shown}’` })}>
-        <Button onClick={onAll}>{t('list.seeInAll', { count: total })}</Button>
+        <Button onClick={onAll}>{seeInAll}</Button>
         {clearWords}
       </None>
     )
@@ -95,11 +100,10 @@ export function NoneFound({ page, ask, shown, picked, total, onAll, onClearSearc
     )
   }
   if (names) {
-    const inAll = page.allCount ?? 0
     const here = ask.group !== null && inAll > 0
     return (
       <None title={here || !page.city ? t('list.noneInTab', { filters: names }) : t('list.noneTold', { city: page.city })}>
-        {here && <Button onClick={onAll}>{t('list.seeInAll', { count: inAll })}</Button>}
+        {here && <Button onClick={onAll}>{seeInAll}</Button>}
         <Button variant={here ? 'secondary' : 'primary'} onClick={onClearFilters}>
           {t('list.clearFilters')}
         </Button>

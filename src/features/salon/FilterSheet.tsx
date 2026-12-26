@@ -63,6 +63,7 @@ export function FilterSheet({
   const settled = asked === draft || JSON.stringify(asked) === JSON.stringify(draft)
   const known = Boolean(count.data && settled && !count.isError)
   const label = !known || !count.data ? t('look.showSome') : count.data.more ? t('look.showMany') : t('look.show', { count: count.data.count })
+  const none = known && count.data?.count === 0
   const apply = useRef<HTMLButtonElement>(null)
 
   return (
@@ -89,10 +90,15 @@ export function FilterSheet({
         </section>
         {/* The new number is read out when a choice changes it (the button's own words change silently) */}
         <p role="status" className="sr-only">
-          {known ? label : ''}
+          {none ? t('look.showNone') : known ? label : ''}
         </p>
         <div className="flex flex-col gap-2">
-          <Button ref={apply} onClick={() => onApply(draft)}>{label}</Button>
+          {/* None: said in words, never a button that leads to an empty list */}
+          {none ? (
+            <p aria-hidden className="flex min-h-12 items-center justify-center text-center font-semibold">{t('look.showNone')}</p>
+          ) : (
+            <Button ref={apply} onClick={() => onApply(draft)}>{label}</Button>
+          )}
           {filtersOn(draft) > 0 && (
             <button
               type="button"
@@ -100,7 +106,7 @@ export function FilterSheet({
               onClick={() => {
                 setDraft(NO_FILTERS)
                 // Clear all goes away once nothing is on: the focus stays in the sheet, on its main button
-                apply.current?.focus()
+                requestAnimationFrame(() => apply.current?.focus())
               }}
             >
               {t('look.clear')}

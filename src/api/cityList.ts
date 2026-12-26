@@ -18,6 +18,8 @@ export interface CityAsk {
   /** What the words are, when the app knows (a chip, a word of the service list); null: the backend decides. */
   kind: SearchKind | null
   group: PriceGroup | null
+  /** The tab was tapped on this search's results: only what is in it, never moved elsewhere. */
+  stay?: boolean
   filters: Filters
 }
 
@@ -31,7 +33,7 @@ type Pages = InfiniteData<ReadPage, unknown>
 const ROOT = 'city-salons'
 const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 const params = (a: CityAsk) =>
-  `lat=${round6(a.lat)}&lng=${round6(a.lng)}${a.q ? `&q=${encodeURIComponent(a.q)}` : ''}${a.q && a.kind ? `&qKind=${a.kind}` : ''}${a.group ? `&group=${a.group}` : ''}${filterParams(a.filters)}`
+  `lat=${round6(a.lat)}&lng=${round6(a.lng)}${a.q ? `&q=${encodeURIComponent(a.q)}` : ''}${a.q && a.kind ? `&qKind=${a.kind}` : ''}${a.group ? `&group=${a.group}` : ''}${a.q && a.stay ? '&stayInGroup=true' : ''}${filterParams(a.filters)}`
 
 export const cityKeys = {
   list: (a: CityAsk) => [ROOT, 'list', params(a)] as const,
@@ -75,7 +77,7 @@ export function useCityList(ask: CityAsk, enabled = true) {
 
 /** The cards of this tab that All (the same words and filters) has already brought: shown at once while the tab's own list comes. */
 export function useLoadedCards(ask: CityAsk): ListedCard[] {
-  const all = useQueryClient().getQueryData<Pages>(cityKeys.list({ ...ask, group: null }))
+  const all = useQueryClient().getQueryData<Pages>(cityKeys.list({ ...ask, group: null, stay: false }))
   return ask.group && all ? cardsOf(all).filter((c) => c.salon.priceGroup === ask.group) : []
 }
 

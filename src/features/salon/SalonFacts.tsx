@@ -18,8 +18,7 @@ import type { useSalonSave } from '../saved/saving'
 
 /**
  * The facts to decide by, right under the photo: rating, price group and kind; what customers say; open or closed, how far, and
- * the next free time. The next free time is as the city's list gave it a moment ago (the salon's page doesn't
- * tell it): opened from a link, it is left out.
+ * the next free time (from the salon itself, so also for somebody who came by a link).
  */
 export function SalonFacts({ salon: s, now, bookable }: { salon: SalonDetails; now: number; /** Not paused, and taking bookings */ bookable: boolean }) {
   const t = useT()
@@ -34,7 +33,7 @@ export function SalonFacts({ salon: s, now, bookable }: { salon: SalonDetails; n
   const km = from ? kmBetween(from, { lat: s.latitude, lng: s.longitude }) : null
   const today = hoursToday(s, now)
   const open = today && pillOf(today, now)
-  const free = bookable && listed?.load?.nextFree && Date.parse(listed.load.nextFree) > now ? nextFreeText(listed.load, new Date(now)) : null
+  const free = bookable && s.load?.nextFree && Date.parse(s.load.nextFree) > now ? nextFreeText(s.load, new Date(now)) : null
   const [saysBefore, saysAfter = ''] = t('page.customersLine').split('{tags}')
   return (
     <>

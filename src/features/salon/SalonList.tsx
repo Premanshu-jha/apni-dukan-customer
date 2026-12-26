@@ -13,6 +13,8 @@ import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, namesService, searchQuery, tidySearch
 import { useOnline } from '../../lib/useOnline'
 import { useSalonSearch } from '../../store/salonSearch'
 import { Hint } from '../guide/Hint'
+import { useNeverBooked } from '../guide/HomeGuide'
+import { useBannerShown } from '../home/BannerStack'
 import { FilterChips, FilterSheet } from './FilterSheet'
 import { AskAdd, FirstFailed, MoreFailed, NoneFound, TopLine } from './ListStates'
 import { PriceTabs } from './PriceTabs'
@@ -107,21 +109,16 @@ const OLD_AFTER_MS = 5 * 60_000
 const TOP_BARS_PX = 116
 
 /**
- * Which request is on the screen. A tab tapped on a search's results: by name the backend always opens where the salons are, so
- * the tab picks from what was found (`pick`); by service the tab is asked for, as without a search.
+ * Which request is on the screen. A tab tapped on a search's results is asked for as it is (`stay`): by itself a search by name
+ * opens where the salons are.
  */
 function useShownList(ask: CityAsk) {
   const searchTab = useSalonSearch((s) => s.searchTab)
   const first = useCityList(ask)
   const tapped = ask.q !== '' && searchTab !== undefined && first.data !== undefined
-  const byName = first.data?.pages[0].matchedBy === 'NAME'
-  const other: CityAsk = { ...ask, group: searchTab ?? null }
-  const second = useCityList(other, tapped && !byName)
-  return {
-    list: tapped && !byName ? second : first,
-    asked: tapped && !byName ? other : ask,
-    pick: tapped && byName ? { group: searchTab ?? null } : null,
-  }
+  const other: CityAsk = { ...ask, group: searchTab ?? null, stay: true }
+  const second = useCityList(other, tapped)
+  return { list: tapped ? second : first, asked: tapped ? other : ask, tapped }
 }
 
 function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: {
@@ -138,13 +135,12 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   const { q, filters } = ask
   const setTab = useSalonSearch((s) => s.setTab)
   const setSearchTab = useSalonSearch((s) => s.setSearchTab)
-  const { list, asked, pick } = useShownList(ask)
+  const { list, asked, tapped } = useShownList(ask)
   const early = useLoadedCards(asked)
   const page = list.data?.pages[0]
-  const all = page ? cardsOf(list.data) : early
-  const cards = pick?.group ? all.filter((c) => c.salon.priceGroup === pick.group) : all
+  const cards = page ? cardsOf(list.data) : early
   const tabs = useTabs(ask, page)
-  const group = pick ? pick.group : page ? page.shownGroup : asked.group
+  const group = page ? page.shownGroup : asked.group
   const readAt = page?.readAt ?? null
   const old = useOld(readAt)
   const section = useRef<HTMLElement>(null)
@@ -161,7 +157,7 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   }, [hasCards])
 
   const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = list
-  const nearEnd = useNearEnd(hasNextPage && !isFetchingNextPage && !isFetchNextPageError && online, cards.length, () => void fetchNextPage())
+  const nearEnd = useNearEnd(hasNextPage && !isFetchingNextPage && !isFetchNextPageError && online, () => void fetchNextPage())
 
   // The list from its first salon, when it was scrolled past that
   const toTop = () => {
@@ -182,9 +178,12 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   }
 
   const withTabs = tabs.length > 0
+  // The first-time line: for somebody who never booked, and not on top of another note
+  const banner = useBannerShown()
+  const firstTime = useNeverBooked()
   const frame = (content: ReactNode) => (
     <>
-      {!searching && hasCards && <Hint name="hint.list">{t('list.hint')}</Hint>}
+      {!searching && hasCards && firstTime && !banner && <Hint name="hint.list">{t('list.hint')}</Hint>}
       {withTabs && <PriceTabs on={group} tabs={tabs} onTab={openTab} />}
       <section
         ref={section}
@@ -280,8 +279,6 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
           page={page}
           ask={asked}
           shown={shown}
-          picked={pick !== null}
-          total={all.length}
           onAll={() => openTab(null)}
           onClearSearch={onClearSearch}
           onClearFilters={onClearFilters}
@@ -290,9 +287,11 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
     )
   }
   const plain = !q && filtersOn(filters) === 0
+  // Fewer than ten in the city: those listed from just over its border are said too, so the sentence and the cards agree
+  const outside = page.cityTotal === null ? 0 : hasNextPage ? null : Math.max(0, cards.length - page.cityTotal)
   return frame(
     <>
-      <TopLine page={page} group={group} plain={plain} moved={pick === null} ask={ask} />
+      <TopLine page={page} group={group} plain={plain} moved={!tapped} ask={ask} outside={outside} />
       {notes}
       <p aria-live="polite" className="sr-only">
         {t('salon.salonsShown', { count: cards.length })}
@@ -363,7 +362,7 @@ function useOld(readAt: number | null): boolean {
 }
 
 /** Calls `reached` once the card given the ref is on the screen, or above it (a fast scroll can jump past it). */
-function useNearEnd(on: boolean, cards: number, reached: () => void) {
+function useNearEnd(on: boolean, reached: () => void) {
   const [card, setCard] = useState<HTMLElement | null>(null)
   const act = useRef(reached)
   useEffect(() => {
@@ -371,17 +370,12 @@ function useNearEnd(on: boolean, cards: number, reached: () => void) {
   })
   useEffect(() => {
     if (!on) return
-    // None to wait for (the tab picked has none among what was read so far): read on
-    if (cards === 0) {
-      act.current()
-      return
-    }
     if (!card) return
     const eye = new IntersectionObserver((seen) => {
       if (seen.some((e) => e.isIntersecting)) act.current()
     }, { rootMargin: '1000000px 0px 0px 0px' })
     eye.observe(card)
     return () => eye.disconnect()
-  }, [on, cards, card])
+  }, [on, card])
   return setCard
 }

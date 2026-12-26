@@ -104,7 +104,7 @@ export interface SalonListPage {
   matchedBy: SearchKind | null
   /** Filters were on, and a search by name leaves them out. */
   filtersIgnored: boolean
-  /** The tab asked for has none with these filters: how many there are in all (to 100). */
+  /** The tab asked for has none with these filters, or none of a search it was tapped on: how many there are in all (to 100). */
   allCount: number | null
 }
 
@@ -264,6 +264,11 @@ export interface SalonDetails {
   people?: BarberCard[]
   /** Photos of its work that were checked, in the owner's order, at most 12. */
   workPhotos?: WorkPhoto[]
+  /** How busy it is and its next free time, as on its card; null: it takes no online bookings, or nobody can be booked this week. */
+  load?: SalonLoad | null
+  /** 640 px wide copies of photoUrl and of each of insidePhotoUrls (as many, in the same order); null: use the big one. */
+  photoSmallUrl?: string | null
+  insidePhotoSmallUrls?: (string | null)[]
 }
 
 /** A photo of the salon's work (WorkPhotoViews.WorkPhoto). */
