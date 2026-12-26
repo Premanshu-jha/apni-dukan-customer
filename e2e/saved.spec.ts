@@ -97,6 +97,24 @@ test('the saved list: every state, take off and Undo keep the row in its place',
   expect(api.saving.saved.map((s) => s.id)).not.toContain('s2')
 })
 
+test('Undo before the answer of "take off" is there: the row stays, with the focus on its heart', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.saving.add('s4', { savedAt: '2026-12-03T06:00:00Z' })
+  await context.route('**/me/saved-salons/s4', async (route) => {
+    if (route.request().method() === 'DELETE') await new Promise((r) => setTimeout(r, 700))
+    return route.fallback()
+  })
+  await page.goto('/saved')
+  const heart = page.getByRole('button', { name: 'Save Salon s4' })
+  await heart.click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(heart).toBeFocused()
+  await expect.poll(() => calls(api, 'PUT', /saved-salons\/s4/).length).toBe(1)
+  await page.waitForTimeout(300)
+  await expect(heart).toBeFocused()
+  expect(api.saving.saved.map((s) => s.id)).toEqual(['s4'])
+})
+
 test('more than a page of saved salons, and nothing saved after the last one goes', async ({ page, context, api }) => {
   await signedIn(context, api)
   for (let i = 0; i < 31; i++) api.saving.add(`p${i}`, { savedAt: new Date(Date.UTC(2026, 11, 1, 0, i)).toISOString() })

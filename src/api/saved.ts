@@ -132,6 +132,9 @@ function patchSalon(qc: QueryClient, id: string, change: Partial<SalonDetails>) 
   if (now) qc.setQueryData(salonKeys.one(id), { ...now, ...change })
 }
 
+/** The last change asked for, by salon: the answer of one before it (taken off, then Undo at once) changes nothing on the screen. */
+const lastAsked = new Map<string, number>()
+
 /** Save a salon or take it off (PUT/DELETE, safe to repeat). Shows at once; a failure puts it back. */
 export function useSaveSalon() {
   const qc = useQueryClient()
@@ -139,16 +142,20 @@ export function useSaveSalon() {
     mutationFn: ({ id, saved }: { id: string; saved: boolean }) =>
       inTurn(`save:${id}`, () => api<{ saved: boolean; total: number }>(saved ? 'PUT' : 'DELETE', `/api/v1/me/saved-salons/${id}`)),
     onMutate: async ({ id, saved }) => {
+      const turn = (lastAsked.get(id) ?? 0) + 1
+      lastAsked.set(id, turn)
       await qc.cancelQueries({ queryKey: salonKeys.one(id), exact: true })
       patchSalon(qc, id, { saved })
       patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: !saved })
+      return turn
     },
-    onError: (_e, { id, saved }) => {
+    onError: (_e, { id, saved }, turn) => {
+      if (lastAsked.get(id) !== turn) return
       patchSalon(qc, id, { saved: !saved })
       patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: saved })
     },
-    onSuccess: (answer, { id }) => {
-      patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: !answer.saved }, answer.total)
+    onSuccess: (answer, { id }, turn) => {
+      patchPages<SavedSalon, SavedPage>(qc, SAVED, id, lastAsked.get(id) === turn ? { off: !answer.saved } : {}, answer.total)
     },
     // Read again when next looked at, not now (the Saved list keeps its rows where they are)
     onSettled: (_a, _e, { id }) => {

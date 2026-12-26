@@ -987,6 +987,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
   - Where somebody is stands in web addresses to about 100 m only (`round3`): the list, its count, Saved salons, "Ask us to add a salon".
   - Directions: a yes taken back on another phone asks once, not without end; the way is asked for only once Google has drawn the map.
   - A day's limit is said in the server's words, never as "wait a minute". With hundreds of cards a typed letter draws none again.
+  - Saved salons: a quick Undo keeps the row and the focus, also when the first answer comes late.
   - `releaseGate.test.ts` fails when a test step in CI says anything but its command (`|| true`, its own `if`, another shell).
 - **Last round before the final reviews:** after booking the arrow stays right after Directions, and the phone's Back meets the salon
   once; at the door, large text puts the code under the time; My bookings says when it is offline; quick typing needs one Back; a missed
