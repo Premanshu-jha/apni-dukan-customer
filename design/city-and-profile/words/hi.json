@@ -15,10 +15,6 @@
     },
     "foundIn": "{group} में मिला",
     "filtersOff": "नाम से खोजते समय फ़िल्टर बंद रहते हैं।",
-    "matches": {
-      "one": "‘{q}’ से मिलता {count} सैलून",
-      "other": "‘{q}’ से मिलते {count} सैलून"
-    },
     "soFar": {
       "one": "{city} में अब तक Clozest पर {count} सैलून",
       "other": "{city} में अब तक Clozest पर सभी {count} सैलून"

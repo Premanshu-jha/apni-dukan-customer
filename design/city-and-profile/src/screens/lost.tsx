@@ -71,7 +71,7 @@ export function Booking({ when = '2026-12-26T17:00:00+05:30', lost, just, over, 
       </Card>
       <Card className="flex flex-col items-center gap-1.5 text-center">
         <p className="text-sm text-muted">{t('bookings.showCode')}</p><p className="font-mono text-5xl font-bold tracking-[0.3em] pl-[0.3em]">4821</p>
-        <p className="text-sm text-muted">{over ? t('bookings.heldOver', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: clock12('17:10') })}</p>
+        <p className="text-sm text-muted">{over ? t('bookings.heldOver', { time: clock12('17:10') }) : lost === 'noAnswer' ? w('lost.keptUntil', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: clock12('17:10') })}</p>
         {when > '2026-12-27' && <TextButton className="text-sm">{t('bookings.runningLate')}</TextButton>}
       </Card>
       {over && lost && <LostCard state={lost} />}
@@ -89,8 +89,9 @@ export function Booking({ when = '2026-12-26T17:00:00+05:30', lost, just, over, 
         <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>
       </Card>
       {when > '2026-12-27' && <Card><Switch label={t('bookings.earlierAlert')} hint={t('bookings.earlierAlertHint')} on={false} onChange={() => {}} /></Card>}
-      {!over && <div className="flex flex-col gap-2">{when > '2026-12-27' ? <Button variant="secondary">{t('bookings.moveToAnother')}</Button> : <p className="text-center text-sm text-muted">{t('bookings.noMoveWithinHour')}</p>}<Button variant="danger">{t('bookings.cancelBooking')}</Button></div>}
-      <div className="flex justify-center"><TextButton className="gap-2"><LineIcon name="chat" size={20} />{w('page.tellUsChat')}</TextButton></div>
+      {!over && <div className="flex flex-col gap-2">{when > '2026-12-27' ? <Button variant="secondary">{t('bookings.moveToAnother')}</Button> : !['noAnswer', 'noAnswerCounts'].includes(lost ?? '') && <p className="text-center text-sm text-muted">{t('bookings.noMoveWithinHour')}</p>}{when > '2026-12-27' && <p className="text-center text-sm text-muted">{t('bookings.freeToCancel', { when: dateTimeIst('2026-12-28T16:00:00+05:30') })}</p>}<Button variant="danger">{t('bookings.cancelBooking')}</Button></div>}
+      <p className="text-center text-sm text-muted"><a href="#again" className="inline-flex min-h-11 items-center underline">{t('bookings.bookAgain', { salon: 'Sree Style Salon' })}</a></p>
+      <div className="-mt-3 flex justify-center"><TextButton className="gap-2"><LineIcon name="chat" size={20} />{w('page.tellUsChat')}</TextButton></div>
       {sheet}{gone}
     </Page>
   )
@@ -111,6 +112,7 @@ function HomeBooking({ lost, later }: { lost?: Lost; later?: boolean }) {
         <h2 id="your-booking" className="font-display text-lg font-semibold">{t('home.yourBooking')}</h2>
         <a href="#b" className="flex flex-col gap-1.5 rounded-2xl border border-brand/40 bg-brand/10 p-4"><span className="flex items-start justify-between gap-3"><span className="min-w-0 font-semibold break-words">Sree Style Salon</span><StatusPill booking={b as never} /></span><span className="font-semibold text-link">{t('home.bookingWhen', { day: t(later ? 'misc.dayTomorrow' : 'misc.dayToday'), start: clock12('17:00'), end: clock12('17:50') })}</span><BookingServiceIcons services={[SERVICES[0], SERVICES[1]] as never} /><span className="text-sm text-muted">{serviceName('Haircut')}, {serviceName('Beard trim')} · {rupees(40000)}</span><span className="text-sm">{before}<span className="text-2xl font-bold tracking-widest">4821</span>{after}</span></a>
         {no && <LostCard state={lost} />}
+        {!later && !no && <p className="text-sm break-words text-muted">{ADDRESS}</p>}
         {later ? <TextButton className="gap-2 self-start"><PinIcon />{t('bookings.getDirections')}</TextButton> : <div className="flex flex-wrap gap-2">{no ? <Quiet icon="pin" className="flex-1">{t('bookings.getDirections')}</Quiet> : <Button className="flex-1 px-3!"><PinIcon />{t('bookings.getDirections')}</Button>}{!no && <CopyButton>{t('bookings.copyAddress')}</CopyButton>}</div>}
         {lost && !no && <LostCard state={lost} />}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4"><div className="min-w-0 flex-1 basis-40"><p className="font-semibold">{t('home.bookAgainTitle')}</p><p className="text-sm text-muted">Sree Style Salon · {serviceName('Haircut')}, {serviceName('Beard trim')}</p></div><Quiet className="ml-auto whitespace-nowrap">{t('home.bookNow')}</Quiet></div>

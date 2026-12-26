@@ -117,8 +117,8 @@ function ContactNew({ copied }: { copied?: boolean }) {
       <p>{w('legal.contactNoSignIn')}</p>
       <dl className="rounded-2xl border border-line bg-surface px-4 py-1">{row(w('legal.contactCare'), BUSINESS.phone, true)}{row(t('legal.contactEmail'), 'support@example.com', true)}</dl>
       <p className="text-sm text-muted">{w('legal.contactSignedIn')} <TextButton>{w('page.tellUsChat')}</TextButton></p>
-      <dl className="rounded-2xl border border-line bg-surface px-4 py-1">{row(w('legal.contactCompany'), BUSINESS.operator)}{row(t('legal.contactAddress'), BUSINESS.address, true)}{row(w('legal.contactWebsite'), 'clozest.in')}{row(t('legal.contactGrievanceTitle'), `${BUSINESS.grievanceOfficer}, Director`)}{row(t('legal.contactCin'), BUSINESS.cin)}{row(t('legal.contactRegisteredOffice'), BUSINESS.registeredOffice)}</dl>
-      <Section title={t('legal.contactGrievanceTitle')}><p>{t('legal.contactGrievanceTimes')}</p></Section>
+      <dl className="rounded-2xl border border-line bg-surface px-4 py-1">{row(w('legal.contactCompany'), BUSINESS.operator)}{row(t('legal.contactAddress'), BUSINESS.address, true)}{row(w('legal.contactWebsite'), 'clozest.in')}{row(t('legal.contactCin'), BUSINESS.cin)}{row(t('legal.contactRegisteredOffice'), BUSINESS.registeredOffice)}</dl>
+      <Section title={t('legal.contactGrievanceTitle')}><p>{t('legal.contactGrievanceBefore')} <a href="#p" className="text-link underline">{t('legal.contactGrievanceLink')}</a>{t('legal.contactGrievanceMiddle', { officer: BUSINESS.grievanceOfficer })} <span className="text-ink select-all">support@example.com</span> {t('legal.contactGrievanceOr')} <span className="whitespace-nowrap text-ink select-all">{BUSINESS.phone}</span>{t('legal.contactGrievanceAfter')}</p><p>{t('legal.contactGrievanceTimes')}</p></Section>
     </LegalPage>
   )
 }

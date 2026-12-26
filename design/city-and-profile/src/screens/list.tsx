@@ -77,12 +77,12 @@ export function PriceTabs({ on, tabs = ['POCKET', 'MID', 'HIGHER'], onTab }: { o
   )
 }
 
-function Place({ unknown = false }: { unknown?: boolean }) {
+function Place({ unknown = false, where = 'GK Colony, Yapral' }: { unknown?: boolean; where?: string }) {
   const t = useT()
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-3 rounded-xl border border-line bg-surface px-3 py-0.5">
       <span aria-hidden className="text-sm">⌖</span>
-      <span className="min-h-11 min-w-[5rem] flex-1 truncate text-sm leading-[2.75rem]">{unknown ? t('home.chipCurrent') : 'GK Colony, Yapral'}</span>
+      <span className="min-h-11 min-w-[5rem] flex-1 truncate text-sm leading-[2.75rem]">{unknown ? t('home.chipCurrent') : where}</span>
       <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('home.update')}</span>
       <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('common.change')}</span>
     </div>
@@ -108,10 +108,10 @@ export function OnChips({ names }: { names: string[] }) {
 
 interface HomeProps {
   tab?: Group | null; tabs?: Group[] | null; text?: string; chip?: string; cards?: Salon[]; line?: ReactNode; above?: ReactNode; below?: ReactNode
-  on?: string[]; loading?: boolean; plain?: boolean; hint?: boolean; unknown?: boolean; scroll?: number; empty?: ReactNode; sheet?: ReactNode
+  on?: string[]; loading?: boolean; plain?: boolean; hint?: boolean; unknown?: boolean; where?: string; scroll?: number; empty?: ReactNode; sheet?: ReactNode
 }
 /** Home (home/Home.tsx) with the list. `plain`: the greeting and the place step aside, as today while searching. */
-export function Home({ tab = null, tabs = ['POCKET', 'MID', 'HIGHER'], text = '', chip, cards = SALONS, line, above, below, on, loading, plain, hint, unknown, scroll, empty, sheet }: HomeProps) {
+export function Home({ tab = null, tabs = ['POCKET', 'MID', 'HIGHER'], text = '', chip, cards = SALONS, line, above, below, on, loading, plain, hint, unknown, where, scroll, empty, sheet }: HomeProps) {
   const t = useT(), w = useW()
   const [now, setNow] = useState<Group | null>(tab)
   const shown = now === tab ? cards : now ? SALONS.filter((s) => s.group === now) : SALONS
@@ -119,7 +119,7 @@ export function Home({ tab = null, tabs = ['POCKET', 'MID', 'HIGHER'], text = ''
   useEffect(() => { if (scroll) window.scrollTo(0, scroll) }, [scroll])
   return (
     <Page>
-      {!searching && <><div className="flex flex-col gap-0.5"><h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{t('home.greetingWithName', { greeting: t('misc.greetingAfternoon'), name: 'Kiran' })}</h1><p className="text-muted">{t('home.subtitle')}</p></div><Place unknown={unknown} /></>}
+      {!searching && <><div className="flex flex-col gap-0.5"><h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{t('home.greetingWithName', { greeting: t('misc.greetingAfternoon'), name: 'Kiran' })}</h1><p className="text-muted">{t('home.subtitle')}</p></div><Place unknown={unknown} where={where} /></>}
       <SalonSearchBox text={chip ? t(chip) : text} chip={chip === 'service.beard' ? 'beard' : null} onText={() => {}} onSubmit={() => {}} onClear={() => {}} filtersOn={on?.length ?? 0} onFilter={() => {}} />
       {on && <OnChips names={on} />}
       {hint && <HintNote>{w('list.hint')}</HintNote>}
@@ -169,8 +169,9 @@ export function FilterSheetNew({ kinds = ['BEAUTY_PARLOUR'], women = true, count
 const LONG: Salon[] = [{ ...SALONS[0], name: 'Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch', prices: [{ name: "Women's haircut", paise: 124900 }, { name: 'Bridal make-up', paise: 2500000, from: true }], rating: [4.6, 1240], knownFor: ['Bridal make-up', 'Hair straightening', 'Face clean-up'], brand: ['Sri Venkateswara Hair and Beauty', 28] }, ...SALONS.slice(1)]
 const byGroup = (g: Group) => SALONS.filter((s) => s.group === g)
 const mid = [...byGroup('MID'), { ...SALONS[4], id: 'g', name: 'Jasmine Unisex Salon', area: 'Kapra, ECIL Road', group: 'MID' as Group, kind: 'UNISEX_SALON', rating: [4.2, 38] as [number, number], km: 3.1, open: true as const, till: '21:00', prices: [{ name: 'Haircut', paise: 30000 }, { name: 'Hair spa', paise: 90000 }], knownFor: undefined, more: 7 }]
-const three = [SALONS[0], SALONS[1], SALONS[2]]
-const far = [{ ...SALONS[3], km: 128.4 }, { ...SALONS[1], km: 131.0 }, { ...SALONS[2], km: 131.9 }]
+const three = [{ ...SALONS[0], area: 'Mukarampura, Shop 4, Main Road' }, { ...SALONS[1], area: 'Mankamma Thota, 1st Lane' }, { ...SALONS[2], area: 'Kaman Road, near the bus stand' }]
+const KNR = 'Mukarampura, Karimnagar'
+const far = [{ ...SALONS[3], km: 128.4 }, { ...SALONS[1], area: 'Alwal, Temple Road', km: 131.0 }, { ...SALONS[2], km: 131.9 }]
 const at = '/'
 export const listScenes: Scene[] = [
   { id: 'c1-01-all', at, tab: true, el: <Home />, langs: ['te', 'hi'], tall: true },
@@ -179,8 +180,8 @@ export const listScenes: Scene[] = [
   { id: 'c1-04-found-in-another-tab', at, tab: true, el: <Home text="nawab" tab="HIGHER" cards={[SALONS[5]]} line={<Found group="HIGHER" />} />, langs: ['te', 'hi'] },
   { id: 'c1-05-found-in-all', at, tab: true, el: <Home text="salon" cards={[SALONS[0], SALONS[2]]} line={<><Found group={null} /><Line k="list.filtersOff" /></>} on={undefined} /> },
   { id: 'c1-06-service-search', at, tab: true, el: <Home chip="service.beard" tab="MID" cards={mid.filter((_, i) => i !== 1)} />, langs: ['te'] },
-  { id: 'c1-07-three-salons', at, tab: true, el: <Home tabs={null} cards={three} line={<Heading k="list.soFar" v={{ count: 3, city: 'Karimnagar' }} />} below={<AskAdd />} />, langs: ['te', 'hi'], tall: true },
-  { id: 'c1-08-none-in-city', at, tab: true, el: <Home tabs={null} cards={far} line={<Heading k="list.noneInCity" v={{ city: 'Karimnagar' }} />} below={<AskAdd />} />, langs: ['te', 'hi'], tall: true },
+  { id: 'c1-07-three-salons', at, tab: true, el: <Home tabs={null} where={KNR} cards={three} line={<Heading k="list.soFar" v={{ count: 3, city: 'Karimnagar' }} />} below={<AskAdd />} />, langs: ['te', 'hi'], tall: true },
+  { id: 'c1-08-none-in-city', at, tab: true, el: <Home tabs={null} where={KNR} cards={far} line={<Heading k="list.noneInCity" v={{ city: 'Karimnagar' }} />} below={<AskAdd />} />, langs: ['te', 'hi'], tall: true },
   { id: 'c1-09-city-not-known', at, tab: true, el: <Home tabs={null} unknown cards={three} line={<Heading k="list.cityUnknown" />} /> },
   { id: 'c1-10-loading', at, tab: true, el: <Home loading /> },
   { id: 'c1-11-no-such-name', at, tab: true, el: <Home text="Raju" line={null} empty={<NoName />} />, langs: ['te', 'hi'] },

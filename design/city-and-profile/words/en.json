@@ -14,10 +14,6 @@
     },
     "foundIn": "Found in {group}",
     "filtersOff": "Filters are off while you search by name.",
-    "matches": {
-      "one": "{count} salon matches ‘{q}’",
-      "other": "{count} salons match ‘{q}’"
-    },
     "soFar": {
       "one": "{count} salon on Clozest in {city} so far",
       "other": "All {count} salons on Clozest in {city} so far"
@@ -67,7 +63,6 @@
     "whoWorks": "Who works here",
     "woman": "Woman",
     "bookWith": "Book with {name}",
-    "seePerson": "See {name}",
     "ourWork": "Our work",
     "workPhoto": "{service}, photo {at} of {total}",
     "seeWork": "See all {count} photos",
@@ -169,7 +164,6 @@
     "copy": "Copy",
     "copied": "Copied",
     "contactUs": "Contact us",
-    "talkToUs": "Talk to us:",
     "noSmsContact": "No SMS after 2 minutes? Check the number above and that your phone has signal."
   },
   "help": {

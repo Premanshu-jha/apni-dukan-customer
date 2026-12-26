@@ -20,7 +20,7 @@ function MapPlace({ me = true, line = true, loading, large, off }: { me?: boolea
           {me && <g transform={off ? 'translate(52 150)' : 'translate(96 214)'}><circle r="24" fill="#3d9bff" opacity=".25" /><circle r="10" fill="#fff" /><circle r="7" fill="#3d9bff" /></g>}
           <g transform="translate(240 74)"><path d="M0 2C-9-12-20-20-20-34a20 20 0 1 1 40 0C20-20 9-12 0 2z" fill="#ffe2c2" stroke="#0a1f44" strokeWidth="2.500" /><g transform="translate(-10.500 -45) scale(.875)" fill="none" stroke="#0a1f44" strokeWidth="2" strokeLinecap="round"><circle cx="6.500" cy="6.500" r="2.750" /><circle cx="6.500" cy="17.500" r="2.750" /><path d="M8.600 8.300 20 19M8.600 15.700 20 5" /></g></g></g>
         </svg>
-        <span className="absolute top-2 left-1/2 -translate-x-1/2 rounded-md border border-dashed border-muted/70 bg-bg/80 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted">PLACEHOLDER: Google's map goes here</span>
+        <span className="absolute top-2 left-2 rounded-md border border-dashed border-muted/70 bg-bg/80 px-2 py-0.5 text-[11px] whitespace-nowrap text-muted">PLACEHOLDER: Google's map goes here</span>
         <span className="absolute bottom-1.5 left-2 flex h-6 w-[84px] items-center justify-center rounded border border-dashed border-muted/70 bg-bg/80 text-[10px] text-muted">Google's logo</span>
         <span className="absolute right-2 bottom-1.5 flex h-5 w-[126px] items-center justify-center rounded border border-dashed border-muted/70 bg-bg/80 text-[10px] text-muted">Google's map terms</span>
       </>}
