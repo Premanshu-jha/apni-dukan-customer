@@ -1,99 +1,76 @@
 import { useState } from 'react'
+import { LineIcon } from '../../components/LineIcon'
+import { CopyBoth, PhoneText, QUIET } from '../../components/look'
+import { Button, Card, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { isApp } from '../../lib/platform'
 
 /**
- * How to get to the salon, the same everywhere (its page, a booking, Home's next booking): one big "Get directions"
- * that opens Google Maps with the route to the salon's pin (the backend's map link), then "Share location" (to send
- * it on WhatsApp, to a Rapido or auto driver, a friend) and "Copy location", and the address in words. A salon
- * without a pin has no map link: the address can still be copied.
+ * "Get directions": until our own map, Google's with the route to the salon's pin (the backend's map link), in its app or the
+ * phone's browser. `quiet`: outlined, when something else is the next thing to do. Nothing for a salon without a pin.
  */
-export function Directions({
-  name,
-  address,
-  mapLink,
-  quiet = false,
-  compact = false,
-}: {
-  name: string
-  address: string
-  mapLink: string | null
-  /** An outlined button (the salon's page, where Book is the main thing to do) */
-  quiet?: boolean
-  /** Only the one button (Home, for a booking on another day) */
-  compact?: boolean
-}) {
+export function DirectionsButton({ mapLink, quiet = false }: { mapLink: string | null; quiet?: boolean }) {
   const t = useT()
-  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null)
-  const text = mapLink ? t('bookings.locationText', { name, address, link: mapLink }) : `${name}, ${address}`
-  const share = async () => {
-    // The phone's share sheet where the browser has one; elsewhere (the Android app's web view has none) WhatsApp
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: name, text })
-        return
-      } catch (e) {
-        // Closed without sharing: nothing to do. Anything else: WhatsApp below
-        if (e instanceof DOMException && e.name === 'AbortError') return
-      }
-    }
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
-  }
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied('yes')
-    } catch {
-      // Copying isn't allowed here: say so (the address is on screen to read out or type)
-      setCopied('failed')
-    }
-    window.setTimeout(() => setCopied(null), 3000)
-  }
-  const small = 'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-3 text-sm font-semibold'
-  const big = quiet
-    ? 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand px-5 font-semibold text-link'
-    : 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line'
-  if (compact && mapLink) {
-    return (
-      <a href={mapLink} {...(isApp() ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-link underline">
-        <PinIcon />
-        {t('bookings.getDirections')}
-      </a>
-    )
-  }
+  if (!mapLink) return null
   return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-muted break-words">{address}</p>
-      {mapLink && (
-        // Google Maps (the app on a phone), in the phone's browser when in our app
-        <a
-          href={mapLink}
-          {...(isApp() ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-          className={big}
-        >
-          <PinIcon />
-          {t('bookings.getDirections')}
-        </a>
-      )}
-      <div className="flex gap-2">
-        {mapLink && (
-          <button type="button" className={small} onClick={() => void share()}>
-            {t('bookings.shareLocation')}
-          </button>
-        )}
-        <button type="button" className={small} onClick={() => void copy()} aria-live="polite">
-          {copied === 'yes' ? t('bookings.copied') : copied === 'failed' ? t('bookings.copyFailed') : t(mapLink ? 'bookings.copyLocation' : 'bookings.copyAddress')}
-        </button>
-      </div>
-    </div>
+    <a
+      href={mapLink}
+      {...(isApp() ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+      className={quiet ? QUIET : 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-action px-5 py-1.5 font-semibold text-action-ink active:bg-action-deep'}
+    >
+      <LineIcon name="pin" size={20} />
+      {t('bookings.getDirections')}
+    </a>
   )
 }
 
-function PinIcon() {
+/**
+ * How to get to the salon, on a booking: the address (a tap shows it in large letters, for an auto driver), "Get directions", the
+ * salon's number to read, and both to copy. All of it is there without internet.
+ */
+export function WayThere({ name, address, mapLink, phone, quiet = false }: { name: string; address: string; mapLink: string | null; phone: string | null | undefined; quiet?: boolean }) {
+  const t = useT()
+  const [large, setLarge] = useState(false)
+  const number = (size: string) =>
+    phone && (
+      <div>
+        <p className="text-sm text-muted">{t('page.phone')}</p>
+        <PhoneText phone={phone} className={size} />
+      </div>
+    )
+  const copies = <CopyBoth address={`${name}, ${address}`} phone={phone} />
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11z" strokeLinejoin="round" />
-      <circle cx="12" cy="10" r="2.5" />
+    <Card className="flex flex-col gap-3">
+      <button type="button" aria-haspopup="dialog" aria-label={`${address}. ${t('way.showLarge')}`} onClick={() => setLarge(true)} className="-m-1 flex min-h-12 items-center gap-3 rounded-xl p-1 text-left active:bg-raised">
+        <span className="min-w-0 flex-1 break-words">{address}</span>
+        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-edge bg-raised font-display text-link">
+          <LargeLetters />
+        </span>
+      </button>
+      <DirectionsButton mapLink={mapLink} quiet={quiet} />
+      {phone && <div className="border-t border-line pt-3">{number('text-lg')}</div>}
+      {copies}
+      <Sheet open={large} title={name} onClose={() => setLarge(false)}>
+        <div className="flex flex-col gap-5">
+          <p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{address}</p>
+          {number('text-2xl')}
+          <div className="flex flex-col gap-2">
+            {copies}
+            <Button variant="secondary" onClick={() => setLarge(false)}>
+              {t('common.close')}
+            </Button>
+          </div>
+        </div>
+      </Sheet>
+    </Card>
+  )
+}
+
+/** Two letters A, small and large: "in large letters". */
+function LargeLetters() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={22} height={22} fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2.5 18 5.5 10.5 8.5 18M3.6 15.5h3.8M10.5 18 16 5l5.5 13M12.4 13.7h7.2" />
     </svg>
   )
 }

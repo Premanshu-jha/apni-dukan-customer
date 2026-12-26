@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRateVisit } from '../../api/bookings'
 import { fieldError, isApiError, messageOf } from '../../api/errors'
 import type { Booking, RatingTag } from '../../api/types'
+import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
@@ -48,8 +49,12 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
     return (
       <Card className="flex flex-col gap-2">
         <p className="font-semibold">{t('ratings.yourRating')}</p>
-        <p role="img" aria-label={t('ratings.starsOutOf5', { count: mine.stars })} className="text-2xl text-accent">
-          <span aria-hidden>{'★'.repeat(mine.stars) + '☆'.repeat(5 - mine.stars)}</span>
+        <p role="img" aria-label={t('ratings.starsOutOf5', { count: mine.stars })} className="flex gap-1 text-accent">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <span key={n} className={n <= mine.stars ? '' : 'text-edge'}>
+              <LineIcon name="star" size={26} />
+            </span>
+          ))}
         </p>
         {mine.tags.length > 0 && (
           <p className="text-sm text-muted">{mine.tags.map((tg) => tagText(tg)).join(' · ')}</p>
@@ -121,9 +126,9 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
               ;(e.currentTarget.parentElement?.children[next - 1] as HTMLElement | undefined)?.focus()
             }}
             // Five equal shares of the card: at a 360 px phone with the text at 130%, five fixed 3 rem stars were wider than the screen
-            className={`min-h-12 min-w-0 flex-1 text-4xl ${n <= stars ? 'text-accent' : 'text-edge'}`}
+            className={`flex min-h-12 min-w-0 flex-1 items-center justify-center ${n <= stars ? 'text-accent' : 'text-edge'}`}
           >
-            ★
+            <LineIcon name="star" size={42} />
           </button>
         ))}
       </div>

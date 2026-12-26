@@ -12,7 +12,6 @@ import { isCut, LowestLine, WasNow } from '../salon/price'
 import { slotPriceOf, type ChosenBarber, type SlotPrice } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from '../salon/SlotGrid'
 import { BarberPicker, canChoose, type Chosen } from '../salon/BarberPicker'
-import { BusyLegend } from '../salon/busy'
 import { useBarberChoice } from '../salon/useBarberChoice'
 import { useDayLoads } from '../salon/useDayLoads'
 
@@ -109,20 +108,20 @@ export function MoveBooking() {
     chooseBarber(next)
   }
 
-  const withBarbers = canChoose(list.data)
-
   return (
     <Page
       back={`/bookings/${id}`}
       title={t('bookings.moveTitle')}
       help={{ about: t('bookings.helpAbout', { no: b.bookingNo ?? '' }), screen: `bookings/${(b.bookingNo ?? '').toLowerCase()}` }}
       footer={
+        !startAt || timesPending ? (
+          // As in Pick a time: a sentence while times wait to be chosen, never a grey button
+          <p className="py-0.5 text-center text-sm font-semibold text-ink">{t('book.chooseTime')}</p>
+        ) : (
         <Button
           className="w-full"
-          disabled={!startAt || timesPending}
           busy={move.isPending || rereading}
           onClick={() =>
-            startAt &&
             !rereading &&
             move.mutate(
               { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, expectedPricePaise: newTotal },
@@ -136,8 +135,9 @@ export function MoveBooking() {
             )
           }
         >
-          {startAt ? t('bookings.moveTo', { time: timeIst(startAt) }) : t('bookings.pickNewTime')}
+          {t('bookings.moveTo', { time: timeIst(startAt) })}
         </Button>
+        )
       }
     >
       <p className="text-muted">
@@ -196,7 +196,6 @@ export function MoveBooking() {
         </p>
       )}
       <DateChips
-        legend={!withBarbers}
         days={dayLoads}
         maxDaysAhead={salon.data?.maxDaysAhead}
         value={day}
@@ -234,7 +233,6 @@ export function MoveBooking() {
           setTaken(false)
         }}
       />
-      {withBarbers && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
     </Page>
   )
 }

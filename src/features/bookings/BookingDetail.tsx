@@ -4,23 +4,22 @@ import { useBooking, useCancelBooking, useEarlierAlert, useMoveBooking } from '.
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
+import { Note, TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
-import { dateTimeIst, minutesUntil, timeIst } from '../../lib/ist'
+import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../lib/ist'
+import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { NotificationsPrompt } from '../profile/Notifications'
-import { Directions } from './Directions'
+import { WayThere } from './Directions'
+import { SmallTicket, Ticket } from './Ticket'
 import { BarberChanged } from './BarberChanged'
-import { BarberPhoto } from '../salon/BarberPicker'
 import { RateVisit } from '../ratings/RateVisit'
-import { StatusPill } from './StatusPill'
 import { cancelIsLate, lateCancelFromOf } from './lateCancel'
 import { cameLate, earlierOffer, isEarlier } from './status'
 import { serviceName } from '../../lib/serviceName'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
-import { Hint } from '../guide/Hint'
 import { VisitTip } from '../guide/HomeGuide'
-import { CallUs } from '../help/CallUs'
 import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
@@ -33,6 +32,8 @@ function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>):
 
 /** Bookings can't be moved within this many minutes of the start (the backend's TOO_LATE_TO_MOVE). */
 const NO_MOVE_MIN = 60
+/** From this long before the start the ticket is one row high: at the door only the time and the code matter. */
+const AT_THE_DOOR_MIN = 30
 
 export function BookingDetail() {
   const t = useT()
@@ -40,9 +41,8 @@ export function BookingDetail() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const justBooked = params.get('new') === '1'
-  // When the page opened: whether a reminder is still to come (a booking made more than 75 minutes ahead gets one)
-  const [openedAt] = useState(() => Date.now())
-  // "Go as soon as you can" ends by the clock while the page is open
+  const online = useOnline()
+  // What is shown follows the clock while the page is open (the last half hour, the kept time over)
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15_000)
@@ -54,8 +54,9 @@ export function BookingDetail() {
   const booking = useBooking(id)
   // The salon no longer keeps it: past the time it is held until, not started
   const heldOver = booking.data?.status === 'CONFIRMED' && now > Date.parse(booking.data.heldUntil)
-  // Its number, when the salon shows one, to call it then
-  const salon = useSalon(heldOver ? booking.data!.salonId : '')
+  // Its number, when the salon shows one
+  const ahead = booking.data?.status === 'CONFIRMED' || booking.data?.status === 'IN_SERVICE'
+  const salon = useSalon(ahead ? booking.data!.salonId : '')
   const cancel = useCancelBooking()
   const earlierSwitch = useEarlierAlert()
   const move = useMoveBooking()
@@ -131,10 +132,22 @@ export function BookingDetail() {
   const changed = !gone && b.status === 'CONFIRMED' && b.barberChanged === true && !!b.barber && !!b.requestedBarber
   // From the booking's own lateCancelFrom: a booking made for soon is free to cancel for its first 10 minutes
   const late = cancelIsLate(b)
+  // Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks
+  const who = ahead && !changed && b.requestedBarber && b.barber ? b.barber : null
+  const atTheDoor = b.status === 'CONFIRMED' && !heldOver && minutesUntil(b.startsAt, new Date(now)) <= AT_THE_DOOR_MIN
+  const offer = earlier !== null && b.status === 'CONFIRMED' && isEarlier(earlier, b.startsAt)
+  // The way there is the one orange button, unless something else is the next thing to do
+  const quietWay = b.status === 'IN_SERVICE' || heldOver || changed || offer
+  const bookAnother = (
+    <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
+      {t('bookings.bookAnotherTime')}
+    </Link>
+  )
 
   return (
     <Page
       back="/bookings"
+      tight
       title={walkIn ? t('bookings.visitTitle') : t('bookings.bookingNo', { no })}
       help={walkIn
         ? { about: t('bookings.helpAboutVisit', { salon: b.salonName }), screen: 'bookings/visit' }
@@ -148,15 +161,19 @@ export function BookingDetail() {
           {t('bookings.goneNow')}{' '}
           <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link>
         </Banner>
+      ) : !online ? (
+        <Note icon="wifi" tone="warn">
+          {t('list.offline', { time: timeIst(new Date(booking.dataUpdatedAt).toISOString()) })}
+        </Note>
       ) : booking.isError && <Banner tone="warn">{t('bookings.refreshOneFailed')}</Banner>}
-      {justBooked && b.status === 'CONFIRMED' && <Banner tone="good">{t('bookings.justBooked', { time: timeIst(b.startsAt) })}</Banner>}
+      {justBooked && b.status === 'CONFIRMED' && <Booked when={dateTimeIst(b.startsAt)} />}
       {note && (
         <div ref={noteRef} tabIndex={-1} role="status" className="outline-none">
           <Banner tone="info">{note}</Banner>
         </div>
       )}
 
-      {earlier && b.status === 'CONFIRMED' && isEarlier(earlier, b.startsAt) && (
+      {offer && (
         <div ref={offerRef} tabIndex={-1} className="outline-none">
           <Card className="flex flex-col gap-3">
             <p className="font-semibold">{t('bookings.earlierOpened', { when: dateTimeIst(earlier) })}</p>
@@ -223,106 +240,35 @@ export function BookingDetail() {
         />
       )}
 
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-lg font-semibold break-words">{b.salonName}</p>
-          </div>
-          <StatusPill booking={b} />
-        </div>
-        <p className="text-xl font-bold text-link">{dateTimeIst(b.startsAt)}</p>
-        {/* Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks */}
-        {!changed && b.requestedBarber && b.barber && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
-          <div className="flex items-center gap-4 border-t border-line pt-3">
-            <BarberPhoto name={b.barber.name} url={b.barber.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
-            <p className="min-w-0 text-lg leading-snug font-semibold break-words">{t('barber.with', { name: b.barber.name })}</p>
-          </div>
-        )}
-        {/* Done, cancelled or missed: the address only (no way there to show) */}
-        {b.status !== 'CONFIRMED' && b.status !== 'IN_SERVICE' && <p className="text-sm text-muted">{b.salonAddress}</p>}
-      </Card>
-
-      {/* Just booked: what happens next, in three short lines */}
-      {justBooked && b.status === 'CONFIRMED' && (
-        <Card className="flex flex-col gap-2">
-          <p className="font-semibold">{t('bookings.nextTitle')}</p>
-          <ol className="flex list-decimal flex-col gap-1 pl-5 text-sm">
-            {/* The reminder is sent only for a booking made more than 75 minutes ahead (SalonNotices) */}
-            {Date.parse(b.startsAt) - openedAt > 75 * 60_000 && <li>{t('bookings.nextReminder')}</li>}
-            <li>{t('bookings.nextArrive')}</li>
-            {/* Within the hour it can't be moved: its rule is under Cancel, below */}
-            {b.canMove && !withinHour && <li>{t('bookings.nextChange')}</li>}
-          </ol>
-        </Card>
+      {atTheDoor ? (
+        <SmallTicket booking={b} who={who} />
+      ) : (
+        <Ticket
+          booking={heldOver ? { ...b, startCode: null } : b}
+          who={who}
+          foot={
+            heldOver
+              ? t('bookings.heldOver', { time: timeIst(b.heldUntil) })
+              : b.status === 'IN_SERVICE'
+                ? t('bookings.statusInService')
+                : b.startCode
+                  ? t('bookings.arriveBy', { time: timeIst(b.heldUntil).replace(' ', '\u00a0') })
+                  : undefined
+          }
+        />
       )}
-
-      {/* A first booking's page: what it is for (once per account) */}
-      {b.status === 'CONFIRMED' && b.startCode && <Hint name="hint.booking">{t('guide.hintBooking')}</Hint>}
-      {b.status === 'CONFIRMED' && b.startCode && (
-        <Card className="flex flex-col items-center gap-2 text-center">
-          <p className="text-sm text-muted">{t('bookings.showCode')}</p>
-          <p aria-label={t('bookings.startCode', { code: b.startCode.split('').join(' ') })} className="font-mono text-5xl font-bold tracking-[0.3em]">
-            {b.startCode}
-          </p>
-          {!heldOver && <p className="text-sm text-muted">{t('bookings.arriveBy', { time: timeIst(b.heldUntil) })}</p>}
-          {heldOver ? (
-            // The time is over: what to do now, no longer "go as soon as you can"
-            <>
-              <p className="text-sm font-semibold">{t('bookings.heldOver', { time: timeIst(b.heldUntil) })}</p>
-              {salon.data?.phone && (
-                <a href={`tel:${salon.data.phone}`} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-brand px-5 font-semibold text-link">
-                  <LineIcon name="phone" size={18} />
-                  {t('cards.call')}
-                </a>
-              )}
-              <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
-                {t('bookings.bookAnotherTime')}
-              </Link>
-            </>
-          ) : b.canMove && !withinHour ? (
-            <Link to={`/bookings/${b.id}/move`} className="inline-flex min-h-11 items-center text-sm font-semibold text-link underline">
-              {t('bookings.runningLate')}
-            </Link>
-          ) : (
-            // Too late to move: what being late means here, and a person to tell
-            <p className="text-sm">{t('bookings.runningLateSoon', { time: timeIst(b.heldUntil) })}</p>
-          )}
-        </Card>
-      )}
-      {/* The way there, under the code (what they show when they arrive) */}
-      {(b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && (
-        <Card>
-          {/* In the chair already, or too late: the way there is no longer the main thing */}
-          <Directions name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} quiet={b.status === 'IN_SERVICE' || heldOver} />
-        </Card>
-      )}
-      {/* Marked missed, or cancelled by the salon: "this is wrong" right here, with what happened already written */}
-      {b.status === 'NO_SHOW' && (
-        <Banner tone="warn">
-          {t('bookings.missedByMistake')}{' '}
-          <Link
-            to={chatLink({ topic: 'BOOKING', booking: b.id, text: t('bookings.missedText', { no, when: dateTimeIst(b.startsAt), salon: b.salonName }) })}
-            className="font-semibold underline"
-          >
-            {t('bookings.tellUs')}
+      {b.status === 'CONFIRMED' && b.startCode && !heldOver && dateOfIst(b.startsAt) === todayIst(new Date(now)) && (
+        b.canMove && !withinHour ? (
+          <Link to={`/bookings/${b.id}/move`} className={`${TEXT_LINK} -my-1.5 self-center text-center text-sm`}>
+            {t('bookings.runningLate')}
           </Link>
-        </Banner>
+        ) : atTheDoor ? (
+          // The small ticket has no room for it: what being late means here
+          <p className="text-center text-sm text-muted">{t('bookings.runningLateSoon', { time: timeIst(b.heldUntil) })}</p>
+        ) : null
       )}
-      {/* Cancelled by the salon (not the salon taking back a missed mark: that is good news, nothing to do) */}
-      {b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b) && (
-        <div className="flex flex-col gap-2">
-          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
-            {t('bookings.bookAnotherTime')}
-          </Link>
-          <Link
-            to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id, text: t('bookings.salonCancelledText', { no, salon: b.salonName }) })}
-            className="py-1 text-center text-sm text-link underline"
-          >
-            {t('bookings.tellUsWhatHappened')}
-          </Link>
-        </div>
-      )}
-
+      {heldOver && !gone && bookAnother}
+      {ahead && <WayThere name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} phone={salon.data?.phone} quiet={quietWay} />}
       {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t(cameLate(b) ? 'bookings.cameLate' : 'bookings.missedTakenBack')}</Banner>}
       {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>
@@ -366,6 +312,23 @@ export function BookingDetail() {
         ))}
         {!walkIn && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
       </Card>
+
+      {(b.status === 'NO_SHOW' || (!walkIn && (b.status === 'CANCELLED_BY_CUSTOMER' || (b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b))))) && bookAnother}
+      {/* Marked missed, or cancelled by the salon: "this is wrong" right here, with what happened already written */}
+      {b.status === 'NO_SHOW' && (
+        <p className="text-center text-sm text-muted">
+          {t('bookings.missedByMistake')}{' '}
+          <Link to={chatLink({ topic: 'BOOKING', booking: b.id, text: t('bookings.missedText', { no, when: dateTimeIst(b.startsAt), salon: b.salonName }) })} className={TEXT_LINK}>
+            {t('page.tellUsChat')}
+          </Link>
+        </p>
+      )}
+      {/* (Not the salon taking back a missed mark: that is good news, nothing to do) */}
+      {b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b) && (
+        <Link to={chatLink({ topic: 'SALON_PROBLEM', booking: b.id, text: t('bookings.salonCancelledText', { no, salon: b.salonName }) })} className={`${TEXT_LINK} self-center text-center text-sm`}>
+          {t('bookings.tellUsWhatHappened')}
+        </Link>
+      )}
 
       {b.status === 'COMPLETED' && <RateVisit booking={b} focus={toRate} />}
       {/* After a finished visit, once: come-back reminders and offer messages, switched right here */}
@@ -417,11 +380,13 @@ export function BookingDetail() {
         </div>
       )}
 
-      <p className="text-center text-sm text-muted">
-        <Link to={`/salons/${b.salonId}`} className="underline">
-          {t('bookings.bookAgain', { salon: b.salonName })}
-        </Link>
-      </p>
+      {(ahead || b.status === 'COMPLETED' || missedTakenBack(b)) && (
+        <p className="text-center text-sm text-muted">
+          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-11 items-center underline">
+            {t('bookings.bookAgain', { salon: b.salonName })}
+          </Link>
+        </p>
+      )}
 
       <Sheet open={asking} title={t('bookings.cancelTitle')} onClose={() => setAsking(false)}>
         <div className="flex flex-col gap-4">
@@ -477,12 +442,28 @@ export function BookingDetail() {
             ›
           </span>
         </Link>
-      ) : (
-        <Link to={chatLink({ topic: 'BOOKING', booking: b.id })} className="py-2 text-center text-sm text-link underline">
-          {t('bookings.needHelp')}
+      ) : b.status !== 'NO_SHOW' && (
+        <Link to={chatLink({ topic: 'BOOKING', booking: b.id })} className={`${TEXT_LINK} -mt-3 gap-2 self-center`}>
+          <LineIcon name="chat" size={20} />
+          {t('page.tellUsChat')}
         </Link>
       )}
-      <CallUs about={walkIn ? t('bookings.helpAboutVisit', { salon: b.salonName }) : t('bookings.helpAbout', { no })} />
     </Page>
+  )
+}
+
+/** "You're booked!" once, with the day and the time, and read out. */
+function Booked({ when }: { when: string }) {
+  const t = useT()
+  return (
+    <div role="status" className="flex flex-col items-center gap-1 pt-2 pb-1 text-center">
+      <span aria-hidden className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-good text-brand-ink">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      </span>
+      <p className="font-display text-[1.375rem] leading-snug font-bold">{t('booking.bookedTitle')}</p>
+      <p className="text-muted">{t('booking.seeYou', { when })}</p>
+    </div>
   )
 }
