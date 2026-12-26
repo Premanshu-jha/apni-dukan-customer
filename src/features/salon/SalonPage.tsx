@@ -16,7 +16,8 @@ import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { OurWork } from './OurWork'
 import { SalonActions, SalonFacts } from './SalonFacts'
-import { PhotoViewer, SalonGallery } from './SalonGallery'
+import { MessageCardTop, PhotoBlock, photosOf } from './PhotoBlock'
+import { PhotoViewer } from './PhotoViewer'
 import { SalonSays } from './SalonSays'
 import { WhoWorks } from './WhoWorks'
 import { WomenStaff } from './WomenStaff'
@@ -191,7 +192,7 @@ export function SalonPage() {
 
   // The photos: front first, then the inside ones. A large one is `?photo=N` (1 based) and pushes a history entry, so
   // Back closes the photo and not the salon; closing with the X goes back that entry
-  const photos = [salon.data?.photoUrl, ...(salon.data?.insidePhotoUrls ?? [])].filter((u): u is string => Boolean(u))
+  const photos = salon.data ? photosOf(salon.data) : []
   const photoParam = Number(params.get('photo'))
   const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
   const location = useLocation()
@@ -388,19 +389,14 @@ export function SalonPage() {
         )
       )}
       <div className="-mx-4 first:-mt-3">
-        <SalonGallery
-          urls={photos}
-          name={s.name}
-          onOpen={openPhoto}
-          card={
-            drawn
-              ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, onOpen: openCard, own: drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined }
-              : undefined
-          }
-        />
+        {drawn ? (
+          <MessageCardTop slide={<span ref={slide} className="block"><Art card={drawn} /></span>} onOpen={openCard} own={drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined} />
+        ) : (
+          <PhotoBlock photos={photos} name={s.name} onOpen={openPhoto} />
+        )}
       </div>
       {viewing !== null && photos.length > 0 && (
-        <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
+        <PhotoViewer photos={photos} onRetry={() => void salon.refetch()} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
       )}
       <div className="flex flex-col gap-1">
         <h2 className="font-display text-[1.375rem] leading-tight font-bold break-words">{s.name}</h2>
@@ -492,6 +488,17 @@ export function SalonPage() {
       </section>
 
       <div className="mt-1 flex flex-col gap-5">
+      {/* Opened from a message, its card has the top alone: the photos come after the services */}
+      {drawn && photos.length > 0 && (
+        <section aria-labelledby="photos-title" className="flex flex-col gap-2">
+          <h2 id="photos-title" className="font-display text-lg leading-snug font-semibold">
+            {t('look.photos')}
+          </h2>
+          <div className="-mx-4">
+            <PhotoBlock photos={photos} name={s.name} onOpen={openPhoto} />
+          </div>
+        </section>
+      )}
       {(s.offerMessages ?? null) !== null && (
         <Card className="flex flex-col gap-2">
           <Switch
@@ -524,7 +531,7 @@ export function SalonPage() {
               }
         }
       />
-      <OurWork salonId={id} salon={s.name} photos={s.workPhotos ?? []} />
+      <OurWork salonId={id} salon={s.name} photos={s.workPhotos ?? []} onRetry={() => void salon.refetch()} />
       {s.hours.length > 0 && (
         <section aria-labelledby="hours-title" className="flex flex-col gap-2">
           <h2 id="hours-title" className="font-display text-lg leading-snug font-semibold">
@@ -610,7 +617,7 @@ function GreySalon() {
         {t('common.loading')}
       </span>
       <div aria-hidden className="flex flex-col gap-4">
-        <span className="-mx-4 -mt-3 block h-52 animate-pulse bg-raised motion-reduce:animate-none" />
+        <span className="-mx-4 -mt-3 block h-[240px] animate-pulse bg-raised motion-reduce:animate-none" />
         <span className={`${grey} h-7 w-3/4`} />
         <span className={`${grey} h-4 w-2/3`} />
         <span className={`${grey} h-4 w-5/6`} />

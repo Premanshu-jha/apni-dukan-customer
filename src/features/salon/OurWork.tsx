@@ -7,7 +7,7 @@ import { Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { ReportPhoto } from './ReportPhoto'
-import { PhotoViewer } from './SalonGallery'
+import { PhotoViewer } from './PhotoViewer'
 
 /** This many on the page, then "See all 12 photos". */
 const FIRST = 6
@@ -22,7 +22,7 @@ interface Opened {
  * "Our work": the salon's photos of its own work, each with its service. `?work=<photo>` is one of them large and `?all-work=1` all
  * of them, over the page, so the salon stays where it was underneath. A large one has "Something wrong with this photo?".
  */
-export function OurWork({ salonId, salon, photos }: { salonId: string; salon: string; photos: WorkPhoto[] }) {
+export function OurWork({ salonId, salon, photos, onRetry }: { salonId: string; salon: string; photos: WorkPhoto[]; /** Reads the salon again: links run out */ onRetry: () => void }) {
   const t = useT()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -92,7 +92,8 @@ export function OurWork({ salonId, salon, photos }: { salonId: string; salon: st
       )}
       {at >= 0 && (
         <PhotoViewer
-          urls={among.map((p) => (telling && !photos.some((x) => x.id === p.id) ? null : p.url))}
+          photos={among.map((p) => (telling && !photos.some((x) => x.id === p.id) ? null : { url: p.url, small: p.smallUrl }))}
+          onRetry={onRetry}
           name={name(among[at]) || salon}
           index={at}
           under={reporting}
