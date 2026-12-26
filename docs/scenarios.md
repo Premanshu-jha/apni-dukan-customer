@@ -1483,3 +1483,46 @@ CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/sc
 | KL3 | Home | A visit ahead | — | It stands first; "At home right now?" isn't asked | LT "Home with a visit ahead…" | OK-tested |
 | KL4 | Large text | Footer button, titles, times, hints | — | Inside the screen; the number whole; one row of times; "Got it" under the words | LT; barber.spec | OK-tested |
 | KL5 | Chat | Back pressed the moment it opens | — | The screen before, not the chat | RA "to the chat and back…" (40 of 40; 18 of 30 before) | OK-tested |
+
+## The way to the salon, and "I can't find the salon" — 2026-12-26 (backend #188; contract "piece 3a")
+
+API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking, `POST /bookings/{id}/cant-find`, `availability?moving` and `reschedule` while
+`canMoveLater`. Tests: `WY` = `e2e/way.spec.ts`; `CF` = `e2e/cant-find.spec.ts`; `NK` = `src/features/way/noKey.test.tsx`; `GM` = `src/lib/googleMap.test.ts`; `LO` = `src/features/bookings/lost.test.ts`; `PL` = `e2e/places.spec.ts`. The map is a stand-in in all of them.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| DW1 | Directions | The first tap ever | `allowed` false; `PUT` | One line about Google; before the yes no map, no question | WY "the first tap ever…" | OK-tested |
+| DW2 | Directions | "Only show the address"; next time; taken back under You | `PUT` false | Address and "Show the way"; the sheet doesn't come by itself again | WY '"Only show the address"…' | OK-tested |
+| DW3 | Directions | The yes can't be saved; taken back on another phone | network; 409 DIRECTIONS_YES_NEEDED | Said in the sheet, nothing sent; asked again | WY "a yes that can't be saved…" | OK-tested |
+| DW4 | Directions | Under 1 km; further | `mode` | "about 6 min walking" / "by two-wheeler", "Google Maps" beside it, both warnings in view, logo and terms uncovered | WY "walking…", "further away…" | OK-tested |
+| DW5 | Directions | Moving; over 200 m off; the new way doesn't come | `POST /directions` once a tap | The dot moves, no new question; "Draw the way again"; the old way stays and it is said | WY "further away…" | OK-tested |
+| DW6 | Directions | Limit, off, no way, over 100 km | 429, 503, 409 | Address, how far, which way, Copy; no Try again that can't help | WY "DIRECTIONS_LIMIT…", "…OFF…", "NO_ROUTE…" | OK-tested |
+| DW7 | Directions | Google or our server can't answer now | 503 | The same with Try again | WY "DIRECTIONS_UNAVAILABLE…" | OK-tested |
+| DW8 | Directions | The map doesn't load; no answer in 20 s; refused key | — | The same; no paid question for a way; Try again only when it can help; never Google's error box | WY "the map doesn't load…", "Google refuses…"; GM | OK-tested |
+| DW9 | Directions | No key in the build | — | The same without the sheet and without any call; no switch under You | NK | OK-tested |
+| DW10 | Directions | Offline when it opens; later | — | Address and how far, and the way by itself once back; later: the way stays, "You're offline." | WY "offline…" | OK-tested |
+| DW11 | Directions | Location off; allowed meanwhile; not found | — | The salon on the map, "Turn on" (or the steps); then the way | WY "location off…" | OK-tested; not found: by reading |
+| DW12 | Directions | A rough location | — | Waited for up to 5 s, then the way with "Your location isn't exact." | WY "a rough location…" | OK-tested |
+| DW13 | Directions | Under 50 m; away again | none | The board's photo, or in words; the way comes when they walk off | WY "at the door…" | OK-tested |
+| DW14 | Directions | Slow | — | Address and number at once, grey in the map's place | WY "slow…" | OK-tested |
+| DW15 | Directions | Cancelled on the way | `status` | Said on top, with the booking | WY "from a booking…" | OK-tested |
+| DW16 | Directions | What is kept | — | Nothing of the way or the place on the phone; Google hears no page address | WY "nothing of the way…", "the first tap…" | OK-tested |
+| DW17 | Many at once | Two taps, in and out | 10 an hour, 30 a day each | One question each time it opens; past it DW6 | WY; by reading | OK-tested |
+| DW18 | Saved places | Google's map: drag, tap, arrow keys, + and − | — | As before | PL; PinMap.test | OK-tested |
+| DW19 | Saved places | No key, or it doesn't load | — | "The map couldn't load. Your pin is kept and can be saved."; it is saved | NK "a saved place…" | OK-tested; INCONVENIENCE: the pin can't be corrected by hand then |
+| DW20 | Everything | A real key on a real phone | — | `docs/map-phone-test.md` | — | GAP until a key exists |
+| CF1 | Can't find | Before the last half hour; it begins while the page is open | `sendFrom` | Nothing; then the button | CF "not before…"; LO | OK-tested |
+| CF2 | Can't find | Tapped twice; seen; coming out | `SENT`, `SEEN`, `COMING_OUT` | One message; each answer in the same place, the same height; the focus stays there | CF "sent once…" | OK-tested |
+| CF3 | Can't find | "I'll call you"; 3 minutes later nobody | `WILL_CALL`, `answeredAt` | "Keep your phone near."; then the number to copy, no call button | CF "an answer comes…", "three minutes after…" | OK-tested |
+| CF4 | Can't find | 3 minutes, no answer; sent again; a late answer | `NO_ANSWER`, `canSendAgain` | Landmark, number, address, later time, send again once; the answer replaces it | CF "no answer: landmark…" | OK-tested |
+| CF5 | Can't find | The protected miss used before | `wontCount` false | "…it counts as missed." | CF "no answer, with…" | OK-tested |
+| CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Only later times; once; otherwise as before | CF "to a later time…", "an ordinary booking…" | OK-tested |
+| CF7 | Can't find | Cancelling meanwhile | `lateCancelFrom` = start | "Cancelling now won't count as a late cancel…" | CF "cancelling…" | OK-tested |
+| CF8 | Can't find | No internet; the answer got lost | network | "Not sent. Check your internet.", never "Sent"; the booking is read again | CF "no internet…", "sent, but…" | OK-tested |
+| CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | LO; by reading | OK-untested (the first half) |
+| CF10 | Can't find | Started, cancelled, moved meanwhile | 409 CHANGED | The booking is read again; the box is gone | CF "cancelled by the salon…" | OK-tested |
+| CF11 | Can't find | The kept time over; marked missed | `ENDED`, `wontCount` | Doesn't count (and "Missed" isn't said), or counts with the chat | CF "the kept time over…" | OK-tested |
+| CF12 | Can't find | On Home; on the map's screen | — | The same box, followed there too | CF "on Home…", "beside the map…" | OK-tested |
+| CF13 | Can't find | No number; an older backend; a walk-in | `null` | Nothing empty; no box | CF "a salon without…"; LO | OK-tested |
+| CF14 | Both | 360 px, 130%, six languages, long names | — | Nothing runs off or is cut | WY, CF "te: …" | OK-tested |
+| SV3 | Saved | No photo | — | The first letters 12 px left of the heart, at 130% too | saved.spec "a saved salon without a photo…" | OK-tested |

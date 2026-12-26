@@ -25,7 +25,7 @@ npm run dev                    # http://localhost:5173
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
 | `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
 | `VITE_SUPPORT_EMAIL` | The support address behind "Email us" on Help. Default `support@clozest.in` | `support@clozest.in` |
-| `VITE_MAP_TILES` | Map tiles for a saved place's pin. Default OpenStreetMap's, fine for low traffic (see its tile policy) | empty |
+| `VITE_GOOGLE_MAPS_KEY` | Google's key for the map (Maps JavaScript API; public, limited at Google to our address, this API and a daily quota). Empty: no map anywhere, the CSP opens nothing for it; the way to a salon is its address, distance and direction, and a place is saved without a map | empty |
 
 All are public values baked into the page at build time. No secret ever goes in this app.
 
@@ -90,6 +90,7 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
 | `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then where they are looking (one line, "Change"), search, price tabs and every salon of the city, nearest first | `GET salons/list?lat&lng[&q&qKind&group&stayInGroup&category&womenStaff&cursor]`, `salons/list/count`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
 | `/salons/:id` | Salon: all its photos at once (outside, at most three inside; one large with `?photo=`), rating, price group, kind, brand, Directions, Share and Save, women staff, offers (and its offer-messages switch once visited), services to tick (with offer prices), what the salon says, who works there, its work (`?all-work=1`, one large with `?work=`, and "Something wrong with this photo?"), opening hours, address, landmark and number; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages`, `POST salons/{id}/work-photos/{photoId}/reports` |
+| `/salons/:id/way`, `/bookings/:id/way` | The way there on Google's map; without it address, distance and direction. From a booking also "I can't find the salon" | `GET`/`PUT me/directions`, `POST directions`; `POST bookings/{id}/cant-find` |
 | `/saved` | Saved salons, the last saved first: book, take off and Undo, 30 at a time | `GET me/saved-salons`, `PUT`/`DELETE me/saved-salons/{id}` |
 | `/stopped-salons` | Salons whose messages are stopped, with Start again | `GET me/stopped-salons`, `PUT salons/{id}/messages` |
 | `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services, or the only one is a woman), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services[&date]` (`date` only with the list's "Women staff" on), `GET salons/{id}/availability?services&date[&staffId]` |
@@ -364,8 +365,8 @@ there is none (also takes an earlier one back). What was typed is kept in memory
 - **Saved places** (`/places`, also Profile → Saved addresses): Home, Work and others with a name, up to 10, kept on
   the backend (`/api/v1/me/places`). Each is set like a salon's address in the partner app: the four fields typed,
   then "Find on map", or "Use current location" (the pin at the GPS point, empty fields filled from the address
-  there); then the pin is dragged (or the map tapped) onto the building. The map is Leaflet with OpenStreetMap tiles
-  (`VITE_MAP_TILES`).
+  there); then the pin is dragged (or the map tapped) onto the building. The map is Google's
+  (`components/PinMap.tsx`), loaded once there is a pin; without a key, or when it doesn't load, the place is saved from the location or the address.
 - Picking a place keeps a copy of it on the phone (`ad.chosenPlace`) and Home's line says "Home, Flat 4B, …". Home
   reads the saved list and follows a change to the picked place, or goes back to the current location when it was
   deleted (here or on another phone). Signing out forgets both.
@@ -477,9 +478,31 @@ of this as the server does, including `UNKNOWN_FIELD` for any field the contract
   free time. The next free time comes from the list's card, so it is missing when the page was opened from a link. What the backend doesn't tell yet (work photos, public profile, landmark, who works here, women staff) isn't shown.
 - **Directions, Share and Save** are three equal buttons. The first services are on the first screen; a list of more than 7 starts
   with 6 and "See all".
-- **The way there** (`bookings/Directions.tsx`): Get directions opens the route in Google Maps for now; the address and the salon's
+- **The way there** (`bookings/Directions.tsx`): Get directions opens the way inside the app (below); the address and the salon's
   number (only while it shows one) are text with copy buttons.
 - **A booking is a ticket** (`bookings/Ticket.tsx`): the time, the salon, who and the code; one row in the last half hour and on Home.
+
+### The way to the salon (`features/way`)
+
+- **What it shows:** Google's map (`components/RouteMap.tsx`) with the salon, the person's own dot and one way; Google's distance and time in the same
+  card with "Google Maps" beside them; "Riding? Stop before you look at the map.", our warning and Google's own; the address, landmark and
+  number. No turns, no voice, no choice of ways. Under 50 m: the front photo, "Look for this board."
+- **The yes to Google** (`GET`/`PUT me/directions`, kept with the account): one line in a sheet at the first tap. "Only show the address" is
+  remembered on the phone; afterwards "Show the way" opens the sheet. The switch under You takes it back. Before the yes nothing goes to Google.
+- **Paid calls:** the map's script loads only when a map opens (`lib/googleMap.ts`); the way is asked once each time the screen opens
+  (`useTheWay.ts`), after the map has loaded and the phone is sure to 100 m (or 5 s later), and again only on a tap. The dot moves without asking.
+- **In memory only:** the way, its time and distance, and the phone's place; nothing in storage, the query cache or a log.
+- **Without a map** (no key, script not loaded, key refused, limit, no way, offline): address, "1.2 km, north-east" (our own sum), Copy address, and
+  Try again only where it can help. Offline when it opened: the way comes by itself once back.
+- **Google hears** our site's address, never the page's (`auth_referrer_policy=origin`). Shops on the map can't be tapped, so nothing but Google's own logo leads out.
+- **The map isn't tried with a real key yet:** `docs/map-phone-test.md` has the steps.
+
+### "I can't find the salon" (`bookings/lost.ts`, `LostCard.tsx`)
+
+One box, always under the ticket (on the booking and on Home) or under the map's warnings, from 30 minutes before until the kept time ends. The server
+decides every state (`cantFind` on a booking); the phone's clock only shows and hides the button. Asked for every 10 seconds once something was sent.
+"Sent" is said only when the server has it. Nobody answered in 3 minutes: landmark, number, a later time (once, also after the start), send again (once), and whether
+a miss would count. A change of state never moves what stands under the box, unless there is more to say.
 
 ### Continue with Google, on the email step (round 2026-12)
 
@@ -594,7 +617,7 @@ What a customer sees (`src/features/cards`, the salon's page and Messages), when
   [screen update](#app-updates-screen-updates-and-the-update-prompt), which phones pick up. A change to the app's native
   part needs a newer APK.
 
-Build settings (`VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_MAP_TILES`, `PHOTO_ORIGIN` and the others) are
+Build settings (`VITE_API_URL`, `VITE_TURNSTILE_SITE_KEY`, `VITE_GOOGLE_MAPS_KEY`, `PHOTO_ORIGIN` and the others) are
 GitHub Actions variables and secrets, read at build time. The backend's `CORS_ALLOWED_ORIGINS` lists the app's address,
 `https://app.clozest.in`.
 
@@ -608,7 +631,7 @@ job starts Caddy with it. `railway.json` is left over from the deleted service; 
 
 | Header | Value |
 | --- | --- |
-| `Content-Security-Policy` | `default-src 'self'`; scripts from the site (plus `https://challenges.cloudflare.com` when the Turnstile key is set, also its frame); API calls only to `VITE_API_URL`; images from the site, `data:`, `blob:`, `PHOTO_ORIGIN` and the map tiles (`VITE_MAP_TILES`); styles allow inline (the map's pin and the Turnstile widget); no plugins; `frame-ancestors 'none'` (never inside another site's frame) |
+| `Content-Security-Policy` | `default-src 'self'`; scripts from the site (plus `https://challenges.cloudflare.com` when the Turnstile key is set, also its frame); API calls only to `VITE_API_URL`; images from the site, `data:`, `blob:` and `PHOTO_ORIGIN`; with `VITE_GOOGLE_MAPS_KEY` also Google's map (script `maps.googleapis.com`; pictures, calls and frames from its hosts; its fonts; workers from `blob:`), never inline or evaluated scripts; styles allow inline (the map and the Turnstile widget); no plugins; `frame-ancestors 'none'` (never inside another site's frame) |
 | `Strict-Transport-Security` | `max-age=63072000; includeSubDomains` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `X-Content-Type-Options` | `nosniff` |
@@ -946,6 +969,10 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Contact** has our number, email and hours as text to copy; Help is the chat first.
 - **Removed:** "Featured nearby" ads in full, links and Call on salon cards, Share and Copy location, every Call and WhatsApp
   button, the place chips on Home, the field team's level (Premium, City Brand).
+- **Directions inside the app**, on Google's map, with address, distance and direction when there is no map. No Google Maps link is left. OpenStreetMap is gone.
+- **"I can't find the salon"**: one tap at the door, the salon's answer in the same place, and what to do when nobody answers.
+- **You:** "Show the way on Google's map", to take the yes back.
+- Saved salons: a salon without a photo keeps its first letters beside the heart.
 - **The salon's profile:** all its photos at once and each one large; what it says, what it is known for, good to know, women staff, who
   works there, its work, landmark and number (as text). **A work photo can be reported.**
 - **Women staff in Pick a time**, for whoever filtered by it. **Rating** asks "Did you pay more?" (only Clozest sees it).
