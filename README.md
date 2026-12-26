@@ -979,6 +979,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **After QA and security (Sneha, Nikhil), and the server's last fixes:**
+  - With "Women staff" on, or when moving a booking with a woman, a list of people that can't be read is said, with Try again. No times and nobody chosen until she says who;
+    "Anyone" always says "May be a man or a woman", on Confirm too. "Anyone" tapped where no woman was told of now works (it did nothing).
+  - "I can't find the salon" and the salon's answer stay on Home and the booking while the salon's change of person waits for an answer.
+  - Moving late says beforehand that a cancel afterwards counts as late. Cancel terms come from the server's `lateCancelFrom` alone.
+  - Where somebody is stands in web addresses to about 100 m only (`round3`): the list, its count, Saved salons, "Ask us to add a salon".
+  - Directions: a yes taken back on another phone asks once, not without end; the way is asked for only once Google has drawn the map.
+  - A day's limit is said in the server's words, never as "wait a minute". With hundreds of cards a typed letter draws none again.
+  - `releaseGate.test.ts` fails when a test step in CI says anything but its command (`|| true`, its own `if`, another shell).
 - **Last round before the final reviews:** after booking the arrow stays right after Directions, and the phone's Back meets the salon
   once; at the door, large text puts the code under the time; My bookings says when it is offline; quick typing needs one Back; a missed
   booking given away on the salon's word never says "Missed". Lakshmi's (AI reviewer) corrected Hindi, Telugu, Tamil, Kannada and Marathi.

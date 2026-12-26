@@ -10,6 +10,8 @@ public by nature; never the server's route key). The backend has its own key and
 1. **It loads.** Open a salon, Directions, "Show the way". The map comes, dark, with your dot, the salon's pin and the line. *If the
    address comes instead with "Couldn't draw the way.", the key's website limit may not work inside the app: note it, take only that limit off,
    try again. Google says such limits are not reliable in apps like ours.*
+1b. **A wrong key sends nothing.** In a test build with a made-up key: Directions shows the address, and the server's log has no `POST /directions`. The
+   app waits for the map's `tilesloaded` before it asks. *Not proven: that Google never sends `tilesloaded` before it refuses a key.*
 2. **Nothing is blocked.** With the phone on a computer, `chrome://inspect`, Console: no "Content Security Policy" line, no Google error
    (`RefererNotAllowedMapError`, `ApiNotActivatedMapError`, `BillingNotEnabledMapError`). A blocked host goes into `security-headers.ts`.
 3. **Google's name and logo.** The logo (bottom left) and the terms (bottom right) are whole; our round button covers neither; "Google Maps" stands above the

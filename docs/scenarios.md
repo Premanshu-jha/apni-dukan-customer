@@ -638,7 +638,7 @@ The Play Store app only (`isApp()`); the website never asks (`UD` row 640). Back
 | 636 | CI | A PR changes the app's native files (Java, manifest, res, Gradle, capacitor.config.ts) or a native plugin's major/minor version (any package with Android code) without raising `android/native-level`, or lowers it | — | The `android` job fails, naming what changed | — | `check-native-level.mjs` run by hand on a throwaway branch (both failures, and the pass on this branch) | OK-untested |
 | 637 | CI | A merge to `main`, every other job passed | `POST /app-releases/customer`, PUT, publish → `LIVE` | The `send-screens` job signs and sends the screens the `android` job built; phones get them at their next start | AR `ciSendsARelease…` | RS (local fake backend); unit releaseGate | OK-tested |
 | 638 | CI | The secrets aren't set (token, signing key) | — | The step says so and sends nothing; the build stays green | — | RS (by reading) | OK-untested |
-| 638a | CI | A merge to `main` while a test, the lint, the headers, the secrets scan or the build fails, is cancelled or is skipped | Nothing is asked of the backend | `send-screens` is skipped: phones keep the screens they have. "Re-run failed jobs", once green, sends them | — | unit releaseGate "waits for every other job…" (reads ci.yml) | OK-tested |
+| 638a | CI | A merge to `main` while a test, the lint, the headers, the secrets scan or the build fails, is cancelled or is skipped | Nothing is asked of the backend | `send-screens` is skipped: phones keep the screens they have. "Re-run failed jobs", once green, sends them | — | unit releaseGate "waits for every other job…", "every test step runs just its command…" (reads ci.yml; `|| true`, an own `if` or another shell fail it) | OK-tested |
 | 638b | CI | A pull request | — | The test APK as before, whether the tests pass or not; `send-screens` goes through all but its last step, once everything else passed | — | unit releaseGate "sends only after a push to main…"; the PR's own run | OK-tested |
 | 639 | CI | Signing would rewrite `capacitor.config.ts` | — | Signing runs in a work folder on a throwaway config; the repo's file is untouched | — | RS (checked by hand) | OK-untested |
 | 640 | Website | Any page on the website | never asked | Nothing changes (service worker and "New version — Reload" as before) | — | UD "does nothing on the website" | OK-tested |
@@ -1418,13 +1418,13 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 | CL26 | Place | Changed on the places screen | — | "Showing salons near Work" once, floating; kept after a reload and in other tabs | places.spec; obvious-help.spec "another tab…" | OK-tested |
 | CL27 | Place | A long address | — | One line with "Change" whole; read out in full | CLe "Change place…"; busy.spec; real-walk.spec | OK-tested |
 | CL28 | Place | "Find my location again" | — | First on the places screen; says it looked, also at the same place | real-walk.spec | OK-tested |
-| CL29 | Salon page | Facts, three buttons, services in the first view | `GET /salons/{id}` | Rating, price group (tap: what it means), kind, open till, distance, next free; Directions, Share, Save. The next free time only when it was opened from the list. A long price list starts with 6 | saved, ratings, service-icons, part-b-review specs; pictures at 360 | OK-tested |
+| CL29 | Salon page | Facts, three buttons, services in the first view | `GET /salons/{id}` | Rating, price group (tap: what it means), kind, open till, distance, next free; Directions, Share, Save. The next free time also from a link (SP21). A long price list starts with 6 | saved, ratings, service-icons, part-b-review specs; pictures at 360 | OK-tested |
 | CL30 | Before location is allowed; About | — | — | "…to show the salons nearest you": no "within 2 km" any more | signup-and-book; legal.test | OK-tested |
 | CL31 | Pick a time | Nothing chosen | — | "Choose a time.", never a grey button | barber.spec; earlier-slot.spec | OK-tested |
 | CL32 | Salon page | The profile | see SP1 to SP22 below | — | profile.spec | OK-tested |
-| TW1 | Booking | Coming up, another day | — | A ticket: time, day, salon, who, the code; the address, large on a tap | WT "another day…" | OK-tested |
+| TW1 | Booking | Coming up, another day | — | A ticket: time, day, salon, who, the code; "Arrive by" the start and 10 minutes; the address, large on a tap | WT "another day…"; the time: WT "on the day…" | OK-tested |
 | TW2 | Booking, salon page | The salon's number | `phone` only while the salon shows it | As text, with Copy number; no Call | WT "no number…"; cards-screens "…number as text" | OK-tested |
-| TW3 | Booking | On the day; the last half hour | — | "Running late?"; then one row with the code; follows the clock while open | WT "on the day…" | OK-tested |
+| TW3 | Booking | On the day; the last half hour | — | "Running late?"; then one row with the code; follows the clock while open | WT "on the day…" (with the times themselves) | OK-tested |
 | TW4 | Booking | The kept time is over | `heldUntil` | No code; "Book another time" | WT "on the day…"; real-walk.spec | OK-tested |
 | TW5 | Booking | Missed, came late, done, cancelled | `status` | A word on the ticket, no code and no way there; only a missed one is red | WT "missed…"; obvious-help "came late…" | OK-tested |
 | TW6 | Booking | Offline | — | Stays, with when it was read | WT "offline…" | OK-tested |
@@ -1459,15 +1459,15 @@ CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/sc
 | SP13 | Photo report | No internet; Back or Escape | — | "Not sent. Try again.", the choice stays; the sheet closes, then the photo, nothing sent | PR "a report without internet…", "Escape…" | OK-tested |
 | SP14 | Photo report | An eleventh today; the photo gone meanwhile | 429; 404 PHOTO_NOT_FOUND | The chat for the rest; "This photo isn't on the page any more.", and it leaves | PR "ten reports today…" | OK-tested |
 | SP15 | Photo report | Two people at once, two taps | one report a person and photo | The button is busy while it is sent; the server answers `already` | by reading | OK-untested |
-| SP16 | Pick a time | "Women staff" on in the list | `date`, `freeThatDay`, `woman` | Women first, the first one free chosen, Anyone "May be a man or a woman"; she is booked | PR 'came with "Women staff" on…' | OK-tested |
+| SP16 | Pick a time | "Women staff" on in the list | `date`, `freeThatDay`, `woman` | Women first, the first one free chosen, Anyone "May be a man or a woman"; she is booked | PR 'came with "Women staff" on…'; the list not to be read: QA1 | OK-tested |
 | SP17 | Pick a time | She is full that day | `freeThatDay` | Another free woman, then her next day, then anyone; "Anyone" tapped stays | PR "she is full that day…" | OK-tested |
-| SP18 | Pick a time | No woman told of for the service | — | Said; nobody chosen, no times until they say who | PR "no woman told of…" | OK-tested |
+| SP18 | Pick a time | No woman told of for the service | — | Said; nobody chosen, no times until they say who | PR "no woman told of…" (2: "Anyone" tapped there did nothing before); the list not to be read: QA1 | OK-tested |
 | SP19 | Pick a time | Only one woman does it | `choose` true, one person | She stands alone, chosen; full: her next day, never "anyone" | PR "only one woman…"; onlyWoman.test | OK-tested |
 | SP19a | Pick a time | Somebody chosen before can't do it, and only one woman can | — | "Ravi can't do this here now. Lakshmi can." | PR "chosen before, and only one woman…" | OK-tested |
 | SP20 | Booking | Its number and landmark; a change's answer without them | `publicPhone`, `landmark` null after a change | Both as text, kept | PR "a booking has the salon's number…" | OK-tested |
 | SP21 | Salon page | Next free, by a link | `load` | Shown; not while it takes no bookings | PR "the next free time stands…" | OK-tested |
 | SP22 | Salon page | Long names, 360 px, 130%, six languages | — | Nothing runs off or is cut | PR "long names…" | OK-tested |
-| PB1 | Photos | None, 1 to 4, more than the server should send | `photoUrl`, `insidePhotoUrls` | The initials; one block of 240 px with all of them; the first three inside | PH "none to seven photos…" | OK-tested |
+| PB1 | Photos | None, 1 to 4, more than the server should send | `photoUrl`, `insidePhotoUrls` | The initials; one block of 240 px with all of them; the first three inside, also in the large view's number | PH "none to seven photos…", "more inside photos…" | OK-tested |
 | PB2 | Photos | One tapped; X, Back, Escape; arrows; swipe | — | Large and whole; back to the same place; no arrow past the ends | PH "all the photos at once…", "the large view…" | OK-tested |
 | PB3 | Photos | Slow data | small copies | Small copies on the page, a big one only when opened | PH "small copies…" | OK-tested |
 | PB4 | Photos | They don't load, or the links ran out | — | Their places stay; "Couldn't load this photo." and Try again reads the salon again | PH "photos that don't load…" | OK-tested |
@@ -1493,12 +1493,12 @@ API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking
 |---|---|---|---|---|---|---|
 | DW1 | Directions | The first tap ever | `allowed` false; `PUT` | One line about Google; before the yes no map, no question | WY "the first tap ever…" | OK-tested |
 | DW2 | Directions | "Only show the address"; next time; taken back under You | `PUT` false | Address and "Show the way"; the sheet doesn't come by itself again | WY '"Only show the address"…' | OK-tested |
-| DW3 | Directions | The yes can't be saved; taken back on another phone | network; 409 DIRECTIONS_YES_NEEDED | Said in the sheet, nothing sent; asked again | WY "a yes that can't be saved…" | OK-tested |
+| DW3 | Directions | The yes can't be saved; taken back on another phone | network; 409 DIRECTIONS_YES_NEEDED | Said in the sheet, nothing sent. Taken back: one question, the sheet, and one more after a new yes, also when reading the yes is slow or fails | WY "a yes that can't be saved…", "the yes was taken back…" (2) | OK-tested |
 | DW4 | Directions | Under 1 km; further | `mode` | "about 6 min walking" / "by two-wheeler", "Google Maps" beside it, both warnings in view, logo and terms uncovered | WY "walking…", "further away…" | OK-tested |
 | DW5 | Directions | Moving; over 200 m off; the new way doesn't come | `POST /directions` once a tap | The dot moves, no new question; "Draw the way again"; the old way stays and it is said | WY "further away…" | OK-tested |
 | DW6 | Directions | Limit, off, no way, over 100 km | 429, 503, 409 | Address, how far, which way, Copy; no Try again that can't help | WY "DIRECTIONS_LIMIT…", "…OFF…", "NO_ROUTE…" | OK-tested |
 | DW7 | Directions | Google or our server can't answer now | 503 | The same with Try again | WY "DIRECTIONS_UNAVAILABLE…" | OK-tested |
-| DW8 | Directions | The map doesn't load; no answer in 20 s; refused key | — | The same; no paid question for a way; Try again only when it can help; never Google's error box | WY "the map doesn't load…", "Google refuses…"; GM | OK-tested |
+| DW8 | Directions | The map doesn't load; no answer in 20 s; refused key | — | The same; the map is drawn before the way is asked for, so a refused key or a map never drawn sends no place and pays for no way; Try again only when it can help; never Google's error box | WY "the map doesn't load…", "Google refuses…", "a map that is never drawn…"; GM | OK-tested |
 | DW9 | Directions | No key in the build | — | The same without the sheet and without any call; no switch under You | NK | OK-tested |
 | DW10 | Directions | Offline when it opens; later | — | Address and how far, and the way by itself once back; later: the way stays, "You're offline." | WY "offline…" | OK-tested |
 | DW11 | Directions | Location off; allowed meanwhile; not found | — | The salon on the map, "Turn on" (or the steps); then the way | WY "location off…" | OK-tested; not found: by reading |
@@ -1507,22 +1507,22 @@ API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking
 | DW14 | Directions | Slow | — | Address and number at once, grey in the map's place | WY "slow…" | OK-tested |
 | DW15 | Directions | Cancelled on the way | `status` | Said on top, with the booking | WY "from a booking…" | OK-tested |
 | DW16 | Directions | What is kept | — | Nothing of the way or the place on the phone; Google hears no page address | WY "nothing of the way…", "the first tap…" | OK-tested |
-| DW17 | Many at once | Two taps, in and out | 10 an hour, 30 a day each | One question each time it opens; past it DW6 | WY; by reading | OK-tested |
+| DW17 | Many at once | Two taps, in and out | 10 a day each; half of everybody's kept for who has a booking there today | One question each time it opens; past it DW6 | WY; by reading | OK-tested |
 | DW18 | Saved places | Google's map: drag, tap, arrow keys, + and − | — | As before | PL; PinMap.test | OK-tested |
 | DW19 | Saved places | No key, or it doesn't load | — | "The map couldn't load. Your pin is kept and can be saved."; it is saved | NK "a saved place…" | OK-tested; INCONVENIENCE: the pin can't be corrected by hand then |
 | DW20 | Everything | A real key on a real phone | — | `docs/map-phone-test.md` | — | GAP until a key exists |
-| CF1 | Can't find | Before the last half hour; it begins while the page is open | `sendFrom` | Nothing; then the button | CF "not before…"; LO | OK-tested |
+| CF1 | Can't find | Before the last half hour; it begins while the page is open | `sendFrom` | Nothing; then the button, "kept until" the start and 10 minutes | CF "not before…", "\"kept until\" is 10 minutes…"; LO | OK-tested |
 | CF2 | Can't find | Tapped twice; seen; coming out | `SENT`, `SEEN`, `COMING_OUT` | One message; each answer in the same place, the same height (one line more with wide letters); the focus stays there | CF "sent once…" | OK-tested |
 | CF3 | Can't find | "I'll call you"; 3 minutes later nobody | `WILL_CALL`, `answeredAt` | "Keep your phone near."; then the number to copy, no call button | CF "an answer comes…", "three minutes after…" | OK-tested |
 | CF4 | Can't find | 3 minutes, no answer; sent again; a late answer | `NO_ANSWER`, `canSendAgain` | Landmark, number, address, later time, send again once (the later time stays); the answer replaces it | CF "no answer: landmark…" | OK-tested |
 | CF5 | Can't find | The protected miss used before | `wontCount` false | "…it counts as missed." | CF "no answer, with…" | OK-tested |
-| CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Only later times; once; otherwise as before | CF "to a later time…", "an ordinary booking…" | OK-tested |
+| CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Said before: "You can move it once. If you cancel after that, it counts as a late cancel." (the second sentence not while the one free time is there); only later times; once | CF "to a later time…", "an ordinary booking…", "moved late…" (2) | OK-tested |
 | CF7 | Can't find | Cancelling meanwhile | `lateCancelFrom` = start | "Cancelling now won't count as a late cancel…" | CF "cancelling…" | OK-tested |
 | CF8 | Can't find | No internet; the answer got lost | network | Offline: "Not sent. Check your internet.", never "Sent". Lost: the booking is read; not readable: "we don't know" | CF "no internet…", "sent, but…" | OK-tested |
 | CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | CF "sent, then no internet…"; LO | OK-tested |
 | CF10 | Can't find | Started, cancelled, moved meanwhile | 409 CHANGED | The booking is read again; the box is gone | CF "cancelled by the salon…" | OK-tested |
 | CF11 | Can't find | The kept time over; marked missed | `ENDED`, `wontCount` | Doesn't count (and "Missed" isn't said), or counts with the chat | CF "the kept time over…" | OK-tested |
-| CF12 | Can't find | On Home; on the map's screen | — | The same box, followed there too | CF "on Home…", "beside the map…" | OK-tested |
+| CF12 | Can't find | On Home; on the map's screen | — | The same box, followed there too, also while the salon's change of person waits (QA3) | CF "on Home…", "beside the map…" | OK-tested |
 | CF13 | Can't find | No number; an older backend; a walk-in | `null` | Nothing empty; no box | CF "a salon without…"; LO | OK-tested |
 | CF14 | Both | 360 px, 130%, six languages, long names | — | Nothing runs off or is cut | WY, CF "te: …" | OK-tested |
 | SV3 | Saved | No photo | — | The first letters 12 px left of the heart, at 130% too | saved.spec "a saved salon without a photo…" | OK-tested |
@@ -1567,9 +1567,32 @@ Tests: `LR` = `e2e/last-round.spec.ts`. Backend piece 3b is read at e7fc0c5f.
 | LR2 | At the door | 320 and 360 px at 130% | — | The time is clear of the code: the code goes under it where they don't fit | LR "R2…" | OK-tested |
 | LR3 | My bookings | Offline with the list on screen | — | "You're offline. This is from …" on Upcoming and Past | LR "R3…" | OK-tested |
 | LR4 | Home | Typed, deleted and typed again quickly | — | One Back clears, the next leaves | LR "R4…" | OK-tested |
-| LR5 | Booking | Missed after the salon's word, nothing ever sent | `salonSaysYes`, `cantFind.wontCount` false (the server says true only where something was sent; the contract says true) | "This doesn't count as missed." | LR "missed after…" | OK-tested on the fake; the backend's difference is reported |
+| LR5 | Booking | Missed after the salon's word, nothing ever sent | `salonSaysYes`, `cantFind.wontCount` true, also with nothing sent (an older server: false) | "This doesn't count as missed." | LR "missed after…" | OK-tested on the fake, both answers |
 | LR6 | Move | She chose a woman and nobody who may serve her does the service | 409 `BARBER_NOT_AVAILABLE` | The server's sentence | LR "piece 3b: nobody…" (the fake) | OK-tested on the fake |
 | LR7 | Booking | Given to a man on the salon's word, then moved with a woman | `salonSaysYes` false again | The question goes | LR "piece 3b: given to a man…" | OK-tested on the fake |
 | LR8 | List, salon | A "from" price, six languages, 320 and 360 px, 100% and 130% | — | "from" is one text with its price: the same size and weight; nothing covers it | LR "… \"from\" is as large…" (already so before this round) | OK-tested |
 | LR9 | List | The one-a-minute limit on the salon list | 429 `TOO_MANY_REQUESTS` | "Too many salons at once. …" (unchanged: the limit counts list pages read, not salons opened) | city-list | OK-tested |
 
+## After QA and security (Sneha, Nikhil), and the server's last fixes — 2026-12-26
+
+Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` = `e2e/ux-review.spec.ts`, `CF` = `e2e/cant-find.spec.ts`, `CLe` = `e2e/city-list.spec.ts`,
+`WY` = `e2e/way.spec.ts`, `LC` = `src/features/bookings/lateCancel.test.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| QA1 | Pick a time | "Women staff" on and who works there can't be read: too many today, too many a minute, the connection lost | 429, network | "We couldn't read who works here." with Try again; "Anyone: May be a man or a woman", not chosen; no times until she says who or it is read. Confirm says once more who "Anyone" may be | QP "\"Women staff\" on and who works there…" (3), "who works there can't be read and she says…", "a time picked with anyone…" | OK-tested |
+| QA1a | Pick a time | The woman chosen is refused and the list can't be read again | 409 BARBER_NOT_AVAILABLE, 429 | Asked once, never without end; nobody else in silence | QP "she can't be booked any more and the list…" | OK-tested |
+| QA2 | Move | She chose a woman and who works there can't be read | 429, network | The one she chose stays, "Anyone" says who it may be. Hers gone too: no times until she says who | UX "S4: moving…" (2) | OK-tested |
+| QA3 | Can't find | The salon gave the booking to somebody else, and no answer yet | `barberChanged`, `cantFind` | On the booking and on Home the button, then the salon's answer; on the booking keep and cancel right under it, in the first view at 360 x 720 | CF "given to somebody else…" | OK-tested |
+| QA4 | Can't find | Two phones: sent on one | `cantFind` | On the other within half a minute | CF "two phones…" | OK-tested |
+| QA5 | Cancel | Once sent, the free 10 minutes after booking are over | `lateCancelFrom` | The page follows the server at once | CF "once sent…" | OK-tested |
+| QA6 | Cancel | After a late move | `lateCancelFrom` in the past | "You moved this booking late, so this counts as a late cancel…". The answer lost: still said as late, although the cancelled booking no longer tells (reported to the backend) | CF "moved late…"; LC | OK-tested on the fake |
+| QA7 | Move | Two phones: cancelled on one while a new time is chosen on the other | 409 WRONG_STATUS | The server's sentence; the booking is read again | by reading | OK-untested |
+| QA8 | Confirm | The salon's number is taken back while on Confirm | 409 SALON_NOT_BOOKABLE | The server's sentence and "Back to the salon"; nothing is booked | by reading (as 435) | OK-untested |
+| QA9 | List | Left open over midnight in India | — | A card still says "Next free: Tomorrow 10:00 AM" when that is today; "This list is from 11:50 PM" with Refresh comes only on returning to the app | by reading | INCONVENIENCE: open |
+| QA10 | Can't find | The phone's clock is wrong | `sendFrom`, `sendUntil` | The button and "over" follow the phone's clock; the server refuses a wrong moment and the time it can be sent from is said | by reading | INCONVENIENCE: open |
+| QA11 | List | Left open longer than the photo links live (15 to 30 minutes), then scrolled | — | The salon's first letters in place of photos, until Refresh | by reading | INCONVENIENCE: open |
+| QA12 | Salon page | The 201st salon opened today | 429 with a long Retry-After | "You've looked at a lot of salons today. Try again tomorrow.", never "wait a minute"; bookings and Saved go on | CLe "the 201st salon…"; unit pages | OK-tested |
+| QA13 | List | A limit that stays | 429 | Asked once more after the wait, then Try again | CLe "a limit that stays…" | OK-tested |
+| QA14 | Privacy | Where somebody is, in a web address | `lat`, `lng` | Three decimals (about 100 m) for the list, its next pages, the count, Saved salons and "Ask us to add a salon"; a few steps read nothing again. A distance is right to about 0.1 km. The exact point only in the body of `POST /directions` | CLe "where they are…", "walking about…"; unit addressPin | OK-tested |
+| QA15 | List | A letter typed with 500 cards open | — | No card is drawn again | unit SalonList "a letter typed…" | OK-tested |
