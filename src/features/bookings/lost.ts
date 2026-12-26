@@ -15,7 +15,8 @@ export type LostView = 'ready' | 'notSent' | 'waiting' | 'comingOut' | 'willCall
 export function lostView(b: Pick<Booking, 'status' | 'cantFind'>, now: number, failed = false): LostView | null {
   const c = b.cantFind
   if (!c) return null
-  if (b.status === 'NO_SHOW') return c.state === 'NONE' ? null : c.wontCount ? 'overWontCount' : 'overCounts'
+  // Not counted without anything sent: the salon said that they agreed to somebody else
+  if (b.status === 'NO_SHOW') return c.state === 'NONE' && !c.wontCount ? null : c.wontCount ? 'overWontCount' : 'overCounts'
   if (b.status !== 'CONFIRMED') return null
   const over = now >= Date.parse(c.sendUntil)
   if (c.state === 'NONE') return !over && (c.canSend || now >= Date.parse(c.sendFrom)) ? (failed ? 'notSent' : 'ready') : null

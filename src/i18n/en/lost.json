@@ -21,5 +21,6 @@
   "noAnswerBy": "No answer by {time}? We'll show you what to do.",
   "nobodyYet": "Nobody yet? Call the salon:",
   "noCallYet": "No call yet? Call the salon:",
-  "tooEarly": "You can send this from {time}."
+  "tooEarly": "You can send this from {time}.",
+  "notCounted": "This doesn't count as missed."
 }

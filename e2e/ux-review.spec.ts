@@ -124,6 +124,23 @@ test('S4: the salon says she agreed to a man: said to her, with keep, move, canc
   await expect(box).toHaveCount(0)
 })
 
+test('S4: missed after the salon said she agreed: not counted, and nobody is said to have not answered', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const b = {
+    ...api.makeBooking('b1', ['v1'], new Date(Date.now() - 30 * 60_000).toISOString()), status: 'NO_SHOW', startCode: null, canChange: false, canMove: false,
+    barber: { id: 'r1', name: 'Ravi', photoUrl: null }, requestedBarber: { id: 'r2', name: 'Lakshmi', photoUrl: null }, barberChanged: true, choseWoman: true, salonSaysYes: true,
+  }
+  api.bookings.push(b)
+  await context.route(`${API}/api/v1/bookings/b1`, (route) => route.fulfill({
+    headers: { 'Access-Control-Allow-Origin': '*' },
+    json: { ...b, cantFind: { state: 'NONE', canSend: false, canSendAgain: false, sentAt: null, answeredAt: null, noAnswerAt: null, sendFrom: b.startsAt, sendUntil: b.heldUntil, canMoveLater: false, wontCount: true } },
+  }))
+  await page.goto('/bookings/b1')
+  await expect(page.getByText("This doesn't count as missed.", { exact: true })).toBeVisible()
+  await expect(page.getByText(/didn't answer/)).toHaveCount(0)
+  await expect(page.getByText('Missed', { exact: true })).toHaveCount(0)
+})
+
 test('S5: "What’s wrong?" with nothing chosen: Tab stays in the sheet', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.workPhotos = [{ id: 'w1', url: '/icon.svg', smallUrl: '/icon.svg', serviceName: 'Haircut' }]

@@ -381,3 +381,12 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - ta: சலூன் / சர்வீஸ்
 - kn: ಸಲೂನ್ ಅಥವಾ ಸೇವೆ
 - mr: सलून किंवा सर्व्हिस
+
+## lost.notCounted (a missed booking the salon had given to somebody else, saying she agreed)
+
+- en: This doesn't count as missed.
+- hi: यह छूटी हुई नहीं गिनी जाएगी।
+- te: ఇది మిస్ అయినట్టు లెక్కించము.
+- ta: இது தவறியதாகக் கணக்கிடப்படாது.
+- kn: ಇದನ್ನು ತಪ್ಪಿದ್ದೆಂದು ಲೆಕ್ಕಿಸುವುದಿಲ್ಲ.
+- mr: हे चुकलेले म्हणून मोजले जाणार नाही.

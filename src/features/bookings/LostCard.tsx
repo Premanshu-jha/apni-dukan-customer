@@ -102,7 +102,7 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
     inside = (
       <>
         <p role="status" className="leading-snug font-semibold">
-          {t(view === 'overCounts' ? 'lost.overCounts' : 'lost.overProtected')}
+          {t(view === 'overCounts' ? 'lost.overCounts' : b.salonSaysYes ? 'lost.notCounted' : 'lost.overProtected')}
         </p>
         {view === 'overCounts' && (
           <p className="-my-2 text-sm text-muted">

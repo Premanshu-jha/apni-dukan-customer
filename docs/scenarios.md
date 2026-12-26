@@ -1545,6 +1545,7 @@ offline, can lose an answer (`loseAnswers`) and obeys the `Idempotency-Key`.
 | UX9 | Move | She chose a woman | `choseWoman`, `anyone=true` only on her own tap | Women first; another free woman; "Anyone": "May be a man or a woman" | UX "S4: a woman was chosen…" (also an older server) | OK-tested on the fake; the backend's part isn't live |
 | UX10 | Move | The woman she chose can't be booked any more; no woman left | 409 BARBER_NOT_AVAILABLE | Another woman, with both names; none: nobody is chosen until she says who | UX "S4: she can't be booked…" | OK-tested |
 | UX11 | Booking | The salon says she agreed to somebody else | `salonSaysYes` | "{salon} says you agreed that Ravi will serve you. Not right?…", keep, move, cancel, chat | UX "S4: the salon says…" | OK-tested on the fake; the backend's part isn't live |
+| UX11a | Booking | Missed after that | `NO_SHOW`, `salonSaysYes`, `wontCount` | "This doesn't count as missed."; not that nobody answered | UX "S4: missed after…" | OK-tested on the fake |
 | UX12 | Sheets | Tab with nothing chosen in a group | — | Stays in the sheet | UX "S5…" | OK-tested |
 | UX13 | Back | The arrow, from a booking, from Saved, from a link; after a move | — | As the phone's Back; from a link Home; the booking isn't there twice | UX "S6…" (2) | OK-tested |
 | UX14 | Back | On Home with words, a tab or a filter on | — | The first clears them, the next leaves; cleared by hand, one is enough; back from a salon they are still on | UX "S7…" | OK-tested; on a phone's own Back: not tried |
