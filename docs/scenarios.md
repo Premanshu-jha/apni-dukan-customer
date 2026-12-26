@@ -1556,3 +1556,20 @@ offline, can lose an answer (`loseAnswers`) and obeys the `Idempotency-Key`.
 | UX19 | Report, search | 130%, 360 x 640, six languages | — | "Send" stays in sight; the search hint is whole | UX "N3, N6…" | OK-tested |
 | UX20 | Move; salon page | A day without times; "Book with Lakshmi" | — | Nothing asks for a time; "With Lakshmi" over the services | UX "S4…", "N5…" | OK-tested |
 | UX21 | Home, places | The address near the phone, looked up with Google | `reverse-geocode` | "Google Maps" right under it; not under a saved place | UX "Google's rule…" | OK-tested |
+
+## The last round before the final reviews — 2026-12-26
+
+Tests: `LR` = `e2e/last-round.spec.ts`. Backend piece 3b is read at e7fc0c5f.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| LR1 | After booking | Directions and back, then the arrow; the phone's Back | — | The arrow: still My bookings. Back: the salon once, then Home | LR "R1…" (2) | OK-tested |
+| LR2 | At the door | 320 and 360 px at 130% | — | The time is clear of the code: the code goes under it where they don't fit | LR "R2…" | OK-tested |
+| LR3 | My bookings | Offline with the list on screen | — | "You're offline. This is from …" on Upcoming and Past | LR "R3…" | OK-tested |
+| LR4 | Home | Typed, deleted and typed again quickly | — | One Back clears, the next leaves | LR "R4…" | OK-tested |
+| LR5 | Booking | Missed after the salon's word, nothing ever sent | `salonSaysYes`, `cantFind.wontCount` false (the server says true only where something was sent; the contract says true) | "This doesn't count as missed." | LR "missed after…" | OK-tested on the fake; the backend's difference is reported |
+| LR6 | Move | She chose a woman and nobody who may serve her does the service | 409 `BARBER_NOT_AVAILABLE` | The server's sentence | LR "piece 3b: nobody…" (the fake) | OK-tested on the fake |
+| LR7 | Booking | Given to a man on the salon's word, then moved with a woman | `salonSaysYes` false again | The question goes | LR "piece 3b: given to a man…" | OK-tested on the fake |
+| LR8 | List, salon | A "from" price, six languages, 320 and 360 px, 100% and 130% | — | "from" is one text with its price: the same size and weight; nothing covers it | LR "… \"from\" is as large…" (already so before this round) | OK-tested |
+| LR9 | List | The one-a-minute limit on the salon list | 429 `TOO_MANY_REQUESTS` | "Too many salons at once. …" (unchanged: the limit counts list pages read, not salons opened) | city-list | OK-tested |
+

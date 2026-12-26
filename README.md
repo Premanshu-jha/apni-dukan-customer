@@ -979,6 +979,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **Last round before the final reviews:** after booking the arrow stays right after Directions, and the phone's Back meets the salon
+  once; at the door, large text puts the code under the time; My bookings says when it is offline; quick typing needs one Back; a missed
+  booking given away on the salon's word never says "Missed". Lakshmi's (AI reviewer) corrected Hindi, Telugu, Tamil, Kannada and Marathi.
 - **Home lists every salon of the city**, nearest first, with price tabs, one search for names and services, and filters for the
   kind of salon and women staff. The next salons come by themselves; coming back from a salon keeps the place.
 - **New cards:** a wide photo, when you can come, how far, two prices, the price group and today's offer.
