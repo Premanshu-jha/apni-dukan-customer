@@ -54,6 +54,7 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
         {t('barber.youChose', { name: asked.name })}
         {withinHour && ` ${t('barber.tooClose', { count: Math.max(1, minutesUntil(booking.startsAt)) })}`}
       </p>
+      {booking.womanNotTold && <p className="mt-1">{t('barber.notToldWoman', { name: now.name })}</p>}
       {keep.isError && (
         <div className="mt-3">
           <Banner tone="bad">{messageOf(keep.error)}</Banner>

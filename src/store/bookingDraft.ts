@@ -34,6 +34,8 @@ export interface ChosenBarber {
   name: string
   /** The services he was chosen for: with others picked since, he may simply not do them all */
   services?: string[]
+  /** Told of as a woman when chosen: once the salon doesn't say so any more (a new person on that profile), nobody is chosen */
+  woman?: boolean
 }
 
 export interface CancelTerms {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
-import { useBooking, useCancelBooking, useEarlierAlert, useMoveBooking } from '../../api/bookings'
+import { useBooking, useCancelBooking, useEarlierAlert } from '../../api/bookings'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
@@ -28,6 +28,7 @@ import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
+import { EarlierTime } from './EarlierTime'
 
 /** A missed mark that is gone (taken back, or she came late as a walk-in): its code, or from an older backend its reason. */
 function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
@@ -52,6 +53,8 @@ export function BookingDetail() {
   // What is shown follows the clock while the page is open (the last half hour, the kept time over)
   const now = useNow()
   const earlier = earlierOffer(params.get('earlier'))
+  // Whose time it is (a message from before doesn't say)
+  const earlierWith = params.get('with')
   // Opened from "How was your visit?"
   const toRate = params.get('rate') === '1'
   const booking = useBooking(id)
@@ -62,7 +65,6 @@ export function BookingDetail() {
   const salon = useSalon(ahead ? booking.data!.salonId : '')
   const cancel = useCancelBooking()
   const earlierSwitch = useEarlierAlert()
-  const move = useMoveBooking()
   const lost = useLost(booking.data, now)
   const [asking, setAsking] = useState(false)
   // Back from Move booking: say it worked, at the top, in focus
@@ -80,9 +82,6 @@ export function BookingDetail() {
     void navigate({ pathname: here.pathname, search: rest.toString() }, { replace: true, state: afterBooking ? { afterBooking } : null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the screen opens
   }, [])
-  // Another offer opened on this same screen (from the bell): the last offer's answer no longer applies
-  const resetMove = move.reset
-  useEffect(() => resetMove(), [earlier, resetMove])
   // After a move from the offer card, focus goes to the result (the card it was in is gone)
   const offerRef = useRef<HTMLDivElement>(null)
   const noteRef = useRef<HTMLDivElement>(null)
@@ -224,56 +223,20 @@ export function BookingDetail() {
       )}
 
       {offer && (
-        <div ref={offerRef} tabIndex={-1} className="outline-none">
-          <Card className="flex flex-col gap-3">
-            <p className="font-semibold">{t('bookings.earlierOpened', { when: dateTimeIst(earlier) })}</p>
-            {!b.canMove ? (
-              <p className="text-sm text-muted">
-                {t('bookings.earlierCantMove', { time: timeIst(b.startsAt) })}
-              </p>
-            ) : minutesUntil(earlier) <= 0 ? (
-              <p className="text-sm text-muted">{t('bookings.earlierPassed', { time: timeIst(b.startsAt) })}</p>
-            ) : isApiError(move.error, 'SLOT_TAKEN') || isApiError(move.error, 'OUTSIDE_WINDOW') ? (
-              <>
-                <Banner tone="warn">
-                  {isApiError(move.error, 'SLOT_TAKEN')
-                    ? t('bookings.earlierTaken', { time: timeIst(earlier), current: timeIst(b.startsAt) })
-                    : t('bookings.earlierTooSoon', { time: timeIst(earlier), current: timeIst(b.startsAt) })}
-                </Banner>
-                <Button variant="secondary" onClick={() => navigate(`/bookings/${b.id}/move`)}>
-                  {t('bookings.seeOtherTimes')}
-                </Button>
-              </>
-            ) : (
-              <>
-                <p className="text-sm text-muted">
-                  {t('bookings.earlierFirstWins', { time: timeIst(b.startsAt) })}
-                </p>
-                {move.isError && <Banner tone="bad">{messageOf(move.error)}</Banner>}
-                <Button
-                  busy={move.isPending}
-                  onClick={() =>
-                    move.mutate(
-                      // A booking that asked for someone is told of his freed times only: it stays with him
-                      { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null },
-                      {
-                        onSuccess: (moved) => {
-                          setNote(t('bookings.movedTo', { when: dateTimeIst(moved.startsAt) }))
-                          setParams({}, { replace: true, state: here.state })
-                          focusNote.current = true
-                        },
-                        // The button is replaced by the answer: keep focus on the card, not the page top
-                        onError: () => offerRef.current?.focus(),
-                      },
-                    )
-                  }
-                >
-                  {t('bookings.moveTo', { time: timeIst(earlier) })}
-                </Button>
-              </>
-            )}
-          </Card>
-        </div>
+        <EarlierTime
+          key={`${earlier} ${earlierWith}`}
+          ref={offerRef}
+          booking={b}
+          earlier={earlier}
+          withId={earlierWith}
+          changed={changed}
+          onMoved={(startsAt) => {
+            setNote(t('bookings.movedTo', { when: dateTimeIst(startsAt) }))
+            setParams({}, { replace: true, state: here.state })
+            focusNote.current = true
+          }}
+          onFailed={() => offerRef.current?.focus()}
+        />
       )}
 
       {changed && !atTheDoor && whoNow}

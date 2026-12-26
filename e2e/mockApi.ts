@@ -751,14 +751,24 @@ export class MockApi {
    * Somebody else on the same profile (PATCH /salon/staff/{id} with another name and no `samePerson: true`): "Woman" ends, and each
    * customer who chose a woman there is told. One id, two names: only `barberChanged` says it is somebody else.
    */
-  newPerson(barberId: string, name: string) {
+  newPerson(barberId: string, name: string, samePerson?: false) {
     const him = this.barbers.find((x) => x.id === barberId)!
-    Object.assign(him, { name, woman: false, photoUrl: null })
+    // The old face and "Best at" go only when it was really said to be somebody else (left out, as older apps do: they stay)
+    Object.assign(him, { name, woman: false, ...(samePerson === false ? { photoUrl: null, bestAt: [] } : {}) })
     for (const b of this.bookings) {
       if (b.status !== 'CONFIRMED' || !b.choseWoman || (b.barber as { id: string } | null)?.id !== barberId) continue
       Object.assign(b, { barber: this.shown(him), barberChanged: true, salonSaysYes: false, lateCancelFrom: b.startsAt })
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_YOUR_BARBER_CHANGED', title: 'Your barber changed', body: `You asked for ${(b.requestedBarber as { name: string }).name} at ${SALON.name}. Your booking is now with ${name}. You can keep it, move it or cancel it.`, url: `/bookings/${b.id as string}`, sentAt: new Date().toISOString(), read: false })
     }
+  }
+  /** `womanNotTold` on every booking of an answer, worked out at each reading (missing from the backend before piece 3b). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private notTold(json: any): any {
+    if (!this.womenKnown) return json
+    if (Array.isArray(json)) return json.map((x) => this.notTold(x))
+    if (json === null || typeof json !== 'object') return json
+    if ('bookingNo' in json && 'heldUntil' in json) return { ...json, womanNotTold: json.choseWoman === true && json.barberChanged === true && !this.barbers.some((x) => x.id === json.barber?.id && x.woman) }
+    return 'booking' in json && 'countedAsLate' in json ? { ...json, booking: this.notTold(json.booking) } : json
   }
   /** A new person on the profile of the one she chose, and not kept. */
   private newOnHers = (b: Record<string, unknown>) =>
@@ -925,7 +935,7 @@ export class MockApi {
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
-      const text = json === undefined ? '' : JSON.stringify(this.way.into(json))
+      const text = json === undefined ? '' : JSON.stringify(this.notTold(this.way.into(json)))
       // Every successful GET carries an ETag (the bell's and the inbox's first page the backend's own "n1-…"); sent
       // back unchanged as If-None-Match, the answer is 304 with no body
       const etag = method === 'GET' && status >= 200 && status < 300 ? (ownTag ?? etagOf(text)) : null
@@ -1667,7 +1677,7 @@ export class MockApi {
       }
       if (one[2] === '/reschedule') {
         // BookingRequests.Reschedule; the backend refuses any other field
-        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise', ...(this.womenKnown ? ['anyone'] : [])].includes(k))
+        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise', ...(this.womenKnown ? ['anyone', 'byName'] : [])].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
         const onlyLater = this.way.canMoveLater(b) && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS
         if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', "Choose a later time than your booking's.")
@@ -1704,6 +1714,19 @@ export class MockApi {
         const free = (x: MockBarber) => this.barberFree(x, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         if (!him && others?.length === 0) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
         if (!him && others && !others.some(free)) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [], anyBarberFree: this.able(bookedIds).some(free) })
+        // The salon changed the person and she hasn't answered: a new time is no yes to the new one, unless she tapped that name herself
+        const asked = b.requestedBarber as { id: string } | null
+        const hers = b.barberChanged && asked && !this.newOnHers(b) ? this.able(bookedIds).find((x) => x.id === asked.id) : undefined
+        const unanswered = this.womenKnown && b.barberChanged === true && asked !== null && body.anyone !== true && (!him || (body.byName !== true && him !== hers && him === withNow))
+        if (unanswered) {
+          const women = b.choseWoman ? this.able(bookedIds).filter((x) => x.woman) : []
+          const got = [hers, ...women, him, ...(b.choseWoman ? [] : [withNow, ...this.able(bookedIds)])].find((x) => x && free(x))
+          if (!got) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
+          const said = { choseWoman: b.choseWoman, salonSaysYes: b.salonSaysYes === true && got === withNow, requestedBarber: b.requestedBarber }
+          Object.assign(b, { ...this.makeBooking(b.id as string, bookedIds, body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert, barber: this.shown(got), ...said, barberChanged: got !== hers })
+          if (onlyLater) this.way.moved(b)
+          return ok(200, b)
+        }
         const stays = withNow !== undefined && !(others && this.newOnHers(b)) && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
           // Asked for someone now: he is the one asked for. Left out: the one it is with when free (the request stays),
@@ -1715,7 +1738,7 @@ export class MockApi {
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         // Somebody named, or "Anyone": what she chose is that now; and the salon's word about the one before is over
         if (him && this.womenKnown) Object.assign(b, { choseWoman: him.woman === true, salonSaysYes: false, barberChanged: false })
-        else if (body.anyone === true) Object.assign(b, { choseWoman: false, salonSaysYes: false })
+        else if (body.anyone === true) Object.assign(b, { choseWoman: false, salonSaysYes: false, ...(b.barberChanged ? { barberChanged: false, requestedBarber: null } : {}) })
         else if (!stays && others) b.salonSaysYes = false
         if (onlyLater) this.way.moved(b)
         return ok(200, b)

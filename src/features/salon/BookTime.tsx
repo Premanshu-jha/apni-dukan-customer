@@ -94,7 +94,7 @@ export function BookTime() {
   const women = asksWomen ? (listed?.barbers.filter((b) => b.woman && !out.includes(b.id)) ?? []) : []
   const forThem = open && listed ? ((alone && !out.includes(alone.id) ? alone : null) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
   useEffect(() => {
-    if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds })
+    if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds, ...(forThem.woman ? { woman: true } : {}) })
   }, [forThem, ready, draft?.serviceIds, pickBarber])
   // No woman told of for these services: they say themselves who they'd like, and see times only then
   const undecided = asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0
@@ -249,7 +249,8 @@ export function BookTime() {
       {link?.joined && onLinkDay && !blocked && <Banner tone="good">{t('salon.linkJoined', { day: longDay(date) })}</Banner>}
       {link && link.asked < todayIst() && date === todayIst() && !chose && jumpedFrom === null && <Banner tone="info">{t('salon.linkOver', { day: longDay(link.asked) })}</Banner>}
       {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
-      {gone && barber ? (
+      {gone?.why === 'notWoman' && <Banner tone="info">{t('barber.notToldWoman', { name: gone.name })}</Banner>}
+      {gone?.why === 'notWoman' ? null : gone && barber ? (
         // Somebody else was chosen for them already (the only woman, or a woman free that day)
         <Banner tone="info">{t('barber.onlyOther', { name: gone.name, now: barber.name })}</Banner>
       ) : gone && !waits ? (

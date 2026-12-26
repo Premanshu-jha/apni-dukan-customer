@@ -378,15 +378,17 @@ export function useMoveBooking() {
   return useMutation({
     /**
      * staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another. For somebody who
-     * chose a woman null means her or another woman; `anyone`: she tapped "Anyone" herself, so a man too
+     * chose a woman null means her or another woman; `anyone`: she tapped "Anyone" herself, so a man too. `byName`: she tapped this
+     * person's name herself, for this move. Only while the salon's change of person waits for her answer: without it a new time is no
+     * yes to the new person (an older server refuses the field)
      */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; anyone?: boolean; expectedPricePaise?: number }) =>
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
       orFindOut(
         v.id,
         () =>
           api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
             // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
-            body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
+            body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.staffId && v.byName ? { byName: true } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
           }),
         (now) => (movedThere(now, v.startAt, v.staffId) ? now : null),
       ),

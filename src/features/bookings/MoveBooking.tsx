@@ -46,21 +46,28 @@ export function MoveBooking() {
   // the salon changed him; a booking that asked for nobody: Anyone
   const asked = useSearchParams()[0].get('barber')
   // `byApp`: the one before can't be booked any more, so somebody else stands there without a tap
-  const [pick, setPick] = useState<{ barber: ChosenBarber | null; byApp?: boolean } | null>(null)
+  // `tapped`: she chose this person herself; a name the salon changed since is not what she tapped
+  const [picked, setPick] = useState<{ barber: ChosenBarber | null; byApp?: boolean; tapped?: boolean } | null>(null)
   // A new person on the profile of the one they chose: nobody to start with, as when that one can't be booked any more
   const goneName = loaded?.requestedBarber && !canStillAsk(loaded) ? loaded.requestedBarber.name : null
+  const pick = goneName !== null && picked && !picked.tapped && picked.barber?.id === loaded?.requestedBarber?.id ? null : picked
   const start = loaded?.requestedBarber && goneName === null
     ? loaded.barberChanged || asked === loaded.requestedBarber.id ? loaded.requestedBarber : (loaded.barber ?? loaded.requestedBarber)
     : null
   const barber: ChosenBarber | null = pick ? pick.barber : start ? { id: start.id, name: start.name } : null
-  const chooseBarber = useCallback((next: ChosenBarber | null) => setPick({ barber: next }), [])
-  const replaced = useCallback((next: ChosenBarber | null) => setPick({ barber: next, byApp: next === null }), [])
+  const chooseBarber = useCallback((next: ChosenBarber | null) => setPick({ barber: next, tapped: next !== null }), [])
+  const readAgain = booking.refetch
+  const replaced = useCallback((next: ChosenBarber | null) => {
+    setPick({ barber: next, byApp: next === null })
+    // Another name on that profile: a correction, or somebody else. Only the booking says which
+    if (next) void readAgain()
+  }, [readAgain])
   // She chose a woman for this booking: women first here too, and never a man without a word. An older server doesn't say it: then
   // whether the one she asked for is told of as a woman (not to be read: as if she had, so that "Anyone" says who it may be)
   const known = useSalonBarbers(loaded?.salonId ?? '', loaded && loaded.choseWoman === undefined && loaded.requestedBarber ? serviceIds : [])
   const women = loaded?.choseWoman ?? known.data?.barbers.some((x) => x.woman && x.id === loaded?.requestedBarber?.id) ?? known.isError
   // "Anyone", tapped by herself: only then a man's times are asked for
-  const anyone = loaded?.choseWoman === true && pick !== null && pick.barber === null && !pick.byApp
+  const anyone = (loaded?.choseWoman === true || (loaded?.choseWoman === false && loaded.barberChanged === true)) && pick !== null && pick.barber === null && !pick.byApp
   const { list, unread, out, gone, clearGone, timesPending } = useBarberChoice({
     salonId: loaded?.salonId ?? '',
     serviceIds,
@@ -79,7 +86,7 @@ export function MoveBooking() {
     if (instead) setPick({ barber: { id: instead.id, name: instead.name }, byApp: true })
   }, [instead])
   // Who can't be asked for any more, until they choose somebody themselves
-  const left = gone?.name ?? (!pick || pick.byApp ? goneName : null)
+  const left = (gone?.why === 'notWoman' ? null : gone?.name) ?? (!pick || pick.byApp ? goneName : null)
   // No woman left, or who works there can't be read: nobody is chosen until she says who. While it is read: no times
   const undecided = fellAway && (herself !== undefined ? herself.length === 0 : unread)
   const finding = fellAway && !undecided
@@ -165,7 +172,7 @@ export function MoveBooking() {
           onClick={() =>
             !rereading &&
             move.mutate(
-              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, anyone, expectedPricePaise: newTotal },
+              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, anyone, byName: b.barberChanged === true && pick?.tapped === true, expectedPricePaise: newTotal },
               {
                 // The booking page says it worked ("Moved to Tue 2 Dec, 5:30 PM"), at the top, in focus
                 onSuccess: (moved) => backWith(navigate, `/bookings/${id}`, { movedTo: moved.startsAt }),
@@ -236,6 +243,7 @@ export function MoveBooking() {
               : messageOf(move.error)}
         </Banner>
       )}
+      {gone?.why === 'notWoman' && <Banner tone="info">{t('barber.notToldWoman', { name: gone.name })}</Banner>}
       {left && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: left, now: barber.name }) : t('barber.gone', { name: left })}</Banner>}
       {left && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
       <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women} undecided={undecided} />

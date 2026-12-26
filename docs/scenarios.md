@@ -1625,3 +1625,19 @@ BL is `e2e/brand-look.spec.ts`.
 | ON1 | Booking | The woman they chose: her profile became another person | `barberChanged`, one id in `barber` and `requestedBarber`, two names | "Raju will serve you now…", on Home, My bookings and the booking; keep, "Move to another time" (never "with Lakshmi"), cancel | UX "a new person on the same profile…" (2) | OK-tested |
 | ON2 | Move | The same, then moved | `/reschedule` | Another woman is chosen and it is said; none: nobody and no times until she says who. Never the new person under the old name | UX, the same two | OK-tested |
 | ON3 | Book again | A visit whose person was replaced that way | the same fields | The services are ticked, nobody is chosen | unit askedFor | OK-tested |
+
+## After Kabir's last walk — 2026-12-27 (backend: "After Kabir's walk"; goes live first)
+
+NY is `e2e/not-a-yes.spec.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| NY1 | Earlier time | The salon changed her person, she hasn't answered; the time is of the one she asked for | link `&with=`; `/reschedule` `staffId`, `byName: true` | "An earlier time with Lakshmi: …", "Move to 11:30 AM with Lakshmi"; then it is with Lakshmi and the question is over | NY "the earlier time is Lakshmi's…" (2) | OK-tested on the fake |
+| NY2 | Earlier time | The same, the message names nobody (from before), she can't be booked, or the time is taken | no `with`; not in `/barbers`; not in the free times | "An earlier time opened. First choose below who serves you.", no Move button | NY (3) | OK-tested on the fake |
+| NY3 | Earlier time | The time is another woman's | `with` = hers | She is named on the button | NY "another woman's…" | OK-tested on the fake |
+| NY4 | Move | Which person is her own choice | `byName` only after a tap on the name, and only while unanswered | — | NY "Move: only a person she taps…" | OK-tested on the fake |
+| NY5 | Move | The profile becomes another person while the times are open | `/barbers` with another name | The booking is read again; nobody is chosen under the new name | NY "Move: that profile…" | OK-tested on the fake |
+| NY6 | Pick a time, Confirm, Book again | Chosen as a woman, and the salon doesn't say so of that profile any more | `/barbers` without `woman` | "The salon hasn't told us that Raju is a woman."; not chosen, nothing booked. Changed in the second between Confirm's reading and "Book now": the server books that profile | NY (2) | OK-tested; the last second open |
+| NY7 | Booking | A woman was chosen, and the one it is with now isn't told of as one | `womanNotTold` | The line under "You chose Lakshmi."; gone after "Keep it"; never for another woman | NY (3) | OK-tested on the fake |
+| NY8 | Home | Booked after a search or with a filter on | — | Home starts afresh with the booking on top; back without booking, the search stays | NY "Home after booking…" | OK-tested |
+| NY9 | Help | The six questions Kabir found missing | — | Two or three lines each, with the buttons' own names | unit guideHelp | OK-tested |

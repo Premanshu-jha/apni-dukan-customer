@@ -479,6 +479,8 @@ export interface Booking {
   barberChanged?: boolean
   /** I chose somebody shown as "Woman" for it. Missing from an older backend. */
   choseWoman?: boolean
+  /** I chose a woman, and the salon hasn't told us that the one it is with now is one: the server's word, never worked out here. */
+  womanNotTold?: boolean
   /** The salon gave it to somebody else and says that I agreed. False again after "Keep it" or another change. */
   salonSaysYes?: boolean
   /** The salon's photo, or null. */

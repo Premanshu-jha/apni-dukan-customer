@@ -119,7 +119,9 @@ export function SalonPage() {
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
   const againBarber = params.get('barber')
-  const againName = (useLocation().state as { barberName?: string } | null)?.barberName ?? ''
+  const againState = useLocation().state as { barberName?: string; woman?: boolean } | null
+  const againName = againState?.barberName ?? ''
+  const againWoman = againState?.woman === true
   const arrived = useLocation().state as { fromMessage?: boolean } | null
   const hereState = useRef(arrived)
   useEffect(() => {
@@ -171,10 +173,10 @@ export function SalonPage() {
     const picked = again.split(',').filter((x) => offered.has(x))
     // None still offered: keep whatever the person had picked here. The barber asked for then comes along; Pick a time
     // shows him chosen, or says he can't be booked here any more
-    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked } : null)
+    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked, ...(againWoman ? { woman: true } : {}) } : null)
     // The card of the same message stays in the address
     setParams((p) => { p.delete('services'); p.delete('barber'); return p }, { replace: true, state: hereState.current })
-  }, [again, againBarber, againName, id, services.data, setParams])
+  }, [again, againBarber, againName, againWoman, id, services.data, setParams])
 
   // An offer message: the services it covers picked (those still offered; one for every service picks nothing),
   // then the link's part goes, as above

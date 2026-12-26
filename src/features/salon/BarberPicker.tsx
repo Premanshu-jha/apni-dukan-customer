@@ -161,6 +161,8 @@ export const onlyWoman = (list: BarberChoice | undefined): Barber | null => (lis
 export interface Chosen {
   id: string
   name: string
+  /** The salon told us that she is a woman */
+  woman?: boolean
 }
 
 /**
@@ -275,7 +277,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
   )
   function pick(b: Barber | null) {
     setSeeAll(false)
-    onChoose(b ? { id: b.id, name: b.name } : null)
+    onChoose(b ? { id: b.id, name: b.name, ...(b.woman ? { woman: true } : {}) } : null)
   }
 
   return (

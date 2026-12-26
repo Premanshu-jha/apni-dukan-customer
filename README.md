@@ -979,6 +979,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **After Kabir's last walk** (needs the backend's "After Kabir's walk": `byName`, `womanNotTold`, `with` in the earlier-time link; backend first):
+  - **A new time is no yes to a new person.** While the salon's change of person waits for an answer, "An earlier time opened" names on its button
+    whose time it is ("Move to 11:30 AM with Lakshmi") and books her; without a name, or when she can't be booked, there is no button: "First
+    choose below who serves you." (`bookings/EarlierTime.tsx`). Move says to the server which person was tapped by hand (`byName`).
+  - Someone chosen as a woman is never booked under that profile once the salon doesn't say so any more (Pick a time, Confirm, Book again).
+  - "The salon hasn't told us that Raju is a woman." on the booking, on the server's word (`womanNotTold`).
+  - **A booking made clears the search**, the filters and the tab, so Home shows it on top.
+  - **Common questions:** six more answers (a woman, a changed person, the door, is it free, missed bookings, the chat after 7 PM).
 - **Zoya's look (brand review), C1 to C7, and one contract point:**
   - **A time is one piece:** "12:45 PM", "10 AM" and "సాయంత్రం 7" never break over two lines, in any language. `t()` and `lib/ist.ts` put a
     no-break space in it (`wholeTimes` in `i18n/index.ts`; call it on words that come from the server or are typed). `plainSpaces` takes it out

@@ -1,7 +1,7 @@
 import type { Booking } from '../../api/types'
 import { canStillAsk } from '../../lib/askedFor'
 
-type Asked = Pick<Booking, 'barber' | 'requestedBarber' | 'barberChanged'>
+type Asked = Pick<Booking, 'barber' | 'requestedBarber' | 'barberChanged' | 'choseWoman'>
 
 /**
  * The salon and services of a booking, as a link that opens that salon with those services already ticked, and the
@@ -13,7 +13,10 @@ export function bookAgainLink(b: Pick<Booking, 'salonId' | 'services'> & Asked):
   return `/salons/${encodeURIComponent(b.salonId)}${ids ? `?services=${encodeURIComponent(ids)}${barber}` : ''}`
 }
 
-/** His name goes beside the link (never in an address), to say so if he can't be booked there any more. */
-export function bookAgainState(b: Asked): { barberName?: string } {
-  return canStillAsk(b) ? { barberName: b.requestedBarber!.name } : {}
+/**
+ * His name goes beside the link (never in an address), to say so if he can't be booked there any more; and whether a woman was chosen:
+ * that profile may be somebody else's since.
+ */
+export function bookAgainState(b: Asked): { barberName?: string; woman?: boolean } {
+  return canStillAsk(b) ? { barberName: b.requestedBarber!.name, ...(b.choseWoman ? { woman: true } : {}) } : {}
 }

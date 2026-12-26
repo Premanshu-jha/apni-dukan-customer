@@ -105,6 +105,21 @@ export function ConfirmBooking() {
     if (slotsOn) void refetchSlots()
   }, [slotsOn, refetchSlots])
 
+  // Chosen as a woman: read once more before booking, as that profile may be another person since. Then nobody is booked in her name:
+  // Pick a time says it, and she chooses
+  const chosenWoman = draft?.salonId === id && draft.barber?.woman === true ? draft.barber.id : null
+  const refetchBarbers = barbers.refetch
+  useEffect(() => {
+    if (chosenWoman) void refetchBarbers()
+  }, [chosenWoman, refetchBarbers])
+  const notWoman = chosenWoman !== null && barbers.data?.barbers.some((b) => b.id === chosenWoman && !b.woman) === true
+  useEffect(() => {
+    if (!notWoman || leaving) return
+    setLeaving(true)
+    pickSlot(null)
+    backWith(navigate, `/salons/${id}/book`, {})
+  }, [notWoman, leaving, pickSlot, navigate, id])
+
   const chosenPlace = useLocationStore((s) => s.chosen)
   const here = useLocationStore((s) => s.place)
 
@@ -195,6 +210,8 @@ export function ConfirmBooking() {
         onSuccess: (booking) => {
           setLeaving(true)
           forgetCard()
+          // Home starts afresh: a search or a filter still on would hide the booking, its code and "I can't find the salon"
+          useSalonSearch.getState().reset()
           navigate(`/bookings/${booking.id}?new=1`, { replace: true })
           clear()
         },
