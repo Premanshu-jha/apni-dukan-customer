@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation as useRouterLocation, useNavigate, useParams } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { fieldError, isApiError, messageOf } from '../../api/errors'
@@ -16,6 +16,7 @@ import {
   type SavedPlace,
 } from '../../api/places'
 import { LineIcon } from '../../components/LineIcon'
+import { PinMap } from '../../components/PinMap'
 import { Banner, Button, Card, Chip, EmptyState, ErrorState, Field, Loading, Page } from '../../components/ui'
 import {
   ADDRESS_FIELDS,
@@ -39,13 +40,12 @@ import {
   type Fix,
   type LocateError,
 } from '../../lib/addressPin'
+import { useGoogleMap } from '../../lib/googleMap'
 import { goBack, screensBehind } from '../../lib/nav'
 import { isApp } from '../../lib/platform'
 import { forgetPlaceDraft, PLACE_DRAFT_KEY, permissionState, useLocation } from '../../store/location'
 import { LocationGuide } from '../location/LocationGate'
-import { t as translate, useT } from '../../i18n'
-
-const loadMap = () => lazy(() => import('../../components/PinMap').then((m) => ({ default: m.PinMap })))
+import { useT } from '../../i18n'
 
 interface Form {
   kind: PlaceKind
@@ -109,38 +109,6 @@ export function EditPlace() {
   }
   // A fresh form for each place (the key), filled from it once
   return <PlaceForm key={id ?? 'new'} existing={existing ?? null} all={places.data} />
-}
-
-/**
- * The map couldn't be loaded (offline, or a new version of the app meanwhile): the form stays usable, and "Try again"
- * loads it afresh (a failed lazy import is remembered, so the parent makes a new one).
- */
-class MapBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
-  state = { failed: false }
-
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-
-  render() {
-    return this.state.failed ? (
-      <Banner tone="warn">
-        {translate('places.mapFailed')}{' '}
-        <button
-          type="button"
-          className="underline"
-          onClick={() => {
-            this.props.onRetry()
-            this.setState({ failed: false })
-          }}
-        >
-          {translate('common.retry')}
-        </button>
-      </Banner>
-    ) : (
-      this.props.children
-    )
-  }
 }
 
 /** A new place's form as typed, kept in this tab (a reload doesn't lose it); forgotten on save and on sign-out. */
@@ -209,7 +177,8 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
   const [pin, setPin] = useState<Pin | null>(() =>
     existing ? { lat: existing.latitude, lng: existing.longitude, gps: null, zoom: 18, placement: 0 } : (draft?.pin ?? null),
   )
-  const [PinMap, setPinMap] = useState(loadMap)
+  // Loaded once there is a pin to show. Without a key, or when it doesn't load, the place is saved all the same
+  const map = useGoogleMap(pin !== null)
   /** Saving a change found the place deleted on another phone: offer to save it as a new one. */
   const [gone, setGone] = useState(false)
   const [locating, setLocating] = useState(false)
@@ -520,8 +489,8 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
           </p>
           <p className="text-sm text-muted">
             {searchHidden
-              ? t('places.mapHintNoSearch')
-              : t('places.mapHint')}{' '}
+              ? t(map.failed === 'never' ? 'places.useCurrentLocation' : 'places.mapHintNoSearch')
+              : t(map.failed === 'never' ? 'places.noMapHint' : 'places.mapHint')}{' '}
             {t('places.pinPrivacy')}
           </p>
         </div>
@@ -546,7 +515,8 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
           )}
           {filled && <Banner tone="info" live={false}>{filledText()}</Banner>}
           {searchError && <Banner tone="warn" live={false}>{searchMessageText(searchError)}</Banner>}
-          {found && <Banner tone={found === 'EXACT' ? 'info' : 'warn'} live={false}>{precisionHint(found)}</Banner>}
+          {/* "Check the pin" only where there is one to see */}
+          {found && !(map.failed && found === 'EXACT') && <Banner tone={found === 'EXACT' ? 'info' : 'warn'} live={false}>{precisionHint(found)}</Banner>}
           {addressChanged && <Banner tone="info" live={false}>{t('places.addressChanged')}</Banner>}
           {locError === 'timeout' && <Banner tone="warn" live={false}>{t('places.locTimeout')}</Banner>}
           {locError === 'unavailable' && <Banner tone="warn" live={false}>{t('places.locUnavailable')}</Banner>}
@@ -555,17 +525,32 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
         {pin && (
           <>
             {/* Said before the map, every time: the pin is the thing to get right */}
-            <p className="flex items-start gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-[0.9375rem] leading-snug font-semibold">
+            {!map.failed && <p className="flex items-start gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-[0.9375rem] leading-snug font-semibold">
               <span className="shrink-0 text-link">
                 <LineIcon name="pin" />
               </span>
               {t('places.dragPinExact')}
-            </p>
-            <MapBoundary onRetry={() => setPinMap(loadMap)}>
-              <Suspense fallback={<Loading label={t('places.loadingMap')} />}>
-                <PinMap lat={pin.lat} lng={pin.lng} zoom={pin.zoom} placement={pin.placement} onMove={moveByHand} />
-              </Suspense>
-            </MapBoundary>
+            </p>}
+            {map.failed ? (
+              <Banner tone="warn">
+                {t('places.mapFailed')}{' '}
+                {map.failed === 'retry' && (
+                  <button type="button" className="underline" onClick={map.retry}>
+                    {t('common.retry')}
+                  </button>
+                )}
+                {/* Google's own words for a point its search gave, shown without its map */}
+                {found && (
+                  <span translate="no" lang="en" className="mt-1 block font-sans text-sm whitespace-nowrap text-white">
+                    Google Maps
+                  </span>
+                )}
+              </Banner>
+            ) : map.maps ? (
+              <PinMap maps={map.maps} lat={pin.lat} lng={pin.lng} zoom={pin.zoom} placement={pin.placement} onMove={moveByHand} />
+            ) : (
+              <Loading label={t('places.loadingMap')} />
+            )}
             {(pin.gps || moved > 0) && (
               <p className="text-sm text-muted">
                 {pin.gps && t('places.gpsAccuracy', { metres: String(pin.gps.accuracy) })}
