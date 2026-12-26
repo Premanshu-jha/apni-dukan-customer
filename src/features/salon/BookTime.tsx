@@ -7,9 +7,10 @@ import { addDays, dayLabel, longDay, todayIst, timeIst } from '../../lib/ist'
 import type { LinkDayState } from '../../lib/linkDay'
 import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
 import { duration, rupees } from '../../lib/money'
+import { useOpensAtTop } from '../../lib/nav'
 import { useDraft } from '../../store/bookingDraft'
 import { useSalonSearch } from '../../store/salonSearch'
-import { DateChips, SlotGrid } from './SlotGrid'
+import { DateChips, Legend, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
 import { BarberPicker, canChoose, onlyWoman, type Chosen } from './BarberPicker'
 import { useBarberChoice } from './useBarberChoice'
@@ -31,6 +32,7 @@ function closedOn(salon: Pick<SalonDetails, 'closedDates' | 'hours'>, date: stri
 
 export function BookTime() {
   const t = useT()
+  useOpensAtTop()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   // Back from Confirm: the time was just taken (with the barber chosen then, if one was), or he can't be booked any more
@@ -288,6 +290,7 @@ export function BookTime() {
           }}
           maxDaysAhead={salon.data?.maxDaysAhead}
           days={dayLoads}
+          legend={!tight}
         />
       )}
       {blocked ? (
@@ -327,6 +330,7 @@ export function BookTime() {
           }}
         />
       )}
+      {tight && blocked?.kind !== 'paused' && <Legend days={dayLoads} />}
     </Page>
   )
 }

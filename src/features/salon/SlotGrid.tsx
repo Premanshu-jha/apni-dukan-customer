@@ -20,7 +20,10 @@ export function DateChips({
   onChange,
   maxDaysAhead,
   days,
+  legend = true,
 }: {
+  /** What the colours mean, right under the days; false: the screen says it lower down (Legend) */
+  legend?: boolean
   value: string
   onChange: (d: string) => void
   maxDaysAhead?: number
@@ -50,9 +53,14 @@ export function DateChips({
         ))}
       </div>
       {/* The colours are the days': said right under them, where the button below never covers it */}
-      {days && days.some((d) => d.level !== null) && <BusyLegend />}
+      {legend && <Legend days={days} />}
     </div>
   )
+}
+
+/** What the colours mean, when some day has one. With large text on a low screen it stands under the times: they are what the screen is for. */
+export function Legend({ days }: { days: DayLoad[] | undefined }) {
+  return days?.some((d) => d.level !== null) ? <BusyLegend /> : null
 }
 
 /** The free start times for these services on this day. */

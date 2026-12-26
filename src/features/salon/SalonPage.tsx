@@ -361,7 +361,7 @@ export function SalonPage() {
                   </p>
                   <p className="text-sm text-muted">{t('salon.aboutDurationStart', { duration: duration(minutes) })}</p>
                 </div>
-                <Button className="flex-[1_0_auto]" onClick={() => navigate(`/salons/${id}/book`)}>
+                <Button className="max-w-full min-w-0 flex-auto" onClick={() => navigate(`/salons/${id}/book`)}>
                   {t('salon.pickTime')}
                 </Button>
               </div>

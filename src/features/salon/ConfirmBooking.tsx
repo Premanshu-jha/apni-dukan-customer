@@ -7,6 +7,7 @@ import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
+import { useOpensAtTop } from '../../lib/nav'
 import { slotPriceOf, useDraft } from '../../store/bookingDraft'
 import { isCut, LowestLine, WasNow } from './price'
 import { useSession } from '../../store/session'
@@ -94,6 +95,7 @@ export function ConfirmBooking() {
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
   const slots = useSlots(id, draft?.date && draft.startAt ? liveIds : [], draft?.date ?? '', undefined, draft?.barber?.id)
   // The face they chose (the list Pick a time just read); without it, his first letter
+  useOpensAtTop()
   const women = useSalonSearch((s) => s.filters.women)
   const barbers = useSalonBarbers(id, draft?.barber ? draft.serviceIds : [], women ? draft?.date : null)
   // Once on opening, even if the times were read a moment ago: the price shown is the one asked for now

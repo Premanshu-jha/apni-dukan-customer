@@ -149,6 +149,7 @@ export function BookingDetail() {
       back="/bookings"
       tight
       title={walkIn ? t('bookings.visitTitle') : t('bookings.bookingNo', { no })}
+      shortTitle={walkIn ? undefined : no}
       help={walkIn
         ? { about: t('bookings.helpAboutVisit', { salon: b.salonName }), screen: 'bookings/visit' }
         : { about: t('bookings.helpAbout', { no }), screen: `bookings/${no.toLowerCase()}` }}

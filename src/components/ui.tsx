@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
@@ -152,6 +152,31 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
   )
 }
 
+/** How much of the bar has to give way for a title that must be whole: 0 nothing, 1 the word "Help", 2 the title's own first word. `key` null: not asked. */
+function useTitleFit(key: string | null) {
+  const bar = useRef<HTMLHeadingElement>(null)
+  const [fit, setFit] = useState({ key, step: 0 })
+  const step = key !== null && fit.key === key ? fit.step : 0
+  useLayoutEffect(() => {
+    if (key === null) return
+    const look = () => {
+      const el = bar.current
+      if (el && step < 2 && el.scrollWidth > el.clientWidth) setFit({ key, step: step + 1 })
+    }
+    look()
+    // A turned phone or another text size: tried again from the whole title
+    const again = () => setFit({ key, step: 0 })
+    window.addEventListener('resize', again)
+    let gone = false
+    void document.fonts?.ready.then(() => gone || look())
+    return () => {
+      gone = true
+      window.removeEventListener('resize', again)
+    }
+  }, [key, step])
+  return { bar, step }
+}
+
 /**
  * A screen with a title bar; `back` shows a back arrow (`onBack` runs first, e.g. to forget something). The bar also
  * has Help at the right (not on the help screens themselves); `help` says what this screen is about, to start Need
@@ -159,6 +184,7 @@ export function EmptyState({ title, body, action }: { title: string; body?: stri
  */
 export function Page({
   title,
+  shortTitle,
   back,
   backReplace,
   onBack,
@@ -170,6 +196,8 @@ export function Page({
   /** Less room between the parts, for a screen that must show a lot; 'small': large text on a low phone, the bar and the button closer too */
   tight?: boolean | 'small'
   title?: string
+  /** What the title must never lose (a booking's number): with large text Help becomes its icon first, then this stands alone */
+  shortTitle?: string
   back?: boolean | string
   /** With a string `back`: go there in place of this screen (no history entry), so Back can't loop */
   backReplace?: boolean
@@ -183,6 +211,7 @@ export function Page({
   const { pathname } = useLocation()
   const inTabShell = useContext(InTabShell)
   const withHelp = help !== false && !isHelpScreen(pathname)
+  const { bar, step } = useTitleFit(shortTitle === undefined ? null : `${title} ${t('ui.help')}`)
   if (inTabShell && !back)
     return (
       <div className="flex flex-1 flex-col">
@@ -217,10 +246,10 @@ export function Page({
             </button>
           )}
           {/* One line, cut with "…" (index.css): a screen whose title can be long shows it whole below */}
-          {title && <h1 className={`bar-title min-w-0 flex-1 font-display font-semibold ${back ? '' : 'px-2'}`}>{title}</h1>}
+          {title && <h1 ref={bar} aria-label={step === 2 ? title : undefined} className={`bar-title min-w-0 flex-1 font-display font-semibold ${back ? '' : 'px-2'}`}>{step === 2 ? shortTitle : title}</h1>}
           {withHelp && (
             <span className="ml-auto shrink-0 pr-1">
-              <HelpButton about={help ? help.about : undefined} text={help ? help.text : undefined} screen={help ? help.screen : undefined} />
+              <HelpButton iconOnly={step > 0} about={help ? help.about : undefined} text={help ? help.text : undefined} screen={help ? help.screen : undefined} />
             </span>
           )}
         </header>

@@ -8,9 +8,10 @@ import { useT } from '../../i18n'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { serviceName } from '../../lib/serviceName'
+import { useTightScreen } from '../../lib/textSize'
 import { isCut, LowestLine, WasNow } from '../salon/price'
 import { slotPriceOf, type ChosenBarber, type SlotPrice } from '../../store/bookingDraft'
-import { DateChips, SlotGrid } from '../salon/SlotGrid'
+import { DateChips, Legend, SlotGrid } from '../salon/SlotGrid'
 import { BarberPicker, canChoose, onlyWoman, type Chosen } from '../salon/BarberPicker'
 import { useBarberChoice } from '../salon/useBarberChoice'
 import { useDayLoads } from '../salon/useDayLoads'
@@ -23,6 +24,7 @@ export function MoveBooking() {
   // The salon's booking window (day chips); read once the booking says which salon
   const salon = useSalon(booking.data?.salonId ?? '')
   const move = useMoveBooking()
+  const tight = useTightScreen()
   const [date, setDate] = useState<string | null>(null)
   const [startAt, setStartAt] = useState<string | null>(null)
   // The picked time's price (a move is priced again for its new time: the salon's offer there, or none)
@@ -197,6 +199,7 @@ export function MoveBooking() {
       )}
       <DateChips
         days={dayLoads}
+        legend={!tight}
         maxDaysAhead={salon.data?.maxDaysAhead}
         value={day}
         onChange={(d) => {
@@ -233,6 +236,7 @@ export function MoveBooking() {
           setTaken(false)
         }}
       />
+      {tight && <Legend days={dayLoads} />}
     </Page>
   )
 }
