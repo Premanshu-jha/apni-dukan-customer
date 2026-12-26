@@ -25,7 +25,6 @@
   },
   "servicesMore": "+ಇನ್ನೂ {count}",
   "openTill": "ತೆರೆದಿದೆ · {time} ವರೆಗೆ",
-  "opensAt": "{time} ಕ್ಕೆ ತೆರೆಯುತ್ತದೆ",
   "closedNow": "ಈಗ ಮುಚ್ಚಿದೆ",
   "closedToday": "ಇಂದು ಮುಚ್ಚಿದೆ",
   "monthJan": "ಜನ",
@@ -102,6 +101,5 @@
   "monthShortOct": "ಅಕ್ಟೋ",
   "monthShortNov": "ನವೆಂ",
   "monthShortDec": "ಡಿಸೆಂ",
-  "badge": "{service} {price} · {when}",
   "dayTimes": "{date}, {from} ರಿಂದ {to} ವರೆಗೆ"
 }

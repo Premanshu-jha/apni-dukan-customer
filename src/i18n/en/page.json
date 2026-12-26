@@ -1,0 +1,16 @@
+{
+  "share": "Share",
+  "shareText": "{salon} on Clozest. See its prices and free times: {link}",
+  "copyNumber": "Copy number",
+  "tellUsChat": "Tell us in a chat",
+  "contact": "Contact",
+  "directions": "Directions",
+  "customersLine": "Customers say: {tags}",
+  "seeServices": "See services and prices",
+  "tickHint": "Tick what you want, then pick a time.",
+  "seeAllServices": "See all {count} services",
+  "addressPhone": "Address and phone",
+  "phone": "Salon's number",
+  "priceGroupMeans": "From this salon's usual prices. It doesn't show quality.",
+  "shareFailed": "Couldn't share. Try again."
+}

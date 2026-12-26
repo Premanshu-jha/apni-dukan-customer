@@ -25,7 +25,6 @@
   },
   "servicesMore": "+{count} और",
   "openTill": "खुला है · {time} तक",
-  "opensAt": "{time} बजे खुलेगा",
   "closedNow": "अभी बंद है",
   "closedToday": "आज बंद है",
   "monthJan": "जन",
@@ -102,6 +101,5 @@
   "monthShortOct": "अक्टू",
   "monthShortNov": "नवं",
   "monthShortDec": "दिसं",
-  "badge": "{service} {price} · {when}",
   "dayTimes": "{date}, {from} से {to} तक"
 }

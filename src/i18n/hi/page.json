@@ -1,0 +1,16 @@
+{
+  "share": "शेयर करें",
+  "shareText": "Clozest पर {salon}। इसके दाम और खाली समय देखें: {link}",
+  "copyNumber": "नंबर कॉपी करें",
+  "tellUsChat": "चैट में बताएँ",
+  "contact": "संपर्क",
+  "directions": "रास्ता",
+  "customersLine": "ग्राहक कहते हैं: {tags}",
+  "seeServices": "सर्विस और दाम देखें",
+  "tickHint": "जो चाहिए उन पर टिक करें, फिर समय चुनें।",
+  "seeAllServices": "सभी {count} सर्विस देखें",
+  "addressPhone": "पता और फ़ोन",
+  "phone": "सैलून का नंबर",
+  "priceGroupMeans": "यह इस सैलून के आम दामों से तय होता है। यह क्वालिटी नहीं दिखाता।",
+  "shareFailed": "शेयर नहीं हुआ। फिर कोशिश करें।"
+}

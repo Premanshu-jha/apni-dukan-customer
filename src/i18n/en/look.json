@@ -5,23 +5,19 @@
   "filter": "Filter",
   "filterTitle": "Show me",
   "kind": "Kind of salon",
-  "level": "Level",
   "show": {
     "one": "Show {count} salon",
     "other": "Show {count} salons"
   },
   "showSome": "Show salons",
   "clear": "Clear all",
-  "noneTitle": "No {filters} within {km} km",
-  "noneBody": {
-    "one": "{count} other salon is near you.",
-    "other": "{count} other salons are near you."
-  },
-  "showAll": "Show all salons",
-  "km": "{km} km",
   "openTill": "Open till {time}",
   "filterOn": "Filter, {count} on",
   "removeFilter": "Remove {name}",
   "prevPhoto": "Previous photo",
-  "nextPhoto": "Next photo"
+  "nextPhoto": "Next photo",
+  "womenStaff": "Women staff",
+  "womenStaffMeans": "A woman can serve you. The salon told us this.",
+  "whoServes": "Who serves you",
+  "showMany": "Show 100+ salons"
 }

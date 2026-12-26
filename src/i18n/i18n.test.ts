@@ -24,7 +24,7 @@ const SAME_AS_ENGLISH = new Set([
   'help.sizeKb', 'help.sizeMb', // file sizes
   'misc.clockAm', 'misc.clockPm', // AM and PM after a time
   'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
-  'look.km', // "{km} km": the unit is written so in every language of the design
+  'list.km', // "{km} km": the unit is written so in every language
 ])
 
 /**

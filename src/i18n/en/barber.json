@@ -5,7 +5,6 @@
   "bestAt": "Best at {services}",
   "seeAll": "See all {count}",
   "noneTitle": "No free time with {name} on this day",
-  "noneBody": "See times with anyone, or {name}'s next free day.",
   "showAny": "Show anyone's times",
   "nextDay": "See {name}'s times on {day}",
   "taken": "Someone just booked that time with {name}. Pick another time, or choose 'Anyone'.",
