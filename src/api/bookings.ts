@@ -382,8 +382,9 @@ export function useMoveBooking() {
     /**
      * staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another. For somebody who
      * chose a woman null means her or another woman; `anyone`: she tapped "Anyone" herself, so a man too. `byName`: she tapped this
-     * person's name herself, for this move. Only while the salon's change of person waits for her answer: without it a new time is no
-     * yes to the new person (an older server refuses the field)
+     * person's name herself, for this move; never when the app filled the person in. Without it a new time is no yes to a person the salon
+     * put there, and the same time with somebody it once gave the booking to counts as an old request sent again: nothing changes, and
+     * the answer says so (`unchanged`)
      */
     mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; person?: number; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
       orFindOut(

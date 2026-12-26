@@ -22,7 +22,8 @@ export function EarlierTime({ booking: b, earlier, withId, person, changed, ref,
   person: number | undefined
   changed: boolean
   ref: Ref<HTMLDivElement>
-  onMoved: (startsAt: string) => void
+  /** The server's answer: also one that changed nothing (`unchanged`) */
+  onMoved: (moved: Booking) => void
   /** The button is replaced by the answer: the focus stays on the card, not the page top */
   onFailed: () => void
 }) {
@@ -87,10 +88,10 @@ export function EarlierTime({ booking: b, earlier, withId, person, changed, ref,
               onClick={() =>
                 move.mutate(
                   known
-                    ? { id: b.id, salonId: b.salonId, startAt: earlier, staffId: withId, ...personOf(listed), byName: changed }
+                    ? { id: b.id, salonId: b.salonId, startAt: earlier, staffId: withId, ...personOf(listed), byName: true }
                     : // A booking that asked for someone is told of his freed times only: it stays with him
                       { id: b.id, salonId: b.salonId, startAt: earlier, staffId: b.requestedBarber ? (b.barber?.id ?? null) : null, ...(b.requestedBarber ? personOf(b.barber) : {}) },
-                  { onSuccess: (moved) => onMoved(moved.startsAt), onError: onFailed },
+                  { onSuccess: onMoved, onError: onFailed },
                 )
               }
             >

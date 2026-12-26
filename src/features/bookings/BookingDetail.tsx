@@ -42,6 +42,12 @@ const AT_THE_DOOR_MIN = 30
 /** A visit booked for so soon that its last half hour has begun: "You're booked!" is said all the same, for this long. */
 const BOOKED_FOR_MS = 2 * 60_000
 
+/** Handed over by Move: the time the booking has now, and whether the move changed nothing. */
+interface Moved {
+  movedTo?: string
+  unchanged?: boolean
+}
+
 export function BookingDetail() {
   const t = useT()
   const { id = '' } = useParams()
@@ -73,8 +79,11 @@ export function BookingDetail() {
   // Behind a booking just made are the steps that made it, and they stay behind it: kept with this history entry, so that the arrow
   // still says so after Directions and back
   const [afterBooking] = useState(() => justBooked || (here.state as { afterBooking?: boolean } | null)?.afterBooking === true)
-  const [movedTo] = useState(() => (takeHanded<{ movedTo?: string }>(`/bookings/${id}`) ?? (here.state as { movedTo?: string } | null))?.movedTo)
-  const [note, setNote] = useState<string | null>(() => (movedTo ? t('bookings.movedTo', { when: dateTimeIst(movedTo) }) : null))
+  const [came] = useState(() => takeHanded<Moved>(`/bookings/${id}`) ?? (here.state as Moved | null))
+  const movedTo = came?.movedTo
+  // The server's answer to a move that changed nothing is never "Moved"
+  const afterMove = (startsAt: string, unchanged?: boolean) => t(unchanged ? 'bookings.unchanged' : 'bookings.movedTo', { when: dateTimeIst(startsAt) })
+  const [note, setNote] = useState<string | null>(() => (movedTo ? afterMove(movedTo, came?.unchanged) : null))
   // Said once: the history entry forgets it (Back to here, or a reload, doesn't say it again)
   useEffect(() => {
     if (!movedTo && !justBooked) return
@@ -232,8 +241,8 @@ export function BookingDetail() {
           withId={earlierWith}
           person={earlierPerson}
           changed={changed}
-          onMoved={(startsAt) => {
-            setNote(t('bookings.movedTo', { when: dateTimeIst(startsAt) }))
+          onMoved={(moved) => {
+            setNote(afterMove(moved.startsAt, moved.unchanged))
             setParams({}, { replace: true, state: here.state })
             focusNote.current = true
           }}

@@ -7,6 +7,8 @@ export interface PersonChanged {
   now: string
   /** The profile, to find who is there now in the salon's list */
   id: string
+  /** Which person they had chosen there, to leave that one out of an older list */
+  person?: number
   /** A woman was chosen: said when the salon hasn't told us that the new one is one */
   askedWoman?: boolean
 }

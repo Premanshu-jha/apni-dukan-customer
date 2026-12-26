@@ -23,6 +23,7 @@
   },
   "kept": "Done. See you with {name}.",
   "gone": "{name} isn't taking bookings here any more. We chose 'Anyone' for you.",
+  "anyNow": "You chose {name} before. Now 'Anyone' is chosen.",
   "notAll": "{name} doesn't do all of these services. We chose 'Anyone' for you.",
   "timesChanged": "The times below changed.",
   "listFailed": "We couldn't show who you can choose. You can still book with anyone.",

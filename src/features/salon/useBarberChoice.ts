@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { isApiError } from '../../api/errors'
 import { useSalonBarbers, useSlots } from '../../api/salons'
-import { personOf, samePerson } from '../../lib/askedFor'
+import { personOf, samePerson, type Who } from '../../lib/askedFor'
 import type { PersonChanged } from './PersonGone'
 import type { ChosenBarber } from '../../store/bookingDraft'
 
@@ -22,8 +22,11 @@ export interface BarberGone {
  * shown are still being read, and what happens when the one they chose can't be booked: Anyone is chosen for them and
  * the screen says so (found from the list, or from the free times' 409 when the list is a few minutes old).
  * `unread`: they want a woman and who works there couldn't be read, which never means "no woman" nor "anyone will do".
+ * `nobody`: read, and nobody there does these services any more.
+ * `list`: without anybody the server said is no longer on that profile (`notThere`), who can stand in an older list that couldn't be read
+ * again.
  */
-export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onChoose, women = false, anyone = false }: {
+export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onChoose, women = false, anyone = false, goneBefore }: {
   salonId: string
   serviceIds: string[]
   date: string
@@ -34,9 +37,20 @@ export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onC
   women?: boolean
   /** useSlots' `anyone` */
   anyone?: boolean
+  /** Somebody another screen was told is no longer on that profile (Confirm) */
+  goneBefore?: Who
 }) {
   const qc = useQueryClient()
-  const list = useSalonBarbers(salonId, serviceIds, women ? date : null)
+  const read = useSalonBarbers(salonId, serviceIds, women ? date : null)
+  const [notThere, setNotThere] = useState<Who[]>(() => (goneBefore ? [goneBefore] : []))
+  const nobody = isApiError(read.error, 'NO_BARBER_FOR_SERVICES')
+  const readData = read.data
+  const data = useMemo(() => {
+    if (!readData || nobody) return undefined
+    const barbers = readData.barbers.filter((b) => !notThere.some((x) => samePerson(b, x)))
+    return barbers.length === readData.barbers.length ? readData : barbers.length === 0 ? undefined : { ...readData, barbers }
+  }, [readData, nobody, notThere])
+  const list = { ...read, data } as typeof read
   const slots = useSlots(salonId, serviceIds, date, moving, chosen?.id, anyone)
   const [gone, setGone] = useState<BarberGone | null>(null)
   // Refused by the free times while the list still names them: never chosen again by the app (else it is asked and refused without end)
@@ -79,5 +93,14 @@ export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onC
     if (listed.name !== chosen.name || (chosen.person === undefined && listed.person !== undefined)) onChoose({ ...chosen, name: listed.name, ...personOf(listed) })
   }, [chosen, listed, other, notWoman, onChoose])
 
-  return { list, unread: women && list.isError && !list.data && !isApiError(list.error, 'NO_BARBER_FOR_SERVICES'), out, gone, clearGone: () => setGone(null), timesPending: slots.isPending }
+  return {
+    list,
+    nobody,
+    unread: women && list.isError && !list.data && !nobody,
+    out,
+    gone,
+    clearGone: () => setGone(null),
+    notThere: (who: Who) => setNotThere((all) => [...all, who]),
+    timesPending: slots.isPending,
+  }
 }

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
 import { isApiError, salonReadMessage } from '../../api/errors'
 import { useUpcomingBookings } from '../../api/bookings'
 import { daysShown, useSlots } from '../../api/salons'
@@ -14,6 +13,7 @@ import { useT } from '../../i18n'
 import { LoyaltyTerms } from './LoyaltyTerms'
 import { rupees } from '../../lib/money'
 import { useTightScreen } from '../../lib/textSize'
+import { NobodyDoes } from './NobodyDoes'
 
 export function DateChips({
   value,
@@ -157,24 +157,7 @@ export function SlotGrid({
     if (isApiError(slots.error, 'OUTSIDE_WINDOW')) {
       return <EmptyState title={t('salon.notOpenForBooking')} body={slots.error.message} />
     }
-    if (isApiError(slots.error, 'NO_BARBER_FOR_SERVICES')) {
-      return (
-        <EmptyState
-          title={t('salon.noBarberTitle')}
-          body={t(moving ? 'salon.noBarberMoveBody' : 'salon.noBarberBody')}
-          action={moving ? (
-            // Services can't change on a move: the way out is the booking itself (keep it, or cancel it there)
-            <Link to={`/bookings/${moving}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
-              {t('salon.backToBooking')}
-            </Link>
-          ) : (
-            <Link to={`/salons/${salonId}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
-              {t('salon.changeServices')}
-            </Link>
-          )}
-        />
-      )
-    }
+    if (isApiError(slots.error, 'NO_BARBER_FOR_SERVICES')) return <NobodyDoes salonId={salonId} services={serviceIds.length} moving={moving} />
     return <ErrorState message={salonReadMessage(slots.error)} onRetry={() => slots.refetch()} />
   }
   const free = slots.data.freeCancelMinutes

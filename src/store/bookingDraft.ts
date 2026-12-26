@@ -22,6 +22,8 @@ export interface Draft {
   barber?: ChosenBarber | null
   /** They tapped "Anyone" themselves: with "Women staff" on, nobody is chosen for them again. */
   anyone?: boolean
+  /** Whom they had chosen before the app took that one off: said until they choose themselves, also when the screen is opened again. */
+  was?: { name: string; askedWoman?: boolean } | null
   /** One key per booking attempt, so a retried Book never makes two bookings. */
   idempotencyKey: string
   /** "Tell me if an earlier time opens", as set on Confirm (kept across a taken time or a sign-up step). */
@@ -93,7 +95,7 @@ interface DraftState {
   pickDate: (date: string) => void
   pickSlot: (startAt: string | null, terms?: CancelTerms | null, price?: SlotPrice | null) => void
   /** null: anyone. The day and time stay; the screen takes the time off once his free times say he isn't free then. */
-  pickBarber: (barber: ChosenBarber | null, anyone?: boolean) => void
+  pickBarber: (barber: ChosenBarber | null, anyone?: boolean, was?: Draft['was']) => void
   setEarlierAlert: (on: boolean) => void
   /** Forgets picked services this salon no longer offers. */
   keepOnly: (salonId: string, serviceIds: string[]) => void
@@ -153,7 +155,7 @@ export const useDraft = create<DraftState>((set, get) => {
     },
     pickDate: (date) => update({ date, startAt: null }),
     pickSlot: (startAt, terms = null, price = null) => update({ startAt, terms, price }),
-    pickBarber: (barber, anyone = false) => update({ barber, anyone }),
+    pickBarber: (barber, anyone = false, was = null) => update({ barber, anyone, was }),
     setEarlierAlert: (on) => update({ earlierAlert: on }),
     newAttempt: () => update({ idempotencyKey: crypto.randomUUID() }),
     keepOnly: (salonId, serviceIds) => {
@@ -164,7 +166,7 @@ export const useDraft = create<DraftState>((set, get) => {
     },
     pickOnly: (salonId, serviceIds, barber = null) => {
       get().open(salonId)
-      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null, barber, anyone: false })
+      update({ serviceIds: [...new Set(serviceIds)].slice(0, MAX_SERVICES), date: null, startAt: null, barber, anyone: false, was: null })
     },
     clear: () => {
       save(null)

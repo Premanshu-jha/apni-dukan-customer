@@ -56,6 +56,7 @@
   "seeOtherTimes": "See other times",
   "earlierFirstWins": "Whoever moves first gets it. Your booking stays at {time} if you don't.",
   "movedTo": "Moved to {when}.",
+  "unchanged": "Your booking is as it was: {when}.",
   "showCode": "Show this code at the salon when you arrive",
   "startCode": "Start code {code}",
   "arriveBy": "Arrive by {time} or the booking may be marked missed.",

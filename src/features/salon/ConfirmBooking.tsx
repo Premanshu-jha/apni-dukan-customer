@@ -119,9 +119,9 @@ export function ConfirmBooking() {
   useEffect(() => {
     if (!notWoman || leaving) return
     setLeaving(true)
-    pickSlot(null)
+    // The time stays: Pick a time takes it off by itself when whoever is chosen next isn't free then
     backWith(navigate, `/salons/${id}/book`, {})
-  }, [notWoman, leaving, pickSlot, navigate, id])
+  }, [notWoman, leaving, navigate, id])
 
   const chosenPlace = useLocationStore((s) => s.chosen)
   const here = useLocationStore((s) => s.place)
@@ -231,17 +231,17 @@ export function ConfirmBooking() {
             // Another person has that profile since: nothing is booked, and they choose again
             setLeaving(true)
             const was = draft.barber
-            pickBarber(null)
-            pickSlot(null)
+            // The time stays, as above
+            pickBarber(null, false, { name: was.name, askedWoman: was.woman === true })
             newAttempt()
-            backWith(navigate, `/salons/${id}/book`, { personChanged: { name: was.name, now: String(e.details.name ?? ''), id: was.id, askedWoman: was.woman === true } })
+            backWith(navigate, `/salons/${id}/book`, { personChanged: { name: was.name, now: String(e.details.name ?? ''), id: was.id, ...personOf(was), askedWoman: was.woman === true } })
             return
           }
           if (draft.barber && isApiError(e, 'BARBER_NOT_AVAILABLE')) {
             // He left, or no longer does these: nothing is booked with someone else unasked. Anyone is chosen and said
             setLeaving(true)
             const name = draft.barber.name
-            pickBarber(null)
+            pickBarber(null, false, { name, askedWoman: draft.barber.woman === true })
             pickSlot(null)
             newAttempt()
             backWith(navigate, `/salons/${id}/book`, { barberGone: name })

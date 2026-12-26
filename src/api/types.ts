@@ -481,6 +481,8 @@ export interface Booking {
   requestedBarber?: BarberShown | null
   /** I asked for someone, the salon gave it to another, and I haven't said I keep it: keep, move or cancel (never late). */
   barberChanged?: boolean
+  /** Only in the answer of a move: it changed nothing (the same time and person, or the same request a second time). Never "Moved" then. */
+  unchanged?: boolean
   /** I chose somebody shown as "Woman" for it. Missing from an older backend. */
   choseWoman?: boolean
   /** I chose a woman, and the salon hasn't told us that the one it is with now is one: the server's word, never worked out here. */

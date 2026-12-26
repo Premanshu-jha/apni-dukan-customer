@@ -89,7 +89,7 @@ function BestAtShort({ bestAt }: { bestAt: BestAt[] }) {
 }
 
 /** One card to tap: a photo on top, who it is, and what he is best at. */
-function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, children }: {
+function ChoiceCard({ on, name, picture, wall = false, tight = false, roomy = false, onClick, children }: {
   on: boolean
   name: string
   picture: ReactNode
@@ -97,6 +97,8 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
   wall?: boolean
   /** Large text on a low screen: a small square photo with the whole face, the name beside it, so the times still show */
   tight?: boolean
+  /** With a line of words under the name: as wide as its longest word needs, so that none is cut (Tamil) */
+  roomy?: boolean
   onClick: () => void
   children?: ReactNode
 }) {
@@ -105,7 +107,7 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[118px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-edge'}`}
+      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${roomy ? `w-min ${tight ? 'min-w-[180px]' : 'min-w-[118px]'}` : tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[118px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-edge'}`}
     >
       <span className={`relative block ${wall ? 'h-[124px] w-full' : tight ? 'my-1.5 ml-1.5 h-14 w-14 shrink-0 overflow-hidden rounded-xl' : 'h-[88px] w-full'}`}>
         {picture}
@@ -202,7 +204,8 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
     else if (left + card.offsetWidth + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = left + card.offsetWidth + 16 - box.clientWidth
   }, [chosenId, shown])
 
-  if (list.isPending) {
+  // Nobody left in the older list, and it is being read again
+  if (list.isPending || (!list.data && list.isFetching && !list.isError)) {
     // The row's own size, so the times don't jump down under the thumb when it arrives
     return (
       <div aria-hidden="true" className="flex flex-col gap-1.5">
@@ -216,20 +219,23 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
     )
   }
 
+  const limited = isApiError(list.error) && list.error.status === 429
+  // Said out loud where they must choose: for a woman, or with an older list (`older`) they choose from meanwhile
+  const notRead = (older: boolean) => (
+    <p role={women || older ? 'status' : undefined} className={`text-sm ${women || older ? '' : 'text-muted'}`}>
+      {(women || older) && `${t('barber.notRead')} `}
+      {limited ? salonReadMessage(list.error) : !women && !older && t('barber.listFailed')}{' '}
+      <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
+        {t('common.retry')}
+      </button>
+    </p>
+  )
+
   if (!list.data) {
     // Nobody does them all together (the times below say so), no such list (an older backend) or salon: no choice
     const couldCome = !isApiError(list.error) || list.error.status === 0 || list.error.status === 429 || list.error.status >= 500
     if (!couldCome && !chosen && !(women && undecided)) return null
-    const limited = isApiError(list.error) && list.error.status === 429
-    const why = (couldCome || undecided) && (
-      <p role={women ? 'status' : undefined} className={`text-sm ${women ? '' : 'text-muted'}`}>
-        {women && `${t('barber.notRead')} `}
-        {limited ? salonReadMessage(list.error) : !women && t('barber.listFailed')}{' '}
-        <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
-          {t('common.retry')}
-        </button>
-      </p>
-    )
+    const why = (couldCome || undecided) && notRead(false)
     return (
       <section aria-labelledby={title} className="flex flex-col gap-1.5">
         <h2 id={title} className="font-semibold">
@@ -237,7 +243,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
         </h2>
         {/* Asked for a woman: first why nobody is named, then what "Anyone" may mean */}
         {women && why}
-        {(chosen || women) && (
+        {(chosen || women || undecided) && (
           <div role="group" aria-labelledby={title} className="flex gap-2.5 py-1">
             <ChoiceCard on={chosen === null && !undecided} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)}>
               {women && <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span>}
@@ -259,8 +265,8 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
   const others = women ? barbers.filter((b) => !b.woman) : barbers
 
   const anyone = (wall: boolean) => (
-    <ChoiceCard on={chosen === null && !undecided} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
-      {first.length > 0 ? <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span> : wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
+    <ChoiceCard on={chosen === null && !undecided} wall={wall} tight={tight && !wall} roomy={women} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
+      {women ? <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span> : wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
     </ChoiceCard>
   )
   const card = (b: Barber, wall: boolean) => {
@@ -299,6 +305,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
       <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
         {everyone(false)}
       </div>
+      {undecided && list.isError && notRead(true)}
       <Sheet open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('barber.title')} className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">

@@ -10,13 +10,14 @@ import { personOf } from '../../lib/askedFor'
 import { duration, rupees } from '../../lib/money'
 import { useNow } from '../../lib/useNow'
 import { takeHanded, useOpensAtTop, useSendOn } from '../../lib/nav'
-import { useDraft } from '../../store/bookingDraft'
+import { useDraft, type ChosenBarber } from '../../store/bookingDraft'
 import { useSalonSearch } from '../../store/salonSearch'
 import { DateChips, Legend, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
 import { BarberPicker, canChoose, onlyWoman, type Chosen } from './BarberPicker'
 import { PersonGone, type PersonChanged } from './PersonGone'
 import { useBarberChoice } from './useBarberChoice'
+import { NobodyDoes } from './NobodyDoes'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
 import { serviceName } from '../../lib/serviceName'
@@ -82,33 +83,45 @@ export function BookTime() {
   const barber = ready ? (draft.barber ?? null) : null
   // Came with the list's "Women staff" on (a link's own day is about that day, not about who)
   const asksWomen = useSalonSearch((s) => s.filters.women) && link === null
-  const { list, unread, out, gone, clearGone, timesPending } = useBarberChoice({
+  const replaced = useCallback((next: ChosenBarber | null) => {
+    const before = useDraft.getState().draft
+    const off = before?.barber
+    pickBarber(next, false, next || !off?.name ? before?.was : { name: off.name, askedWoman: off.woman === true || asksWomen })
+  }, [pickBarber, asksWomen])
+  const { list, nobody, unread, out, gone, clearGone, timesPending } = useBarberChoice({
     salonId: id,
     serviceIds: ready ? draft.serviceIds : NO_SERVICES,
     date,
     chosen: barber,
-    onChoose: pickBarber,
+    onChoose: replaced,
     women: asksWomen,
+    goneBefore: cameWith?.personChanged,
   })
   // Nobody is chosen for somebody who said "Anyone" themselves. Else the one woman who does it is, and with "Women staff" on the
   // first woman free that day: never a man without a word
   const listed = list.isPlaceholderData ? undefined : list.data
   const alone = onlyWoman(list.data)
   const open = ready && barber === null && !draft.anyone && link === null
-  const women = asksWomen ? (listed?.barbers.filter((b) => b.woman && !out.includes(b.id)) ?? []) : []
   // Whom they chose isn't there any more: they choose again themselves, never "Anyone" in silence (with "Women staff" on: another woman)
   const [chosenNow, setChosenNow] = useState(false)
-  const changedTo = gone?.changed ?? (chosenNow ? null : (cameWith?.personChanged ?? null))
-  const chooseAgain = ready && barber === null && !draft.anyone && (changedTo !== null || gone?.why === 'notWoman')
+  // (what Confirm said counts until they choose, also after the page was loaded again)
+  const changedTo = gone?.changed ?? (chosenNow || !draft?.was ? null : (cameWith?.personChanged ?? null))
+  // Never the new person in the place of the one they chose, unless they say so
+  const women = asksWomen ? (listed?.barbers.filter((b) => b.woman && !out.includes(b.id) && b.id !== changedTo?.id) ?? []) : []
+  const chooseAgain = !nobody && ready && barber === null && !draft.anyone && (changedTo !== null || gone?.why === 'notWoman')
   const forThem = open && listed && (asksWomen || !chooseAgain) ? ((alone && !out.includes(alone.id) ? alone : null) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
   useEffect(() => {
-    if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds, ...(forThem.woman ? { woman: true } : {}), ...personOf(forThem) })
+    if (!forThem || !ready) return
+    // A time kept from before that she isn't free at goes without "somebody took it"
+    switched.current = true
+    pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds, ...(forThem.woman ? { woman: true } : {}), ...personOf(forThem) }, false, useDraft.getState().draft?.was)
   }, [forThem, ready, draft?.serviceIds, pickBarber])
   // No woman told of for these services: they say themselves who they'd like, and see times only then
   const undecided = (asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0) || (chooseAgain && !asksWomen)
   const finding = asksWomen && open && (forThem !== null || list.isPending || list.isPlaceholderData)
   // Nor times while who works there can't be read: "Anyone" may be a man, and only they can say that it will do
-  const womanAsked = asksWomen || changedTo?.askedWoman === true || gone?.why === 'notWoman'
+  const before = barber === null && !draft?.anyone ? (draft?.was ?? null) : null
+  const womanAsked = asksWomen || changedTo?.askedWoman === true || gone?.why === 'notWoman' || before?.askedWoman === true
   const waits = undecided || finding || (open && unread)
   // His times are in: from now on a time that goes was taken by someone (declared after the times' own effects ran)
   useEffect(() => {
@@ -202,7 +215,7 @@ export function BookTime() {
               pickDate(d)
             }}
           />
-        ) : draft.startAt && !timesPending && !waits ? (
+        ) : nobody && barber === null ? undefined : draft.startAt && !timesPending && !waits ? (
           <Button className="w-full" onClick={() => navigate(`/salons/${id}/confirm`)}>
             {typeof startPaise === 'number'
               ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
@@ -259,7 +272,7 @@ export function BookTime() {
       {stillFree && !link?.joined && <Banner tone="info">{t('salon.linkStillFree', { day: longDay(date) })}</Banner>}
       {gone?.why === 'notWoman' && <Banner tone="info">{t('barber.notToldWoman', { name: gone.name })}</Banner>}
       {changedTo ? (
-        <PersonGone gone={changedTo} told={list.data && !list.isFetching ? list.data.barbers.some((b) => b.id === changedTo.id && b.woman) : undefined} instead={barber?.name} />
+        <PersonGone gone={changedTo} told={list.data && !list.isFetching && !list.isError ? list.data.barbers.some((b) => b.id === changedTo.id && b.woman) : undefined} instead={barber?.name} />
       ) : gone?.why === 'notWoman' ? null : gone && barber ? (
         // Somebody else was chosen for them already (the only woman, or a woman free that day)
         <Banner tone="info">{t('barber.onlyOther', { name: gone.name, now: barber.name })}</Banner>
@@ -267,6 +280,9 @@ export function BookTime() {
         <Banner tone="info">{t(gone.why === 'gone' ? 'barber.gone' : 'barber.notAll', { name: gone.name })}</Banner>
       ) : cameWith?.barberGone && !chosenNow && !draft.startAt && !waits ? (
         <Banner tone="info">{barber ? t('barber.onlyOther', { name: cameWith.barberGone, now: barber.name }) : t('barber.gone', { name: cameWith.barberGone })}</Banner>
+      ) : before && !waits && !nobody && !cameWith?.barberGone ? (
+        // Loaded or opened again since: what was said then is gone, and "Anyone" stands chosen without a tap
+        <Banner tone="info">{t('barber.anyNow', { name: before.name })}</Banner>
       ) : null}
       {slotTaken && !taken && !draft.startAt && (cameWith?.barberId ? (
         // His time went: he stays chosen, and another time or anyone is one tap away (gone once they chose someone else)
@@ -296,7 +312,7 @@ export function BookTime() {
             : t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}
         </Banner>
       )}
-      {undecided && womanAsked && listed && !listed.barbers.some((b) => b.woman) && (
+      {undecided && womanAsked && listed && !list.isError && !listed.barbers.some((b) => b.woman) && (
         <div role="status" className="flex flex-col items-start rounded-xl border border-line bg-raised px-4 pt-3 pb-1 text-[0.9375rem] leading-snug">
           <p>{t('barber.noWoman', { service: picked.join(', ') })}</p>
           <Link to={`/salons/${id}`} className={TEXT_LINK}>
@@ -304,7 +320,7 @@ export function BookTime() {
           </Link>
         </div>
       )}
-      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={womanAsked} undecided={undecided || (open && unread)} />}
+      {(!link || (choosing && !blocked)) && !(nobody && barber === null) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={womanAsked} undecided={undecided || (open && unread)} />}
       {withBarbers && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
@@ -328,6 +344,8 @@ export function BookTime() {
         <>
           <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />
         </>
+      ) : nobody && barber === null ? (
+        <NobodyDoes salonId={id} services={draft.serviceIds.length} />
       ) : waits && !finding ? (
         <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
       ) : finding ? (
