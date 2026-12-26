@@ -47,6 +47,9 @@ describe('salon reads', () => {
     expect(salonReadMessage(new ApiError(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once.' }, 42))).toBe(
       'Too many tries — wait a minute, then try again.',
     )
+    // A day's limit: waiting a minute wouldn't help
+    const today = "You've looked at a lot of salons today. Try again tomorrow."
+    expect(salonReadMessage(new ApiError(429, { code: 'TOO_MANY_REQUESTS', message: today }, 3600))).toBe(today)
     expect(salonReadMessage(new ApiError(404, { code: 'SALON_NOT_FOUND', message: 'No such salon.' }))).toBe('No such salon.')
   })
 })

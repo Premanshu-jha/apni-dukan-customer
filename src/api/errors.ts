@@ -87,9 +87,10 @@ function textVars(details: Record<string, unknown>): Record<string, string | num
  * The words for a failed salon page, service list or free-time check. Past 60 of these a minute the backend answers
  * 429 TOO_MANY_REQUESTS (with Retry-After, up to a minute): never retried by itself (a 4xx is final, and the client
  * repeats only SERVICE_BUSY), so tapping around can't make it worse; the person waits and taps Try again.
+ * A longer wait is a day's limit (salons opened, lists of who works there): the server's own words, never "wait a minute".
  */
 export function salonReadMessage(e: unknown): string {
-  if (e instanceof ApiError && e.status === 429) return t('error.TOO_MANY_REQUESTS')
+  if (e instanceof ApiError && e.status === 429) return (e.retryAfterSeconds ?? 0) > 60 ? serverText(e.message) : t('error.TOO_MANY_REQUESTS')
   return messageOf(e)
 }
 
