@@ -46,10 +46,10 @@ export function HelpButton({
       to={to}
       className={`relative inline-flex shrink-0 items-center rounded-full text-sm font-medium text-link hover:bg-raised ${
         compact
-          ? `h-[44px] min-w-[44px] justify-center gap-[4px] ${wordFrom390 ? '@min-[22.375rem]:px-[8px]' : ''}`
+          ? `h-[48px] min-w-[48px] justify-center gap-[4px] ${wordFrom390 ? '@min-[22.375rem]:px-[8px]' : ''}`
           : iconOnly
             ? 'h-12 w-12 justify-center border border-line bg-surface'
-            : 'h-11 gap-1 border border-line bg-surface px-3'
+            : 'h-12 gap-1 border border-line bg-surface px-3'
       }`}
     >
       <HelpIcon />

@@ -85,7 +85,7 @@ export function EmailStep() {
   }
 
   return (
-    <Page title={t('auth.emailTitle')} back={first ? '/' : true} onBack={forgetAfterEmail}>
+    <Page title={t('auth.emailTitle')} back={first ? '/' : true} backFixed onBack={forgetAfterEmail}>
       {reason === 'booking' ? (
         <Banner tone="info">
           <span className="font-semibold">{t('auth.emailForBookingLead')}</span> {t('auth.emailForBookingBody')}

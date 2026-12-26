@@ -42,7 +42,7 @@ export function SalonFacts({ salon: s, now, bookable }: { salon: SalonDetails; n
         {group && (
           <>
             {s.rating && <Dot />}
-            <button type="button" aria-haspopup="dialog" onClick={() => setTelling(true)} className="-my-2.5 inline-flex min-h-11 items-center font-semibold text-link underline decoration-dotted underline-offset-4">
+            <button type="button" aria-haspopup="dialog" onClick={() => setTelling(true)} className="-my-3 inline-flex min-h-12 items-center font-semibold text-link underline decoration-dotted underline-offset-4">
               {t(group)}
             </button>
           </>

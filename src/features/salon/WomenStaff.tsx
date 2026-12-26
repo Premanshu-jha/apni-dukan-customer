@@ -12,7 +12,7 @@ export function WomenStaff({ salon }: { salon: string }) {
   const [telling, setTelling] = useState(false)
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setTelling(true)} className="-my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[0.9375rem] font-semibold text-link">
+      <button type="button" aria-haspopup="dialog" onClick={() => setTelling(true)} className="-my-3 inline-flex min-h-12 items-center gap-1.5 self-start text-[0.9375rem] font-semibold text-link">
         <LineIcon name="check" size={18} />
         <span className="pillword font-semibold">{t('page.womenStaff')}</span>
         <span aria-hidden>›</span>

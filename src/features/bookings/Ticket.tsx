@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Booking } from '../../api/types'
 import { useT } from '../../i18n'
@@ -77,15 +78,35 @@ export function Ticket({ booking: b, who, foot, pill = true }: { pill?: boolean;
 /** The same ticket, one row high: at the door only the time and the code matter. `day` and `to`: on Home. */
 export function SmallTicket({ booking: b, who, day, to }: { booking: Shown; who?: { name: string } | null; day?: string; to?: string }) {
   const t = useT()
-  const inside = (
+  // The name is whole, however long: at the door it is compared with the board. Past two lines beside the code (a long one, or large
+  // text) it goes across the ticket, under both
+  const name = useRef<HTMLSpanElement>(null)
+  const [across, setAcross] = useState(false)
+  useLayoutEffect(() => {
+    const look = () => {
+      const el = name.current
+      if (el && !across && el.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(el).lineHeight)) setAcross(true)
+    }
+    look()
+    const again = () => setAcross(false)
+    window.addEventListener('resize', again)
+    void document.fonts?.ready.then(look)
+    return () => window.removeEventListener('resize', again)
+  }, [across, b.salonName])
+  const salon = (
+    <span ref={name} className="leading-snug font-semibold break-words text-white">
+      {b.salonName}
+    </span>
+  )
+  const row = (
     <>
       <span className="flex min-w-0 flex-1 flex-col justify-center py-2.5 pr-3 pl-4">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-display text-2xl leading-tight font-bold whitespace-nowrap text-white">{timeIst(b.startsAt)}</span>
           {day && <span className="text-sm font-semibold text-white">{day}</span>}
         </span>
-        <span className="line-clamp-2 leading-snug font-semibold break-words text-white">{b.salonName}</span>
-        {who && <span className="text-sm leading-snug break-words">{t('barber.with', { name: who.name })}</span>}
+        {!across && salon}
+        {!across && who && <span className="text-sm leading-snug break-words">{t('barber.with', { name: who.name })}</span>}
       </span>
       {b.startCode && (
         <>
@@ -93,13 +114,24 @@ export function SmallTicket({ booking: b, who, day, to }: { booking: Shown; who?
             <Notch at="-top-[24px] -left-[10px]" />
             <Notch at="-bottom-[24px] -left-[10px]" />
           </span>
-          <span className="flex shrink-0 flex-col items-center justify-center px-3.5 text-center">
+          <span className="flex shrink-0 flex-col items-center justify-center px-3.5 py-2 text-center">
             <span className="text-sm leading-snug">{t('booking.code')}</span>
             <Code code={b.startCode} className="pl-[0.12em] text-[2.125rem] leading-tight tracking-[0.12em]" />
           </span>
         </>
       )}
     </>
+  )
+  const inside = across ? (
+    <span className="flex w-full flex-col">
+      <span className="flex">{row}</span>
+      <span className="flex flex-col border-t border-link/25 px-4 pt-2 pb-2.5">
+        {salon}
+        {who && <span className="text-sm leading-snug break-words">{t('barber.with', { name: who.name })}</span>}
+      </span>
+    </span>
+  ) : (
+    row
   )
   return to ? (
     <Link to={to} className={`${PAPER} flex`}>

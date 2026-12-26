@@ -1,22 +1,22 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
 import { cardsOf, dropLaterPages, isLimited, useCityList, useLoadedCards, waitsForLimit, type CityAsk, type ListedCard } from '../../api/cityList'
 import { serverText } from '../../api/errors'
 import type { PriceGroup, SalonListPage, SearchKind } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
-import { Note } from '../../components/look'
 import { ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
-import { timeIst } from '../../lib/ist'
 import { NO_FILTERS, filtersOn } from '../../lib/salonFilters'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
+import { useOld } from '../../lib/useOld'
 import { useOnline } from '../../lib/useOnline'
 import { useSalonSearch } from '../../store/salonSearch'
 import { Hint } from '../guide/Hint'
 import { useNeverBooked } from '../guide/HomeGuide'
 import { useBannerShown } from '../home/BannerStack'
 import { FilterChips, FilterSheet } from './FilterSheet'
-import { AskAdd, FirstFailed, MoreFailed, NoneFound, TopLine } from './ListStates'
+import { AskAdd, FirstFailed, MoreFailed, NoneFound, ReadAtNote, TopLine } from './ListStates'
 import { PriceTabs } from './PriceTabs'
 import { GreyCard, SalonCard } from './SalonCard'
 import { SalonSearchBox } from './SalonSearchBox'
@@ -35,7 +35,7 @@ interface Search {
  */
 export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** Between the search and the salons; steps aside while searching */ under?: ReactNode }) {
   const t = useT()
-  const { text: typed, chip, filters, tab, setText, clear, setFilters } = useSalonSearch()
+  const { text: typed, chip, filters, tab, setText, clear, reset, setFilters } = useSalonSearch()
   const [filtering, setFiltering] = useState(false)
   const input = useRef<HTMLInputElement | null>(null)
   // A chip tapped shows its label in the language showing now (tapped in Hindi, then switched to English: "Beard")
@@ -57,6 +57,10 @@ export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** B
     clear()
     setSearch({ q: '', shown: '' })
   }
+  useBackClears(wantedShown !== '' || filtersOn(filters) > 0 || tab !== null, () => {
+    reset()
+    setSearch({ q: '', shown: '' })
+  })
   // A chip, or words of our service list, is a service; for any other words the backend knows whether a salon is called so
   const kind: SearchKind | null = current.q && (tappedChip !== null || namesService(current.shown)) ? 'SERVICE' : null
   const ask: CityAsk = { ...startingPoint({ lat, lng }), q: current.q, kind, group: tab, filters }
@@ -101,10 +105,44 @@ export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** B
   )
 }
 
+/**
+ * With words, a tab or a filter on, the phone's Back first clears them and the next one leaves (C1). `on` puts one more step in the
+ * history over Home; Back from it is what clears. Cleared by hand, that step is taken off again.
+ */
+function useBackClears(on: boolean, clearAll: () => void) {
+  const { pathname, search, state } = useLocation()
+  const how = useNavigationType()
+  const navigate = useNavigate()
+  const over = (state as { searching?: boolean } | null)?.searching === true
+  const was = useRef(over)
+  const takingOff = useRef(false)
+  const clear = useRef(clearAll)
+  useEffect(() => {
+    clear.current = clearAll
+  })
+  useEffect(() => {
+    const before = was.current
+    was.current = over
+    if (before && !over && how === 'POP') {
+      const byHand = takingOff.current
+      takingOff.current = false
+      if (!byHand) {
+        clear.current()
+        return
+      }
+    }
+    if (takingOff.current) return
+    if (on && !over) void navigate({ pathname, search }, { state: { ...(state as object | null), searching: true } })
+    else if (!on && over) {
+      takingOff.current = true
+      void navigate(-1)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these two decide; the address and its state are read as they are
+  }, [on, over])
+}
+
 /** The next salons are read when this many cards are left below. */
 const CARDS_LEFT = 10
-/** Coming back after longer than this, "These salons are from …" offers Refresh. Nothing moves by itself. */
-const OLD_AFTER_MS = 5 * 60_000
 /** The bars over the list when it is scrolled: the top bar and the tabs. */
 const TOP_BARS_PX = 116
 
@@ -245,25 +283,9 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   }
 
   // ---------- read ----------
-  const time = timeIst(new Date(page.readAt).toISOString())
   const notes = (
     <>
-      {!online ? (
-        <Note icon="wifi" tone="warn">
-          {t('list.offline', { time })}
-        </Note>
-      ) : old && !list.isFetching ? (
-        <Note
-          icon="clock"
-          act={
-            <button type="button" onClick={refresh} className="min-h-11 shrink-0 px-1 font-semibold text-link">
-              {t('list.refresh')}
-            </button>
-          }
-        >
-          {t('list.stale', { time })}
-        </Note>
-      ) : null}
+      <ReadAtNote readAt={page.readAt} online={online} old={old && !list.isFetching} onRefresh={refresh} />
       {list.isRefetchError && !isFetchNextPageError && (
         <p role="alert" className="text-sm text-bad">
           {t('salon.refreshListFailed')}
@@ -340,25 +362,6 @@ function useTabs(ask: CityAsk, page: SalonListPage | undefined): PriceGroup[] {
 function useLoadedTabs(ask: CityAsk): PriceGroup[] {
   const plain: CityAsk = { ...ask, q: '', kind: null, group: null, filters: NO_FILTERS }
   return useCityList(plain, false).data?.pages[0].tabs ?? []
-}
-
-/** Read over 5 minutes ago when they came back to it (to the app, or to Home); while they stay on it, nothing is said. */
-function useOld(readAt: number | null): boolean {
-  const [old, setOld] = useState(false)
-  useEffect(() => {
-    if (readAt === null) return
-    const look = () => {
-      if (document.visibilityState === 'visible') setOld(Date.now() - readAt > OLD_AFTER_MS)
-    }
-    look()
-    document.addEventListener('visibilitychange', look)
-    window.addEventListener('focus', look)
-    return () => {
-      document.removeEventListener('visibilitychange', look)
-      window.removeEventListener('focus', look)
-    }
-  }, [readAt])
-  return old
 }
 
 /** Calls `reached` once the card given the ref is on the screen, or above it (a fast scroll can jump past it). */

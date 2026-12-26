@@ -10,6 +10,7 @@ import { CopyBoth, Note, PhoneText } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
 import { offerWhen, weekdayOf } from '../../lib/salonCard'
+import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
@@ -18,6 +19,7 @@ import { OurWork } from './OurWork'
 import { SalonActions, SalonFacts } from './SalonFacts'
 import { MessageCardTop, PhotoBlock, photosOf } from './PhotoBlock'
 import { PhotoViewer } from './PhotoViewer'
+import { BarberPhoto } from './BarberPicker'
 import { SalonSays } from './SalonSays'
 import { WhoWorks } from './WhoWorks'
 import { WomenStaff } from './WomenStaff'
@@ -112,7 +114,8 @@ export function SalonPage() {
   const salon = useSalon(id)
   const services = useSalonServices(id)
   const { draft, open, toggleService, pickBarber } = useDraft()
-  const [now] = useState(() => Date.now())
+  // Open or closed, the pause and today's offers follow the clock while the page is open
+  const now = useNow()
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
   const againBarber = params.get('barber')
@@ -236,6 +239,13 @@ export function SalonPage() {
   // Found by a service: that one stands first, not ticked
   const searched = (location.state as { searched?: string } | null)?.searched
   const [allServices, setAllServices] = useState(false)
+  // "See all" goes with its tap: the focus is then on the first service it brought
+  const firstNew = useRef<string | null>(null)
+  useEffect(() => {
+    if (!allServices || !firstNew.current) return
+    document.getElementById(`service-${firstNew.current}`)?.focus()
+    firstNew.current = null
+  }, [allServices])
   const online = useOnline()
   const atLimit = useAtBookingLimit()
   const save = useSalonSave(id, salon.data?.saved)
@@ -275,6 +285,7 @@ export function SalonPage() {
   const stopped = state === undefined ? salon.data.messagesStopped : state === 'STOPPED'
   const s = stopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
+  const withWhom = draft?.salonId === id ? (draft.barber ?? null) : null
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
   // With the chosen services' offer prices (only one offer's together, so the sum can really be had): "from", as an
@@ -419,8 +430,15 @@ export function SalonPage() {
         <h2 id="services-title" tabIndex={-1} className="scroll-mt-20 font-display text-lg leading-snug font-semibold outline-none!">
           {t('salon.services')}
         </h2>
+        {/* "Book with Lakshmi" leads here: who is chosen, before any service is */}
+        {withWhom && !blocked && (
+          <p role="status" className="flex items-center gap-2.5 self-start rounded-full border border-brand bg-brand-deep py-1 pr-4 pl-1 font-semibold text-brand-deep-ink">
+            <BarberPhoto small name={withWhom.name} url={s.people?.find((p) => p.id === withWhom.id)?.photoUrl} className="h-9 w-9 shrink-0 rounded-full" />
+            <span className="min-w-0 break-words">{t('barber.with', { name: withWhom.name })}</span>
+          </p>
+        )}
         {services.data.length === 0 ? (
-          <Link to="/" className="self-start font-semibold text-link underline">
+          <Link to="/" className="inline-flex min-h-12 items-center self-start font-semibold text-link underline">
             {t('salon.findAnotherSalon')}
           </Link>
         ) : (
@@ -438,6 +456,7 @@ export function SalonPage() {
                     className={`flex min-h-14 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl ${serviceRowLook(on, full)}`}
                   >
                     <input
+                      id={`service-${x.id}`}
                       type="checkbox"
                       checked={on}
                       disabled={full}
@@ -464,7 +483,10 @@ export function SalonPage() {
           </ul>
         )}
         {shown.length < sorted.length && (
-          <Button variant="secondary" className="font-semibold" onClick={() => setAllServices(true)}>
+          <Button variant="secondary" className="font-semibold" onClick={() => {
+            firstNew.current = sorted.find((x) => !shown.includes(x))?.id ?? null
+            setAllServices(true)
+          }}>
             {t('page.seeAllServices', { count: sorted.length })}
           </Button>
         )}

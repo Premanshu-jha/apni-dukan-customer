@@ -231,7 +231,7 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
           <span>{t('chat.voiceDeleted')}</span>
           <button
             type="button"
-            className="min-h-11 px-3 font-semibold text-link underline"
+            className="min-h-12 px-3 font-semibold text-link underline"
             onClick={() => {
               storage.setJson(voiceKey(userId), undo)
               setJustRecorded(true)

@@ -30,7 +30,7 @@ export function Hint({ name, children }: { name: GuideName; children: ReactNode 
         </span>
         <p className="min-w-0 flex-1">{children}</p>
       </span>
-      <button type="button" onClick={dismiss} className="ml-auto min-h-11 shrink-0 rounded-lg px-2 font-semibold text-link hover:bg-raised">
+      <button type="button" onClick={dismiss} className="ml-auto min-h-12 shrink-0 rounded-lg px-2 font-semibold text-link hover:bg-raised">
         {t('guide.gotIt')}
       </button>
     </div>

@@ -28,7 +28,7 @@ function BookAgainChip({ booking }: { booking: Booking }) {
     <Link
       to={bookAgainLink(booking)}
       state={bookAgainState(booking)}
-      className="inline-flex min-h-11 max-w-full items-center rounded-full border border-line bg-surface px-4 py-1 text-sm font-medium break-words"
+      className="inline-flex min-h-12 max-w-full items-center rounded-full border border-line bg-surface px-4 py-1 text-sm font-medium break-words"
     >
       {booking.salonName}
     </Link>
@@ -101,7 +101,7 @@ export function YourBooking() {
           <SmallTicket booking={next} who={who} day={dayLabel(dateOfIst(next.startsAt))} to={`/bookings/${next.id}`} />
           {/* The salon gave it to someone else than the one they chose: seen here too, with notifications off */}
           {next.barberChanged && next.barber && (
-            <Link to={`/bookings/${next.id}`} className="inline-flex min-h-11 items-center text-sm font-semibold break-words text-accent">
+            <Link to={`/bookings/${next.id}`} className="inline-flex min-h-12 items-center text-sm font-semibold break-words text-accent">
               {t('barber.changedTitle', { now: next.barber.name })}
             </Link>
           )}

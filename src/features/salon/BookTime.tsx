@@ -7,7 +7,8 @@ import { addDays, dayLabel, longDay, todayIst, timeIst } from '../../lib/ist'
 import type { LinkDayState } from '../../lib/linkDay'
 import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
 import { duration, rupees } from '../../lib/money'
-import { useOpensAtTop } from '../../lib/nav'
+import { useNow } from '../../lib/useNow'
+import { takeHanded, useOpensAtTop } from '../../lib/nav'
 import { useDraft } from '../../store/bookingDraft'
 import { useSalonSearch } from '../../store/salonSearch'
 import { DateChips, Legend, SlotGrid } from './SlotGrid'
@@ -30,13 +31,23 @@ function closedOn(salon: Pick<SalonDetails, 'closedDates' | 'hours'>, date: stri
   return salon.closedDates.includes(date) || (salon.hours.length > 0 && !salon.hours.some((h) => h.weekday === weekday))
 }
 
+interface CameWith {
+  slotTaken?: boolean
+  barberId?: string
+  anyoneFree?: boolean
+  barberGone?: string
+  linkDay?: LinkDayState
+}
+
 export function BookTime() {
   const t = useT()
   useOpensAtTop()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   // Back from Confirm: the time was just taken (with the barber chosen then, if one was), or he can't be booked any more
-  const cameWith = useLocation().state as { slotTaken?: boolean; barberId?: string; anyoneFree?: boolean; barberGone?: string; linkDay?: LinkDayState } | null
+  const [news] = useState(() => takeHanded<CameWith>(`/salons/${id}/book`))
+  const arrived = useLocation().state as CameWith | null
+  const cameWith = news ?? arrived
   // Opened by a salon's "free times" link: the day it named
   const link = cameWith?.linkDay ?? null
   const slotTaken = Boolean(cameWith?.slotTaken)
@@ -44,7 +55,10 @@ export function BookTime() {
   const services = useSalonServices(id)
   const { draft, pickDate, pickSlot, pickBarber } = useDraft()
   const ready = draft?.salonId === id && draft.serviceIds.length > 0
-  const date = draft?.date ?? todayIst()
+  // Left open overnight: a day that is over is today again
+  const today = todayIst(new Date(useNow()))
+  const over = draft?.date != null && draft.date < today
+  const date = draft?.date && !over ? draft.date : today
   // The picked time was taken by someone else while on screen (a refresh no longer lists it)
   const tight = useTightScreen()
   const [taken, setTaken] = useState(false)
@@ -107,8 +121,8 @@ export function BookTime() {
   // A fresh draft starts on today. Declared before the jump below: effects run in order, so on a first render with the
   // colours already read the jump's day is the one that stays (not today again)
   useEffect(() => {
-    if (ready && !draft.date) pickDate(todayIst())
-  }, [ready, draft?.date, pickDate])
+    if (ready && (!draft.date || over)) pickDate(today)
+  }, [ready, draft?.date, over, today, pickDate])
 
   // Opened on today but today is full (or closed): once, before the person picks a day themselves, the first day with
   // free times is shown instead (the card already said "Next free: …"), and it says so

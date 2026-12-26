@@ -223,7 +223,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
         {couldCome && (
           <p className="text-sm text-muted">
             {isApiError(list.error) && list.error.status === 429 ? salonReadMessage(list.error) : t('barber.listFailed')}{' '}
-            <button type="button" className="inline-flex min-h-11 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
+            <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
               {t('common.retry')}
             </button>
           </p>

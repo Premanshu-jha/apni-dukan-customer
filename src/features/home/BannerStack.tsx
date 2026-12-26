@@ -69,7 +69,7 @@ export function BannerStack({ items, aside = false, children }: {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="-mt-1 flex min-h-11 items-center gap-2 self-start rounded-full px-2 text-sm font-semibold text-link hover:bg-raised"
+          className="-mt-1 flex min-h-12 items-center gap-2 self-start rounded-full px-2 text-sm font-semibold text-link hover:bg-raised"
         >
           <span aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? '-rotate-90' : 'rotate-90'}`}>›</span>
           {open ? t('home.fewerThings') : t('home.moreThings', { count: more })}

@@ -17,13 +17,13 @@ export function Bell() {
     <Link
       to="/notifications"
       aria-label={label}
-      className="relative flex h-[44px] w-[44px] items-center justify-center rounded-full text-link hover:bg-raised"
+      className="relative flex h-[48px] w-[48px] items-center justify-center rounded-full text-link hover:bg-raised"
     >
       <LineIcon name="bell" />
       {unread > 0 && (
         <span
           aria-hidden
-          className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] leading-none font-bold text-bg"
+          className="absolute top-0 right-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent px-1 text-[11px] leading-none font-bold text-bg"
         >
           {unread > 99 ? '99+' : unread}
         </span>

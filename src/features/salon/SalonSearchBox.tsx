@@ -85,7 +85,7 @@ export function SalonSearchBox({
           placeholder={t('list.searchHint')}
           value={text}
           onChange={(e) => onText(e.target.value)}
-          className="min-h-12 w-full rounded-xl border border-edge bg-surface pr-12 pl-10 text-base placeholder-shown:pr-3 text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-12 w-full rounded-xl border border-edge bg-surface pr-12 pl-[40px] text-base placeholder-shown:pr-[12px] text-ink placeholder:text-[min(1rem,4.2vw)] placeholder:text-muted/75 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {text !== '' && (
           <button

@@ -129,7 +129,7 @@ export function App() {
               <EmptyState
                 title={t('app.notFoundTitle')}
                 action={
-                  <Link to="/" className="text-link underline">
+                  <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
                     {t('app.notFoundLink')}
                   </Link>
                 }

@@ -16,6 +16,34 @@ export function goBack(navigate: NavigateFunction, fallback: string, steps = 1):
   else void navigate(fallback, { replace: true })
 }
 
+/** The path of each screen in the tab's history, as far as this visit knows it. */
+const trail: string[] = []
+export function noteScreen(path: string): void {
+  trail[screensBehind()] = path
+}
+
+/** What a screen hands to the one before it. */
+let handed: { path: string; state: unknown } | null = null
+
+/**
+ * To `path` with something to say there. When that is the very screen before this one, back to it, so that Back doesn't meet the same
+ * screen twice; else in this one's place.
+ */
+export function backWith(navigate: NavigateFunction, path: string, state: unknown): void {
+  if (screensBehind() > 0 && trail[screensBehind() - 1] === path) {
+    handed = { path, state }
+    void navigate(-1)
+  } else void navigate(path, { replace: true, state })
+}
+
+/** What was handed to this screen by backWith; once. */
+export function takeHanded<T>(path: string): T | null {
+  if (handed?.path !== path) return null
+  const { state } = handed
+  handed = null
+  return state as T
+}
+
 /** The screen opens at its top, wherever the one before was scrolled to: what it is about stands there (the salon, its address). */
 export function useOpensAtTop(): void {
   useLayoutEffect(() => {

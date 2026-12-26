@@ -93,8 +93,20 @@ export function Facts({ children, className = '' }: { children: ReactNode; class
   )
 }
 
+/**
+ * Google's rule for an address looked up with it and shown without its map: its name right under the words, white, at least 12 px, on
+ * one line, never translated. Only there: a saved place's own words are the person's.
+ */
+export function GoogleMapsName() {
+  return (
+    <span translate="no" lang="en" className="block font-sans text-[max(12px,0.75rem)] leading-tight whitespace-nowrap text-white">
+      Google Maps
+    </span>
+  )
+}
+
 /** The look of a link in words. */
-export const TEXT_LINK = 'inline-flex min-h-11 items-center font-semibold text-link underline underline-offset-4'
+export const TEXT_LINK = 'inline-flex min-h-12 items-center font-semibold text-link underline underline-offset-4'
 
 /** The outlined button in the brand's blue (a quiet "Get directions"). */
 export const QUIET = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-brand px-4 py-1.5 font-semibold text-link active:bg-raised'

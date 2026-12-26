@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { chosenOf, MAX_PLACES, placeLabel, placeShort, useAddressNear, usePlaces, type SavedPlace } from '../../api/places'
 import { messageOf } from '../../api/errors'
 import { LineIcon, type LineIconName } from '../../components/LineIcon'
+import { GoogleMapsName } from '../../components/look'
 import { Banner, ErrorState, Loading, Page } from '../../components/ui'
 import { goBack, screensBehind } from '../../lib/nav'
 import { isApp } from '../../lib/platform'
@@ -44,7 +45,7 @@ export function ChoosePlace() {
       )}
       <ul className="flex flex-col gap-2" aria-label={t('places.placesLabel')}>
         <li>
-          <Row icon="pin" title={near.data ?? t('home.chipCurrent')} sub={near.data ? t('home.chipCurrent') : t('places.fromGps')} on={chosen === null} onClick={() => pick(null)} />
+          <Row icon="pin" title={near.data ?? t('home.chipCurrent')} sub={near.data ? t('home.chipCurrent') : t('places.fromGps')} byGoogle={Boolean(near.data)} on={chosen === null} onClick={() => pick(null)} />
         </li>
         {list.map((p) => (
           <li key={p.id}>
@@ -74,9 +75,11 @@ export function ChoosePlace() {
 }
 
 /** One place to tap; `children`: its own link beside it. */
-function Row({ icon, title, sub, on = false, busy = false, onClick, children }: {
+function Row({ icon, title, byGoogle = false, sub, on = false, busy = false, onClick, children }: {
   icon: LineIconName
   title: string
+  /** The title was looked up on Google's map */
+  byGoogle?: boolean
   sub?: string
   on?: boolean
   busy?: boolean
@@ -91,6 +94,7 @@ function Row({ icon, title, sub, on = false, busy = false, onClick, children }: 
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold break-words">{title}</span>
+          {byGoogle && <GoogleMapsName />}
           {sub && <span className="block text-sm break-words text-muted">{sub}</span>}
         </span>
         {on && (

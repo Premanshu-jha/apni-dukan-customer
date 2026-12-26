@@ -4,6 +4,7 @@ import { useUpcomingBookings } from '../../api/bookings'
 import { chosenOf, useAddressNear, usePlaces } from '../../api/places'
 import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from '../../store/location'
 import { LineIcon } from '../../components/LineIcon'
+import { GoogleMapsName } from '../../components/look'
 import { Banner, Page } from '../../components/ui'
 import { useSession } from '../../store/session'
 import { LocationGate } from '../location/LocationGate'
@@ -243,14 +244,17 @@ function useChosenPlace(): ChosenPlace | null {
  * Where the list looks, one line: the pin, the place and "Change" (another place, or "Find me again"). A long place is cut with
  * "…"; "Change" stays whole.
  */
-function PlaceLine({ where }: { where: string }) {
+function PlaceLine({ where, byGoogle = false }: { where: string; /** The words were looked up on Google's map */ byGoogle?: boolean }) {
   const t = useT()
   return (
-    <Link to="/places" aria-label={`${where}. ${t('home.changePlaceLabel')}`} className="-mx-1 -mb-1.5 flex min-h-11 max-w-full items-center gap-2 self-start rounded-xl px-1">
+    <Link to="/places" aria-label={`${where}. ${t('home.changePlaceLabel')}`} className="-mx-1 -mb-1.5 flex min-h-12 max-w-full items-center gap-2 self-start rounded-xl px-1">
       <span className="text-link">
         <LineIcon name="pin" size={20} />
       </span>
-      <span className="min-w-0 truncate font-medium">{where}</span>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate font-medium">{where}</span>
+        {byGoogle && <GoogleMapsName />}
+      </span>
       <span className="ml-1.5 shrink-0 font-semibold text-link">{t('common.change')}</span>
     </Link>
   )
@@ -262,5 +266,5 @@ function Here() {
   const place = useLocationStore((s) => s.place)
   const finding = useLocationStore((s) => s.finding)
   const near = useAddressNear(place?.lat ?? 0, place?.lng ?? 0, place !== null && place.accuracy <= ROUGH_METRES)
-  return <PlaceLine where={finding ? t('home.updating') : (near.data ?? t('home.chipCurrent'))} />
+  return <PlaceLine where={finding ? t('home.updating') : (near.data ?? t('home.chipCurrent'))} byGoogle={!finding && Boolean(near.data)} />
 }

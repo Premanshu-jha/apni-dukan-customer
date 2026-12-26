@@ -52,7 +52,7 @@ export function SalonMessageSwitches() {
       {unknown && (
         <button
           type="button"
-          className="self-start text-sm text-link underline"
+          className="min-h-12 self-start text-sm text-link underline"
           onClick={() => prefs.refetch()}
         >
           {t("common.retry")}

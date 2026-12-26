@@ -51,7 +51,7 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
       {shown.length === 0 ? (
         <p role="status" className="text-sm text-muted">
           {t('howto.noMatch')}{' '}
-          <button type="button" className="min-h-11 font-semibold text-link underline" onClick={() => onWrite(chatLink({ text: query.trim() }))}>
+          <button type="button" className="min-h-12 font-semibold text-link underline" onClick={() => onWrite(chatLink({ text: query.trim() }))}>
             {t('howto.writeInstead')}
           </button>
         </p>
@@ -81,7 +81,7 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
                     <button
                       type="button"
                       onClick={() => go(h)}
-                      className="inline-flex min-h-11 items-center self-start rounded-xl bg-raised px-4 text-sm font-semibold text-link hover:bg-line"
+                      className="inline-flex min-h-12 items-center self-start rounded-xl bg-raised px-4 text-sm font-semibold text-link hover:bg-line"
                     >
                       {t(h.buttonKey ?? 'howto.takeMeThere')} →
                     </button>

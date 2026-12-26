@@ -19,6 +19,9 @@ import { SalonMessageSwitches } from './SalonMessageSwitches'
 import { signOutHere } from './signOut'
 import { StoppedSalonsRow } from '../saved/StoppedSalonsRow'
 
+/** "Change" beside a line of the account: as wide and as high as a thumb needs, its word at the edge. */
+const ROW_ACT = '-my-2 inline-flex min-h-12 min-w-12 items-center justify-end text-link'
+
 export function Profile() {
   const t = useT()
   const lang = useLanguage()
@@ -85,7 +88,7 @@ export function Profile() {
       <div className="-mb-2 flex justify-end">
         <button
           type="button"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link"
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link"
           onClick={() => {
             const card = document.getElementById('language')
             card?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -106,11 +109,11 @@ export function Profile() {
       <Card className="flex flex-col gap-1">
         <p className="font-medium">{t('profile.needHelp')}</p>
         <p className="text-sm text-muted">{t('chat.cardBody')}</p>
-        <Link to="/help/chat" className="inline-flex min-h-11 items-center text-sm text-link underline">
+        <Link to="/help/chat" className="inline-flex min-h-12 items-center text-sm text-link underline">
           {/* The name Contact gives it ("You → Write to support") */}
           {t('help.writeToSupport')}
         </Link>
-        <Link to="/help/answers" className="inline-flex min-h-11 items-center text-sm text-link underline">
+        <Link to="/help/answers" className="inline-flex min-h-12 items-center text-sm text-link underline">
           {t('help.common')}
         </Link>
       </Card>
@@ -137,13 +140,13 @@ export function Profile() {
             </div>
           </div>
         ) : (
-          <Row label={t('profile.name')} value={user.name ?? ''} action={<button type="button" className="text-link" onClick={startEditing}>{t('common.edit')}</button>} />
+          <Row label={t('profile.name')} value={user.name ?? ''} action={<button type="button" className={ROW_ACT} onClick={startEditing}>{t('common.edit')}</button>} />
         )}
         <Row
           label={t('profile.mobile')}
           value={`+91 ${formatPhone(user.phone)}`}
           action={
-            <Link to="/profile/phone" className="text-link" aria-label={t('profile.changePhoneAria')}>
+            <Link to="/profile/phone" className={ROW_ACT} aria-label={t('profile.changePhoneAria')}>
               {t('common.change')}
             </Link>
           }
@@ -153,11 +156,11 @@ export function Profile() {
           value={emailPending ? (user.email ? t('profile.emailNotVerified', { email: user.email }) : t('profile.notVerifiedYet')) : (user.email ?? '')}
           action={
             emailPending ? (
-              <Link to="/verify-email" className="text-link" onClick={forgetAfterEmail}>
+              <Link to="/verify-email" className={ROW_ACT} onClick={forgetAfterEmail}>
                 {t('profile.verify')}
               </Link>
             ) : (
-              <Link to="/profile/email" className="text-link">
+              <Link to="/profile/email" className={ROW_ACT}>
                 {t('common.change')}
               </Link>
             )
@@ -184,7 +187,7 @@ export function Profile() {
       <Card className="flex flex-col gap-1">
         <p className="font-medium">{t('profile.savedAddresses')}</p>
         <p className="text-sm text-muted">{t('profile.savedAddressesBody')}</p>
-        <Link to="/places" className="text-sm text-link underline">
+        <Link to="/places" className="inline-flex min-h-12 items-center text-sm text-link underline">
           {t('profile.manageAddresses')}
         </Link>
       </Card>
@@ -196,7 +199,7 @@ export function Profile() {
         <Button variant="ghost" onClick={() => setConfirmAll(true)}>
           {t('profile.signOutAll')}
         </Button>
-        <Link to="/profile/delete" className="py-3 text-center text-sm text-bad underline">
+        <Link to="/profile/delete" className="flex min-h-12 items-center justify-center text-center text-sm text-bad underline">
           {t('profile.deleteAccount')}
         </Link>
       </div>

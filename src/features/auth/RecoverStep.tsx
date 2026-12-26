@@ -72,7 +72,7 @@ export function RecoverStep() {
   }
 
   return (
-    <Page title={t('auth.recoverTitle')} back="/signin">
+    <Page title={t('auth.recoverTitle')} back="/signin" backFixed>
       {!started ? (
         <form onSubmit={start} className="flex flex-col gap-4" noValidate>
           <p className="text-muted">

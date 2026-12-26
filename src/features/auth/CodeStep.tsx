@@ -80,7 +80,7 @@ export function CodeStep() {
   if (!phone) return <Navigate to="/signin" replace />
 
   return (
-    <Page title={t('auth.codeTitle')} back="/signin">
+    <Page title={t('auth.codeTitle')} back="/signin" backFixed>
       <p className="text-muted">
         {t('auth.codeSentBefore')}
         <span className="text-ink">{t('auth.codeSentNumber', { phone: formatPhone(phone) })}</span>
@@ -111,7 +111,7 @@ export function CodeStep() {
             </Button>
           </>
         )}
-        <button type="button" className="inline-flex min-h-11 items-center text-sm text-link underline" onClick={() => navigate('/signin')}>
+        <button type="button" className="inline-flex min-h-12 items-center text-sm text-link underline" onClick={() => navigate('/signin')}>
           {t('auth.codeWrongNumber')}
         </button>
       </div>

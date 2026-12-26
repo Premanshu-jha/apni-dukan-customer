@@ -11,6 +11,7 @@ import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../l
 import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
+import { takeHanded } from '../../lib/nav'
 import { NotificationsPrompt } from '../profile/Notifications'
 import { WayThere } from './Directions'
 import { LostCard } from './LostCard'
@@ -37,13 +38,16 @@ function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>):
 const NO_MOVE_MIN = 60
 /** From this long before the start the ticket is one row high: at the door only the time and the code matter. */
 const AT_THE_DOOR_MIN = 30
+/** A visit booked for so soon that its last half hour has begun: "You're booked!" is said all the same, for this long. */
+const BOOKED_FOR_MS = 2 * 60_000
 
 export function BookingDetail() {
   const t = useT()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const justBooked = params.get('new') === '1'
+  // "You're booked!" is said once: a reload, or Back to here, doesn't say it again
+  const [justBooked] = useState(() => params.get('new') === '1')
   const online = useOnline()
   // What is shown follows the clock while the page is open (the last half hour, the kept time over)
   const now = useNow()
@@ -63,11 +67,14 @@ export function BookingDetail() {
   const [asking, setAsking] = useState(false)
   // Back from Move booking: say it worked, at the top, in focus
   const here = useLocation()
-  const [movedTo] = useState(() => (here.state as { movedTo?: string } | null)?.movedTo)
+  const [movedTo] = useState(() => (takeHanded<{ movedTo?: string }>(`/bookings/${id}`) ?? (here.state as { movedTo?: string } | null))?.movedTo)
   const [note, setNote] = useState<string | null>(() => (movedTo ? t('bookings.movedTo', { when: dateTimeIst(movedTo) }) : null))
   // Said once: the history entry forgets it (Back to here, or a reload, doesn't say it again)
   useEffect(() => {
-    if (movedTo) void navigate(here.pathname + here.search, { replace: true, state: null })
+    if (!movedTo && !justBooked) return
+    const rest = new URLSearchParams(here.search)
+    rest.delete('new')
+    void navigate({ pathname: here.pathname, search: rest.toString() }, { replace: true, state: null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the screen opens
   }, [])
   // Another offer opened on this same screen (from the bell): the last offer's answer no longer applies
@@ -121,7 +128,7 @@ export function BookingDetail() {
           // what to try, rather than the backend's "No such booking."
           message={gone ? t('bookings.notFoundHere') : messageOf(booking.error)}
           onRetry={gone ? undefined : () => booking.refetch()}
-          action={gone ? <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link> : undefined}
+          action={gone ? <Link to="/bookings" className="inline-flex min-h-12 items-center font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link> : undefined}
         />
       </Page>
     )
@@ -168,6 +175,8 @@ export function BookingDetail() {
   return (
     <Page
       back="/bookings"
+      // Behind a booking just made are the steps that made it
+      backFixed={justBooked}
       tight
       title={walkIn ? t('bookings.visitTitle') : t('bookings.bookingNo', { no })}
       shortTitle={walkIn ? undefined : no}
@@ -188,7 +197,8 @@ export function BookingDetail() {
           {t('list.offline', { time: timeIst(new Date(booking.dataUpdatedAt).toISOString()) })}
         </Note>
       ) : booking.isError && <Banner tone="warn">{t('bookings.refreshOneFailed')}</Banner>}
-      {justBooked && b.status === 'CONFIRMED' && <Booked when={dateTimeIst(b.startsAt)} />}
+      {/* At the door, and once the time is over, other things matter */}
+      {justBooked && b.status === 'CONFIRMED' && !heldOver && (!atTheDoor || now - Date.parse(b.createdAt) < BOOKED_FOR_MS) && <Booked when={dateTimeIst(b.startsAt)} />}
       {note && (
         <div ref={noteRef} tabIndex={-1} role="status" className="outline-none">
           <Banner tone="info">{note}</Banner>
@@ -408,7 +418,7 @@ export function BookingDetail() {
 
       {(ahead || b.status === 'COMPLETED' || missedTakenBack(b)) && (
         <p className="text-center text-sm text-muted">
-          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-11 items-center underline">
+          <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center underline">
             {t('bookings.bookAgain', { salon: b.salonName })}
           </Link>
         </p>

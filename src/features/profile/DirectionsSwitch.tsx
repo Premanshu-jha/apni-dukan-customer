@@ -31,7 +31,7 @@ export function DirectionsSwitch() {
       />
       {(set.isError || (yes.isError && unknown)) && <Banner tone="bad">{messageOf(set.error ?? yes.error)}</Banner>}
       {yes.isError && unknown && (
-        <button type="button" className="min-h-11 self-start text-sm text-link underline" onClick={() => void yes.refetch()}>
+        <button type="button" className="min-h-12 self-start text-sm text-link underline" onClick={() => void yes.refetch()}>
           {t('common.retry')}
         </button>
       )}

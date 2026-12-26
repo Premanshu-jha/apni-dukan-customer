@@ -92,7 +92,7 @@ export function HowItWorks() {
               aria-expanded={open}
               aria-controls="how-it-works-steps"
               onClick={() => setOpen(!open)}
-              className="flex min-h-11 items-center gap-2 text-left text-link"
+              className="flex min-h-12 items-center gap-2 text-left text-link"
             >
               <TipIcon />
               <span>{t('guide.howItWorksTitle')}</span>
@@ -102,7 +102,7 @@ export function HowItWorks() {
             </button>
           </h2>
           {!open && (
-            <button type="button" onClick={dismiss} className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+            <button type="button" onClick={dismiss} className="min-h-12 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
               {t('guide.gotIt')}
             </button>
           )}
@@ -126,7 +126,7 @@ export function HowItWorks() {
               <RulesText />
             </p>
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <Link to="/help" className="inline-flex min-h-11 items-center text-sm text-link underline">
+              <Link to="/help" className="inline-flex min-h-12 items-center text-sm text-link underline">
                 {t('guide.moreAnswers')}
               </Link>
               <Button variant="secondary" onClick={dismiss}>
@@ -170,7 +170,7 @@ export function VisitTip() {
         </div>
         <SalonMessageSwitches />
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Link to="/profile#messages" className="inline-flex min-h-11 items-center text-sm text-link underline">
+          <Link to="/profile#messages" className="inline-flex min-h-12 items-center text-sm text-link underline">
             {t('guide.visitTipProfile')}
           </Link>
           <Button variant="secondary" onClick={dismiss}>
@@ -220,13 +220,13 @@ export function SaveHomeOffer() {
         </div>
       </div>
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={dismiss} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+        <button type="button" onClick={dismiss} className="min-h-12 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
           {t('guide.notNow')}
         </button>
         <Link
           to="/places/new"
           state={{ kind: 'HOME', useGps: true }}
-          className="inline-flex min-h-11 items-center rounded-xl border border-edge bg-transparent px-4 text-sm font-semibold text-link hover:bg-raised"
+          className="inline-flex min-h-12 items-center rounded-xl border border-edge bg-transparent px-4 text-sm font-semibold text-link hover:bg-raised"
         >
           {t('guide.saveHomeButton')}
         </Link>

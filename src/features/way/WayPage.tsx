@@ -121,8 +121,7 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
   }
 
   return (
-    <Page back={back} title={name} tight>
-      {name.length > 26 && <p className="leading-snug font-semibold break-words">{name}</p>}
+    <Page back={back} title={name} titleBelow tight>
       {top}
       <div ref={head} tabIndex={-1} className="flex flex-col gap-3 outline-none empty:hidden">
         {straight && <Far text={t('way.direction', { distance: MARK, direction: t(sideOf(straight.degrees)) })} metres={straight.metres} />}
@@ -148,7 +147,7 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
         {view === 'way' && w.left ? (
           <Note
             act={
-              <button type="button" disabled={w.redrawing || !w.online} onClick={w.drawAgain} className="min-h-11 shrink-0 px-1 font-semibold text-link disabled:opacity-60">
+              <button type="button" disabled={w.redrawing || !w.online} onClick={w.drawAgain} className="min-h-12 shrink-0 px-1 font-semibold text-link disabled:opacity-60">
                 {t(w.redrawing ? 'way.loading' : 'way.again')}
               </button>
             }

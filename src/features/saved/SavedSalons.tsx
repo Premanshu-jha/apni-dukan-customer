@@ -6,8 +6,11 @@ import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
 import { dateTimeIst } from '../../lib/ist'
+import { useOld } from '../../lib/useOld'
+import { useOnline } from '../../lib/useOnline'
 import { uniqueById } from '../../api/pages'
 import { useLocation as useLocationStore } from '../../store/location'
+import { ReadAtNote } from '../salon/ListStates'
 import { SalonCard } from '../salon/SalonCard'
 import { Heart } from './Heart'
 import { useSaveFailure } from './saving'
@@ -42,6 +45,9 @@ export function SavedSalons() {
   const shown = all.filter((x) => !x.off)
   const total = saved.data?.pages[0]?.total ?? 0
   const readAt = saved.data?.pages[0]?.readAt ?? saved.dataUpdatedAt
+  const online = useOnline()
+  // As on Home: left open for a while, the list says from when it is
+  const old = useOld(saved.data ? readAt : null)
 
   useEffect(() => {
     if (!back.current) return
@@ -82,7 +88,10 @@ export function SavedSalons() {
         </div>
       ) : (
         <>
-          {saved.isRefetchError && <p role="alert" className="text-sm text-bad">{messageOf(saved.error)}</p>}
+          {shown.length > 0 && (
+            <ReadAtNote readAt={readAt} online={online} old={old && !saved.isFetching} onRefresh={() => void saved.refetch()} />
+          )}
+          {online && saved.isRefetchError && <p role="alert" className="text-sm text-bad">{messageOf(saved.error)}</p>}
           <ul ref={list} className="flex flex-col gap-3">
             {shown.map((x) => (
               <SavedCard key={x.id} row={x} readAt={readAt} onTakeOff={() => change(x, false)} />

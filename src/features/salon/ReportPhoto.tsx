@@ -107,10 +107,13 @@ export function ReportPhoto({ salonId, salon, photo, onClose }: { salonId: strin
             )}
           </Banner>
         )}
+        {/* Always in sight: on a low screen with large text the choices filled it, and nothing showed that Send is below */}
         {!tooMany && (
-          <Button busy={send.isPending} disabled={reason === null} onClick={() => reason && send.mutate({ photoId: photo.id, reason })}>
-            {t('report.send')}
-          </Button>
+          <div className="sticky -bottom-5 -mx-5 -mb-5 bg-surface px-5 pt-2 pb-5 shadow-bar-up">
+            <Button className="w-full" busy={send.isPending} disabled={reason === null} onClick={() => reason && send.mutate({ photoId: photo.id, reason })}>
+              {t('report.send')}
+            </Button>
+          </div>
         )}
       </div>
     </Sheet>

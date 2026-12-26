@@ -7,7 +7,7 @@ import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
-import { useOpensAtTop } from '../../lib/nav'
+import { backWith, useOpensAtTop } from '../../lib/nav'
 import { slotPriceOf, useDraft } from '../../store/bookingDraft'
 import { isCut, LowestLine, WasNow } from './price'
 import { useSession } from '../../store/session'
@@ -204,7 +204,7 @@ export function ConfirmBooking() {
             pickSlot(null)
             newAttempt()
             // The barber stays chosen; that screen says his time went, with both ways on
-            navigate(`/salons/${id}/book`, { replace: true, state: { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) } })
+            backWith(navigate, `/salons/${id}/book`, { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) })
             return
           }
           if (draft.barber && isApiError(e, 'BARBER_NOT_AVAILABLE')) {
@@ -214,7 +214,7 @@ export function ConfirmBooking() {
             pickBarber(null)
             pickSlot(null)
             newAttempt()
-            navigate(`/salons/${id}/book`, { replace: true, state: { barberGone: name } })
+            backWith(navigate, `/salons/${id}/book`, { barberGone: name })
             return
           }
           if (isApiError(e, 'PROFILE_INCOMPLETE')) {
@@ -321,7 +321,7 @@ export function ConfirmBooking() {
           {RETRY.has(error.code) && (
             <>
               {' '}
-              <button type="button" className="-my-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" onClick={submit}>
+              <button type="button" className="-my-3 inline-flex min-h-12 items-center font-semibold underline underline-offset-4" onClick={submit}>
                 {t('common.retry')}
               </button>
             </>

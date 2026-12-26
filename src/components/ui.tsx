@@ -1,8 +1,9 @@
-import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react'
+import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
 import { useT } from '../i18n'
+import { goBack } from '../lib/nav'
 import { LineIcon } from './LineIcon'
 import { InTabShell } from './tabShell'
 
@@ -133,7 +134,7 @@ export function ErrorState({ message, onRetry, action }: { message: string; onRe
       {!isHelpScreen(pathname) && (
         <p className="text-sm text-muted">
           {t('ui.errorStillBefore')}{' '}
-          <Link to={help} className="inline-flex min-h-11 items-center font-semibold text-link underline">
+          <Link to={help} className="inline-flex min-h-12 items-center font-semibold text-link underline">
             {t('ui.errorWriteToUs')}
           </Link>
         </p>
@@ -177,6 +178,42 @@ function useTitleFit(key: string | null) {
   return { bar, step }
 }
 
+/** Whether the bar's title is cut with "…" (asked only with a title). */
+function useTitleCut(bar: RefObject<HTMLHeadingElement | null>, title: string | undefined): boolean {
+  const [cut, setCut] = useState(false)
+  useLayoutEffect(() => {
+    if (title === undefined) return
+    const look = () => setCut(bar.current !== null && bar.current.scrollWidth > bar.current.clientWidth + 1)
+    look()
+    window.addEventListener('resize', look)
+    void document.fonts?.ready.then(look)
+    return () => window.removeEventListener('resize', look)
+  }, [bar, title])
+  return title !== undefined && cut
+}
+
+/**
+ * A new screen is told: the tab's title is the screen's, and the focus goes to its heading, so that a screen reader says where they
+ * are and the next Tab starts there. Not on the app's first screen, not on Home reached by Back (the list puts the focus on the card),
+ * and never away from where something else put it (a sheet, a star to tap, the tab bar).
+ */
+function useArrival(root: RefObject<HTMLElement | null>, title: string | undefined) {
+  const { key, pathname } = useLocation()
+  const how = useNavigationType()
+  useEffect(() => {
+    document.title = title ? `${title} · Clozest` : 'Clozest'
+  }, [title])
+  useEffect(() => {
+    if (key === 'default' || (how === 'POP' && pathname === '/')) return
+    if (document.activeElement && document.activeElement !== document.body) return
+    const head = root.current?.querySelector<HTMLElement>('h1')
+    if (!head) return
+    head.tabIndex = -1
+    head.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the screen opens
+  }, [])
+}
+
 /**
  * A screen with a title bar; `back` shows a back arrow (`onBack` runs first, e.g. to forget something). The bar also
  * has Help at the right (not on the help screens themselves); `help` says what this screen is about, to start Need
@@ -185,8 +222,10 @@ function useTitleFit(key: string | null) {
 export function Page({
   title,
   shortTitle,
+  titleBelow = false,
   back,
   backReplace,
+  backFixed = false,
   onBack,
   help,
   children,
@@ -198,7 +237,11 @@ export function Page({
   title?: string
   /** What the title must never lose (a booking's number): with large text Help becomes its icon first, then this stands alone */
   shortTitle?: string
+  /** A name that doesn't fit in the bar is shown whole under it (nothing else on the screen says it) */
+  titleBelow?: boolean
   back?: boolean | string
+  /** Always to `back`, whatever screen was before: a sign-in step, or a booking just made (behind it are the steps that made it) */
+  backFixed?: boolean
   /** With a string `back`: go there in place of this screen (no history entry), so Back can't loop */
   backReplace?: boolean
   onBack?: () => void
@@ -212,9 +255,12 @@ export function Page({
   const inTabShell = useContext(InTabShell)
   const withHelp = help !== false && !isHelpScreen(pathname)
   const { bar, step } = useTitleFit(shortTitle === undefined ? null : `${title} ${t('ui.help')}`)
+  const root = useRef<HTMLDivElement>(null)
+  useArrival(root, title)
+  const cut = useTitleCut(bar, titleBelow ? title : undefined)
   if (inTabShell && !back)
     return (
-      <div className="flex flex-1 flex-col">
+      <div ref={root} className="flex flex-1 flex-col">
         {/* Tighter than inner screens: the top bar takes 56 px, and the first salon must still show on a 360×640 phone */}
         <main className="flex flex-1 flex-col gap-3 px-4 pt-2 pb-4">
           {title && <h1 className="font-display text-xl font-bold">{title}</h1>}
@@ -228,7 +274,7 @@ export function Page({
       </div>
     )
   return (
-    <div className="flex flex-1 flex-col">
+    <div ref={root} className="flex flex-1 flex-col">
       {(title || back) && (
         <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 shadow-bar">
           {back && (
@@ -237,10 +283,12 @@ export function Page({
               aria-label={t('common.back')}
               onClick={() => {
                 onBack?.()
-                if (typeof back === 'string') navigate(back, { replace: backReplace })
-                else navigate(-1)
+                // The arrow and the phone's Back do the same; `back` is where to go when no screen is behind
+                if (typeof back !== 'string') navigate(-1)
+                else if (backReplace || backFixed) navigate(back, { replace: backReplace })
+                else goBack(navigate, back)
               }}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-raised"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-raised"
             >
               <LineIcon name="back" size={24} />
             </button>
@@ -254,7 +302,11 @@ export function Page({
           )}
         </header>
       )}
-      <main className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>{children}</main>
+      <main className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>
+        {/* The bar's title has all of it for a screen reader */}
+        {cut && <p aria-hidden className="leading-snug font-semibold break-words">{title}</p>}
+        {children}
+      </main>
       {footer && (
         <div className={`sticky bottom-0 border-t border-line bg-bg/95 px-4 backdrop-blur ${tight === 'small' ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {footer}
@@ -290,7 +342,9 @@ export function Sheet({
     if (!open) return
     const before = document.activeElement as HTMLElement | null
     const focusable = () =>
-      Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, [tabindex="0"]') ?? [])
+      Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, select, textarea, [tabindex="0"]') ?? [])
+        // Tab passes over the choices of a group that aren't its one stop: they are no first or last stop either
+        .filter((el) => el.tabIndex >= 0)
     head.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close.current()
@@ -329,6 +383,15 @@ export function Sheet({
         {children}
       </div>
     </div>
+  )
+}
+
+/** The switch as it is drawn, 32 px high, inside a button of 48. */
+export function SwitchTrack({ on }: { on: boolean }) {
+  return (
+    <span className={`relative block h-8 w-14 rounded-full border transition ${on ? 'border-brand bg-brand' : 'border-edge bg-raised'}`}>
+      <span className={`absolute top-[3px] h-6 w-6 rounded-full transition ${on ? 'left-[27px] bg-brand-ink' : 'left-[3px] bg-ink'}`} />
+    </span>
   )
 }
 
@@ -374,9 +437,9 @@ export function Switch({
         onClick={() => {
           if (!busy) onChange(!on)
         }}
-        className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? 'border border-brand bg-brand' : 'border border-edge bg-raised'} disabled:opacity-50 aria-disabled:opacity-50`}
+        className="-my-2 flex h-12 w-14 shrink-0 items-center disabled:opacity-50 aria-disabled:opacity-50"
       >
-        <span className={`absolute top-1 h-6 w-6 rounded-full transition ${on ? 'left-7 bg-brand-ink' : 'left-1 bg-ink'}`} />
+        <SwitchTrack on={on} />
       </button>
     </div>
   )
@@ -406,7 +469,7 @@ export function Chip({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`min-h-11 shrink-0 rounded-xl border ${compact ? 'px-1.5' : 'px-4'} text-sm transition disabled:opacity-40 ${selected ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-ink hover:bg-raised'}`}
+      className={`min-h-12 shrink-0 rounded-xl border ${compact ? 'px-1.5' : 'px-4'} text-sm transition disabled:opacity-40 ${selected ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-ink hover:bg-raised'}`}
     >
       {children}
     </button>

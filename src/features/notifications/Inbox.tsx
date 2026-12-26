@@ -55,7 +55,7 @@ export function Inbox() {
           <p className="text-sm text-muted">{t('notifications.unreadCount', { n: unread > 99 ? '99+' : unread })}</p>
           <button
             type="button"
-            className="text-sm font-semibold text-link disabled:opacity-50"
+            className="min-h-12 text-sm font-semibold text-link disabled:opacity-50"
             disabled={markRead.isPending}
             // Up to the newest message on screen (the server's own time): one that came after stays unread
             onClick={() => (items[0] ? markRead.mutate({ upTo: items[0].sentAt }) : void inbox.refetch())}

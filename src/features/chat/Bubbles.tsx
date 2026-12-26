@@ -95,7 +95,7 @@ function FileView({ f, onBroken }: { f: ChatFile; onBroken: () => void }) {
   if (f.contentType.startsWith('video/')) return <Film url={f.url} onBroken={onBroken} />
   const pdf = f.contentType === 'application/pdf'
   return (
-    <a href={pdf ? f.url : (f.downloadUrl ?? f.url)} {...(pdf ? { target: '_blank', rel: 'noreferrer' } : {})} className="flex min-h-11 items-center gap-3">
+    <a href={pdf ? f.url : (f.downloadUrl ?? f.url)} {...(pdf ? { target: '_blank', rel: 'noreferrer' } : {})} className="flex min-h-12 items-center gap-3">
       <LineIcon name="file" size={26} />
       <span className="min-w-0">
         <span className="underline">{f.name ?? t(pdf ? 'help.documentPdf' : 'help.fileName')}</span>

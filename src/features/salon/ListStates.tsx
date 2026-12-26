@@ -7,6 +7,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { Note } from '../../components/look'
 import { Button, EmptyState, ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
+import { timeIst } from '../../lib/ist'
 import { filterWords, groupWords } from '../../lib/salonFilters'
 import { chatLink } from '../help/helpLink'
 
@@ -203,5 +204,31 @@ function AnotherPlace() {
     <Link to="/places" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
       {t('salon.lookNearAnotherPlace')}
     </Link>
+  )
+}
+
+/** Above cards that were read a while ago, with when: without internet, or `old`, with Refresh. Their "Next free" is told from then. */
+export function ReadAtNote({ readAt, online, old, onRefresh }: { readAt: number; online: boolean; old: boolean; onRefresh: () => void }) {
+  const t = useT()
+  const time = timeIst(new Date(readAt).toISOString())
+  if (!online) {
+    return (
+      <Note icon="wifi" tone="warn">
+        {t('list.offline', { time })}
+      </Note>
+    )
+  }
+  if (!old) return null
+  return (
+    <Note
+      icon="clock"
+      act={
+        <button type="button" onClick={onRefresh} className="min-h-12 shrink-0 px-1 font-semibold text-link">
+          {t('list.refresh')}
+        </button>
+      }
+    >
+      {t('list.stale', { time })}
+    </Note>
   )
 }

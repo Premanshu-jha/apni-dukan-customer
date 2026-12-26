@@ -48,7 +48,7 @@ function Upcoming() {
         title={t('bookings.noUpcoming')}
         body={t('bookings.noUpcomingBody')}
         action={
-          <Link to="/" className="text-link underline">
+          <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
             {t('bookings.findSalon')}
           </Link>
         }
@@ -110,7 +110,7 @@ function Past() {
       <EmptyState
         title={t('bookings.noPast')}
         action={
-          <Link to="/" className="text-link underline">
+          <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
             {t('bookings.findSalon')}
           </Link>
         }

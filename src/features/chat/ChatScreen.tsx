@@ -256,7 +256,7 @@ export function ChatScreen() {
                       // This line goes away and the choices come back: the focus goes to their greeting
                       requestAnimationFrame(() => (document.getElementById('chat-hello') ?? box.current)?.focus())
                     }}
-                    className="min-h-11 px-2 text-sm font-semibold text-link"
+                    className="min-h-12 px-2 text-sm font-semibold text-link"
                   >
                     {t('chat.change')}
                   </button>
@@ -277,7 +277,7 @@ export function ChatScreen() {
               toBottom()
               setBelow(false)
             }}
-            className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border border-brand bg-raised px-4 text-sm font-semibold text-link shadow-bar"
+            className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border border-brand bg-raised px-4 text-sm font-semibold text-link shadow-bar"
           >
             {t('chat.newReply')} ↓
           </button>
