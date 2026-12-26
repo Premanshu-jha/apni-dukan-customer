@@ -1,0 +1,3 @@
+import { defineConfig } from '@playwright/test'
+/** Photographs today's real app (built with --mode e2e, served at E2E_PORT) with its fake backend: the "before" pictures. */
+export default defineConfig({ testDir: '.', testMatch: /today\.capture\.ts$/, workers: 1, reporter: 'line', timeout: 60_000, outputDir: '/tmp/clozest-today', use: { baseURL: `http://localhost:${process.env.E2E_PORT}`, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce', locale: 'en-IN', timezoneId: 'Asia/Kolkata', geolocation: { latitude: 17.503, longitude: 78.541, accuracy: 20 }, permissions: ['geolocation'], launchOptions: { executablePath: process.env.CHROMIUM } } })
