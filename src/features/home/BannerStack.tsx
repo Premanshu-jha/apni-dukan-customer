@@ -4,6 +4,9 @@ import { useT } from '../../i18n'
 
 /** Elements that banners rendered further down Home (they need the phone's location) are moved into. */
 const Slots = createContext<Record<string, HTMLElement | null>>({})
+/** Whether a note stands above the salons now: the list's own first-time hint then waits. */
+const Shown = createContext(false)
+export const useBannerShown = (): boolean => useContext(Shown)
 
 /**
  * Home's notes and tips above the salons (verify your email, rough location, how booking works, the visit tip, save
@@ -47,7 +50,7 @@ export function BannerStack({ items, aside = false, children }: {
   const more = pending.length - 1
   return (
     <Slots.Provider value={slots}>
-      <div ref={box} hidden={aside || pending.length === 0} className="flex flex-col gap-3" data-testid="home-banners">
+      <div ref={box} hidden={aside || pending.length === 0} className="peer/banners flex flex-col gap-3" data-testid="home-banners">
         {/* Hidden while nothing is pending, so the page's gap above the salons isn't spent on an empty box */}
         {items.map(({ key, node, slot }) => (
           <div
@@ -66,13 +69,13 @@ export function BannerStack({ items, aside = false, children }: {
           type="button"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className="-mt-1 flex min-h-11 items-center gap-2 self-start rounded-full px-2 text-sm font-semibold text-link hover:bg-raised"
+          className="-mt-1 flex min-h-12 items-center gap-2 self-start rounded-full px-2 text-sm font-semibold text-link hover:bg-raised"
         >
-          <span aria-hidden>{open ? '▴' : '▾'}</span>
+          <span aria-hidden className={`transition-transform motion-reduce:transition-none ${open ? '-rotate-90' : 'rotate-90'}`}>›</span>
           {open ? t('home.fewerThings') : t('home.moreThings', { count: more })}
         </button>
       )}
-      {children}
+      <Shown.Provider value={!aside && pending.length > 0}>{children}</Shown.Provider>
     </Slots.Provider>
   )
 }

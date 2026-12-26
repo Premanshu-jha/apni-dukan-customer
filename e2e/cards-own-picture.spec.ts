@@ -40,7 +40,7 @@ test('a birthday picture with no words; no picture to show gives the drawn card'
 
 const fitsBox = (box: { y: number; height: number }, outer: { y: number; height: number }) => box.y >= outer.y - 1 && box.y + box.height <= outer.y + outer.height + 1
 
-test('a tall picture is whole on the salon page too, and its small pictures keep their shape', async ({ page, context, api }) => {
+test('a tall picture is whole on the salon page too', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.cards.cards.push(visitCard({ design: 0, photoUrl: TALL, line: null, madeWithAi: true }))
   await page.goto('/salons/s1?card=c1')
@@ -49,8 +49,6 @@ test('a tall picture is whole on the salon page too, and its small pictures keep
   const outer = (await slide.boundingBox())!
   expect(fitsBox((await slide.locator('[data-card="own"] img').boundingBox())!, outer)).toBe(true)
   expect(fitsBox((await slide.getByText('Made with AI').boundingBox())!, outer)).toBe(true)
-  const thumb = (await page.getByRole('button', { name: /^Photo 1 of/ }).locator('[data-card="own"]').boundingBox())!
-  expect([Math.round(thumb.width), Math.round(thumb.height)]).toEqual([48, 60])
 })
 
 test('the focus is on what is shown after Tell us and Stop messages; Book brings the services', async ({ page, context, api }) => {
@@ -73,13 +71,13 @@ test('the focus is on what is shown after Tell us and Stop messages; Book brings
   await expect(page.getByRole('heading', { name: 'Services' })).toBeInViewport()
 })
 
-test('an Instagram page under the card is called a page', async ({ page, context, api }) => {
+test("a card's own link and number are never shown: nothing leaves the app", async ({ page, context, api }) => {
   await signedIn(context, api)
   api.cards.cards.push(visitCard({ link: { site: 'INSTAGRAM', page: 'PAGE', url: 'https://www.instagram.com/newlook/' } }))
   await page.goto('/salons/s1?card=c1')
-  const tile = page.getByRole('link', { name: /Instagram/ })
-  await expect(tile).toContainText('Page')
-  await expect(tile).not.toContainText('Video')
+  await page.getByRole('button', { name: /^Card from the salon/ }).click()
+  await expect(page.getByRole('dialog').first().getByRole('heading', { name: 'Your chair is waiting.' })).toBeVisible()
+  await expect(page.locator('a[href*="youtu"], a[href*="instagram"], a[href^="tel:"]')).toHaveCount(0)
 })
 
 test('a salon with photos, the card answering after it: the page opens on the card', async ({ page, context, api }) => {
@@ -93,5 +91,8 @@ test('a salon with photos, the card answering after it: the page opens on the ca
   })
   await page.goto('/salons/s1?card=c1')
   await expect(page.getByRole('button', { name: /^Card from the salon/ })).toBeInViewport()
-  await expect(page.getByText('1 / 4')).toBeVisible()
+  // The card has the top alone; the salon's own photos stand together after the services
+  const photos = page.getByRole('group', { name: 'Photos of Shine Unisex Salon' })
+  await expect(photos.getByRole('button')).toHaveCount(3)
+  expect((await photos.boundingBox())!.y).toBeGreaterThan((await page.locator('#services-title').boundingBox())!.y)
 })

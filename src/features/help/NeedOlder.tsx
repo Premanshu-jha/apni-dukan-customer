@@ -12,7 +12,7 @@ export function NeedOlder({ note, about }: { note: string; about: string }) {
   return (
     <p className="text-center text-sm text-muted">
       {note} {t('help.needOlder')}{' '}
-      <Link to={help} className="inline-flex min-h-11 items-center font-semibold text-link underline">
+      <Link to={help} className="inline-flex min-h-12 items-center font-semibold text-link underline">
         {t('help.writeToUs')}
       </Link>
     </p>

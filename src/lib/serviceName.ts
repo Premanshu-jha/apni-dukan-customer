@@ -5,6 +5,7 @@ const CATALOG = [
   'haircut', 'beardTrim', 'haircutAndBeard', 'cleanShave', 'kidsHaircut', 'womensHaircut', 'hairWash', 'headMassage',
   'hairColour', 'beardColour', 'hairSpa', 'hairStraightening', 'facial', 'faceCleanup', 'threading', 'waxing',
   'manicure', 'pedicure', 'makeUp', 'bridalMakeUp', 'mehendi', 'sareeDraping',
+  'eyebrowThreading', 'bridalTrial', 'bodyMassage60',
 ].map((k) => `service.${k}`)
 
 /** Capitals and extra spaces ignored, as the backend compares names ("hair  WASH" is "Hair wash"). */

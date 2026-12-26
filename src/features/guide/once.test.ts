@@ -10,7 +10,7 @@ describe('one-time guide', () => {
     markGuideDone('u1', 'howItWorks')
     expect(guideDone('u1', 'howItWorks')).toBe(true)
     expect(guideDone('u2', 'howItWorks')).toBe(false)
-    expect(guideDone('u1', 'hint.salon')).toBe(false)
+    expect(guideDone('u1', 'hint.list')).toBe(false)
     expect(guideDone(undefined, 'howItWorks')).toBe(true)
   })
 })

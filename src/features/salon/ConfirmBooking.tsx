@@ -7,19 +7,29 @@ import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
+import { backWith, useOpensAtTop } from '../../lib/nav'
 import { slotPriceOf, useDraft } from '../../store/bookingDraft'
 import { isCut, LowestLine, WasNow } from './price'
 import { useSession } from '../../store/session'
 import { authApi } from '../../api/auth'
 import { rememberAfterEmail, rememberReturn } from '../auth/flow'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
-import { BarberPhoto, BestAtLine } from './BarberPicker'
+import { BarberPhoto, BestAtLine, WomanLine } from './BarberPicker'
 import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { BOOKING_RULES } from '../guide/rules'
-import { CallUs } from '../help/CallUs'
 import { chatLink } from '../help/helpLink'
+import { LineIcon } from '../../components/LineIcon'
+import { phoneText, TEXT_LINK } from '../../components/look'
+import { kmBetween, kmText } from '../../lib/salonCard'
+import { useLocation as useLocationStore } from '../../store/location'
+import { personOf, samePerson } from '../../lib/askedFor'
+import { useSalonSearch } from '../../store/salonSearch'
+import { forgetCard } from './place'
+
+/** From this far the distance stands out before they book. */
+const FAR_KM = 5
 
 /** A booking can't be moved within this many minutes of its start (the backend's LATE_CANCEL). */
 const LATE_CANCEL_MIN = 60
@@ -86,13 +96,35 @@ export function ConfirmBooking() {
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
   const slots = useSlots(id, draft?.date && draft.startAt ? liveIds : [], draft?.date ?? '', undefined, draft?.barber?.id)
   // The face they chose (the list Pick a time just read); without it, his first letter
-  const barbers = useSalonBarbers(id, draft?.serviceIds ?? [], Boolean(draft?.barber))
+  useOpensAtTop()
+  const women = useSalonSearch((s) => s.filters.women)
+  const barbers = useSalonBarbers(id, draft?.barber ? draft.serviceIds : [], women ? draft?.date : null)
   // Once on opening, even if the times were read a moment ago: the price shown is the one asked for now
   const refetchSlots = slots.refetch
   const slotsOn = liveIds.length > 0 && Boolean(draft?.date)
   useEffect(() => {
     if (slotsOn) void refetchSlots()
   }, [slotsOn, refetchSlots])
+
+  // Chosen as a woman: read once more before booking, as that profile may be another person since. Then nobody is booked in her name:
+  // Pick a time says it, and she chooses
+  const chosenWoman = draft?.salonId === id && draft.barber?.woman === true ? draft.barber.id : null
+  const refetchBarbers = barbers.refetch
+  useEffect(() => {
+    if (chosenWoman) void refetchBarbers()
+  }, [chosenWoman, refetchBarbers])
+  const reading = chosenWoman !== null && barbers.isFetching
+  const listed = barbers.data?.barbers.find((b) => b.id === draft?.barber?.id)
+  const notWoman = draft?.salonId === id && listed !== undefined && (!samePerson(listed, draft.barber) || (chosenWoman !== null && !listed.woman))
+  useEffect(() => {
+    if (!notWoman || leaving) return
+    setLeaving(true)
+    pickSlot(null)
+    backWith(navigate, `/salons/${id}/book`, {})
+  }, [notWoman, leaving, pickSlot, navigate, id])
+
+  const chosenPlace = useLocationStore((s) => s.chosen)
+  const here = useLocationStore((s) => s.place)
 
   if (leaving) return null
 
@@ -101,7 +133,7 @@ export function ConfirmBooking() {
   }
   if (salon.isPending || services.isPending) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('salon.confirmTitle')}>
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')}>
         <Loading />
       </Page>
     )
@@ -109,7 +141,7 @@ export function ConfirmBooking() {
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('salon.confirmTitle')}>
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')}>
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
           onRetry={() => {
@@ -121,6 +153,8 @@ export function ConfirmBooking() {
     )
   }
 
+  const from = chosenPlace ?? here
+  const km = from && salon.data ? kmBetween(from, { lat: salon.data.latitude, lng: salon.data.longitude }) : null
   const barber = draft.barber ? barbers.data?.barbers.find((b) => b.id === draft.barber!.id) : undefined
   const chosen = (services.data ?? []).filter((s) => draft.serviceIds.includes(s.id))
   // A service the salon removed since it was picked: what is sent must be exactly what is shown
@@ -166,7 +200,7 @@ export function ConfirmBooking() {
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)
 
   // Prices read again after PRICE_CHANGED: until they arrive, what is on screen is the old price
-  const rereading = priceChanged && (slots.isFetching || services.isFetching)
+  const rereading = reading || (priceChanged && (slots.isFetching || services.isFetching))
 
   function submit() {
     if (!draft?.startAt || rereading) return
@@ -174,10 +208,13 @@ export function ConfirmBooking() {
     setPriceChanged(false)
     book.mutate(
       // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, staffId: draft.barber?.id ?? null },
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, expectedPriceIsFrom: isFrom, staffId: draft.barber?.id ?? null, ...personOf(draft.barber) },
       {
         onSuccess: (booking) => {
           setLeaving(true)
+          forgetCard()
+          // Home starts afresh: a search or a filter still on would hide the booking, its code and "I can't find the salon"
+          useSalonSearch.getState().reset()
           navigate(`/bookings/${booking.id}?new=1`, { replace: true })
           clear()
         },
@@ -187,7 +224,17 @@ export function ConfirmBooking() {
             pickSlot(null)
             newAttempt()
             // The barber stays chosen; that screen says his time went, with both ways on
-            navigate(`/salons/${id}/book`, { replace: true, state: { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) } })
+            backWith(navigate, `/salons/${id}/book`, { slotTaken: true, ...(draft.barber ? { barberId: draft.barber.id, anyoneFree: e.details.anyBarberFree === true } : {}) })
+            return
+          }
+          if (draft.barber && isApiError(e, 'PERSON_CHANGED')) {
+            // Another person has that profile since: nothing is booked, and they choose again
+            setLeaving(true)
+            const was = draft.barber
+            pickBarber(null)
+            pickSlot(null)
+            newAttempt()
+            backWith(navigate, `/salons/${id}/book`, { personChanged: { name: was.name, now: String(e.details.name ?? ''), id: was.id, askedWoman: was.woman === true } })
             return
           }
           if (draft.barber && isApiError(e, 'BARBER_NOT_AVAILABLE')) {
@@ -197,7 +244,7 @@ export function ConfirmBooking() {
             pickBarber(null)
             pickSlot(null)
             newAttempt()
-            navigate(`/salons/${id}/book`, { replace: true, state: { barberGone: name } })
+            backWith(navigate, `/salons/${id}/book`, { barberGone: name })
             return
           }
           if (isApiError(e, 'PROFILE_INCOMPLETE')) {
@@ -214,10 +261,12 @@ export function ConfirmBooking() {
             // Never booked at a price they didn't see: the prices are read again (useBook), the new total shows, and
             // they tap Book now again. Nothing was booked, so the same attempt (key) goes on
             const now = typeof e.details.pricePaise === 'number' ? e.details.pricePaise : null
+            // The amount may be the same and only "from" new: said as the price is now (an older server doesn't say)
+            const nowFrom = typeof e.details.priceIsFrom === 'boolean' ? e.details.priceIsFrom : isFrom
             setPriceChanged(true)
             setError({
               code: e.code,
-              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, isFrom) }),
+              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, nowFrom) }),
             })
             return
           }
@@ -235,7 +284,12 @@ export function ConfirmBooking() {
           const until = isApiError(e, 'BOOKING_BLOCKED') && typeof e.details.until === 'string' ? e.details.until : null
           setError({
             code: isApiError(e) ? e.code : 'UNKNOWN',
-            message: until ? t('salon.blockedUntil', { message: messageOf(e), time: dateTimeIst(until) }) : messageOf(e),
+            message: until
+              ? t('salon.blockedUntil', { message: messageOf(e), time: dateTimeIst(until) })
+              : isApiError(e, 'NETWORK')
+                ? // Offline nothing left the phone. Its answer lost: it may be booked, and the same key can't book it twice
+                  t(e.nothingSent ? 'book.offline' : 'book.noAnswer')
+                : messageOf(e),
             until,
           })
         },
@@ -246,7 +300,7 @@ export function ConfirmBooking() {
   return (
     <Page
       back={`/salons/${id}/book`}
-      title={t('salon.confirmTitle')}
+      title={t('book.confirmTitle')}
       help={salon.data ? { about: t('guide.aboutConfirm', { salon: salon.data.name }) } : undefined}
       footer={
         <>
@@ -254,6 +308,7 @@ export function ConfirmBooking() {
           {error && (
             <div role="alert" className="mb-2">
         <Banner tone="bad" live={false}>
+          {/* The way on is the link beside it: said once */}
           {error.message}
           {/* Paused for missed bookings: one marked missed by mistake is put right by our support team */}
           {error.code === 'BOOKING_BLOCKED' && (
@@ -298,7 +353,7 @@ export function ConfirmBooking() {
           {RETRY.has(error.code) && (
             <>
               {' '}
-              <button type="button" className="underline" onClick={submit}>
+              <button type="button" className="-my-3 inline-flex min-h-12 items-center font-semibold underline underline-offset-4" onClick={submit}>
                 {t('common.retry')}
               </button>
             </>
@@ -326,8 +381,15 @@ export function ConfirmBooking() {
             </>
           )}
         </Banner>
-              {/* Nothing a form can sort out now (offline, a short problem, today's limit): a person to call */}
-              {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && <CallUs className="mt-2" />}
+              {/* Still failing, or today's limit: a person to tell */}
+              {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && (
+                <div className="flex justify-center">
+                  <Link to={chatLink({ text: `${salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : ''}\n`, from: 'confirm' })} className={`${TEXT_LINK} gap-2 text-sm`}>
+                    <LineIcon name="chat" size={18} />
+                    {t('page.tellUsChat')}
+                  </Link>
+                </div>
+              )}
             </div>
           )}
           {/* While the prices are read again after PRICE_CHANGED: busy (aria-disabled, still focusable, so the focus
@@ -349,20 +411,45 @@ export function ConfirmBooking() {
         </Banner>
       )}
       <Card className="flex flex-col gap-3">
-        <div>
-          <p className="text-lg font-semibold">{salon.data?.name}</p>
-          <p className="text-sm text-muted">
-            {salon.data?.area}, {salon.data?.city}
+        {salon.data && (
+          <div className="flex flex-col gap-1">
+            <p className="text-lg leading-snug font-semibold break-words">{salon.data.name}</p>
+            <p className="text-sm break-words text-muted">{[salon.data.addressLine, salon.data.area, `${salon.data.city} ${salon.data.pincode}`].filter(Boolean).join(', ')}</p>
+            {(salon.data.publicPhone || (km !== null && km < FAR_KM)) && (
+              <p className="text-sm text-muted">
+                {salon.data.publicPhone && <span className="whitespace-nowrap select-all">{phoneText(salon.data.publicPhone)}</span>}
+                {km !== null && km < FAR_KM && (
+                  <span className="whitespace-nowrap">
+                    {salon.data.publicPhone && ' · '}
+                    {t('salon.kmAway', { km: kmText(km) })}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
+        {km !== null && km >= FAR_KM && (
+          <p className="flex items-center gap-2.5 rounded-xl border border-warn/45 px-3 py-2.5 font-semibold text-warn">
+            <LineIcon name="warn" />
+            {t('way.farAway', { km: Math.round(km) })}
           </p>
-        </div>
-        <p className="text-xl font-bold text-link">{dateTimeIst(draft.startAt)}</p>
+        )}
+        <p className="font-display text-xl font-bold">{dateTimeIst(draft.startAt)}</p>
         {draft.barber && (
           <div className="flex items-center gap-4 border-t border-line pt-3">
             <BarberPhoto name={draft.barber.name} url={barber?.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-lg leading-snug font-semibold break-words">{t('barber.with', { name: draft.barber.name })}</p>
+              {barber?.woman && <WomanLine large />}
               {barber && <BestAtLine bestAt={barber.bestAt} />}
             </div>
+          </div>
+        )}
+        {/* They looked for women staff: who "Anyone" may be is said once more before they book */}
+        {!draft.barber && women && (
+          <div className="border-t border-line pt-3">
+            <p className="text-lg leading-snug font-semibold">{t('barber.any')}</p>
+            <p className="text-sm text-muted">{t('barber.anyMayBe')}</p>
           </div>
         )}
         <ul className="flex flex-col gap-2 border-t border-line pt-3">

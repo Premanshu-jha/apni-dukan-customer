@@ -1,13 +1,5 @@
 {
-  "near": "Near you",
-  "rest": "Elsewhere in {city}",
-  "foundName": {
-    "one": "{count} salon named ‘{q}’ in {city}",
-    "other": "{count} salons named ‘{q}’ in {city}"
-  },
-  "onlyFar": "None near you, but here it is:",
   "noneTitle": "No salon named ‘{q}’ in {city}",
   "noneBody": "Check the spelling, or type only the first word.",
-  "tellUs": "Ask us to add this salon",
-  "serviceNear": "Service searches show salons near you. To find one salon anywhere in {city}, type its name."
+  "tellUs": "Ask us to add this salon"
 }

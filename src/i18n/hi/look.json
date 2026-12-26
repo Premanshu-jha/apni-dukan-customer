@@ -1,27 +1,29 @@
 {
   "photoOf": "{total} में से फ़ोटो {at}",
-  "seeAll": "सभी {count} फ़ोटो देखें",
   "branchOf": "{count} ब्रांच",
   "filter": "फ़िल्टर",
   "filterTitle": "मुझे दिखाएँ",
   "kind": "सैलून का प्रकार",
-  "level": "लेवल",
   "show": {
     "one": "{count} सैलून दिखाएँ",
     "other": "{count} सैलून दिखाएँ"
   },
   "showSome": "सैलून दिखाएँ",
   "clear": "सब हटाएँ",
-  "noneTitle": "{km} km के अंदर नहीं मिला: {filters}",
-  "noneBody": {
-    "one": "आपके पास {count} और सैलून है।",
-    "other": "आपके पास {count} और सैलून हैं।"
-  },
-  "showAll": "सभी सैलून दिखाएँ",
-  "km": "{km} km",
   "openTill": "{time} तक खुला",
   "filterOn": "फ़िल्टर, {count} चालू",
   "removeFilter": "{name} हटाएँ",
   "prevPhoto": "पिछली फ़ोटो",
-  "nextPhoto": "अगली फ़ोटो"
+  "nextPhoto": "अगली फ़ोटो",
+  "womenStaff": "महिला स्टाफ़",
+  "womenStaffMeans": "आपकी सर्विस कोई महिला कर सकती हैं। यह सैलून ने बताया है।",
+  "whoServes": "आपकी सर्विस कौन करेगा",
+  "showMany": "100+ सैलून दिखाएँ",
+  "showNone": "इन फ़िल्टर में कोई सैलून नहीं",
+  "photos": "फ़ोटो",
+  "photosOf": "{salon} की फ़ोटो",
+  "photoOutside": "{total} में से फ़ोटो {at}, बाहर की",
+  "photoInside": "{total} में से फ़ोटो {at}, अंदर की",
+  "nOf": "{total} में से {at}",
+  "photoFailed": "यह फ़ोटो नहीं खुली।"
 }

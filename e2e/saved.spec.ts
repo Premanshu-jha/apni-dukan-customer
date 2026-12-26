@@ -27,23 +27,18 @@ test('the heart on a salon page: saved, Undo, and saved again from Home', async 
   await expect(row.getByRole('link', { name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
-test("on the salon's own link: Save beside Book, never by itself", async ({ page, context, api }) => {
+test("Save on a salon's page is one of the three buttons: nothing is saved by itself, and picking services doesn't move it", async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await expect(page.getByText('Save it, and it stays at the top of your Home.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save this salon' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Book', exact: true }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Tick a service first.' })).toBeVisible()
+  const save = page.getByRole('button', { name: 'Save this salon' })
+  await expect(save).toBeVisible()
   expect(calls(api, 'PUT', /saved-salons/)).toHaveLength(0)
-
   await page.getByLabel(/Haircut/).check()
   await expect(page.getByRole('button', { name: 'Pick a time' })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Save this salon' })).toBeVisible()
-  await page.getByLabel(/Haircut/).uncheck()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(save).toBeVisible()
+  await save.click()
   await expect(page.getByText("Saved. It's on your Home now.")).toBeVisible()
   await expect(page.getByRole('button', { name: /^Saved\./ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
 })
 
 test('a save that fails: the heart goes back, it says so, and Try again works', async ({ page, context, api }) => {
@@ -63,7 +58,7 @@ test('100 saved already: said in the words of the limit, with nothing to try aga
   await signedIn(context, api)
   api.saving.failNext = { status: 409, code: 'TOO_MANY_SAVED', details: { max: 100 } }
   await page.goto('/salons/s1')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save this salon' }).click()
   await expect(page.getByText('You can save up to 100 salons. Take one off, then save this one.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
 })
@@ -100,6 +95,24 @@ test('the saved list: every state, take off and Undo keep the row in its place',
   await expect(page.getByText('Taken off: Style Corner Salon.')).toBeVisible()
   await expect(items).toHaveCount(3)
   expect(api.saving.saved.map((s) => s.id)).not.toContain('s2')
+})
+
+test('Undo before the answer of "take off" is there: the row stays, with the focus on its heart', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.saving.add('s4', { savedAt: '2026-12-03T06:00:00Z' })
+  await context.route('**/me/saved-salons/s4', async (route) => {
+    if (route.request().method() === 'DELETE') await new Promise((r) => setTimeout(r, 700))
+    return route.fallback()
+  })
+  await page.goto('/saved')
+  const heart = page.getByRole('button', { name: 'Save Salon s4' })
+  await heart.click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect(heart).toBeFocused()
+  await expect.poll(() => calls(api, 'PUT', /saved-salons\/s4/).length).toBe(1)
+  await page.waitForTimeout(300)
+  await expect(heart).toBeFocused()
+  expect(api.saving.saved.map((s) => s.id)).toEqual(['s4'])
 })
 
 test('more than a page of saved salons, and nothing saved after the last one goes', async ({ page, context, api }) => {
@@ -242,4 +255,52 @@ test('a backend from before saving: no heart, no row, no stop line, and nothing 
   await page.goto('/profile')
   await expect(page.getByRole('switch', { name: /Come-back reminders/ })).toBeVisible()
   await expect(page.getByText('Only one salon bothering you?', { exact: false })).toHaveCount(0)
+})
+
+test('the saved card is the one of the city’s list: price group, two prices, brand and small photo; the heart on it doesn’t open the salon', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const small = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="64" height="40"/%3E'
+  const { salon } = api.saving.cardOf('s1')
+  api.saving.add('s1', { salon: { ...salon, priceGroup: 'MID', brand: { name: 'Shine', branches: 3 }, photoUrl: `${small}#big`, photoSmallUrl: small, topServices: [{ name: 'Haircut', pricePaise: 20000, priceIsFrom: false }, { name: 'Beard trim', pricePaise: 10000, priceIsFrom: false }] } })
+  await page.goto('/saved')
+  const card = page.getByRole('main').getByRole('listitem')
+  await expect(card).toContainText('₹₹ Mid-range')
+  await expect(card).toContainText('Haircut ₹200 · Beard trim ₹100')
+  await expect(card).toContainText('Shine · 3 branches')
+  await expect(card.locator('img')).toHaveAttribute('src', small)
+  await card.getByRole('button', { name: /^Save / }).click()
+  await expect(page).toHaveURL(/\/saved$/)
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeFocused()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await card.getByRole('link').click()
+  await expect(page).toHaveURL(/\/salons\/s1$/)
+})
+
+test('without a place the saved card says no distance, never "0.0 km"', async ({ page, context, api }) => {
+  await signedIn(context, api, { location: false })
+  await context.clearPermissions()
+  api.saving.add('s1')
+  await page.goto('/saved')
+  await expect(page.getByRole('main').getByRole('listitem')).toContainText('Kondapur')
+  await expect(page.getByRole('main')).not.toContainText('km')
+})
+
+test('a saved salon without a photo: its initials stand 12 px left of the heart, at 130% text and with a long name too', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.setViewportSize({ width: 360, height: 720 })
+  const { salon } = api.saving.cardOf('s1')
+  api.saving.add('s1', { salon: { ...salon, name: 'Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch', photoUrl: null, photoSmallUrl: null } })
+  await page.goto('/saved')
+  const card = page.getByRole('main').getByRole('listitem')
+  const letters = card.locator('[data-no-photo] > span')
+  await expect(letters).toHaveText('SV')
+  for (const text of ['100%', '130%']) {
+    await page.addStyleTag({ content: `html{font-size:${text}}` })
+    const at = (await letters.boundingBox())!
+    const heart = (await card.getByRole('button', { name: /^Save / }).boundingBox())!
+    expect(heart.x - (at.x + at.width), text).toBeCloseTo(12, 0)
+    expect(at.x, text).toBeGreaterThan(16)
+    // On the heart's height, clear of the line below that says when they can come
+    expect(at.y + at.height, text).toBeLessThanOrEqual(heart.y + heart.height + 3)
+  }
 })

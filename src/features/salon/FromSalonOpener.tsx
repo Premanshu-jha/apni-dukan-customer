@@ -36,7 +36,7 @@ export function FromSalonOpener() {
         const named = waitingDay()
         forgetFromSalon()
         navigate(`/salons/${encodeURIComponent(id)}${named ? `?day=${named.day}` : ''}`, {
-          state: { ownLink: true, ...(named?.installed ? { joined: true } : {}) },
+          state: named?.installed ? { joined: true } : null,
         })
       },
       (e) => {

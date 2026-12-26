@@ -1,7 +1,7 @@
 {
   "findingYou": "Finding where you are…",
   "findSalonsNearYou": "Find salons near you",
-  "locationWhy": "Clozest needs your location to show salons within {km} km. We use it only to find salons and addresses near you, and never sell it. See the",
+  "locationWhy": "Clozest needs your location to show the salons nearest you. We use it only to find salons and addresses near you, and never sell it. See the",
   "locationWhyLink": "privacy policy",
   "locationWhyAfter": ".",
   "gateTimeout": "That took too long. Move near a window or turn on GPS, then try again.",
@@ -23,15 +23,10 @@
   "guideDesktop4": "For the best results, open Clozest on your phone: a computer can only guess your location.",
   "locationOff": "Location is turned off",
   "locationOffHow": "We can only show salons near you with your location. Here's how to turn it on:",
-  "chooseTitle": "Find salons near",
   "placesLabel": "Places",
-  "currentLocation": "Current location",
   "fromGps": "From your phone's GPS",
-  "selected": "Selected",
   "changePlaceLabel": "Change {place}",
   "loadingPlaces": "Loading your places…",
-  "noPlacesTitle": "No saved places yet",
-  "noPlacesBody": "Save Home, Work or any address to find salons near it, wherever you are.",
   "placesFull": "You've saved {max} places, the most there can be. Change or delete one to add another.",
   "addAddress": "Add an address",
   "kindHome": "Home",
@@ -87,5 +82,6 @@
   "guideApp3": "Tap Permissions, then Location, and choose \"Allow only while using the app\".",
   "guideApp4": "Come back here and tap Try again.",
   "locBlockedApp": "Location is off for Clozest. Find the address on the map instead, or allow location in your phone's settings.",
-  "dragPinExact": "Drag the pin onto your exact building, or tap the map where it is."
+  "dragPinExact": "Drag the pin onto your exact building, or tap the map where it is.",
+  "noMapHint": "Use your current location when you are there, or find the address."
 }

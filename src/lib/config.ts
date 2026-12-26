@@ -22,3 +22,10 @@ export const KIRANA_TEST_BUILD = import.meta.env.VITE_KIRANA_TEST_BUILD === 'tru
  * GOOGLE_SIGN_IN_CLIENT_IDS must list it). Empty = the button never shows.
  */
 export const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || ''
+
+/**
+ * Google's key for the map on the screen (the Maps JavaScript API). Public: every map on the web carries its own, so it is limited
+ * at Google (our address, this one service, a daily quota). Empty = no map: the way to a salon is its address, distance and
+ * direction, and a place is saved without a map.
+ */
+export const GOOGLE_MAPS_KEY = (import.meta.env.VITE_GOOGLE_MAPS_KEY as string | undefined) || ''

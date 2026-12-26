@@ -25,7 +25,6 @@
   },
   "servicesMore": "+{count} ఇంకా",
   "openTill": "తెరిచి ఉంది · {time} వరకు",
-  "opensAt": "{time} కి తెరుస్తారు",
   "closedNow": "ఇప్పుడు మూసి ఉంది",
   "closedToday": "ఈరోజు మూసి ఉంది",
   "monthJan": "జన",
@@ -102,6 +101,5 @@
   "monthShortOct": "అక్టో",
   "monthShortNov": "నవం",
   "monthShortDec": "డిసెం",
-  "badge": "{service} {price} · {when}",
   "dayTimes": "{date}, {from} నుండి {to} వరకు"
 }

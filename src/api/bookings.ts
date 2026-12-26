@@ -1,6 +1,7 @@
-import { useHiddenAds } from '../features/featured/hidden'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { personOf, samePerson } from '../lib/askedFor'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
+import { cancelIsLate, countedLate } from '../features/bookings/lateCancel'
 import { ApiError, isApiError } from './errors'
 import { cursorQuery, nextAfterLast, type AfterCursor } from './pages'
 import type { Booking, CancelResult, RateVisit, SalonPreferences } from './types'
@@ -138,22 +139,53 @@ export function useBooking(id: string, enabled = true) {
     queryFn: () => api<Booking>('GET', `/api/v1/bookings/${id}`),
     // Status changes at the salon (started, done, missed); keep it fresh while it can still change.
     refetchInterval: (q) => {
-      const s = q.state.data?.status
-      return s === 'CONFIRMED' || s === 'IN_SERVICE' ? 30_000 : false
+      const b = q.state.data
+      // The salon was told they can't find it: its answer is looked for more often
+      if (b?.status === 'CONFIRMED' && b.cantFind && b.cantFind.state !== 'NONE' && b.cantFind.state !== 'ENDED') return 10_000
+      return b?.status === 'CONFIRMED' || b?.status === 'IN_SERVICE' ? 30_000 : false
     },
   })
 }
+
+/**
+ * A change's answer in place of the booking on screen. How to find and call the salon comes only when the one booking is read, so
+ * it stays as it was: with no internet after a move, the number and the landmark are still there.
+ */
+function keepInPlace(qc: QueryClient, b: Booking) {
+  qc.setQueryData<Booking>(bookingKeys.one(b.id), (before) => ({ ...b, publicPhone: b.publicPhone ?? before?.publicPhone ?? null, landmark: b.landmark ?? before?.landmark ?? null }))
+}
+
+/**
+ * A change to a booking whose answer was lost may have gone through: the booking itself is read once to find out. Done: its answer
+ * stands as if it had come. Not done, or not readable: NO_ANSWER, "we don't know", never "it failed". Offline nothing was sent:
+ * that is known, and said.
+ */
+async function orFindOut<T>(id: string, change: () => Promise<T>, done: (now: Booking) => T | null): Promise<T> {
+  try {
+    return await change()
+  } catch (e) {
+    if (!isApiError(e, 'NETWORK') || e.nothingSent) throw e
+    const now = await api<Booking>('GET', `/api/v1/bookings/${id}`).catch(() => null)
+    const answer = now && done(now)
+    if (answer) return answer
+    throw ApiError.noAnswer()
+  }
+}
+
+/** The booking may have changed although this failed: it is read again, so the screen shows what is true. */
+const mayHaveChanged = (e: unknown): boolean => e instanceof ApiError && !e.nothingSent
+
+/** The booking is at this time now, with this barber when one was asked for. */
+export const movedThere = (b: Booking, startAt: string, staffId?: string | null, person?: number): boolean =>
+  Date.parse(b.startsAt) === Date.parse(startAt) && (!staffId || samePerson(b.barber, { id: staffId, person }))
 
 /** After any change: bookings and the salon's free times are stale. */
 function useRefreshAfterChange() {
   const qc = useQueryClient()
   return (booking: Booking) => {
-    qc.setQueryData(bookingKeys.one(booking.id), booking)
+    keepInPlace(qc, booking)
     void qc.invalidateQueries({ queryKey: ['bookings'] })
     void qc.invalidateQueries({ queryKey: ['salons', booking.salonId, 'slots'] })
-    // The ads say "you haven't booked it": read again, and an opened one leaves the line out
-    useHiddenAds.getState().bookedAt(booking.salonId)
-    void qc.invalidateQueries({ queryKey: ['featured'] })
   }
 }
 
@@ -165,7 +197,7 @@ function useRefreshSlotsOnTaken() {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
     }
     // He left, or no longer does these services: who can be chosen is read again too
-    if (error instanceof ApiError && error.code === 'BARBER_NOT_AVAILABLE') {
+    if (error instanceof ApiError && (error.code === 'BARBER_NOT_AVAILABLE' || error.code === 'PERSON_CHANGED')) {
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'slots'] })
       void qc.invalidateQueries({ queryKey: ['salons', salonId, 'barbers'] })
     }
@@ -179,6 +211,7 @@ function useRefreshSlotsOnTaken() {
 }
 
 export function useBook() {
+  const qc = useQueryClient()
   const refresh = useRefreshAfterChange()
   const slotsGone = useRefreshSlotsOnTaken()
   return useMutation({
@@ -190,8 +223,12 @@ export function useBook() {
       earlierAlert: boolean
       /** The total Confirm showed: a different price now is 409 PRICE_CHANGED and nothing is booked (backend N3) */
       expectedPricePaise: number
+      /** Whether Confirm showed it as "from": another answer now is 409 PRICE_CHANGED too. A server from before this refuses the field */
+      expectedPriceIsFrom: boolean
       /** Only this barber (409 SLOT_TAKEN, BARBER_NOT_AVAILABLE); none: anyone */
       staffId?: string | null
+      /** The number that stood beside that name: another person there now is 409 PERSON_CHANGED, nothing booked */
+      person?: number
     }) =>
       api<Booking>('POST', '/api/v1/bookings', {
         // Only when on: a backend from before V33 refuses an unknown field, so "off" is sent as nothing at all
@@ -201,12 +238,17 @@ export function useBook() {
           startAt: v.startAt,
           ...(v.earlierAlert ? { earlierAlert: true } : {}),
           expectedPricePaise: v.expectedPricePaise,
-          ...(v.staffId ? { staffId: v.staffId } : {}),
+          expectedPriceIsFrom: v.expectedPriceIsFrom,
+          ...(v.staffId ? { staffId: v.staffId, ...personOf({ id: v.staffId, person: v.person }) } : {}),
         },
         headers: { 'Idempotency-Key': v.idempotencyKey },
       }),
     onSuccess: refresh,
-    onError: (e, v) => slotsGone(e, v.salonId),
+    onError: (e, v) => {
+      slotsGone(e, v.salonId)
+      // Its answer was lost: it may be among my bookings
+      if (isApiError(e, 'NETWORK') && !e.nothingSent) void qc.invalidateQueries({ queryKey: ['bookings'] })
+    },
   })
 }
 
@@ -218,20 +260,56 @@ export function useKeepBarber() {
   const refresh = useRefreshAfterChange()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (v: { id: string; barberId: string }) =>
-      api<Booking>('POST', `/api/v1/bookings/${v.id}/keep-barber`, { body: { barberId: v.barberId } }),
+    mutationFn: (v: { id: string; barberId: string; person?: number }) =>
+      orFindOut(
+        v.id,
+        () => api<Booking>('POST', `/api/v1/bookings/${v.id}/keep-barber`, { body: { barberId: v.barberId, ...personOf({ id: v.barberId, person: v.person }) } }),
+        (now) => (!now.barberChanged && samePerson(now.barber, { id: v.barberId, person: v.person }) ? now : null),
+      ),
     onSuccess: refresh,
     onError: (e, v) => {
-      if (e instanceof ApiError && e.status > 0) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
+      if (mayHaveChanged(e)) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
     },
+  })
+}
+
+/**
+ * "I can't find the salon" (again: the once it may be sent twice). A second tap changes nothing at the server. `sentAt`: the sending
+ * on screen when they tapped, so an old failure isn't shown over a newer state.
+ */
+export function useSendCantFind() {
+  const refresh = useRefreshAfterChange()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (v: { id: string; sentAt: string | null }) =>
+      orFindOut(
+        v.id,
+        () => api<Booking>('POST', `/api/v1/bookings/${v.id}/cant-find`),
+        (now) => (now.cantFind?.sentAt && now.cantFind.sentAt !== v.sentAt ? now : null),
+      ),
+    onSuccess: refresh,
+    // It may have arrived although its answer didn't, or the booking changed meanwhile
+    onError: (_e, v) => qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) }),
   })
 }
 
 export function useCancelBooking() {
   const refresh = useRefreshAfterChange()
+  const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => api<CancelResult>('POST', `/api/v1/bookings/${id}/cancel`),
+    mutationFn: (id: string) => {
+      const before = qc.getQueryData<Booking>(bookingKeys.one(id))
+      const wasLate = before !== undefined && cancelIsLate(before)
+      return orFindOut(
+        id,
+        () => api<CancelResult>('POST', `/api/v1/bookings/${id}/cancel`),
+        (now): CancelResult | null => (now.status === 'CANCELLED_BY_CUSTOMER' ? { booking: now, countedAsLate: countedLate(now, wasLate) } : null),
+      )
+    },
     onSuccess: (r) => refresh(r.booking),
+    onError: (e, id) => {
+      if (mayHaveChanged(e)) void qc.invalidateQueries({ queryKey: bookingKeys.one(id) })
+    },
   })
 }
 
@@ -251,7 +329,7 @@ export function useRateVisit() {
     mutationFn: (v: { id: string; rating: RateVisit }) =>
       api<Booking>('POST', `/api/v1/bookings/${v.id}/rating`, { body: v.rating }),
     onSuccess: (b) => {
-      qc.setQueryData(bookingKeys.one(b.id), b)
+      keepInPlace(qc, b)
       void qc.invalidateQueries({ queryKey: ['bookings', 'past'] })
       // The salon's average and count on its page and card
       void qc.invalidateQueries({ queryKey: ['salons'] })
@@ -301,17 +379,27 @@ export function useMoveBooking() {
   const slotsGone = useRefreshSlotsOnTaken()
   const qc = useQueryClient()
   return useMutation({
-    /** staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; expectedPricePaise?: number }) =>
-      api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
-        // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
-        body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
-      }),
+    /**
+     * staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another. For somebody who
+     * chose a woman null means her or another woman; `anyone`: she tapped "Anyone" herself, so a man too. `byName`: she tapped this
+     * person's name herself, for this move. Only while the salon's change of person waits for her answer: without it a new time is no
+     * yes to the new person (an older server refuses the field)
+     */
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; person?: number; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
+      orFindOut(
+        v.id,
+        () =>
+          api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
+            // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
+            body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId, ...personOf({ id: v.staffId, person: v.person }) } : {}), ...(v.staffId && v.byName ? { byName: true } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
+          }),
+        (now) => (movedThere(now, v.startAt, v.staffId, v.person) ? now : null),
+      ),
     onSuccess: refresh,
     onError: (e, v) => {
       slotsGone(e, v.salonId)
       // Refused for a reason about the booking itself (its last hour, the salon paused): show what it can do now
-      if (e instanceof ApiError && e.status > 0) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
+      if (mayHaveChanged(e)) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
     },
   })
 }

@@ -4,25 +4,27 @@ import { expect, signedIn, test } from './helpers'
 /** How busy salons are: the label on each card and the colours of the day buttons (docs/scenarios.md B.1–B.23). */
 
 test('each salon card says how busy it is and when the next free time is, without opening it', async ({ page, context, api }) => {
-  await signedIn(context, api)
   const today = todayIst()
+  const open = { openNow: true, closedToday: false, today: { weekday: 2, open: '09:00', close: '16:30' } }
+  await page.clock.setFixedTime(new Date(istInstant(today, '16:48')))
+  await signedIn(context, api)
   api.salons = [
     { ...api.salons[0], load: { date: today, level: 'MANY', nextFree: istInstant(today, '23:30'), nextFreeTime: '23:30' } },
-    { ...api.salons[1], id: 's3', name: 'Busy Bees', distanceMetres: 1500, load: { date: today, level: 'FILLING', nextFree: istInstant(today, '23:45'), nextFreeTime: '23:45' } },
-    { ...api.salons[1], id: 's4', name: 'Packed Place', distanceMetres: 1600, load: { date: today, level: 'FULL', nextFree: istInstant(addDays(today, 1), '10:00'), nextFreeTime: '10:00' } },
-    { ...api.salons[1], id: 's5', name: 'Closed Today Salon', distanceMetres: 1700, load: { date: addDays(today, 1), level: 'MANY', nextFree: istInstant(addDays(today, 1), '10:00'), nextFreeTime: '10:00' } },
-    { ...api.salons[1], id: 's6', name: 'Full All Week', distanceMetres: 1800, load: { date: today, level: 'FULL', nextFree: null, nextFreeTime: null } },
-    { ...api.salons[1], id: 's7', name: 'No Barbers Yet', distanceMetres: 1900, load: null },
+    { ...api.salons[1], id: 's3', name: 'Busy Bees', ...open, distanceMetres: 1500, load: { date: today, level: 'FILLING', nextFree: istInstant(today, '23:45'), nextFreeTime: '23:45' } },
+    { ...api.salons[1], id: 's4', name: 'Packed Place', ...open, distanceMetres: 1600, load: { date: today, level: 'FULL', nextFree: istInstant(addDays(today, 1), '10:00'), nextFreeTime: '10:00' } },
+    { ...api.salons[1], id: 's5', name: 'Closed Today Salon', ...open, openNow: false, distanceMetres: 1700, load: { date: addDays(today, 1), level: 'MANY', nextFree: istInstant(addDays(today, 1), '10:00'), nextFreeTime: '10:00' } },
+    { ...api.salons[1], id: 's6', name: 'Full All Week', ...open, distanceMetres: 1800, load: { date: today, level: 'FULL', nextFree: null, nextFreeTime: null } },
+    { ...api.salons[1], id: 's7', name: 'No Barbers Yet', ...open, distanceMetres: 1900, load: null },
   ]
   await page.goto('/')
-  const card = (name: string) => page.getByRole('link', { name: new RegExp(name) })
-  await expect(card('Shine Unisex Salon')).toContainText('Many free times · Next free: 11:30 PM')
+  const card = (name: string) => page.locator('#salon-list a[data-salon]').filter({ hasText: name })
+  await expect(card('Shine Unisex Salon')).toContainText('Next free: 11:30 PM')
   await expect(card('Busy Bees')).toContainText('Filling fast · Next free: 11:45 PM')
   await expect(card('Packed Place')).toContainText('Full today · Next free: Tomorrow 10:00 AM')
-  await expect(card('Closed Today Salon')).toContainText('Tomorrow: Many free times · Next free: 10:00 AM')
+  await expect(card('Closed Today Salon')).toContainText('Closed now · Next free: Tomorrow 10:00 AM')
   await expect(card('Full All Week')).toContainText('Full today · No free time this week')
   await expect(card('No Barbers Yet')).not.toContainText(/free|Full|Filling/)
-  // Never "no bookings": an empty salon reads "Many free times"
+  // Never "no bookings": an empty salon only says when it is free next
   await expect(page.getByText(/no bookings|few bookings/i)).toHaveCount(0)
 })
 
@@ -89,13 +91,15 @@ test('moving a booking colours the days too, from the times counted for the move
   expect(call).toBeTruthy()
 })
 
-test("a long salon name is shown in full once on the salon's page; a short one only in the header", async ({ page, context, api }) => {
+test("the salon's name: one line in the header, and in full on the page under it", async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await expect(page.getByText('Shine Unisex Salon')).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toHaveCount(2)
   api.salonName = 'Sri Venkateswara Unisex Beauty Parlour and Family Hair Studio'
   await page.reload()
-  await expect(page.getByText(api.salonName, { exact: true })).toHaveCount(2)
+  const full = page.getByRole('heading', { level: 2, name: api.salonName })
+  await expect(full).toBeVisible()
+  expect(await full.evaluate((e) => e.scrollWidth <= e.clientWidth && getComputedStyle(e).whiteSpace !== 'nowrap')).toBe(true)
 })
 
 // ---------- seeing everything: nothing on screen is lost to a failed refresh, and no dead ends ----------
@@ -217,19 +221,17 @@ test('a salon with no services offers Find another salon', async ({ page, contex
   await expect(page).toHaveURL(/\/$/)
 })
 
-test('a long current-location address takes one line (the first salon stays on screen); a tap shows all of it', async ({ page, context, api }) => {
+test('a long current-location address takes one line, so the first salon stays on screen', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.setViewportSize({ width: 360, height: 640 })
   const line = 'Flat 402, Sri Sai Residency, Road No 12, Opposite Ratnadeep Supermarket'
   const long = `${line}, Kondapur`
   api.reverseAnswer = { ...api.reverseAnswer, addressLine: line }
   await page.goto('/')
-  const address = page.getByRole('button', { name: long })
-  await expect(address).toBeVisible()
-  await expect(address).toHaveClass(/truncate/)
-  await address.click()
-  await expect(address).toHaveAttribute('aria-expanded', 'true')
-  await expect(address).not.toHaveClass(/truncate/)
+  const place = page.getByRole('link', { name: `${long}. Change where to find salons` })
+  await expect(place).toBeVisible()
+  expect((await place.boundingBox())!.height).toBeLessThanOrEqual(56)
+  await expect(page.locator('#salon-list a[data-salon]').first()).toBeInViewport()
 })
 
 test('a full today opens Pick a time on the first day with free times, says so, and Today can still be picked', async ({ page, context, api }) => {

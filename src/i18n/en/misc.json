@@ -25,7 +25,6 @@
   },
   "servicesMore": "+{count} more",
   "openTill": "Open · till {time}",
-  "opensAt": "Opens at {time}",
   "closedNow": "Closed now",
   "closedToday": "Closed today",
   "monthJan": "Jan",
@@ -102,6 +101,5 @@
   "monthShortOct": "Oct",
   "monthShortNov": "Nov",
   "monthShortDec": "Dec",
-  "badge": "{service} {price} on {when}",
   "dayTimes": "{date}, {from} to {to}"
 }

@@ -28,20 +28,13 @@ test('a reminder: small picture, the salon page with the card first, then the ca
   const first = page.getByRole('button', { name: /^Card from the salon\. Photo 1 of / })
   await expect(first).toContainText('From the salon')
   await expect(page.getByLabel(/Haircut/)).toBeChecked()
-  const video = page.getByRole('link', { name: "Watch the salon's video. Opens YouTube" })
-  await expect(video).toHaveAttribute('href', 'https://youtu.be/k3XvR8mNq2s')
-  await expect(video).toHaveAttribute('target', '_blank')
 
   await first.click()
   const card = viewer(page)
   await expect(card.getByRole('heading', { name: 'Your chair is waiting.' })).toBeVisible()
   await expect(card.getByText('From Shine Unisex Salon')).toBeVisible()
-  await expect(card.getByRole('link', { name: /Watch the video.*Opens YouTube/ })).toHaveAttribute('target', '_blank')
-  await expect(card.getByRole('link', { name: 'Call the salon' })).toHaveAttribute('href', 'tel:+919876500000')
-  // The video opens outside; this screen stays, so Back from there is this card
-  await context.route('https://youtu.be/**', (route) => route.fulfill({ body: 'video', contentType: 'text/html' }))
-  const [other] = await Promise.all([context.waitForEvent('page'), card.getByRole('link', { name: /Watch the video/ }).click()])
-  await other.close()
+  // The salon's own link and number are not on it: nothing leaves the app
+  await expect(page.locator('a[href*="youtu"], a[href*="instagram"], a[href^="tel:"]')).toHaveCount(0)
   await expect(card.getByRole('button', { name: 'Book', exact: true })).toBeVisible()
 
   await card.getByRole('button', { name: 'Book', exact: true }).click()
@@ -50,7 +43,7 @@ test('a reminder: small picture, the salon page with the card first, then the ca
 
   // Once each, however often it was on the screen
   await first.click()
-  await expect.poll(() => told(api)).toEqual(['c1 LINK', 'c1 OPENED', 'c1 SHOWN'])
+  await expect.poll(() => told(api)).toEqual(['c1 OPENED', 'c1 SHOWN'])
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
@@ -113,23 +106,12 @@ test('a card that is not right to show is gone for her at once: See the salon', 
   await signedIn(context, api)
   send(api, visitCard())
   await page.goto('/salons/s1?card=c1&view=1')
-  // The ads were read on Home: a card that isn't right takes that salon's ad with it, so they are read again
-  await page.goto('/')
-  const homes = () => api.featured.asked.filter((a) => a.startsWith('GET /featured?')).length
-  await expect.poll(homes).toBe(1)
-  // On to the card without a reload, so what Home read is still there
-  const goTo = (path: string) => page.evaluate((to) => {
-    history.pushState(null, '', to)
-    dispatchEvent(new PopStateEvent('popstate'))
-  }, path)
-  await goTo('/salons/s1?card=c1&view=1')
   await viewer(page).getByRole('button', { name: 'Tell us' }).click()
   await page.getByRole('button', { name: /isn't right to show/ }).click()
   await expect(page.getByText('Thank you. We got it.')).toBeVisible()
   expect(api.cards.reports).toEqual([{ id: 'c1', reason: 'NOT_RIGHT' }])
   await page.getByRole('button', { name: 'See the salon' }).click()
-  await goTo('/')
-  await expect.poll(homes).toBeGreaterThan(1)
+  await expect(page).toHaveURL(/\/salons\/s1/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
@@ -183,12 +165,13 @@ test('old messages, a card that is not there and an older server: the page as be
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-test("the salon's page shows Call only while the salon shows its number", async ({ page, context, api }) => {
+test("the salon's page shows its number as text, only while the salon shows it", async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
   await expect(page.getByRole('heading', { name: 'Services' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Call the salon' })).toHaveCount(0)
+  await expect(page.getByText(/98480 12345/)).toHaveCount(0)
   api.salonPhone = '9848012345'
   await page.reload()
-  await expect(page.getByRole('link', { name: 'Call the salon' })).toHaveAttribute('href', 'tel:9848012345')
+  await expect(page.getByText(/98480 12345/).first()).toBeVisible()
+  await expect(page.locator('a[href^="tel:"]')).toHaveCount(0)
 })

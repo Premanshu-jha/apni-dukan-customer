@@ -39,7 +39,7 @@ test('a new phone: the language, sign-in and sign-up first (the app closed in be
   await page.getByRole('button', { name: 'Done' }).click()
 
   await expect(page).toHaveURL(/\/salons\/s1$/)
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   expect(api.byCodeAsked).toEqual(['1042'])
   // Opened once: Back goes Home, and Home doesn't open it again
   await page.goBack()
@@ -57,7 +57,7 @@ test('already signed in: Home opens that salon at once', async ({ page, context,
   await keptFromInstall(context, '1042')
   await page.goto('/')
   await expect(page).toHaveURL(/\/salons\/s1$/)
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
 test('a code no salon has: Home says so in one line, and it is forgotten', async ({ page, context, api }) => {
@@ -139,7 +139,7 @@ test("the thank-you message's link code opens that salon, as its number does", a
   await keptFromInstall(context, '87v5vig')
   await page.goto('/')
   await expect(page).toHaveURL(/\/salons\/s1$/)
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   expect(api.byCodeAsked).toEqual(['87v5vig'])
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)

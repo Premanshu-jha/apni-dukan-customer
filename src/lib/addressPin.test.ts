@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '../api/errors'
 import { resetLanguageForTests, setLanguage, t } from '../i18n'
-import { waitEndsText, addressProblems, addressSearchOff, canSearchAddress, searchQuery, fillEmpty, insideIndia, metresBetween, precisionHint, resetAddressSearch, round6, searchFailure, searchMessageText, zoomFor } from './addressPin'
+import { waitEndsText, addressProblems, addressSearchOff, canSearchAddress, searchQuery, fillEmpty, insideIndia, metresBetween, precisionHint, resetAddressSearch, round3, round6, searchFailure, searchMessageText, zoomFor } from './addressPin'
 
 /** A failure as the screen shows it: hidden, or its words. */
 function shown(e: unknown) {
@@ -56,7 +56,7 @@ describe('Find on map (a saved place)', () => {
     })
     expect(searchFailure(new ApiError(429, { code: 'TRY_LATER', message: 'x' }, 80_000)).hide).toBe(false)
     expect((shown(new ApiError(429, { code: 'TRY_LATER', message: 'x' }, 80_000)) as { text: string }).text).toMatch(
-      /^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2} [AP]M, or use your current location\.$/,
+      /^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2}\s[AP]M, or use your current location\.$/,
     )
     const down = "Address search isn't working right now. Use your current location, or try again later."
     expect(shown(new ApiError(503, { code: 'GEOCODING_UNAVAILABLE', message: 'x' }))).toEqual({ hide: false, text: down })
@@ -127,15 +127,15 @@ describe('when the day\'s address searches come back', () => {
   const now = new Date('2026-11-11T17:00:00Z')
 
   it('is a time today, or tomorrow with its time (a 24-hour window from the first search, not midnight)', () => {
-    expect(waitEndsText(2 * 3600, now)).toBe('tomorrow, 12:30 AM')
-    expect(waitEndsText(45 * 60, now)).toBe('11:15 PM')
-    expect(waitEndsText(11 * 3600, now)).toBe('tomorrow, 9:30 AM')
+    expect(waitEndsText(2 * 3600, now)).toBe('tomorrow, 12:30\u00a0AM')
+    expect(waitEndsText(45 * 60, now)).toBe('11:15\u00a0PM')
+    expect(waitEndsText(11 * 3600, now)).toBe('tomorrow, 9:30\u00a0AM')
   })
 
   it('in another language: the app\'s own time words; a message already shown is worded again', async () => {
     const failure = searchFailure(new ApiError(429, { code: 'TRY_LATER', message: 'x' }, 45 * 60 + 3600), now)
     if (failure.hide) throw new Error('shown')
-    expect(searchMessageText(failure.message, now)).toMatch(/12:15 AM/)
+    expect(searchMessageText(failure.message, now)).toMatch(/12:15\sAM/)
     await setLanguage('te')
     try {
       expect(waitEndsText(45 * 60, now)).toBe(t('misc.clockPm', { time: '11:15' }))
@@ -146,4 +146,11 @@ describe('when the day\'s address searches come back', () => {
       resetLanguageForTests()
     }
   })
+})
+
+it('to 100 m for a web address: never more than 80 m off in India, so a card’s "0.8 km" stays right to about 0.1', () => {
+  expect([round3(17.450123), round3(78.501234)]).toEqual([17.45, 78.501])
+  for (const lat of [8.0005, 17.4504999, 28.6274999, 37.0005]) {
+    for (const lng of [68.5005, 78.5014999, 97.1004999]) expect(metresBetween({ lat, lng }, { lat: round3(lat), lng: round3(lng) })).toBeLessThanOrEqual(80)
+  }
 })

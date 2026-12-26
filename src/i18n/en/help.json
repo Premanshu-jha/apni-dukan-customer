@@ -20,11 +20,7 @@
   "couldntRefresh": "Couldn't refresh: {reason} This is what we had.",
   "writeToSupport": "Write to support",
   "writeToUs": "Write to us",
-  "callUs": "Call us",
-  "whatsAppUs": "WhatsApp us",
-  "whatsAppText": "Hi Clozest, I need help.",
-  "whatsAppTextAbout": "Hi Clozest, I need help with: {about}",
-  "callHours": "Calls 10 AM–7 PM · WhatsApp: we read it every day",
   "needOlder": "Need an older one?",
-  "needOlderText": "I'm looking for an older one: "
+  "needOlderText": "I'm looking for an older one: ",
+  "common": "Common questions"
 }

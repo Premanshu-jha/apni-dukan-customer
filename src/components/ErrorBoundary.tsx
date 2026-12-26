@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react'
-import { CallUs } from '../features/help/CallUs'
+import { ContactLines } from '../features/help/ContactUs'
 import { useT } from '../i18n'
+import { Logo } from './Logo'
 
 /**
  * Last line of defence: an error while a screen draws shows this instead of a blank page. "Start again" reloads
@@ -25,6 +26,7 @@ function Failed() {
   const t = useT()
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-4 px-6 text-center">
+      <Logo name="Clozest" className="mb-4 h-11" />
       <p className="text-lg font-semibold">{t('ui.errorTitle')}</p>
       <p className="text-muted">{t('ui.errorBody')}</p>
       <button
@@ -34,9 +36,9 @@ function Failed() {
       >
         {t('ui.errorStartAgain')}
       </button>
-      {/* If starting again ends here again: a person, one tap away (plain links: no router needed here) */}
+      {/* If starting again ends here again: a person, by phone or email (plain text: links may not work here) */}
       <p className="mt-4 text-sm text-muted">{t('ui.errorStillStuck')}</p>
-      <CallUs about={t('ui.errorTitle')} className="w-full" />
+      <ContactLines />
     </div>
   )
 }

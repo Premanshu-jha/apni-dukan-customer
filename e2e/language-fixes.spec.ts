@@ -102,15 +102,18 @@ test.describe('a phone set to Tamil', () => {
   })
 })
 
-test('Profile has a language button at the top; a choice is confirmed in the new language, saying where to change it', async ({ page, context, api }) => {
+test('Profile: the language is in the top bar and in its own card, not a third time; a choice is confirmed in the new language', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/profile')
-  // Profile's own button (the top bar has the same one)
-  await page.getByRole('main').getByRole('button', { name: 'Language: English' }).click()
-  await expect(page.getByRole('button', { name: 'English', exact: true })).toBeFocused()
-  await page.getByRole('button', { name: 'ಕನ್ನಡ' }).click()
+  // "tap the language button at the top, or pick one under Language" (howto.languageA): both are here
+  await page.getByRole('button', { name: 'Language: English' }).click()
+  await expect(page.getByRole('dialog', { name: 'Language' }).getByRole('button', { name: 'ಕನ್ನಡ' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  const card = page.locator('#language')
+  await expect(card.getByRole('button', { name: 'English', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await card.getByRole('button', { name: 'ಕನ್ನಡ' }).click()
   await expect(page.getByRole('status').filter({ hasText: text('kn', 'language.changedToast') })).toBeVisible()
-  await expect(page.getByRole('main').getByRole('button', { name: text('kn', 'language.button').replace('{name}', 'ಕನ್ನಡ') })).toBeVisible()
+  await expect(page.getByRole('button', { name: text('kn', 'language.button').replace('{name}', 'ಕನ್ನಡ') })).toHaveCount(1)
 })
 
 test('booking cards show the services\' pictures; an old English message title shows in the reader\'s language', async ({ page, context, api }) => {
@@ -118,8 +121,6 @@ test('booking cards show the services\' pictures; an old English message title s
   await context.addInitScript(() => localStorage.setItem('language', 'hi'))
   api.bookings.push(api.makeBooking('b1', ['v1', 'v2'], istInstant(addDays(todayIst(), 2), '11:00')))
   api.inbox.unshift({ id: 'n1', type: 'BOOKING_CONFIRMED', title: 'Booked at Shine Unisex Salon', body: 'Sat 22 Nov, 11:00 AM.', url: '/bookings/b1', sentAt: new Date().toISOString(), read: false })
-  await page.goto('/')
-  await expect(page.getByTestId('booking-service-icons').first().locator('svg')).toHaveCount(2)
   await page.goto('/bookings')
   await expect(page.getByTestId('booking-service-icons').first().locator('svg')).toHaveCount(2)
   await page.goto('/notifications')

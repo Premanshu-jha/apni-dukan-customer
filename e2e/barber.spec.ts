@@ -85,7 +85,8 @@ test('a time picked first stays when he is free then, and is taken off quietly w
   await who(page).getByRole('button', { name: 'Anyone' }).click()
   await time(page, '1:00 PM').click()
   await who(page).getByRole('button', { name: /^Ravi/ }).click()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
+  await expect(page.getByText('Choose a time.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Continue with/ })).toHaveCount(0)
   await expect(page.getByText("That time isn't free any more")).toHaveCount(0)   // nobody took it
 })
 
@@ -127,6 +128,22 @@ test('he has no free time on any day: only anyone is offered', async ({ page, co
   await who(page).getByRole('button', { name: /^Ravi/ }).click()
   await expect(page.getByRole('button', { name: "Show anyone's times" })).toBeVisible()
   await expect(page.getByRole('button', { name: /^See Ravi's times on / })).toHaveCount(0)
+})
+
+test('on a Saturday, tomorrow is the salon\'s weekly closing day: said so, never "no free time with him"; Monday is one tap away', async ({ page, context, api }) => {
+  // The suite's day is a Wednesday (clock.ts); this one is about the weekend
+  await page.clock.setFixedTime(new Date(istInstant('2026-12-26', '11:00')))
+  await withThree(context, api)
+  api.noTimesOn.add('2026-12-27')
+  api.dayLevels = { '2026-12-27': null }
+  await toTimes(page)
+  await expect(page.getByText('The salon is closed on Sunday, 27 December')).toBeVisible()
+  await who(page).getByRole('button', { name: /^Ravi/ }).click()
+  await expect(page.getByText('The salon is closed on Sunday, 27 December')).toBeVisible()
+  await expect(page.getByText(/No free time with Ravi|fully booked/)).toHaveCount(0)
+  await page.getByRole('button', { name: /^Try Mon/ }).click()
+  await expect(time(page, '10:00 AM')).toBeVisible()
+  expect(api.calls.filter((c) => c.path.includes('/availability')).at(-1)!.path).toContain('date=2026-12-28')
 })
 
 test('someone takes his time meanwhile: he stays chosen, anyone free then is one tap away, and nothing is swapped', async ({ page, context, api }) => {
@@ -232,7 +249,7 @@ test('the salon changed the barber: keep him', async ({ page, context, api }) =>
   await expect(page.getByText(/^Done. See you with వెంకట/)).toBeVisible()
   await expect(page.getByText(/^With వెంకట/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Move to another time' })).toBeVisible()
-  expect(posted(api, '/keep-barber')).toEqual([{ barberId: 'r2' }, { barberId: 'r3' }])
+  expect(posted(api, '/keep-barber')).toEqual([{ barberId: 'r2', person: 1 }, { barberId: 'r3', person: 1 }])
 })
 
 test('the salon changed the barber: another time with the one they chose, his same time included', async ({ page, context, api }) => {
@@ -255,7 +272,7 @@ test('the salon changed the barber: another time with the one they chose, his sa
   await page.getByRole('button', { name: 'Move to 5:15 PM' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1$/)
   await expect(page.getByText('With Ravi')).toBeVisible()
-  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1', expectedPricePaise: 20000 }])
+  expect(posted(api, '/reschedule')).toEqual([{ startAt: istInstant(tomorrow, '17:15'), staffId: 'r1', person: 1, byName: true, expectedPricePaise: 20000 }])
 })
 
 test('the salon changed the barber: cancelling there never counts as late, also in the last hour, when it can not be moved', async ({ page, context, api }) => {
@@ -286,7 +303,10 @@ test('book again brings the same barber; gone since, it says so', async ({ page,
   await expect(page.getByText("Ravi isn't taking bookings here any more. We chose 'Anyone' for you.")).toBeVisible()
 })
 
-/** How many rows of times are whole above the button, before any scrolling. */
+/**
+ * How many rows of times are whole above the footer, before any scrolling: two, and one at least with what the colours mean in
+ * between in Telugu (CI's own Telugu font is wider than a phone's) and at 130% in every language (there the colours' line stands under the times).
+ */
 const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   window.scrollTo(0, 0)
   const floor = document.querySelector('.sticky.bottom-0')!.getBoundingClientRect().top
@@ -294,7 +314,7 @@ const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   return new Set(tops.map((b) => Math.round(b.getBoundingClientRect().top))).size
 }, slot.source)
 
-for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2], ['hi', 130, 2], ['te', 130, 2], ['ta', 130, 2], ['kn', 130, 2], ['mr', 130, 2], ['en', 130, 2]] as const) {
+for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 1], ['hi', 130, 1], ['te', 130, 1], ['ta', 130, 1], ['kn', 130, 1], ['mr', 130, 1], ['en', 130, 1]] as const) {
   test(`${lang} at ${zoom}% on a 360x640 phone: the times still show under the barbers, and no name is cut`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await withThree(context, api)
@@ -312,7 +332,9 @@ for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2]
     const group = page.getByRole('group', { name: words(lang, 'barber').title })
     await expect(group.getByRole('button', { name: words(lang, 'barber').any })).toBeVisible()
     await expect(page.getByRole('button', { name: /^10:00 AM/ })).toBeVisible()
-    expect(await rowsShown(page, /^1?\d:\d\d [AP]M/)).toBeGreaterThanOrEqual(rows)
+    expect(await rowsShown(page, /^1?\d:\d\d\s[AP]M/)).toBeGreaterThanOrEqual(rows)
+    // The days are always whole on the first view
+    await expect(page.getByRole('button', { name: new RegExp(`^${words(lang, 'misc').dayTomorrow}`) })).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     // Names wrap, never cut
     // A face is never cut: the whole photo is inside its box, whatever its shape

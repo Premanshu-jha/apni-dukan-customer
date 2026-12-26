@@ -153,7 +153,7 @@ test('after 7 p.m. the page says when the team replies, and the confirmation say
   await expect(page.getByText('Our team replies 10 AM–7 PM')).toBeVisible()
   await box(page).fill('Late question')
   await sendButton(page).click()
-  await expect(page.getByText(/Our team replies 10 AM–7 PM, and you'll get a notification/)).toBeVisible()
+  await expect(page.getByText(/Our team replies 10\sAM–7\sPM, and you'll get a notification/)).toBeVisible()
 })
 
 test('My booking: pick the visit, it goes with the message, and the topic too', async ({ page, context, api }) => {
@@ -189,11 +189,11 @@ test('a voice message that comes from an older app is a voice message, never "Do
   await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(2)
 })
 
-test('an unreadable chat: says why, offers Try again, and Call and WhatsApp stay', async ({ page, context, api }) => {
+test('an unreadable chat: says why, offers Try again, and Contact stays', async ({ page, context, api }) => {
   api.chat.failReads = 1000
   await open(page, context, api)
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('link', { name: /Call us|WhatsApp us/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Contact us' }).first()).toBeVisible()
 })
 
 test('signing out forgets what was waiting to be sent', async ({ page, context, api }) => {
@@ -218,9 +218,9 @@ test('signing out forgets what was waiting to be sent', async ({ page, context, 
   await page.goto('/signin')
   await expect(async () => {
     await page.getByLabel('Mobile number').fill('9848012345')
-    await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 500 })
+    await page.getByRole('button', { name: 'Send code' }).click()
+    await expect(page.getByLabel('Code')).toBeVisible({ timeout: 2000 })
   }).toPass()
-  await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('123456')
   await expect(page).toHaveURL(/\/$/)
   await page.goto('/help/chat')

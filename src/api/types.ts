@@ -52,56 +52,66 @@ export interface PriceLine {
   priceIsFrom: boolean
 }
 
-export interface SalonSummary {
+/** What a salon usually costs, worked out by the backend from its own list prices: price, never quality. */
+export type PriceGroup = 'POCKET' | 'MID' | 'HIGHER'
+
+/** A salon of the city's list (GET /salons/list; the backend's SalonListResponses.ListedSalon). */
+export interface ListedSalon {
   id: string
   name: string
   addressLine: string
   area: string
   city: string
   distanceKm: number
-  photoUrl: string | null
-  /** Exact distance in metres: sent back to ask for the next page */
   distanceMetres: number
+  photoUrl: string | null
+  /** The whole photo, 640 px wide (about 40 KB); null: use photoUrl. */
+  photoSmallUrl: string | null
   rating: RatingSummary
-  /** Its first 3 services, with prices. */
-  topServices: PriceLine[]
-  /** How many services in all ("+5 more"). */
+  /** At most two, in the order to show them: the service searched for, then the kind's most common, then the next. */
+  prices: PriceLine[]
   serviceCount: number
-  /** Today's hours; null when closed today or not set. */
   today: DayHours | null
-  /** Open right now; null when the salon hasn't set its hours. */
   openNow: boolean | null
-  /** Its weekly off or a holiday. */
   closedToday: boolean
-  /**
-   * Its trade licence (optional) passed our automatic check and is still valid today: the card says "Licensed"; no
-   * badge otherwise. (The backend keeps the name "registered".)
-   */
-  registered: boolean
-  /** Its offer running now or coming next (the card's badge); null if none. Missing from older backends. */
-  offer?: OfferBadge | null
-  /**
-   * How busy the salon is (the card's label); null when it has no barber doing a service, missing from older
-   * backends.
-   */
-  load?: SalonLoad | null
-  /** Its kind as its owner said (SalonCategory); null until he picks one, missing from older backends. */
-  category?: string | null
-  /** Its level (SalonLevel), a brand's only once our team approved it; null for none. */
-  level?: string | null
-  /** The brand our team linked it to; null for none. */
-  brandName?: string | null
-  /**
-   * Found by its name beyond the near ones: the city it was looked for in ("Hyderabad"); null on the near ones, which
-   * always come first.
-   */
-  farInCity?: string | null
-  /** When this app read it (ms; not from the backend): openNow is as of then. */
-  readAt?: number
+  offer: OfferBadge | null
+  /** The offer runs today and a time inside its hours is still free; false: none is; null: no offer, or not today. */
+  offerFreeToday: boolean | null
+  load: SalonLoad | null
+  category: string | null
+  priceGroup: PriceGroup | null
+  /** A brand our team approved, with how many live salons it has. */
+  brand: { name: string; branches: number } | null
+  /** What the salon says it is known for: up to three of its services (not on the card: on the salon's page). */
+  knownFor: Array<{ name: string; icon: string | null }>
 }
 
+/** A page of GET /salons/list (SalonListPage), 30 salons at most. */
+export interface SalonListPage {
+  salons: ListedSalon[]
+  /** Sent back as `cursor` for the next page; null: the end. */
+  next: string | null
+  /** The customer's city; null: not known. */
+  city: string | null
+  scope: 'CITY' | 'NEAREST_NO_SALON_IN_CITY' | 'NEAREST_CITY_UNKNOWN'
+  /** Exact below 10; null from 10 on, without a city, and after the first page. */
+  cityTotal: number | null
+  /** The groups to show as tabs, in order; empty: none; null after the first page. */
+  tabs: PriceGroup[] | null
+  /** The group these salons are of; null: all. Another one than asked for when the search moved (foundIn). */
+  shownGroup: PriceGroup | null
+  foundIn: { where: 'GROUP' | 'ALL'; group: PriceGroup | null } | null
+  matchedBy: SearchKind | null
+  /** Filters were on, and a search by name leaves them out. */
+  filtersIgnored: boolean
+  /** The tab asked for has none with these filters, or none of a search it was tapped on: how many there are in all (to 100). */
+  allCount: number | null
+}
+
+export type SearchKind = 'NAME' | 'SERVICE'
+
 /**
- * MANY: less than half of the day's bookable time taken. FILLING: half or more, a time still free. FULL: no time free
+ * MANY: less than three quarters of the day's bookable time taken. FILLING: three quarters or more, a time still free. FULL: no time free
  * for even the shortest service. Customers are never told how few bookings a salon has.
  */
 export type BusyLevel = 'MANY' | 'FILLING' | 'FULL'
@@ -185,6 +195,8 @@ export interface DayHours {
 }
 
 export interface SalonDetails {
+  /** As on its card in the city's list; null: none, missing from an older backend */
+  priceGroup?: PriceGroup | null
   id: string
   name: string
   addressLine: string
@@ -193,7 +205,6 @@ export interface SalonDetails {
   pincode: string
   latitude: number
   longitude: number
-  mapLink: string | null
   hours: DayHours[]
   pausedUntil: string | null
   /**
@@ -218,7 +229,7 @@ export interface SalonDetails {
    * says "Licensed". Null otherwise, or missing from an older backend.
    */
   licensedUntil?: string | null
-  /** Its kind and level (as on the card), and the brand it belongs to; missing from older backends. */
+  /** Its kind (as on the card), and the brand it belongs to; missing from older backends. */
   category?: string | null
   level?: string | null
   brand?: { name: string; branchName: string | null; branches: number } | null
@@ -227,8 +238,6 @@ export interface SalonDetails {
   /** Whether I saved it (this page only). Missing from older backends: no heart then. */
   saved?: boolean
   /** Whether I stopped all its reminders, wishes and offers. Missing from older backends: nothing is offered then. */
-  /** The salon's number while its card shows it; else null. Missing from an older server */
-  phone?: string | null
   messagesStopped?: boolean
   /**
    * Whether to offer the stop (this page only): ON: the salon can message me; STOPPED: I stopped it; NONE: neither
@@ -237,7 +246,42 @@ export interface SalonDetails {
   salonMessages?: 'NONE' | 'ON' | 'STOPPED'
   /** The business registration the owner told us of, for the page's last line. Missing from older backends. */
   registration?: { paper: string; number?: string | null }
+  /**
+   * The number customers can call, as the owner chose it: 10 digits, or 11 with a 0 for a landline; null: none (such a salon may
+   * take no new online bookings: `notTakingBookings`). Shown as text only.
+   */
+  publicPhone?: string | null
+  /** What the salon says it stands for: a ready line's code (the words are says.ready1 to ready5) or the owner's own words; null: nothing. */
+  says?: { readyLine: string | null; ownWords: string | null } | null
+  /** Up to three of its services that can be booked, in the owner's order. */
+  knownFor?: Array<{ serviceId: string; name: string; icon: string | null }>
+  /** What the owner told us is true there. What isn't in it wasn't told, which is no "no". */
+  goodToKnow?: string[]
+  /** What is near its door; null: none. */
+  landmark?: string | null
+  /** Who works there and can be booked, the oldest first; empty past very many salons a day. */
+  people?: BarberCard[]
+  /** Photos of its work that were checked, in the owner's order, at most 12. */
+  workPhotos?: WorkPhoto[]
+  /** How busy it is and its next free time, as on its card; null: it takes no online bookings, or nobody can be booked this week. */
+  load?: SalonLoad | null
+  /** 640 px wide copies of photoUrl and of each of insidePhotoUrls (as many, in the same order); null: use the big one. */
+  photoSmallUrl?: string | null
+  insidePhotoSmallUrls?: (string | null)[]
 }
+
+/** A photo of the salon's work (WorkPhotoViews.WorkPhoto). */
+export interface WorkPhoto {
+  id: string
+  url: string
+  /** 640 px wide; null: use url. */
+  smallUrl: string | null
+  /** Null: the salon doesn't offer that service any more. */
+  serviceName: string | null
+}
+
+/** What is wrong with a work photo (the backend's PhotoReport). */
+export type PhotoReport = 'ME' | 'NUDITY_OR_FAKE' | 'UNDER_18' | 'NOT_THEIRS' | 'OTHER'
 
 export interface SalonService {
   id: string
@@ -265,11 +309,18 @@ export interface BarberCard {
   name: string
   photoUrl: string | null
   bestAt: BestAt[]
-  /** Whether he has any free time on the day asked; null when no day was asked (this app never asks one) */
+  /** Whether they have any free time on the day asked; null when no day was asked. */
   freeThatDay: boolean | null
+  /** The salon says she is a woman, with her yes; false says nothing. Missing from older backends. */
+  woman?: boolean
+  /** Which person this profile is: the same id with another number is somebody else (lib/askedFor.ts). Missing from older backends. */
+  person?: number
 }
 
-/** GET /salons/{id}/barbers: choose is false while the salon has fewer than two working barbers (no choice shown). */
+/**
+ * GET /salons/{id}/barbers: choose is false while the salon has fewer than two working barbers (no choice shown), unless one of
+ * those who do the services is a woman: then she is shown, also alone.
+ */
 export interface BarberChoice {
   choose: boolean
   barbers: BarberCard[]
@@ -280,6 +331,8 @@ export interface BarberShown {
   id: string
   name: string
   photoUrl: string | null
+  /** As BarberCard's */
+  person?: number
 }
 
 export interface Slot {
@@ -389,7 +442,6 @@ export interface Booking {
   salonId: string
   salonName: string
   salonAddress: string
-  mapLink: string | null
   services: ServiceLine[]
   totalPricePaise: number
   /** The total before the salon's offer or the loyalty reward; null if booked without either */
@@ -429,9 +481,44 @@ export interface Booking {
   requestedBarber?: BarberShown | null
   /** I asked for someone, the salon gave it to another, and I haven't said I keep it: keep, move or cancel (never late). */
   barberChanged?: boolean
+  /** I chose somebody shown as "Woman" for it. Missing from an older backend. */
+  choseWoman?: boolean
+  /** I chose a woman, and the salon hasn't told us that the one it is with now is one: the server's word, never worked out here. */
+  womanNotTold?: boolean
+  /** The salon gave it to somebody else and says that I agreed. False again after "Keep it" or another change. */
+  salonSaysYes?: boolean
   /** The salon's photo, or null. */
   salonPhotoUrl?: string | null
+  /** The number to call and what is near the door, as on the salon's page. Only when this one booking is read: null in lists and in the answer of a change. */
+  publicPhone?: string | null
+  landmark?: string | null
+  /** "Did you pay more?", asked with the rating, and what I answered before; null: not asked (a "from" price, a walk-in, too late to rate). */
+  priceQuestion?: { pricePaise: number; answer: PaidMore | null } | null
+  /** Null for a walk-in visit; missing from an older backend */
+  cantFind?: CantFind | null
 }
+
+/** "I can't find the salon": what was sent for this booking, and what came of it. The server decides every state. */
+export interface CantFind {
+  state: 'NONE' | 'SENT' | 'SEEN' | 'COMING_OUT' | 'WILL_CALL' | 'NO_ANSWER' | 'ENDED'
+  /** Between these two, while nothing was sent */
+  canSend: boolean
+  sendFrom: string
+  sendUntil: string
+  /** The latest sending */
+  sentAt: string | null
+  seenAt: string | null
+  answeredAt: string | null
+  /** 3 minutes after the sending */
+  noAnswerAt: string | null
+  canSendAgain: boolean
+  /** A miss won't count, or didn't; true from the sending on, while nobody answered */
+  wontCount: boolean
+  /** It may move to a later time although it is too late for an ordinary move */
+  canMoveLater: boolean
+}
+
+export type PaidMore = 'NO' | 'YES' | 'ADDED_SERVICE'
 
 export interface MyRating {
   stars: number
@@ -446,6 +533,8 @@ export interface RateVisit {
   stars: number
   tags: RatingTag[]
   comment: string | null
+  /** Left out: no answer, also when there was one. Sent only where the booking has a priceQuestion. */
+  paidMore?: PaidMore
 }
 
 export interface SalonPreferences {

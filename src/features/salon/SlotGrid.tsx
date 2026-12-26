@@ -5,7 +5,6 @@ import { useUpcomingBookings } from '../../api/bookings'
 import { daysShown, useSlots } from '../../api/salons'
 import type { DayLoad, Offer, Slot } from '../../api/types'
 import { BusyLegend, DayDot } from './busy'
-import { BarberPhoto } from './BarberPicker'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
@@ -23,7 +22,7 @@ export function DateChips({
   days,
   legend = true,
 }: {
-  /** false: the screen shows what the colours mean further down (the barbers' row needs the room, so times still show) */
+  /** What the colours mean, right under the days; false: the screen says it lower down (Legend) */
   legend?: boolean
   value: string
   onChange: (d: string) => void
@@ -45,17 +44,23 @@ export function DateChips({
   }, [value])
   return (
     <div className="flex flex-col gap-1">
-      <div ref={row} role="group" aria-label={t('salon.dayLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div ref={row} role="group" aria-label={t('salon.dayLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {nextDates(daysShown(maxDaysAhead)).map((d) => (
           <Chip key={d} selected={d === value} onClick={() => onChange(d)} label={dayWords(dayLabel(d), days?.find((x) => x.date === d))}>
-            <span className="block">{dayLabel(d)}</span>
+            <span className="pillword block">{dayLabel(d)}</span>
             <DayDot day={days?.find((x) => x.date === d)} selected={d === value} />
           </Chip>
         ))}
       </div>
-      {legend && days && days.some((d) => d.level !== null) && <BusyLegend />}
+      {/* The colours are the days': said right under them, where the button below never covers it */}
+      {legend && <Legend days={days} />}
     </div>
   )
+}
+
+/** What the colours mean, when some day has one. With large text on a low screen it stands under the times: they are what the screen is for. */
+export function Legend({ days }: { days: DayLoad[] | undefined }) {
+  return days?.some((d) => d.level !== null) ? <BusyLegend /> : null
 }
 
 /** The free start times for these services on this day. */
@@ -76,15 +81,24 @@ export function SlotGrid({
   priceIsFrom = false,
   salonName = '',
   barber = null,
+  anyone = false,
   onAnyone,
+  anyoneNote,
+  otherWoman = null,
   offers,
 }: {
   /** The salon's offers, for the days' offer hours. */
   offers?: Offer[]
   /** The barber chosen: only his free times; none: anyone's */
   barber?: { id: string; name: string; photoUrl: string | null } | null
+  /** useSlots' `anyone` */
+  anyone?: boolean
   /** "Show anyone's times", when the barber chosen has none on this day. */
   onAnyone?: () => void
+  /** Under it: "May be a man or a woman", for somebody who asked for women staff. */
+  anyoneNote?: string
+  /** Another woman who is free on this day, when the one chosen isn't: offered first. */
+  otherWoman?: { name: string; onChoose: () => void } | null
   /** The salon's name, for its loyalty terms */
   salonName?: string
   /** A picked service's price is a "from" price: the reward's prices on the times say so too. */
@@ -119,7 +133,7 @@ export function SlotGrid({
 }) {
   const t = useT()
   const tight = useTightScreen()
-  const slots = useSlots(salonId, serviceIds, date, moving, barber?.id)
+  const slots = useSlots(salonId, serviceIds, date, moving, barber?.id, anyone)
   // My own bookings (the cached list My bookings and Home use): times that clash with them are left out
   const mine = useUpcomingBookings({ staleTime: 30_000 })
   // The times shown: the backend's free ones, without the booking's own time when moving, nor any that clash with my
@@ -150,11 +164,11 @@ export function SlotGrid({
           body={t(moving ? 'salon.noBarberMoveBody' : 'salon.noBarberBody')}
           action={moving ? (
             // Services can't change on a move: the way out is the booking itself (keep it, or cancel it there)
-            <Link to={`/bookings/${moving}`} className="font-semibold text-link underline">
+            <Link to={`/bookings/${moving}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
               {t('salon.backToBooking')}
             </Link>
           ) : (
-            <Link to={`/salons/${salonId}`} className="font-semibold text-link underline">
+            <Link to={`/salons/${salonId}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
               {t('salon.changeServices')}
             </Link>
           )}
@@ -191,24 +205,28 @@ export function SlotGrid({
     later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING') ??
     (slots.data.days ? later.find((d) => level(d) === undefined) : later[0])
   if (starts.length === 0 && barber && !closed) {
-    // His day is full: anyone that day, or his own next free day (only a day known to have times), one tap each
+    // His day is full: his own next free day (only a day known to have times), or anyone that day, one tap each
     const his = later.find((d) => level(d) === 'MANY' || level(d) === 'FILLING')
     return (
       <>
         {stale}
-        <div className="flex flex-col items-center gap-2 py-4 text-center">
-          <BarberPhoto name={barber.name} url={barber.photoUrl} className="h-20 w-20 rounded-full" />
-          <p className="mt-2 font-display text-lg leading-snug font-semibold">{t('barber.noneTitle', { name: barber.name })}</p>
-          {his && <p className="max-w-xs text-sm text-muted">{t('barber.noneBody', { name: barber.name })}</p>}
-          <div className="mt-3 flex w-full flex-col gap-2">
-            {onAnyone && (
-              <Button className="w-full" onClick={onAnyone}>
-                {t('barber.showAny')}
+        <div className="flex flex-col gap-3 pt-1">
+          <p className="text-center font-display text-lg leading-snug font-semibold text-balance">{t('barber.noneTitle', { name: barber.name })}</p>
+          <div className="flex w-full flex-col gap-2">
+            {otherWoman && (
+              <Button className="w-full" onClick={otherWoman.onChoose}>
+                {date === todayIst() ? t('barber.seeToday', { name: otherWoman.name }) : t('barber.nextDay', { name: otherWoman.name, day: dayLabel(date) })}
               </Button>
             )}
             {his && onDate && (
-              <Button variant="secondary" className="w-full" onClick={() => onDate(his)}>
+              <Button variant={otherWoman ? 'secondary' : 'primary'} className="w-full" onClick={() => onDate(his)}>
                 {t('barber.nextDay', { name: barber.name, day: dayLabel(his) })}
+              </Button>
+            )}
+            {onAnyone && (
+              <Button variant={otherWoman || (his && onDate) ? 'secondary' : 'primary'} className="w-full flex-col gap-0! py-1.5" onClick={onAnyone}>
+                <span>{t('barber.showAny')}</span>
+                {anyoneNote && <span className="text-[0.8125rem] font-normal">{anyoneNote}</span>}
               </Button>
             )}
           </div>
@@ -266,17 +284,22 @@ export function SlotGrid({
       {groups.map((g) => (
         <section key={g.id} aria-label={g.name} className={`flex flex-col ${tight ? 'gap-1' : 'gap-2'}`}>
           <h3 className="text-sm font-medium text-muted">{g.name}</h3>
-          <div className={`grid grid-cols-3 sm:grid-cols-4 ${tight ? 'gap-x-2 gap-y-1.5' : 'gap-2'}`}>
+          {/* As many across as fit: 3 at 360 px, 2 with large text */}
+          <div className={`grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] ${tight ? 'gap-x-2 gap-y-1.5' : 'gap-2'}`}>
             {g.list.map((s) => (
-              <Chip compact key={s.startAt} selected={s.startAt === selected} onClick={() => onPick(s.startAt, termsOf(s), priceOf(s))}>
-                {/* The start, and under it when the visit ends (start + the picked services' time) */}
-                <span className={`flex flex-col items-center leading-tight whitespace-nowrap ${tight ? '' : 'py-1'}`}>
-                  <span>
-                    {clock12(s.time)}
-                  </span>
-                  {/* The end may wrap before or after its time (Telugu at a large text size is wider than the chip),
+              <button
+                key={s.startAt}
+                type="button"
+                aria-pressed={s.startAt === selected}
+                onClick={() => onPick(s.startAt, termsOf(s), priceOf(s))}
+                className={`flex min-h-[3.25rem] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${s.startAt === selected ? 'border-brand bg-brand-deep text-brand-deep-ink' : 'border-edge bg-surface'}`}
+              >
+                {/* The start, large, and under it when the visit ends (start + the picked services' time) */}
+                <span className="flex flex-col items-center leading-tight whitespace-nowrap">
+                  <span className="font-semibold">{clock12(s.time)}</span>
+                  {/* The end may wrap before or after its time (Telugu at a large text size is wider than the button),
                       never inside "11:30 AM" */}
-                  <span className="text-xs font-normal whitespace-normal">
+                  <span className={`text-xs whitespace-normal ${s.startAt === selected ? '' : 'text-muted'}`}>
                     {' '}
                     {endsBefore}
                     <span className="whitespace-nowrap">{endTimeIst(s.startAt, length)}</span>
@@ -303,7 +326,7 @@ export function SlotGrid({
                     , {t('salon.rewardPriceSr', { price: rupees(s.rewardTotalPaise, priceIsFrom), was: rupees(s.pricePaise, priceIsFrom) })}
                   </span>
                 )}
-              </Chip>
+              </button>
             ))}
           </div>
         </section>

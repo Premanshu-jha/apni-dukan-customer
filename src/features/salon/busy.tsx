@@ -1,20 +1,6 @@
-import type { DayLoad, SalonLoad } from '../../api/types'
+import type { DayLoad } from '../../api/types'
 import { useT } from '../../i18n'
-import { BUSY_TONE, busyText, dotClass, levelText } from '../../lib/busy'
-
-/** The card's label line: the level in its colour, then the next free time. */
-export function BusyLabel({ load, now }: { load: SalonLoad; now: Date }) {
-  const { level, next } = busyText(load, now)
-  return (
-    <p className="text-sm">
-      <span className={`font-semibold ${BUSY_TONE[load.level]}`}>
-        <span aria-hidden="true" className={`mr-1.5 inline-block h-2 w-2 rounded-full align-middle ${dotClass(load.level)}`} />
-        {level}
-      </span>
-      <span className="text-muted"> · {next}</span>
-    </p>
-  )
-}
+import { dotClass, levelText } from '../../lib/busy'
 
 /** The small dot under a day button (none on a day that can't be booked), ringed in white on the selected day. */
 export function DayDot({ day, selected = false }: { day: DayLoad | undefined; selected?: boolean }) {

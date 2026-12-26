@@ -1,21 +1,21 @@
 import { Link } from 'react-router'
 import { useSlots } from '../../api/salons'
 import type { DayLoad, SalonDetails } from '../../api/types'
+import { SmallPhoto } from '../../components/look'
+import { Rating } from '../../components/Rating'
 import { Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { addDays, dayLabel, longDay, timeIst, todayIst } from '../../lib/ist'
-import { ratingText } from '../../lib/salonCard'
-import { SalonPhoto } from './SalonList'
 
 /** The salon, on top of Pick a time when a link brought them there: a tap shows its page. */
 export function LinkSalonCard({ salon }: { salon: SalonDetails }) {
   return (
     <Link to={`/salons/${salon.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2">
-      <SalonPhoto url={salon.photoUrl} name={salon.name} />
+      <SmallPhoto url={salon.photoUrl} name={salon.name} />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold break-words">{salon.name}</span>
         <span className="block text-sm text-muted break-words">
-          {salon.rating && <span className="font-semibold text-accent">{ratingText(salon.rating)}</span>}
+          {salon.rating && <Rating rating={salon.rating} />}
           {salon.rating && ' · '}
           {salon.area}
         </span>

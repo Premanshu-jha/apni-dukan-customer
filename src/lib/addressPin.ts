@@ -1,5 +1,5 @@
 import { ApiError } from '../api/errors'
-import { language, t } from '../i18n'
+import { t } from '../i18n'
 import { timeIst } from './ist'
 import type { AddressIn, Described, Precision } from '../api/places'
 
@@ -44,6 +44,14 @@ export function insideIndia(lat: number, lng: number): boolean {
 /** Six decimals (about 10 cm) is all the backend keeps. */
 export function round6(n: number): number {
   return Math.round(n * 1e6) / 1e6
+}
+
+/**
+ * Three decimals, about 100 m: all that may stand in a web address, which logs keep. At most 80 m off in India, so a distance told
+ * from it to one decimal of a km is right to about 0.1.
+ */
+export function round3(n: number): number {
+  return Math.round(n * 1e3) / 1e3
 }
 
 /** Metres between two points (haversine), to say how far the pin was moved from the GPS point. */
@@ -121,10 +129,7 @@ export function resetAddressSearch(): void {
 export function waitEndsText(seconds: number, now: Date = new Date()): string {
   const end = new Date(now.getTime() + seconds * 1000)
   const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
-  // In another language: the app's own "4:30 PM" words (as everywhere else); English exactly as it always was
-  const time = language() === 'en'
-    ? end.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
-    : timeIst(end.toISOString())
+  const time = timeIst(end.toISOString())
   return day(end) === day(now) ? time : t('misc.waitEndsTomorrow', { time })
 }
 

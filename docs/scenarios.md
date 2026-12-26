@@ -50,7 +50,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 39 | Location | Stale (over 30 min) | n/a | Re-located quietly if permission is 'granted'; otherwise the old place is used with "Find me again" (was "Update") | — | — | OK-untested |
 | 40 | Location | Outside India (travelling, border) | 400 VALIDATION_FAILED "Some fields are not valid" (`lat`) | SalonList ErrorState shows "Some fields are not valid" with a Retry that never helps | — | e2e:scenarios "outside India…" | **OK-tested** (Fixed: "Apni Dukan works only in India") |
 | 41 | Location | Browser without geolocation | n/a | Banner "Open Apni Dukan in Chrome or Safari" | — | — | OK-untested |
-| 42 | Finding salons | Salons within 2 km | 200 approved, unpaused, nearest first, 30 a page (PostGIS map index) | SalonList "N salons within 2 km, nearest first" | BookIT.aCustomerFindsTheSalonSeesFreeTimesAndBooks | e2e:signup-and-book | OK-tested |
+| 42 | Finding salons | Salons within 2 km | 200 approved, unpaused, nearest first, 30 a page (PostGIS map index) | SalonList "N salons within 2 km, nearest first" | BookIT.aCustomerFindsTheSalonSeesFreeTimesAndBooks | e2e:signup-and-book | REPLACED by CL1 to CL14 (2026-12-26) |
 | 43 | Finding salons | None nearby | 200 `[]` | EmptyState "No salons near you yet" + "Look near another place" (first, row 711) + "Let us know" → Need help with the subject and the location filled in | — | e2e:scenarios "no salons nearby…" | OK-tested |
 | 44 | Finding salons | Salon paused | Left out of the list; its page shows `pausedUntil`; availability/book 409 SALON_NOT_BOOKABLE | SalonPage banner "isn't taking bookings until…", Continue disabled | BookIT.pausingHidesTheSalonAndStopsBookingsUntilResumed | — | OK-tested (backend) |
 | 45 | Finding salons | Salon suspended while viewing | GET salon/services/availability 404 SALON_NOT_FOUND; book 404; upcoming bookings cancelled with "isn't taking online bookings" | ErrorState "No such salon." + Retry; Confirm keeps the key (not FINAL) | BookIT.aSuspendedSalonDisappearsItsUpcomingBookingsAreCancelledAndItCanComeBack | e2e:scenarios "a salon taken off the app…" | OK-tested |
@@ -155,11 +155,11 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 144 | Long input | Huge JSON body | 413/400 before it is read (64 KB) | n/a | AuthIT.hugeRequestBodiesAreRefusedBeforeBeingRead; …hugeBodiesWithoutALength… | — | OK-tested |
 | 145 | Long input | Long salon name or address in the reminder | The code and held-until go first; only the end is cut | n/a | BookIT.aReminderKeepsTheStartCodeAndHeldUntilWhenALongAddressMakesItTooLong | — | OK-tested |
 | 146 | Long input | Email over 254 characters or phone over 20 | 400 VALIDATION_FAILED | `looksLikeEmail` / `normalizePhone` block it first | EmailsTest; PhoneNumbersTest | lib.test "formats and checks" | OK-tested |
-| 147 | Finding salons | A dense area (more than 30 salons within 2 km) | 200, pages of 30; the next page with afterDistance + afterId of the last salon (both or neither, else 400) | "Show more salons" until a page is shorter than 30; paused salons never cut a page short | BookIT.salonsWithin2KmComeNearestFirst30APage… | e2e:scenarios "a dense area…" | OK-tested |
-| 148 | Finding salons | Exactly 30 salons | 200 [30], then 200 [] | One extra page, then "30 salons within 2 km" and no button | — | e2e:scenarios "exactly 30 salons…" | OK-tested |
-| 149 | Finding salons | "Show more salons" fails (offline, 5xx) | — | The salons already shown stay; "Couldn't load more salons…"; tapping again works; offline says so at once | — | e2e:scenarios "\"Show more salons\" failing…" | OK-tested |
-| 150 | Finding salons | A background refresh of the list fails | — | The list stays with "Couldn't refresh the list" | — | — | OK-untested |
-| 151 | Finding salons | Keyboard or screen reader on "Show more salons" | — | The button stays focusable while loading (aria-busy); focus moves to the first new salon; the count is announced | — | e2e:scenarios "\"Show more salons\" failing…" (focus) | OK-tested |
+| 147 | Finding salons | A dense area (more than 30 salons within 2 km) | 200, pages of 30; the next page with afterDistance + afterId of the last salon (both or neither, else 400) | "Show more salons" until a page is shorter than 30; paused salons never cut a page short | BookIT.salonsWithin2KmComeNearestFirst30APage… | e2e:scenarios "a dense area…" | REPLACED by CL1 to CL14 (2026-12-26) |
+| 148 | Finding salons | Exactly 30 salons | 200 [30], then 200 [] | One extra page, then "30 salons within 2 km" and no button | — | e2e:scenarios "exactly 30 salons…" | REPLACED by CL1 to CL14 (2026-12-26) |
+| 149 | Finding salons | "Show more salons" fails (offline, 5xx) | — | The salons already shown stay; "Couldn't load more salons…"; tapping again works; offline says so at once | — | e2e:scenarios "\"Show more salons\" failing…" | REPLACED by CL1 to CL14 (2026-12-26) |
+| 150 | Finding salons | A background refresh of the list fails | — | The list stays with "Couldn't refresh the list" | — | — | REPLACED by CL1 to CL14 (2026-12-26) |
+| 151 | Finding salons | Keyboard or screen reader on "Show more salons" | — | The button stays focusable while loading (aria-busy); focus moves to the first new salon; the count is announced | — | e2e:scenarios "\"Show more salons\" failing…" (focus) | REPLACED by CL1 to CL14 (2026-12-26) |
 | 152 | Messages | More than 99 unread | unread is counted up to 100 | Bell "99+" and "Messages, more than 99 unread"; inbox "99+ unread" | MsgIT.theUnreadCountStopsAt100… | e2e:scenarios "more than 99 unread…" | OK-tested |
 | 153 | Any screen re-read with nothing changed (booking, bookings, salons, messages) | Every GET 200 carries an `ETag`; sent back as `If-None-Match`, 304 with no body (`Cache-Control: no-store` stays) | The client keeps the last ETag and data per address in memory only (per person, at most 200) and shows the kept data on 304: no error, no retry; a 304 with nothing kept for it (a proxy, or the person changed meanwhile) is asked once more without If-None-Match (no-store) | BookIT.aRefreshedSalonListKeepsItsPhotoLinksAndAnUnchangedOneIsA304 | e2e:scenarios "a refresh answered 304…"; client.test "sends the kept ETag…", "keeps at most 200…", "asks once more for the whole answer…" | OK-tested |
 | 154 | Sign-out, session ended, or another person signs in | — | The kept answers are forgotten with the session; one arriving after sign-out is not kept | — | client.test "forgets everything on sign-out…", "…when another tab signs out (the storage event)", "a 304 arriving after sign-out…", "does not keep an answer that arrives after sign-out" | OK-tested |
@@ -225,9 +225,9 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 214 | Come-back | The reminder | `BOOKING_COME_BACK` at 10:00 India time, the shortest come-back interval of the visit's services after its day, naming and picking only the services due by then (at most 5); not if switched off, the account is deleted, the customer works in that salon, a booking is coming up or the customer visited again since (at any salon: one visit anywhere holds back all reminders), the salon isn't live or has paused online bookings or no longer offers them; only 9:00–21:00; push and in-app, no SMS | Tapping opens `/salons/{id}?services=a,b`: those services picked (ones no longer offered dropped; none left: the person's own picks stay), the link part removed | SalonVisitsIT.theComeBackReminderGoesAtTenOnTheDay…; …theReminderIsAboutTheServicesDueAndIsDroppedWhenTheSalonIsNoLongerLive | e2e:ratings ""book again" from the come-back message…" | OK-tested |
 | 215 | Come-back | Switching it off | `GET/PUT /me/salon-preferences {comeBackReminders}` (on until switched off) | Profile → "Come-back reminders" switch: moves at once, back on a failure; a second tap waits while one saves; not read (offline): off with "Try again", not shown as on | SalonVisitsIT.theComeBackReminderGoesAtTenOnTheDay… | e2e:ratings "come-back reminders can be switched off…", "…could not be read…", "a failed save of the come-back switch…" | OK-tested |
 | 216 | Rating | Keyboard and screen readers on the stars | n/a | One tab stop (the chosen star, else the first); arrow keys move and choose; a rating given reads "4 out of 5 stars" | — | e2e:ratings "the stars are one tab stop…" | OK-tested |
-| 217 | Salon list | "Show more salons" after a while | n/a | Each page's cards keep the time they were read ("Opens at 10:00 AM" stays right on the first page) | — | — | OK-untested |
+| 217 | Salon list | "Show more salons" after a while | n/a | Each page's cards keep the time they were read ("Opens at 10:00 AM" stays right on the first page) | — | — | REPLACED by CL1 to CL14 (2026-12-26) |
 | 218 | Come-back | The "book again" link while a booking draft at another salon is open | n/a | The draft moves to this salon with the reminder's services (a day or time picked elsewhere goes) | — | — | OK-untested |
-| 219 | Finding salons | Before location is allowed | n/a | "Clozest needs your location to show salons within 2 km": the same radius as the list and the backend | — | e2e:signup-and-book "a new customer…" | OK-tested |
+| 219 | Finding salons | Before location is allowed | n/a | "Clozest needs your location to show salons within 2 km": the same radius as the list and the backend | — | e2e:signup-and-book "a new customer…" | REPLACED by CL30 (2026-12-26) |
 | 220 | Offers | A salon nearby has an offer running or coming | `GET /salons` card `offer`: the soonest that is really lower, with `service` and its `offerPrice` | Badge "Haircut ₹160 on 29 Dec, 10:00 AM to 12:00 PM"; none when `lower` is false | SalonVisitsIT.anOfferTellsPastCustomers…, VisitRulesTest.aCardIsOpen… | unit:salonCard "offers", e2e:offers "a salon's offer: the badge, the page…" | OK-tested |
 | 221 | Offers | The salon's page | `offers` (running or to come); each service's `offerPricePaise` (its best offer's price) | "Offers" (really lower) or "Different price at some times": each service's price with its days and hours; "% off" only with `percentShown`; a crossed-out price only when lower, with the 30-day line under it | SalonVisitsIT.anOfferTellsPastCustomers… | e2e:offers "a salon's offer…" | OK-tested |
 | 222 | Offers | Free times inside and outside an offer's hours | each start's `pricePaise`, `offerIds`, `lowestTotalPaise`; `offerPrices` | Times carry no mark; a line above them says the price in the offer's hours; Continue shows the price; Confirm crosses out only the backend's 30-day total, each really cheaper service with its lowest | SalonVisitsIT.anOfferTellsPastCustomers… | e2e:offers "a salon's offer…" | OK-tested |
@@ -257,7 +257,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 246 | Places | Saving a new place | 201 | The place is picked and Home shows "Near Home · Flat 4B, …" with salons near its pin | PlacesIT.aCustomerSavesHomeWork… | e2e:places "location off…" | OK-tested |
 | 247 | Places | Ten places already | 409 TOO_MANY_PLACES (two phones adding at once at 9: exactly one gets in) | No "Add an address": "You've saved 10 places, the most there can be…"; `/places/new` opened directly says so instead of the form | PlacesIT.oneHomeOneWork…; …twoPhonesAddingOthersAtOnceAtNinePlacesSaveExactlyOne; …twoPhonesAddingAtOnceCantPassTheLimitOrSaveTwoHomes | e2e:places "address search… 10 places at most", "…/places/new with 10 saved says so" | OK-tested |
 | 248 | Places | Picking where to find salons | `GET /me/places` (Home, Work, others as saved) | The list: "Current location" and each place; the picked one is marked "Selected"; tapping one goes back to the salons near it | — | e2e:places "the picker…" | OK-tested |
-| 249 | Places | Back to the current location | n/a | "Current location" in the list: salons near the GPS point again ("Near your current location", the address, "Find me again", "Change") | — | e2e:places "the picker…" | OK-tested |
+| 249 | Places | Back to the current location | n/a | "Current location" in the list: salons near the GPS point again ("Near your current location", the address, "Find me again", "Change") | — | e2e:places "the picker…" | REPLACED by CL26 to CL28 (2026-12-26) |
 | 250 | Places | Changing a place | `PUT /me/places/{id}` 200; another person's or deleted: 404 PLACE_NOT_FOUND | The form filled from it with its pin; saved: salons near the new pin if it was picked | PlacesIT.aCustomerSavesHomeWork… | e2e:places "changing a picked place moves its salons…" | OK-tested |
 | 251 | Places | Deleting a place | `DELETE /me/places/{id}` 204 (also when gone already) | Asked once more ("Keep it" / "Yes, delete"); if it was picked, back to the current location | PlacesIT.aCustomerSavesHomeWork… | e2e:places "changing a picked place… deleting it asks once more" | OK-tested |
 | 252 | Places | The picked place deleted or changed on another phone | n/a | When the list is read again (opening the app, focus, reload): deleted → back to the current location; changed → its new pin and words | — | e2e:places "the picker… a place deleted on another phone", "changed on another phone…" | OK-tested |
@@ -440,7 +440,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 429 | Public pages | The session is still starting (at `/`, or a signed-in person opening /about from a link) | — | `/`: Loading first, then Home or, for a first-time visitor, About. /about: no Sign in button until the session is known | — | unit: legal.test "About: … while the session is starting, no button" | OK-tested |
 | 430 | Public pages | Opened offline | — | The service worker's offline page, as every page (pages aren't cached) | — | — | N/A-v1 |
 | 431 | Public pages | A long support email on a 320 px phone | — | The email wraps (`overflow-wrap:anywhere`) in Contact and Privacy | — | — | OK-untested |
-| 432 | Public pages | About's search radius | — | "Find salons within 2 km" comes from `SALONS_RADIUS_KM`, the radius the app searches | — | unit: legal.test "About says the real search radius" | OK-tested |
+| 432 | Public pages | About's search radius | — | "Find salons within 2 km" comes from `SALONS_RADIUS_KM`, the radius the app searches | — | unit: legal.test "About says the real search radius" | REPLACED by CL30 (2026-12-26) |
 | 433 | Public pages | Contact shows the full business address (Razorpay's website check) | — | "G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India" (the Udyam-registered address), wrapping on a phone | — | unit: legal.test "Contact gives…" (full address, PIN) | OK-tested |
 | 434 | Booking | A salon whose subscription is unpaid (hidden from search, opened from a saved link or past booking) | GET /salons/{id} → notTakingBookings true; POST /bookings → 409 SALON_NOT_BOOKABLE; moving a booking already made still works | "This salon isn't taking online bookings right now. You can still visit it, or pick another salon nearby (link). A booking you already have here stays."; the footer says "Not taking online bookings right now" next to the disabled Pick a time; nothing about payments | SubscriptionIntegrationTest (hidden, refused, existing booking moved) | e2e:bookings "a salon not taking online bookings…" | OK-tested |
 | 435 | Booking | The salon stops taking bookings while the customer is choosing a time | POST /bookings → 409 SALON_NOT_BOOKABLE | Book now says the salon isn't taking online bookings right now; nothing is booked | BookingService.book (closedAt) | e2e:bookings "a salon that stops taking bookings while…" | OK-tested |
@@ -456,7 +456,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 445 | Languages | Signed out while the language is being sent | — | Never sent with the next person's token; sent when they sign in here again | — | unit: accountLanguage.test "never sent for an account that signed out meanwhile…" | OK-tested |
 | 446 | Languages | Reload or cold start in Telugu | — | Telugu at once from the texts kept on the phone (no English first); the download refreshes them | — | unit: account.test "a cold start shows the kept texts…", redraw.test | OK-tested |
 | 447 | Languages | Offline when choosing a language never downloaded | — | "Couldn't download this language…" in the current language; the app stays as it was | — | — | OK-untested |
-| 448 | Languages | A script tapped by mistake | — | A line in the new language for 5 s: "Done. You can change the language any time in Profile → Language"; a "Language: <name>" button with a globe at the top of Profile | — | e2e:language-fixes "Profile has a language button at the top; a choice is confirmed…" | OK-tested |
+| 448 | Languages | A script tapped by mistake | — | A line in the new language for 5 s: "Done. You can change the language any time in Profile → Language"; the top bar's button (its label "Language: <name>") and the Language card on You | — | e2e:language-fixes "Profile: the language is in the top bar and in its own card…" | OK-tested |
 | 449 | Languages | A backend error | Code and English message | The app's words for the code (`error.json`), else for the exact message (`server.json`, 253 messages; field reasons too), else the English as sent | — | unit: i18n.test (fallbacks) | OK-tested |
 | 450 | Languages | A backend message built with a name or number in it | English | Shown in English inside the translated screen | — | — | N/A-v1 |
 | 451 | Languages | Push and inbox messages (booking confirmed, moved, cancelled, reminder, rate the visit, come back, offers, help replies) | Written in the account's language when queued (none: English); names, times, amounts as data; the SMS unchanged (DLT) | Shown as sent | LanguagesIT.aBatchIsWrittenInEachReadersLanguageWithOneLookup; NoticeTextsTest | — | OK-tested |
@@ -494,7 +494,7 @@ Added in the self-guided round: Help on every screen with a dot when support rep
 | 476 | "Support replied" dot | Signed out / email pending | no request at all | no dot | — | G "signed out…", G "with the email pending…" | OK-tested |
 | 477 | "Support replied" dot | Shared phone, second account | — | its own seen-list | — | U-help | OK-tested |
 | 478 | "Support replied" dot | Two tabs | each tab reads on focus (refetchOnWindowFocus honours staleTime) | dot follows within 2 min | — | — | OK-untested |
-| 479 | Need help page | Open /help | GET /helpdesk/tickets (cached) | 1. big "Write to us" 2. Call us / WhatsApp us 3. My requests with counts 4. "How do I…?" search + answers | — | G "the answers…" | OK-tested |
+| 479 | Need help page | Open /help | GET /helpdesk/tickets (cached) | 1. big "Write to us" 2. Call us / WhatsApp us 3. My requests with counts 4. "How do I…?" search + answers | — | G "the answers…" | REPLACED by TW9 and TW10 (2026-12-26) |
 | 480 | Need help page | My requests counts | list | "1 reply from us · 2 with our team" (replies: WAITING, or an unread lastReplyAt whatever the status), dot for an unread reply; none: "Your questions to us and our replies" | — | G "Support replied", G "a reply that also resolves the request…", G "the answers…", U-help (repliedCount) | OK-tested |
 | 481 | Need help page | Search in English or the shown language | — | matching answers; ≤3 open by themselves | — | G "the answers…", G Hindi, U-help | OK-tested |
 | 482 | Need help page | Nothing matches | — | "No answer for that yet. Ask us instead" → form with the search as subject | — | G "the answers…" | OK-tested |
@@ -540,22 +540,22 @@ Added in the self-guided round: Help on every screen with a dot when support rep
 | 522 | Backend: the search itself | Same cards as without search | Identical SalonSummary per salon | Same card | — | IT compares card maps | OK-tested (IT in CI) |
 | 523 | Backend: the search itself | Switched-off service, service no working barber does, barber switched off, paused salon, salon > 2 km, a kirana | Never matched | — | — | IT `aSwitchedOffService…NeverFound` | OK-tested (IT in CI) |
 | 524 | Backend: the search itself | Nothing matches | 200 `[]` | Empty state (see app) | — | IT, app e2e | OK-tested |
-| 525 | Backend: the search itself | Paging with q (35 matches + 5 nearer non-matches) | 30 then 5, same `afterDistance/afterId`, sorted, none lost; non-matches never cut a page short | "Show more salons" | — | IT `searchResultsCome30APage…` | OK-tested (IT in CI) |
+| 525 | Backend: the search itself | Paging with q (35 matches + 5 nearer non-matches) | 30 then 5, same `afterDistance/afterId`, sorted, none lost; non-matches never cut a page short | "Show more salons" | — | IT `searchResultsCome30APage…` | REPLACED by CL15 to CL19 (2026-12-26) |
 | 526 | Backend: the search itself | q of 1 char, "  f  ", "\", 61 chars | 400 `VALIDATION_FAILED` `details: {q: …}` | App never sends these | — | IT, `SalonSearchTest.oneCharacterOrMoreThanSixty…` | OK-tested |
 | 527 | Backend: the search itself | 60 chars, or 60 Hindi letters (code points, not bytes) | 200 | — | — | IT, unit | OK-tested |
 | 528 | Backend: the search itself | `%`, `_`, `\` in q ("0%", "a_b", "a\b", "%%", "__") | Taken literally (LIKE escaped, no typo matching for non-letters) | — | — | IT `percentUnderscoreAndBackslash…`, unit; verified on local PG 16 | OK-tested |
 | 529 | Backend: the search itself | Many customers searching at once (thousands of salons) | One statement per page: PostGIS radius index first (≤ a few hundred salons within 2 km), each checked via index-only scan on V85 `ix_salon_services_search`; no per-salon reads from Java; cards still 1 query/page | — | — | EXPLAIN on 20k salons × 15 services locally: ~10–25 ms cold, services read index-only | OK-untested (manual EXPLAIN on a local plan) |
-| 530 | Backend: the search itself | Rate limits / caching | With q: a per-person limit, past it 429 TOO_MANY_REQUESTS with Retry-After (the salon pages' error shape); without q unchanged (no limit). Client caches per (lat, lng, q) | "Too many searches. Wait a moment, we will search again for you.", one more try by itself after Retry-After, words kept; still limited: "…then tap Try again" | backend agent (this round) | e2e `too many searches…`, `the list without words has no search limit` (mock answers as the backend contract) | OK-tested (app) |
+| 530 | Backend: the search itself | Rate limits / caching | With q: a per-person limit, past it 429 TOO_MANY_REQUESTS with Retry-After (the salon pages' error shape); without q unchanged (no limit). Client caches per (lat, lng, q) | "Too many searches. Wait a moment, we will search again for you.", one more try by itself after Retry-After, words kept; still limited: "…then tap Try again" | backend agent (this round) | e2e `too many searches…`, `the list without words has no search limit` (mock answers as the backend contract) | REPLACED by CL15 to CL19 (2026-12-26) |
 | 531 | App: the search box (Home) | First time on Home | List as before | Box "Salon or service (haircut, facial…)" with search icon + 7 chips with SVG pictures, above the list | — | e2e `typing a service…`, `one letter…` (chips: SVG, ≥44 px) | OK-tested |
-| 532 | App: the search box (Home) | Typing "facial" letter by letter | One request `q=facial` after a 300 ms pause | "2 salons matching ‘facial’ within 2 km" + cards | — | unit `waits for a pause…`, e2e `typing a service…` | OK-tested |
-| 533 | App: the search box (Home) | One letter typed | Nothing sent | "Type at least 2 letters to search", list unchanged | — | unit, e2e `one letter…` | OK-tested |
+| 532 | App: the search box (Home) | Typing "facial" letter by letter | One request `q=facial` after a 300 ms pause | "2 salons matching ‘facial’ within 2 km" + cards | — | unit `waits for a pause…`, e2e `typing a service…` | REPLACED by CL15 to CL19 (2026-12-26) |
+| 533 | App: the search box (Home) | One letter typed | Nothing sent | "Type at least 2 letters to search", list unchanged | — | unit, e2e `one letter…` | REPLACED by CL15 to CL19 (2026-12-26) |
 | 534 | App: the search box (Home) | Keyboard Search / Enter | Asked at once | Results; keyboard closes | — | e2e `the words survive…` | OK-tested |
 | 535 | App: the search box (Home) | × (clear) | List without q (cached) | Empty box, focus stays in box, all salons | — | unit, e2e | OK-tested |
 | 536 | App: the search box (Home) | Chip tap / tap again | `q=<English word>` at once / no q | Chip pressed, label in box, results / all salons; the chip tapped is kept (its English word) with the text | — | unit, e2e `one letter…` | OK-tested |
 | 537 | App: the search box (Home) | Any language's chip label tapped, or typed in any of the 6 languages ("दाढ़ी", "గడ్డం", "दाढी") | Sends `beard` (salons name services in English) | Hindi texts, Hindi word in box | — | e2e `in Hindi…`, unit `searchQuery` (all 6 languages) | OK-tested |
 | 538 | App: the search box (Home) | Language switch with a search open (chip tapped in Hindi, then English) | `q=beard` still (never `q=दाढ़ी`) | The chip shows pressed with its label in the new language ("Beard"), also after a reload; typed words stay as typed | — | e2e `a chip tapped in Hindi, then the app switched to English…`, unit SalonList `a chip tapped in Hindi…` | GAP fixed (OK-tested) |
-| 539 | App: the search box (Home) | No match | `[]` | "No salon within 2 km offers ‘pedicure’ yet", tip, "Show all salons near you", "Let us know" (help text includes the words, area, point) | — | unit, e2e `nothing found…` | OK-tested |
-| 540 | App: the search box (Home) | Many matches | Pages of 30, each with same q | Heading "Salons matching ‘…’ within 2 km, nearest first", "Show more salons" | — | e2e `many matches…` | OK-tested |
+| 539 | App: the search box (Home) | No match | `[]` | "No salon within 2 km offers ‘pedicure’ yet", tip, "Show all salons near you", "Let us know" (help text includes the words, area, point) | — | unit, e2e `nothing found…` | REPLACED by CL15 to CL19 (2026-12-26) |
+| 540 | App: the search box (Home) | Many matches | Pages of 30, each with same q | Heading "Salons matching ‘…’ within 2 km, nearest first", "Show more salons" | — | e2e `many matches…` | REPLACED by CL15 to CL19 (2026-12-26) |
 | 541 | App: the search box (Home) | Open a salon, back by arrow (pushes `/`) or phone Back, or reload | Same q (cache) | Words and results kept | — | e2e `the words survive…`, unit `words typed before…` | OK-tested |
 | 542 | App: the search box (Home) | Two tabs | — | Other tab starts with the whole list (sessionStorage per tab) | — | e2e `the words survive…` | OK-tested |
 | 543 | App: the search box (Home) | Shared phone: sign out (any change to signed out: this tab, other tab, backend, a session refused at start-up; also main.tsx's whenSessionEnds) | — | Search forgotten | — | unit `store/salonSearch.test.ts` (incl. starting → signed out) | OK-tested |
@@ -614,7 +614,7 @@ src/app/NativeBridge.test.tsx, **AE** = src/lib/appEvents.test.ts, **PP** = src/
 
 The Play Store app only (`isApp()`); the website never asks (`UD` row 640). Backend rows: apni-dukan-backend
 `docs/scenarios.md` §10. Test letters: **UD** = src/lib/appUpdates.test.tsx, **AR** = the backend's
-`AppReleasesIntegrationTest`, **CI** = the `android` job (native level check, the release step), **RS** =
+`AppReleasesIntegrationTest`, **CI** = the `android` job (native level check) and `send-screens` (the release step), **RS** =
 `scripts/release-screens.mjs` run against a local fake backend (by hand).
 
 | # | Journey | Scenario | API behaviour (status + code) | App behaviour | Backend test | App test | Verdict |
@@ -636,8 +636,10 @@ The Play Store app only (`isApp()`); the website never asks (`UD` row 640). Back
 | 634 | Play update | The person says no to Google's download, or it fails or is cancelled | `startFlexibleUpdate` → `{code: 1…}` or a FAILED event | The banner offers Update again | — | UD "offers Update again when the person says no…" | OK-tested |
 | 635 | Test APK | A debug build | `debug=true` | Always the newest screens; never asked to update | AR | UD "never asks a test APK to update" | OK-tested |
 | 636 | CI | A PR changes the app's native files (Java, manifest, res, Gradle, capacitor.config.ts) or a native plugin's major/minor version (any package with Android code) without raising `android/native-level`, or lowers it | — | The `android` job fails, naming what changed | — | `check-native-level.mjs` run by hand on a throwaway branch (both failures, and the pass on this branch) | OK-untested |
-| 637 | CI | A merge to `main` | `POST /app-releases/customer`, PUT, publish → `LIVE` | The screens are signed and sent; phones get them at their next start | AR `ciSendsARelease…` | RS (local fake backend) | OK-tested |
+| 637 | CI | A merge to `main`, every other job passed | `POST /app-releases/customer`, PUT, publish → `LIVE` | The `send-screens` job signs and sends the screens the `android` job built; phones get them at their next start | AR `ciSendsARelease…` | RS (local fake backend); unit releaseGate | OK-tested |
 | 638 | CI | The secrets aren't set (token, signing key) | — | The step says so and sends nothing; the build stays green | — | RS (by reading) | OK-untested |
+| 638a | CI | A merge to `main` while a test, the lint, the headers, the secrets scan or the build fails, is cancelled or is skipped | Nothing is asked of the backend | `send-screens` is skipped: phones keep the screens they have. "Re-run failed jobs", once green, sends them | — | unit releaseGate "waits for every other job…", "every test step runs just its command…" (reads ci.yml; `|| true`, an own `if` or another shell fail it) | OK-tested |
+| 638b | CI | A pull request | — | The test APK as before, whether the tests pass or not; `send-screens` goes through all but its last step, once everything else passed | — | unit releaseGate "sends only after a push to main…"; the PR's own run | OK-tested |
 | 639 | CI | Signing would rewrite `capacitor.config.ts` | — | Signing runs in a work folder on a throwaway config; the repo's file is untouched | — | RS (checked by hand) | OK-untested |
 | 640 | Website | Any page on the website | never asked | Nothing changes (service worker and "New version — Reload" as before) | — | UD "does nothing on the website" | OK-tested |
 | 641 | Many at once | Every phone asks at every start | answered from memory, the zip from storage | One small request per start, at most every half hour while open | backend §10.25 (by reading) | UD "asks again when the app comes back after half an hour…" | OK-untested |
@@ -691,21 +693,21 @@ audit's findings, now fixed. No backend change.
 
 | # | Journey | Scenario | API behaviour (status + code, from the code) | App behaviour (screen, from the code) | Backend test | App test | Verdict |
 |---|---|---|---|---|---|---|---|
-| 685 | Help | A person, one tap away, on Need help | — | Call us (`tel:+916301647629`) and WhatsApp us (`wa.me`, first words typed, the screen named) under Write to us, and under the form; "Calls 10 AM–7 PM · WhatsApp anytime" under them | — | e2e:obvious-help "Need help: Call us and WhatsApp us…" | OK-tested |
-| 686 | Help | Email not verified, Write to us (or Ask us instead) | (POST /help would be 403 PROFILE_INCOMPLETE: not sent) | Stays on Need help: "Verify your email to write here" in focus, Verify my email, Call/WhatsApp | — | e2e:obvious-help "no loop…"; e2e:email-later "changing the name and booking wait…" | OK-tested (INCONVENIENCE fixed: was sent to the email screen, whose Help came back: a loop) |
+| 685 | Help | A person, one tap away, on Need help | — | Call us (`tel:+916301647629`) and WhatsApp us (`wa.me`, first words typed, the screen named) under Write to us, and under the form; "Calls 10 AM–7 PM · WhatsApp anytime" under them | — | e2e:obvious-help "Need help: Call us and WhatsApp us…" | REPLACED by TW9 and TW10 (2026-12-26) |
+| 686 | Help | Email not verified, Write to us (or Ask us instead) | (POST /help would be 403 PROFILE_INCOMPLETE: not sent) | Stays on Need help: "Verify your email to write here" in focus, Verify my email, Call/WhatsApp | — | e2e:obvious-help "no loop…"; e2e:email-later "changing the name and booking wait…" | REPLACED by TW9 and TW10 (2026-12-26) |
 | 687 | Help | A link that opens the form (`write=1`, an error's Write to us, Profile's Write to support) with the email pending | — | Not redirected: the same card; Verify my email keeps the subject and words and comes back with the form open | — | e2e:obvious-help "no loop…"; e2e:email-later "Need help with the email pending…" | OK-tested |
-| 688 | Help | The email screen itself (no code, no email app) | — | "Stuck here? Talk to us, no email needed:" with Call/WhatsApp; why it opened ("One step before you write to us / change your name") | — | e2e:obvious-help "no loop…"; e2e:email-later | OK-tested |
-| 689 | Help | Crash screen, "Please update the app", old WebView | — | Call/WhatsApp as plain links (no router needed) | — | ErrorBoundary.test "offers a person…"; UpdateWebView.test ("Please update the app" itself: no test) | OK-tested (crash, old WebView); OK-untested ("Please update the app") (INCONVENIENCE fixed: these stops had no help) |
-| 690 | Help | Offline page | — | "A phone call works without the internet" + Call us, in six languages | — | offline.test "offers a phone call…" | OK-tested |
-| 691 | Help | Signed out: can't sign in | — | Contact's first section "Can't sign in?" with Call/WhatsApp; the SMS-code screen says what to check and offers a call; recovery says it needs a verified email | — | e2e:obvious-help "signed out: sign-in trouble…" | OK-tested |
-| 692 | Help | WhatsApp in the Play Store app | — | A plain link (the app hands it to WhatsApp); on the website a new tab | — | UpdateWebView.test "in the app, WhatsApp opens as a plain link"; ErrorBoundary.test | OK-tested (the link; WhatsApp opening from the Play Store app needs a device check after merging) |
-| 693 | Help | How do I…? for codes, email, salon problems, running late | — | Five new answers; "OTP" finds the SMS one, whose answer shows Call/WhatsApp | — | e2e:obvious-help "the answers cover…"; guideHelp.test | OK-tested |
+| 688 | Help | The email screen itself (no code, no email app) | — | "Stuck here? Talk to us, no email needed:" with Call/WhatsApp; why it opened ("One step before you write to us / change your name") | — | e2e:obvious-help "no loop…"; e2e:email-later | REPLACED by TW9 and TW10 (2026-12-26) |
+| 689 | Help | Crash screen, "Please update the app", old WebView | — | Call/WhatsApp as plain links (no router needed) | — | ErrorBoundary.test "offers a person…"; UpdateWebView.test ("Please update the app" itself: no test) | REPLACED by TW9 and TW10 (2026-12-26) |
+| 690 | Help | Offline page | — | "A phone call works without the internet" + Call us, in six languages | — | offline.test "offers a phone call…" | REPLACED by TW9 and TW10 (2026-12-26) |
+| 691 | Help | Signed out: can't sign in | — | Contact's first section "Can't sign in?" with Call/WhatsApp; the SMS-code screen says what to check and offers a call; recovery says it needs a verified email | — | e2e:obvious-help "signed out: sign-in trouble…" | REPLACED by TW9 and TW10 (2026-12-26) |
+| 692 | Help | WhatsApp in the Play Store app | — | A plain link (the app hands it to WhatsApp); on the website a new tab | — | UpdateWebView.test "in the app, WhatsApp opens as a plain link"; ErrorBoundary.test | REPLACED by TW9 and TW10 (2026-12-26) |
+| 693 | Help | How do I…? for codes, email, salon problems, running late | — | Five new answers; "OTP" finds the SMS one, whose answer shows Call/WhatsApp | — | e2e:obvious-help "the answers cover…"; guideHelp.test | REPLACED by TW9 and TW10 (2026-12-26) |
 | 694 | Help | Help from Home | — | Starts with the subject "Finding a salon" | — | guideHelp.test "names the screen…" | OK-tested |
 | 695 | Places | Saving a place with the email pending | POST /me/places needs no verified email (PlaceService) | /places/new opens (no email guard) | PlacesIntegrationTest | e2e:email-later "…saving a place and Need help do not" | OK-tested (INCONVENIENCE fixed: the only way round a blocked location asked for an email) |
-| 696 | Places | Switching with the chips | — | Chips once a place is saved; one tap picks it, the list follows, "Showing salons near Work" for 4 s, floating above the tab bar (the list doesn't move), spoken also when Home opens with it, forgotten on leaving Home; not said for a current location the phone doesn't have, the pick survives a reload | — | e2e:places "the place chips on Home…" | OK-tested |
-| 697 | Places | Nothing saved yet | — | No chips (nothing to switch; the first screen keeps the salons in sight); while the list loads, the row's room is kept for someone who had places (nothing jumps); no Home: "＋ Add Home" opens a new Home; 10 saved: no add chip | — | e2e:places "no chips before a place is saved…"; e2e:guide "first screen at 360×640"; e2e:obvious-help "a returning customer on a 360×640 phone in Hindi…" | OK-tested |
+| 696 | Places | Switching with the chips | — | Chips once a place is saved; one tap picks it, the list follows, "Showing salons near Work" for 4 s, floating above the tab bar (the list doesn't move), spoken also when Home opens with it, forgotten on leaving Home; not said for a current location the phone doesn't have, the pick survives a reload | — | e2e:places "the place chips on Home…" | REPLACED by CL26 to CL28 (2026-12-26) |
+| 697 | Places | Nothing saved yet | — | No chips (nothing to switch; the first screen keeps the salons in sight); while the list loads, the row's room is kept for someone who had places (nothing jumps); no Home: "＋ Add Home" opens a new Home; 10 saved: no add chip | — | e2e:places "no chips before a place is saved…"; e2e:guide "first screen at 360×640"; e2e:obvious-help "a returning customer on a 360×640 phone in Hindi…" | REPLACED by CL26 to CL28 (2026-12-26) |
 | 698 | Places | "At home right now? Save as Home" | — | Once per account, a GPS fix within 150 m, nothing saved yet (with a place saved, the chips' "＋ Add Home" asks instead), not while How booking works shows; opens a new Home taking the GPS at once (once: a reload keeps what was typed and doesn't ask the GPS again); Not now hides it | — | e2e:guide "a first-timer on their current location is asked…", "Save as Home is not offered…"; e2e:obvious-help "\"Save as Home\": what is typed survives a reload…" | OK-tested |
-| 699 | Places | The bars are tappable | — | "Change" as a plain link on both bars; no sideways scroll at 360 px | — | e2e:places "the bar's Change is a plain link…" | OK-tested |
+| 699 | Places | The bars are tappable | — | "Change" as a plain link on both bars; no sideways scroll at 360 px | — | e2e:places "the bar's Change is a plain link…" | REPLACED by CL26 to CL28 (2026-12-26) |
 | 700 | Places | Find on map without a house number | POST /me/places/geocode needs an address line: the area is sent as it | Works from area + city + pincode; typing the house line after doesn't ask for a second search (no second Google lookup); Save still asks for the house line | — | addressPin.test; e2e:obvious-help "Find on map works from the area…" | OK-tested |
 | 701 | Places | Location blocked in the Play Store app | — | Steps for the phone's Settings › Apps › Clozest › Permissions (no "address bar") | — | — | OK-untested (isApp() branch; the web steps are tested) |
 | 702 | Booking | Book now refused | 409 NO_BARBER_FOR_SERVICES / SALON_NOT_BOOKABLE / VALIDATION_FAILED / OUTSIDE_WINDOW / OVERLAPS_YOUR_BOOKING, 404 SALON_NOT_FOUND, 429 TOO_MANY_CHANGES, NETWORK / 503 / 500, other | Said right above Book now (in view at 360 px), with Back to the salon / Find another salon / Pick another time / See my bookings / Try again + Call us (offline, a short problem) / Call us (today's limit) / Write to us with the error filled in (anything else) | — | e2e:obvious-help "a failed Book now…" (NO_BARBER, INTERNAL_ERROR → Try again), "a Book now refusal no form can fix…" (TOO_MANY_CHANGES, SALON_NOT_FOUND, an unknown code); the others by the same switch | OK-tested (INCONVENIENCE fixed: shown below the fold, no next step) |
@@ -715,11 +717,11 @@ audit's findings, now fixed. No backend change.
 | 706 | Bookings | Cancelled by the salon | — | "Book another time" (to the salon) and "Tell us what happened"; not for "No-show undone" (the salon took back a missed mark) | — | e2e:obvious-help same | OK-tested |
 | 707 | Bookings | Moved from Move booking | PUT move 200 | "Moved to …" at the top of the booking, in focus, once (the history entry forgets it: a reload or Back doesn't say it again) | — | e2e:obvious-help "moving a booking says it worked…" | OK-tested |
 | 708 | Bookings | Cancelled from far down the page | POST cancel 200 | "Cancelled" note brought into sight and focused | — | e2e:obvious-help same | OK-tested |
-| 709 | Bookings | Running late | — | "Running late? Move it to a later time" while it can still move; in the last hour "Running late? Go as soon as you can: the salon keeps it until {time}" | — | e2e:obvious-help "moving a booking…", "in the last hour…" | OK-tested |
+| 709 | Bookings | Running late | — | "Running late? Move it to a later time" while it can still move; from half an hour before, "Your time is kept until {time}." under "I can't find the salon" (an older backend: "Running late? Go as soon as you can…") | — | e2e:obvious-help "moving a booking…", "in the last hour…" | OK-tested |
 | 710 | Ratings | 1–2 stars | — | Once a 1–2 star rating is saved (not before: leaving would lose it): "Something went wrong? … Tell Clozest" with the visit filled in; not for 3+ | — | e2e:obvious-help "a bad rating…" | OK-tested |
 | 711 | Salons | None near, or a point outside India | — | "Look near another place" (to /places) first, then Let us know | — | e2e:obvious-help "no salons near…" (outside India: same button, untested) | OK-tested |
-| 712 | Many at once | Chips tapped quickly / two tabs | — | Each tap is one `switchTo` (local; the salons query keys by point, so React Query keeps one request per point); another tab follows the pick (storage event, as before) | — | e2e:obvious-help "another tab follows a chip…"; e2e:places chips (reload keeps it) | OK-tested |
-| 713 | Many at once | WhatsApp/Call | — | Plain links: no request to our backend | — | — | N/A-v1 |
+| 712 | Many at once | Chips tapped quickly / two tabs | — | Each tap is one `switchTo` (local; the salons query keys by point, so React Query keeps one request per point); another tab follows the pick (storage event, as before) | — | e2e:obvious-help "another tab follows a chip…"; e2e:places chips (reload keeps it) | REPLACED by CL26 to CL28 (2026-12-26) |
+| 713 | Many at once | WhatsApp/Call | — | Plain links: no request to our backend | — | — | REPLACED by TW9 and TW10 (2026-12-26) |
 | 714 | Not changed | Salon's phone on a booking (to call when late) | BookingView has no salon phone | Not shown; "Running late? Move it" instead | — | — | N/A-v1 (needs a decision: show salons' numbers to customers?) |
 | 715 | Not changed | Name change with the email pending | PATCH /me needs no email | Still asks for the email first (the earlier rule "every change waits for the email"), now saying why | — | e2e:email-later | OK-tested (kept as decided before; open question to the owner) |
 | 716 | Help | A send refused because the email stopped being verified (changed on another phone) | POST /help 403 PROFILE_INCOMPLETE `missing: [email]` | The form closes into the same "Verify your email to write here" card (the draft kept); no redirect | — | — | OK-untested |
@@ -771,12 +773,12 @@ Tests: `DR` = `src/features/bookings/Directions.test.tsx`; e2e `DE` = `e2e/direc
 
 | # | Scenario | API answer | Screen | Test | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| G.1 | A booking coming up (or in the chair) with a pin | `mapLink` (Google Maps directions) | Under the code: Get directions opens the route; the address in words. Done, cancelled or missed: the address only | DR; DE | OK-tested |
-| G.1a | The salon's page before booking | same | Get directions outlined (Book stays the main button) | DE | OK-tested |
-| G.2 | Share location: share sheet / closed / none or failing (the Android app's web view has none) | — | the sheet with name, address and link; nothing more; WhatsApp with the same text | DR; DE | OK-tested |
-| G.3 | Copy location; copying not allowed; a salon without a pin (can't happen today: every shop has one) | `mapLink` null | "Copied" for 3 s; "Couldn't copy here: read the address above"; Copy address | DR; DE | OK-tested |
-| G.4 | Just booked, more than 75 minutes ahead / sooner | — | What happens next with the reminder line / without it; not shown when opened later | DE (ahead) | OK-tested |
-| G.5 | Home with a next booking: today / another day | — | Big code; today the whole directions block, another day one Get directions link (Home stays short) | DE | OK-tested |
+| G.1 | A booking coming up (or in the chair) with a pin | `mapLink` (Google Maps directions) | Under the code: Get directions opens the route; the address in words. Done, cancelled or missed: the address only | DR; DE | REPLACED by TW1 to TW8 (2026-12-26) |
+| G.1a | The salon's page before booking | same | Get directions outlined (Book stays the main button) | DE | REPLACED by TW1 to TW8 (2026-12-26) |
+| G.2 | Share location: share sheet / closed / none or failing (the Android app's web view has none) | — | the sheet with name, address and link; nothing more; WhatsApp with the same text | DR; DE | REPLACED by TW1 to TW8 (2026-12-26) |
+| G.3 | Copy location; copying not allowed; a salon without a pin (can't happen today: every shop has one) | `mapLink` null | "Copied" for 3 s; "Couldn't copy here: read the address above"; Copy address | DR; DE | REPLACED by TW1 to TW8 (2026-12-26) |
+| G.4 | Just booked, more than 75 minutes ahead / sooner | — | What happens next with the reminder line / without it; not shown when opened later | DE (ahead) | REPLACED by TW1 to TW8 (2026-12-26) |
+| G.5 | Home with a next booking: today / another day | — | Big code; today the whole directions block, another day one Get directions link (Home stays short) | DE | REPLACED by TW1 to TW8 (2026-12-26) |
 | G.6 | Notifications off and a reminder still to come / on / not possible / under 75 minutes or in the chair | — | the reminders line with Turn on / nothing | (by reading; same switch code as Profile's) | OK-untested |
 | G.7 | Nothing ahead, visits at several salons | the first past page, already asked for Book again | Book again card for the latest; "Book the same again at:" chips for up to 3 other salons they really went to (completed), names in full | DE | OK-tested |
 | G.8 | A chip's salon left the app since | its page: 404 | that chip isn't shown (each checked as the main card is) | DE | OK-tested |
@@ -788,10 +790,10 @@ Checked against backend `eb7e31e` and this app's `main` `7c3b2ea` before the rou
 
 | # | Journey | Scenario | API behaviour | App behaviour | Backend test | App test | Verdict |
 |---|---|---|---|---|---|---|---|
-| B.1 | Finding salons | A salon with free times today | `load {date: today, level MANY, nextFree}` (less than half of today's bookable time taken) | "● Many free times · Next free: 11:30 AM" in green on the card | BookIT.theSalonCardSaysHowBusyTodayIs… | e2e:busy "each salon card says how busy…" | OK-tested |
-| B.2 | Finding salons | Half or more of today taken, a time still free | `FILLING` | "● Filling fast · Next free: 5:30 PM" in amber | BookIT.theSalonCardSaysHowBusyTodayIs… (later day); null in DayLoadTest only | unit:busy.test, e2e:busy "Full All Week" | OK-tested |
-| B.3 | Finding salons | Nothing free today for even the shortest service | `FULL`, nextFree on a later day (or null within 7 days) | "● Full today · Next free: Tomorrow 10:00 AM" in red, or "· No free time this week" | BookIT.theSalonCardSaysHowBusyTodayIs… | e2e:busy | OK-tested |
-| B.4 | Finding salons | Today over (after closing) or a closed day | `date` = the next working day | "Tomorrow: Many free times · Next free: 10:00 AM" | BookIT.aSalonWithNobodyWorkingThisWeek…, …HowBusyTodayIs… | e2e:busy | OK-tested |
+| B.1 | Finding salons | A salon with free times today | `load {date: today, level MANY, nextFree}` (less than half of today's bookable time taken) | "● Many free times · Next free: 11:30 AM" in green on the card | BookIT.theSalonCardSaysHowBusyTodayIs… | e2e:busy "each salon card says how busy…" | REPLACED by CL3 and CL27 (2026-12-26) |
+| B.2 | Finding salons | Half or more of today taken, a time still free | `FILLING` | "● Filling fast · Next free: 5:30 PM" in amber | BookIT.theSalonCardSaysHowBusyTodayIs… (later day); null in DayLoadTest only | unit:busy.test, e2e:busy "Full All Week" | REPLACED by CL3 and CL27 (2026-12-26) |
+| B.3 | Finding salons | Nothing free today for even the shortest service | `FULL`, nextFree on a later day (or null within 7 days) | "● Full today · Next free: Tomorrow 10:00 AM" in red, or "· No free time this week" | BookIT.theSalonCardSaysHowBusyTodayIs… | e2e:busy | REPLACED by CL3 and CL27 (2026-12-26) |
+| B.4 | Finding salons | Today over (after closing) or a closed day | `date` = the next working day | "Tomorrow: Many free times · Next free: 10:00 AM" | BookIT.aSalonWithNobodyWorkingThisWeek…, …HowBusyTodayIs… | e2e:busy | REPLACED by CL3 and CL27 (2026-12-26) |
 | B.5 | Finding salons | A salon with no barber doing a service | `load: null` | No label | BookIT.aSalonWithNobodyWorkingThisWeek…, …salonsWithoutBarbersOnTheSamePage… | e2e:busy | OK-tested |
 | B.6 | Finding salons | An empty salon | `MANY` | Never "no bookings" or "few bookings": it reads "Many free times" | BookIT.aBookingOrCancelChangesTheLabelAtOnce… | e2e:busy | OK-tested |
 | B.7 | Finding salons | Someone books or cancels the last free time | Counter moves at commit, on any server: the next list read says so (never from the read copy) | The label changes on the next read (the list is kept 60 s) | BookIT.aBookingOrCancelChangesTheLabelAtOnce…; ScaleIT.aPageOfSalonCardsCosts… | — | OK-tested (backend) |
@@ -810,7 +812,7 @@ Checked against backend `eb7e31e` and this app's `main` `7c3b2ea` before the rou
 | B.20 | Salon page | Ratings: what customers liked | every ticked tag with its count | All of them with counts ("Clean (9), On time (4)"), not the first 3 | — | e2e:ratings | OK-tested |
 | B.21 | Choosing time | No barber does all the chosen services | 409 NO_BARBER_FOR_SERVICES | "Change services" back to the salon's page (not on a move) | — | e2e:busy "no barber doing all the chosen services…" | OK-tested |
 | B.22 | Salon page | A salon with no services | `[]` | "Find another salon" | — | e2e:busy "a salon with no services…" | OK-tested |
-| B.23 | Home | "Near your current location" with a long address | — | One line (so the first salon stays on the first screen at 360×640); a tap shows the whole address, a second tap folds it (was: cut, with a tooltip a phone never shows) | — | e2e:busy "a long current-location address…" | OK-tested |
+| B.23 | Home | "Near your current location" with a long address | — | One line (so the first salon stays on the first screen at 360×640); a tap shows the whole address, a second tap folds it (was: cut, with a tooltip a phone never shows) | — | e2e:busy "a long current-location address…" | REPLACED by CL3 and CL27 (2026-12-26) |
 | B.24 | Bookings | The booking was cancelled meanwhile (by the salon, or on another phone) and the screen refreshes | 404 | "This booking isn't there any more." with Back to My bookings; its old start code, Move and Cancel are no longer shown | — | e2e:busy "a booking cancelled meanwhile…" | OK-tested |
 | B.25 | Messages | Mark all read while a new message arrives | `{upTo}` = newest shown; later messages stay unread | Only what was on screen is marked | ScaleIT markAll upTo (+ ids and upTo together: 400) | e2e:busy "Mark all read marks every message up to…" | OK-tested |
 | B.26 | Choosing time | Today is full (the card said "Full today · Next free: …") | `days`: today FULL | Pick a time opens on the first day with free times, saying "Today is full: showing …"; Today can still be picked by hand, and then stays | — | e2e:busy "a full today opens Pick a time on the first day…" | OK-tested |
@@ -911,7 +913,7 @@ the tab screens and the new support number. No API change: nothing new is asked 
 | R13 | Contrast | Placeholders and empty stars (were below AA) | — | Placeholders 75% of `text-muted` (4.8:1 on an input; were muted/60 3.6:1); empty rating stars `text-edge` (≥3:1, were `text-line` 1.6:1); input borders `border-edge` (≥3:1); a switch that is off: raised track with the edge border | — | theme.test | OK-tested |
 | R14 | Help | INCONVENIENCE: Help moved from the title bar of My bookings and You into the top bar, as a "?" without the word | — | Same place on every tab, top right; the word shows from 390 px ("? Help", "? मदद", "? సహాయం"), and below 390 px its label says "Help" in the reader's language; inner screens keep their own Help | — | e2e:brand; e2e:guide | OK-tested |
 | R15 | Messages | INCONVENIENCE: the bell is now in the top bar, not beside the greeting | — | Top right on every tab (it was on Home only): easier to find | — | e2e:brand | OK-tested |
-| R16 | Language | INCONVENIENCE: the language button is a small round button with a short name (हि/తె) instead of the full name | — | Its label reads the full name; You keeps its own full-size "Language: …" button | — | e2e:brand; e2e:language-fixes | OK-tested |
+| R16 | Language | INCONVENIENCE: the language button is a small round button with a short name (हि/తె) instead of the full name | — | Its label reads the full name; You has the Language card with every name in full | — | e2e:brand; e2e:language-fixes | OK-tested |
 | R17 | Buttons | One orange (main) button per screen | — | The email banner's Verify now and Save as Home are outlined (`border-edge text-link`); Use current location is secondary beside Save address | — | e2e:brand "the main button is orange…"; screenshots | OK-untested (per screen: screenshots) |
 | R17a | Colours | Where each orange goes: an offer, stars, unread and the main button on one screen (salon card, salon page, booking, Home with salons, Home with no salons nearby, outside India) | — | One main-orange fill per screen (`action` #f58a07; on no salons nearby and outside India, Look near another place is the one main button); offers, stars and unread in peach (`accent` #ffbe7b) as text, a `ring-accent/55` pill, or `bg-surface` cards with a peach strip; the bell's badge 18 px with navy text; Rate your visit in `text-link`; no orange tints | — | unit:theme (no orange tints, action only as a main button, peach never a button/large fill/behind light text); e2e:helpers `orangePlacement` on every test's last screen and `expectOrangePlacement` on each screen named here (e2e:orange-placement); e2e:offers (both colours, the strip) | OK-tested |
 | R18 | Buttons | A main button disabled, or busy | — | Disabled: grey (`bg-raised text-muted border-line`), not a faded orange. Busy: orange with its spinner, `aria-busy`, a tap or Enter ignored (one request); other buttons disabled while busy as before | — | Button.test | OK-tested |
@@ -1022,7 +1024,7 @@ Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, 
 | W1 | Install | Walk-in taps clozest.in/?from=1042, Download, installs, opens the app | — (Play's referrer `from=1042`) | Read once at start; code kept a day; the language, sign-in, agree, name, then that salon's page; Back goes Home | — | junit:ReferrerCodeTest; unit:fromSalon "a fresh install…"; e2e:from-salon "a new phone…" | OK-tested (app), PHONE |
 | W2 | Install | The app killed during the language or sign-up | — | The code is on the phone (`ad.fromSalon`), not in memory: it still opens after sign-up | — | e2e:from-salon (2 reloads); unit:fromSalon "waits through reloads" | OK-tested |
 | W3 | Install | Installed from the Play Store itself (no link) | Referrer `utm_source=google-play&utm_medium=organic` | Nothing kept; Home as always | — | junit "anythingElseGivesNothing"; unit:fromSalon | OK-tested |
-| W4 | Install | Junk in the referrer or the link (letters, under 1001, 13+ digits, script) | — | Ignored, in Java and again in the page | — | junit; unit:fromSalon "a salon code" | OK-tested |
+| W4 | Install | Junk in the referrer or the link (neither a number from 1001 of at most 12 digits nor a link code: letters of another length, capitals, `0`, `1`, `l` or `o` in a link code, script) | — | Ignored, in Java and again in the page | — | junit; unit:fromSalon "a salon code" | OK-tested |
 | W5 | Install | Play's referrer service not reachable at first start | Play's `InstallReferrerResponse.SERVICE_UNAVAILABLE` (on the phone, not our API) | Asked again at the next start; no Play Store (FEATURE_NOT_SUPPORTED): never again | — | unit:fromSalon "Play's service not reachable…" | OK-tested (page), PHONE |
 | W6 | Install | An old install getting native level 5 later (referrer from weeks ago) | Referrer's click time old | Nothing kept (more than a day) | — | unit:fromSalon "a link clicked over a day before…" | OK-tested |
 | W7 | Link | App installed: clozest.in/?from=1042 tapped, signed in | — | Android opens it in the app (App Links); code kept, Home, then that salon | — | unit:NativeBridge "keeps the code and goes Home…"; e2e:from-salon "already signed in…" | OK-tested (app), PHONE (App Link verification) |
@@ -1031,16 +1033,17 @@ Checked against customer `main` 8b18d9f (`NativeBridge`, `guards.tsx` SignedIn, 
 | W10 | Opening | Look-up busy or offline | 503 / network | Home as usual; code kept; opens the next time Home shows | — | unit:FromSalonOpener "offline or busy…"; e2e:from-salon "the look-up fails…" | OK-tested |
 | W11 | Opening | They were going to a salon's link (or another screen) after sign-in | — | That screen first; the walk-in's salon at the next visit to Home | — | unit:FromSalonOpener "on any other screen…"; e2e:from-salon "a salon link they were going to wins…" | OK-tested |
 | W12 | Opening | Opened once | — | The code is forgotten: Home never opens it again; Back from the salon goes Home | — | e2e:from-salon (back, reload) | OK-tested |
-| W13 | Privacy | Where the code goes | Only `GET /salons/by-code/{code}` | Not in any other call, not in an address (NativeBridge goes to `/`), never the referrer itself (Java sends digits only) | — | e2e:from-salon (no other call has it); junit | OK-tested |
+| W13 | Privacy | Where the code goes | Only `GET /salons/by-code/{code}` | Not in any other call, not in an address (NativeBridge goes to `/`), never the referrer itself (Java sends only the code, a number or a link code, and the day) | — | e2e:from-salon (no other call has it); junit | OK-tested |
 | W14 | Website | The website (or an iPhone) | — | Nothing read; `?from` on the website is the static site's, not this app's | — | unit:fromSalon "the website, or an app from before the plugin…" | OK-tested |
 | W15 | Older app | An app at native level 4 with the new screens | — | `isPluginAvailable('InstallReferrer')` false: nothing asked; a tapped ?from link still opens Home | — | unit:fromSalon | OK-tested |
 | W16 | Backend | The salon look-up by shop code | 200 `{"id"}`; signed in (401 without); counts as a salon read (429 past 60 a minute, kept for later) | The salon's page opens | BIT `aSalonsNumberFindsItsIdForTheCustomerApp` | e2e:from-salon (mock as the backend) | OK-tested |
-| W17 | Opening | A bad code reaches the backend (the app checks first, so rare) | 400 VALIDATION_FAILED (not 1–12 digits, below 1001), refused before it counts | Code forgotten | BIT (by-code) | unit:FromSalonOpener "any 400 (the backend's VALIDATION_FAILED)" | OK-tested |
+| W17 | Opening | A bad code reaches the backend (the app checks first, so rare) | 400 VALIDATION_FAILED (neither a link code nor 1–12 digits, or a number below 1001), refused before it counts | Code forgotten | BIT (by-code) | unit:FromSalonOpener "any 400 (the backend's VALIDATION_FAILED)" | OK-tested |
 | W18 | Opening | The server's request firewall refuses an odd path (e.g. "%20") | Bare 400, none of our body | Code forgotten (any 400), Home as usual | — | unit:FromSalonOpener "any 400 (…a bare 400…)" | OK-tested |
 | W19 | Language | clozest.in/privacy?lang=te#walk-in opened in the app, nothing chosen yet / a language chosen before / ?lang not one of the six | — | The privacy page, starting in Telugu (the first screen still asks, showing it) / the chosen one stays / nothing changes | — | unit:NativeBridge "a link naming a language…" (3) | OK-tested (app), PHONE (App Link) |
 | W20 | Shared phone | A walk-in's salon waits (code kept), then this person signs out | — | Sign-out forgets the waiting salon (`forgetFromSalon`), so the next person to sign in starts at Home; the install referrer stays marked as read, so it is never read again for them | — | unit:signOut "forgets a walk-in's salon still waiting…" | OK-tested |
 | W21 | Install | From the salon's web page with a day (`/salons/<id>` or `/s/<code>` with `?day=`): Book, Play Store, install, open | — (Play's referrer `from=1042&day=2026-12-29`) | After sign-up that salon opens on Pick a time for that day; Back goes to the salon's page. A day that isn't a date: the salon's page | — | junit:ReferrerCodeTest "the day of a free-times link comes too"; unit:fromSalon "the day of a free-times link, through an install"; unit:FromSalonOpener; e2e:from-salon "installed from a salon's page that named a day…" | OK-tested (app), PHONE |
 | W22 | Install | An app below native level 7 installs from such a link | — | The salon opens, without the day | — | — (the old plugin sends no day) | OK-untested |
+| W25 | Install | The install referrer carries a link code (`from=87v5vig`) | — | As W1. An app below native level 8 reads only a number: Home as usual | — | junit:ReferrerCodeTest "aLinkCodeComesAsTheNumberDoes"; unit:fromSalon | OK-tested (app), PHONE |
 | W24 | Link | App installed: clozest.in/?from=87v5vig (the thank-you message) tapped | GET /salons/by-code/87v5vig | As W7: that salon opens. A backend that doesn't know link codes yet (400): "We couldn't find that salon." on Home | — | unit:fromSalon "a link code…"; unit:NativeBridge "the thank-you message's link…"; e2e:from-salon "the thank-you message's link code…" | OK-tested (app), PHONE |
 | W23 | Link | App installed: a short link `clozest.in/s/<code>` tapped | — | The browser opens the salon's web page (the app doesn't claim `/s/`); its button opens the app on `/salons/<id>` with the day | — | unit:appLinks "the browser…"; the phone's own handling: manual | OK-tested (manifest), PHONE |
 
@@ -1120,6 +1123,7 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 | BR3 | Pick a time | Only barbers who do all the services | The list holds only those | Changing the services reads the list again (5 minutes cached per set) | — | e2e:barber "the list follows the services" | OK-tested |
 | BR4 | Pick a time | A barber is chosen | `availability?staffId=` | Only his times; his name on Confirm and the booking; `staffId` sent | — | e2e:barber | OK-tested |
 | BR5 | Pick a time | Nobody of him is free that day | `availability` empty | "Show anyone's times" and "{name}: {day}" (his next day) | — | e2e:barber "no free time that day" | OK-tested |
+| BR5a | Pick a time | The day picked is the salon's weekly closing day (Sunday), with him chosen or Anyone | `availability` empty, the day's `level` null | "The salon is closed on Sunday, 27 December" and "Try Mon …"; never "No free time with {name}" | — | e2e:barber "on a Saturday, tomorrow is the salon's weekly closing day…" (its own clock) | OK-tested |
 | BR6 | Pick a time | The time is picked first, then a barber | — | The time stays if he has it; else the times of the day show again | — | e2e:barber "time picked first" | OK-tested |
 | BR7 | Book now | His time was taken | 409 SLOT_TAKEN `details.nearest`, `anyBarberFree` | His nearest times and, when someone is free, "Anyone" | — | e2e:barber "someone takes his time" | OK-tested |
 | BR8 | Book now | He left or stopped doing the services | 409 BARBER_NOT_AVAILABLE | Back to the times with "This barber can't be booked now", Anyone chosen | — | e2e:barber "he left" | OK-tested |
@@ -1170,14 +1174,14 @@ Designs: partner repo `design/round-2026-12` (spec.md, strings.json). Where spec
 
 | # | Area | Case | Backend | App | Backend test | App test | Status |
 |---|---|---|---|---|---|---|---|
-| SF1 | Search | A name with salons near and far | Near first, then city salons with `farInCity` | "Near you" and "Elsewhere in {city}", the count of both, never "within 2 km" above far ones | — | e2e:salon-city-filters "a name search lists…" | OK-tested |
-| SF2 | Search | Only far ones; none at all | — | "None near you, but here it is:"; "No salon named ‘x’ in {city}" with how to ask us to add it | — | e2e:salon-city-filters "only far ones…" | OK-tested |
-| SF3 | Search | A service word | Near only | A line says how to find one salon anywhere in the city | — | e2e:salon-city-filters "a service search…" | OK-tested |
-| SF4 | Search | No city known (`name` null) | `GET /salons/city` → `{name:null}` | The plain "within 2 km" wording, no far part | — | unit:SalonList.test | OK-tested |
-| SF5 | Filter | Kind and level; the count on the button | `GET /salons/count` | "Show N salons" after a pause; "Show salons" when unknown or over 500 (it repeated the title "Show me" before); the new number is also read out (a status line); chips; kept after opening a salon; cleared by Show all | — | e2e:salon-city-filters "the filter…" | OK-tested |
-| SF6 | Filter | Nothing matches the filter | — | "No {filters} within 2 km", how many others are near, Show all salons | — | e2e:salon-city-filters "the filter…" | OK-tested |
+| SF1 | Search | A name with salons near and far | Near first, then city salons with `farInCity` | "Near you" and "Elsewhere in {city}", the count of both, never "within 2 km" above far ones | — | e2e:salon-city-filters "a name search lists…" | REPLACED by CL15 to CL22 (2026-12-26) |
+| SF2 | Search | Only far ones; none at all | — | "None near you, but here it is:"; "No salon named ‘x’ in {city}" with how to ask us to add it | — | e2e:salon-city-filters "only far ones…" | REPLACED by CL15 to CL22 (2026-12-26) |
+| SF3 | Search | A service word | Near only | A line says how to find one salon anywhere in the city | — | e2e:salon-city-filters "a service search…" | REPLACED by CL15 to CL22 (2026-12-26) |
+| SF4 | Search | No city known (`name` null) | `GET /salons/city` → `{name:null}` | The plain "within 2 km" wording, no far part | — | unit:SalonList.test | REPLACED by CL15 to CL22 (2026-12-26) |
+| SF5 | Filter | Kind and level; the count on the button | `GET /salons/count` | "Show N salons" after a pause; "Show salons" when unknown or over 500 (it repeated the title "Show me" before); the new number is also read out (a status line); chips; kept after opening a salon; cleared by Show all | — | e2e:salon-city-filters "the filter…" | REPLACED by CL15 to CL22 (2026-12-26) |
+| SF6 | Filter | Nothing matches the filter | — | "No {filters} within 2 km", how many others are near, Show all salons | — | e2e:salon-city-filters "the filter…" | REPLACED by CL15 to CL22 (2026-12-26) |
 | SF7 | Filter | Small phone | — | 360 px, text 130%, Telugu: the sheet and the list stay on the screen | — | e2e:salon-city-filters "…at 360 px" | OK-tested |
-| SF8 | Card | Level and kind; no Licensed badge | `registered` always false | "Premium · Unisex"; an older salon with neither shows nothing there | — | e2e:ratings, salon-city-filters | OK-tested |
+| SF8 | Card | Level and kind; no Licensed badge | `registered` always false | "Premium · Unisex"; an older salon with neither shows nothing there | — | e2e:ratings, salon-city-filters | REPLACED by CL15 to CL22 (2026-12-26) |
 | SF9 | Salon page | Front and inside photos | `insidePhotoUrls` | Strip, counter, small photos; a tap opens one large; Back and Escape close the photo, not the salon; the X too | — | e2e:salon-photos | OK-tested |
 | SF10 | Salon page | Only a front photo, or none | — | No counter, no small photos, no empty boxes; none: the plain picture | — | e2e:salon-photos | OK-tested |
 | SF11 | Salon page | Brand | `brand {name, branchName, branches}` | "Brand · branch · 12 branches"; level beside the rating | — | e2e:salon-photos | OK-tested |
@@ -1311,7 +1315,7 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | CC8 | Card | Taken off (`available: false`) | same | "This card isn't available now." and See the salon; no picture in Messages | backend part C | e2e:cards-screens "a card that was taken off…" | OK-tested |
 | CC9 | Card | No internet | same | The salon's letter, "The picture didn't load…", Try again; Book and Call work | — | e2e:cards-screens "no internet…" | OK-tested |
 | CC10 | Salon page | An old message, a card that is gone (404), or an older backend | same | As before, no card | — | e2e:cards-screens "old messages…" | OK-tested |
-| CC12 | Salon page | The salon shows its number | `salons/{id}` `phone` | "Call the salon" under the directions; gone when switched off | backend part C | e2e:cards-screens "the salon's page shows Call…" | OK-tested |
+| CC12 | Salon page | The salon shows its number | `salons/{id}` `phone` | "Call the salon" under the directions; gone when switched off | backend part C | e2e:cards-screens "the salon's page shows Call…" | REPLACED by TW2 (2026-12-26) |
 | CC11 | Counting | Shown, opened, link, Call | `me/cards/seen` | Nothing; once each, sent together, again after no internet | backend part C | unit cards.test; e2e:cards-screens "a reminder…" | OK-tested |
 
 ## A salon's own picture — 2026-12-23
@@ -1324,35 +1328,15 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | OP4 | Tell us or Stop messages answered; the card opened | The focus is on the card's title, with no box around it | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP5 | "Book" on the large card | The card closes and the services come to the screen | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP6 | The tile under the card links to a page or a post | It says "Page" or "Post", not "Video" | e2e:cards-own-picture "an Instagram page under the card…" | OK-tested |
-| OP7 | A salon with photos; the card answers after the salon | The page opens on the card, "1 / 4" | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
+| OP7 | A salon with photos; the card answers after the salon | The card has the top alone; the salon's photos stand together after the services | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
 | OP8 | A birthday card made with AI is shared | The picture carries the mark | unit promises.test | OK-tested |
 | OP9 | A card below the screen; then scrolled to | "Shown" is counted only once it is on the screen | unit promises.test | OK-tested |
 | OP10 | A tap on the link or Call; the app left with counts waiting | Sent at once, not after three seconds | unit cards.test "a tap on the link or Call…" | OK-tested |
 
-## Ads of salons nearby — 2026-12-24 (backend `feat/part-d-2026-12`)
+## Ads of salons nearby — removed (2026-12-26)
 
-| Scenario | API | Screen | Proof |
-|---|---|---|---|
-| Home with an ad in reach | GET /featured → ad, more | One ad under search and filters, above the list, "Ad" before the title and under the picture; "See all" only when `more` | featured.spec: one ad on Home |
-| No ad, a server without ads (404), 429 or no internet | ad null, or an error | Nothing about ads and no message; the list as before. Offline: what was kept | featured.spec: no ad, or a server from before ads |
-| The ad's answer comes after the list | — | Not drawn now (nothing moves under her thumb); drawn on the next opening | featured.spec: an ad that answers after the list |
-| She types in the search box | — | The ad is not shown | featured.spec: one ad on Home |
-| Half the picture on screen for 3 seconds | POST /featured/seen SHOWN | Counted once a day (India); taken off, never scrolled to, in the background or under an opened ad: nothing | featured.spec: shown is counted; not counted as shown |
-| Ad opened | GET /featured/{id} | "Ad" first, why it is shown, large card, his words or ready line under his own photo, Book (to the services), video or page, Call, Share, "Hide or report"; Back and Close return to the same place and the focus to the ad | featured.spec: the ad opened; "Ad" is written; "Book" on an ad |
-| Changed, stopped or taken off meanwhile | available false, or 404 CARD_NOT_FOUND | "This card isn't available now." and "See the salon" | featured.spec: an ad changed or stopped |
-| Opened with no internet | no answer | "The picture didn't load." and "Try again" | AdViewer.tsx |
-| "Don't show me this ad", then Undo | PUT, DELETE /featured/hidden/{salonId} | Off at once; no other ad on Home for the rest of that day, only "See all ads nearby"; focus on "Undo", which brings the ad back. A failed Undo says why and keeps the button | featured.spec: Don't show me this ad; after hiding one |
-| "Hide or report": picture not right / price or salon not as shown | POST /featured/{id}/report; 429 TOO_MANY_REPORTS, TOO_MANY_MESSAGES | Not right: gone for her at once, no other ad on Home that day, "See the salon". Others: thanks, and back to the card | featured.spec: a picture that isn't right |
-| See all, more than one page | GET /featured/all, after and asOf; 400 after a day | 20 at a time, unseen first; headings only when both kinds are on screen; "Show more salons"; a day later it starts again | featured.spec: See all: 20 a page |
-| See all with nothing left | ads empty | "No salons are featured near … now" and "See all salons" | featured.spec: See all with nothing left |
-| "See all" without internet | GET fails | "This page didn't load" words and "Try again", never a wheel that stays | featured.spec: "See all" without internet |
-| The app left open overnight | GET /featured again | Back on another day in India: the ads are read again and what is seen is counted anew | featured.spec: an app left open; unit:featured model |
-| She books the salon, then goes back to its ad | GET /featured again | The opened ad no longer says she hasn't booked it | featured.spec: "Book" on an ad |
-| Signed out, another person signs in on the phone | — | What the last one hid, and what was counted, is forgotten | unit:featured model |
-| Many at once: two phones, a double tap in the sheet or on Show more | — | One request at a time from a screen; counts are safe to send again | AdViewer.tsx, FeaturedPage.tsx (by reading) |
-| A salon card she reports as not right to show | POST /me/cards/{id}/report NOT_RIGHT | The card is gone for her at once; "See the salon" | CardViewer.tsx |
-
-NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featured "every salon near full"); "Our prices" with no price left draws "My salon"; after "isn't right to show" on a card the ads are read again; at large text the place bar lets "Change" go under the address; "Change" is a plain link.
+"Featured nearby" was never released and is taken out in full: no ad on Home, no "See all", no ad's screen, nothing asked of
+`/featured` and nothing counted. An old link to `/featured` says the page isn't there (the usual page for an unknown address).
 
 ## The first real walk — 2026-12-24
 
@@ -1397,3 +1381,274 @@ NEW 5 (24 Dec): every salon near full shows only "See all ads nearby" (e2e featu
 | The policy changed, Telugu or Tamil, 360 px | `consentNeeded` with a new `policyVersion` | "Our privacy policy changed", the date, the short points; the policy opens with the new words about stars and praise, and Back keeps the tick | consent.spec: "a new policy in te…" |
 | "Agree and continue" without internet | — | "You're offline or the server can't be reached. Try again."; the tick stays, nothing is agreed; the next tap goes on | consent.spec: "a new policy in te…" |
 | "Not now: sign out", also without internet | POST /auth/logout may not arrive | Signed out on this phone, nothing agreed; asked again at the next sign-in | consent.spec: "a new policy in te…" |
+
+## The city's list, price levels and the new look — 2026-12-26 (backend `feat/city-and-profile-2026-12`, #188; goes live first)
+
+API: `GET /salons/list?lat&lng&q&qKind&group&stayInGroup&category&womenStaff&cursor`, `GET /salons/list/count` (same without `cursor`), `GET /salons/{id}`. Every read
+counts as a salon read (60 a minute); words also as a search. App tests: CLe = `e2e/city-list.spec.ts`, WT = `e2e/way-there.spec.ts`, U = `SalonList.test`,
+`salonCard.test`, `cityList` unit tests. Backend tests are in #188.
+
+| # | Where | What happens | API | What is seen | App test | Verdict |
+|---|---|---|---|---|---|---|
+| CL1 | List | More than one page | 30 a page, `next` | Nearest first; the next 30 come by themselves when 10 are left; the end says "That's every salon on Clozest in Hyderabad." | CLe "every salon of the city…" | OK-tested |
+| CL2 | List | Exactly 30 salons | `next` null | One read, the end is said | CLe "exactly 30 salons…" | OK-tested |
+| CL3 | Card | When you can come | `load`, `openNow`, `today`, `closedToday` | One line on the photo: "Next free: 5:00 PM", "Filling fast · …", "Full today · Next free: Tomorrow 10:00 AM", "Closed · Opens 6:00 PM", "Closed today"; closed is never green | CLe "the card…"; busy.spec; U | OK-tested |
+| CL4 | Card | Prices, price group, brand, offer | `prices` (2 at most), `priceGroup`, `brand`, `offer`, `offerFreeToday` | The second price whole or not at all; an offer only when really lower, today, with a free time left; its usual price is then left off | CLe "the card…"; U | OK-tested |
+| CL5 | Card | No photo, or it doesn't load | `photoSmallUrl`, `photoUrl` | The small copy, else the whole one, else the salon's first letters | CLe "pictures…" | OK-tested |
+| CL6 | Tabs | A price tab tapped | `group=`; `tabs` on the first page, null later | All's cards of that group at once, then its own list; arrows move; hidden when there are none | CLe "a price tab…" | OK-tested |
+| CL7 | List | Back from a salon, by the arrow or the phone | none | The same tab and card, in the same place | CLe "back from a salon…" | OK-tested |
+| CL8 | List | Few salons in the city | `cityTotal` | "All 7 salons on Clozest in …so far", "1 salon…", "Ask us to add a salon", no tabs | CLe "few salons…" | OK-tested |
+| CL9 | List | No salon in the city; city not known | `scope` NEAREST_NO_SALON_IN_CITY, NEAREST_CITY_UNKNOWN | "No salon in … yet. The nearest ones:"; "The nearest salons:" | CLe "few salons…" | OK-tested |
+| CL10 | List | The next page fails | 500, network | The cards stay, "Couldn't load more.", Try again asks for the same page | CLe "the next page fails…" | OK-tested |
+| CL11 | List | Offline with cards on screen | — | "You're offline. This is from 4:48 PM and may be out of date."; the next come once back | CLe "offline…" | OK-tested |
+| CL12 | List | Left open | — | Nothing read again by itself; over 5 minutes "This list is from …" with Refresh: one page, from the top | CLe "a minute away…" | OK-tested |
+| CL13 | List | Nothing could be read | network, 400 outside India | Offline says so and the salons come with the internet; outside India is said | CLe "nothing read…" | OK-tested |
+| CL14 | Many at once | Too many reads, a busy server | 429 `Retry-After`, 503 SERVICE_BUSY | The cards stay; waits what the server says, then asks once more | CLe "limits…" | OK-tested |
+| CL15 | Search | A salon's name | `foundIn`, `filtersIgnored` | The tab moves to where it is and says so; the filters are off and say so; clearing goes back | CLe "a name from a price tab…" | OK-tested |
+| CL16 | Search | A service, typed or by its chip | `qKind=SERVICE`, `q` | Stays in the tab; its price first on the card and it first on the salon's page, not ticked | CLe "a service…" | OK-tested |
+| CL17 | Search | Nothing found | empty page | Says for what; a name can be told to us with the words filled in | CLe "nothing found…" | OK-tested |
+| CL18 | Search | Too many searches: a minute, a day | 429 TOO_MANY_REQUESTS | Searches again by itself; the day's limit says so | CLe "limits…" | OK-tested |
+| CL19 | Search | One letter; Hindi words | — | Waits for a second letter; sent as the English word salons use | CLe "one letter…" | OK-tested |
+| CL20 | Filter | Kinds (several) and women staff | `category`, `womenStaff`; `list/count` | "Show 12 salons" (none: "No salons with these choices", no button), the number on the button, taken off one by one, kept after a salon | CLe "the filter…" | OK-tested |
+| CL21 | Filter | None here, or none in the city | `allCount` | "See 3 in All"; "No salon in … has told us this yet." | CLe "the filter…" | OK-tested |
+| CL22 | Filter | Over 100, or the count fails | `more` | "Show 100+ salons"; the button still leads on | CLe "over 100…" | OK-tested |
+| CL23 | List | Long names, big prices, 130% text, Telugu and Hindi, 360 px | — | Nothing runs off; tabs slide; touch areas stay 48 px; no words on other words (UX5) | CLe "long names…"; TS | OK-tested |
+| CL24 | List | Walking about | — | Within 200 m the list stays; past it, it starts again from there | CLe "walking about…" | OK-tested |
+| CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | "All 3 salons on Clozest in … so far, and 1 just outside it.": the sentence agrees with the cards | CLe "few salons and some just outside…" | OK-tested (was INCONVENIENCE) |
+| CL26 | Place | Changed on the places screen | — | "Showing salons near Work" once, floating; kept after a reload and in other tabs | places.spec; obvious-help.spec "another tab…" | OK-tested |
+| CL27 | Place | A long address | — | One line with "Change" whole; read out in full | CLe "Change place…"; busy.spec; real-walk.spec | OK-tested |
+| CL28 | Place | "Find my location again" | — | First on the places screen; says it looked, also at the same place | real-walk.spec | OK-tested |
+| CL29 | Salon page | Facts, three buttons, services in the first view | `GET /salons/{id}` | Rating, price group (tap: what it means), kind, open till, distance, next free; Directions, Share, Save. The next free time also from a link (SP21). A long price list starts with 6 | saved, ratings, service-icons, part-b-review specs; pictures at 360 | OK-tested |
+| CL30 | Before location is allowed; About | — | — | "…to show the salons nearest you": no "within 2 km" any more | signup-and-book; legal.test | OK-tested |
+| CL31 | Pick a time | Nothing chosen | — | "Choose a time.", never a grey button | barber.spec; earlier-slot.spec | OK-tested |
+| CL32 | Salon page | The profile | see SP1 to SP22 below | — | profile.spec | OK-tested |
+| TW1 | Booking | Coming up, another day | — | A ticket: time, day, salon, who, the code; "Arrive by" the start and 10 minutes; the address, large on a tap | WT "another day…"; the time: WT "on the day…" | OK-tested |
+| TW2 | Booking, salon page | The salon's number | `phone` only while the salon shows it | As text, with Copy number; no Call | WT "no number…"; cards-screens "…number as text" | OK-tested |
+| TW3 | Booking | On the day; the last half hour | — | "Running late?"; then one row with the code; follows the clock while open | WT "on the day…" (with the times themselves) | OK-tested |
+| TW4 | Booking | The kept time is over | `heldUntil` | No code; "Book another time" | WT "on the day…"; real-walk.spec | OK-tested |
+| TW5 | Booking | Missed, came late, done, cancelled | `status` | A word on the ticket, no code and no way there; only a missed one is red | WT "missed…"; obvious-help "came late…" | OK-tested |
+| TW6 | Booking | Offline | — | Stays, with when it was read | WT "offline…" | OK-tested |
+| TW7 | Home | Today; another day | — | Small ticket; "Get directions" orange today, quiet before; "Want to book again?" under the search | WT "Home…"; home-greeting.spec | OK-tested |
+| TW8 | Booking | Just booked | — | "You're booked!" once, the first tip cards are gone | guide.spec; real-walk.spec | OK-tested |
+| TW9 | Help, Contact, errors | — | — | The chat first; our number and email are text to copy on Contact; nothing opens the phone, WhatsApp or a mail app | obvious-help.spec; brand.spec | OK-tested |
+| TW10 | Crash screen, old web view, update screen | — | — | Our number, email and hours as text | ErrorBoundary.test; UpdateWebView.test | OK-tested |
+| TW11 | Salon cards | The card's own link and number | `link`, `phone` | Not shown: nothing leaves the app from a card | cards-own-picture; cards-screens | OK-tested |
+
+## The salon's profile, women staff, photo reports and the price question — 2026-12-26 (backend #188, ab08df94)
+
+API: `GET /salons/{id}` (`says`, `knownFor`, `goodToKnow`, `landmark`, `publicPhone`, `people`, `workPhotos`, `load`, `photoSmallUrl`,
+`insidePhotoSmallUrls`), `POST /salons/{id}/work-photos/{photoId}/reports`, `GET /salons/{id}/barbers?services&date`, `GET /bookings/{id}`
+(`publicPhone`, `landmark`, `priceQuestion`), `POST /bookings/{id}/rating` (`paidMore`), `GET /me/saved-salons` (`card`).
+App tests: PR = `e2e/profile.spec.ts`, PH = `e2e/salon-photos.spec.ts`, RA = `e2e/ratings.spec.ts`, SA = `e2e/saved.spec.ts`, LT = `e2e/large-text.spec.ts`,
+CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/scenarios.md` there, sections 52 to 55.
+
+| # | Where | What happens | API | What is seen | App test | Verdict |
+|---|---|---|---|---|---|---|
+| SP1 | Salon page | A salon that told everything | all fields | Women staff, services, the salon says, who works here, our work, hours, address with landmark and number, in this order; known-for services first in the list | PR "the salon's profile…" | OK-tested |
+| SP2 | Salon page | It told nothing | null, `[]` | Photos, services, hours, address: a whole page, nothing "not added" | PR "a salon that told nothing…" | OK-tested |
+| SP3 | Salon page | Own words in another script; a ready line; a code this app doesn't know | `says`, `goodToKnow` | As typed; in the reader's language; left out | PR "the owner's own words…"; SalonSays.test | OK-tested |
+| SP4 | Salon page | No number for customers | `publicPhone` null, `notTakingBookings` true; 409 SALON_NOT_BOOKABLE | Says it takes no online bookings; everything stays to read; no "Book with…" | PR "no number for customers…"; bookings.spec | OK-tested |
+| SP5 | Salon page | "Known for" tapped, twice | — | Ticked, never taken off; the services on the screen | PR 'a tap on "Known for"…' | OK-tested |
+| SP6 | Salon page | "Women staff": is it wrong? | — | What it means; the chat opens with the salon named | PR '"Women staff": what it means…' | OK-tested |
+| SP7 | Salon page | "Book with Ravi"; he doesn't do the service ticked | `barbers` | Chosen in Pick a time; said, never swapped in silence | PR '"Book with Ravi"…', "chosen on the salon's page…" | OK-tested |
+| SP8 | Salon page | Seven people or more; very many salons opened today | `people`; `[]` | "See all 7"; the part isn't there | PR "seven people…", "a salon that told nothing…" | OK-tested |
+| SP9 | Our work | More than one page: 6, then 12; exactly 6 | at most 12 | "See all 12 photos"; Back closes the large one, then all of them, then leaves; no "See all" at 6 | PR "six work photos…", "exactly six…" | OK-tested |
+| SP10 | Photo report | "This is me" | `hidden` true | "We've hidden this photo…"; gone at once, only that one; the focus on the photos' title | PR '"This is me"…' | OK-tested |
+| SP11 | Photo report | Not the salon's work; again; something worse | `hidden` false; `already`; both | "Our team will look at it."; "You already told us."; hidden | PR '"Not the salon's work"…' | OK-tested |
+| SP12 | Photo report | After an earlier false report | `hidden` false | "Our team will look at it.": the app decides nothing | PR "after a false report…" | OK-tested |
+| SP13 | Photo report | No internet; Back or Escape | — | "Not sent. Try again.", the choice stays; the sheet closes, then the photo, nothing sent | PR "a report without internet…", "Escape…" | OK-tested |
+| SP14 | Photo report | An eleventh today; the photo gone meanwhile | 429; 404 PHOTO_NOT_FOUND | The chat for the rest; "This photo isn't on the page any more.", and it leaves | PR "ten reports today…" | OK-tested |
+| SP15 | Photo report | Two people at once, two taps | one report a person and photo | The button is busy while it is sent; the server answers `already` | by reading | OK-untested |
+| SP16 | Pick a time | "Women staff" on in the list | `date`, `freeThatDay`, `woman` | Women first, the first one free chosen, Anyone "May be a man or a woman"; she is booked | PR 'came with "Women staff" on…'; the list not to be read: QA1 | OK-tested |
+| SP17 | Pick a time | She is full that day | `freeThatDay` | Another free woman, then her next day, then anyone; "Anyone" tapped stays | PR "she is full that day…" | OK-tested |
+| SP18 | Pick a time | No woman told of for the service | — | Said; nobody chosen, no times until they say who | PR "no woman told of…" (2: "Anyone" tapped there did nothing before); the list not to be read: QA1 | OK-tested |
+| SP19 | Pick a time | Only one woman does it | `choose` true, one person | She stands alone, chosen; full: her next day, never "anyone" | PR "only one woman…"; onlyWoman.test | OK-tested |
+| SP19a | Pick a time | Somebody chosen before can't do it, and only one woman can | — | "Ravi can't do this here now. Lakshmi can." | PR "chosen before, and only one woman…" | OK-tested |
+| SP20 | Booking | Its number and landmark; a change's answer without them | `publicPhone`, `landmark` null after a change | Both as text, kept | PR "a booking has the salon's number…" | OK-tested |
+| SP21 | Salon page | Next free, by a link | `load` | Shown; not while it takes no bookings | PR "the next free time stands…" | OK-tested |
+| SP22 | Salon page | Long names, 360 px, 130%, six languages | — | Nothing runs off or is cut | PR "long names…" | OK-tested |
+| PB1 | Photos | None, 1 to 4, more than the server should send | `photoUrl`, `insidePhotoUrls` | The initials; one block of 240 px with all of them; the first three inside, also in the large view's number | PH "none to seven photos…", "more inside photos…" | OK-tested |
+| PB2 | Photos | One tapped; X, Back, Escape; arrows; swipe | — | Large and whole; back to the same place; no arrow past the ends | PH "all the photos at once…", "the large view…" | OK-tested |
+| PB3 | Photos | Slow data | small copies | Small copies on the page, a big one only when opened | PH "small copies…" | OK-tested |
+| PB4 | Photos | They don't load, or the links ran out | — | Their places stay; "Couldn't load this photo." and Try again reads the salon again | PH "photos that don't load…" | OK-tested |
+| PB5 | Photos | First price in view, four photos and "Women staff" | — | At 360 x 720 in six languages. At 130% the footer's button leads to the prices | PH "…the first price shows…" | OK-tested; INCONVENIENCE at 130% (one tap or a short scroll) |
+| PQ1 | Rating | "Did you pay more?" | `priceQuestion`, `paidMore` | Nothing chosen; a second tap takes it off; Yes offers the chat; not repeated after | RA '"Did you pay more?"…' | OK-tested |
+| PQ2 | Rating | Not answered; a "from" price; a walk-in | left out; null | Sent without it; not asked | RA "not answered…", "a walk-in visit…" | OK-tested |
+| PQ3 | Rating | To the chat and back; no internet | — | Stars, words and answer still there | RA "to the chat and back…" | OK-tested |
+| PQ4 | Rating | The app closed before Send | — | Starts again: kept only while the app is open | by reading | INCONVENIENCE (accepted: nothing of it on the phone) |
+| SV1 | Saved | The list's card; paused; not taking bookings; left Clozest | `card`, null | Price group, prices, small photo; why it can't be booked in place of the next free time; its name to take off | SA "the saved card…", "the saved list…" | OK-tested |
+| SV2 | Saved | More than a page; no place known | 30 a page; distance null | Show more; no distance, never "0.0 km" | SA "more than a page…", "without a place…" | OK-tested |
+| KL1 | List | A tab tapped on a name's results, 2 of 400 | `stayInGroup` | Both at once, one request; none: "See 100+ in All" | CLe "a tab tapped…" | OK-tested |
+| KL2 | Home, new and returning, 360 x 640 | Price tabs shown | — | At least 64 px of the first salon | GU "a new customer's first screen…"; obvious-help "a returning customer…" | OK-tested |
+| KL3 | Home | A visit ahead | — | It stands first; "At home right now?" isn't asked | LT "Home with a visit ahead…" | OK-tested |
+| KL4 | Large text | Footer button, titles, times, hints | — | Inside the screen; the number whole; one row of times; "Got it" under the words | LT; barber.spec | OK-tested |
+| KL5 | Chat | Back pressed the moment it opens | — | The screen before, not the chat | RA "to the chat and back…" (40 of 40; 18 of 30 before) | OK-tested |
+
+## The way to the salon, and "I can't find the salon" — 2026-12-26 (backend #188, fb6601a2)
+
+API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking, `POST /bookings/{id}/cant-find`, `availability?moving` and `reschedule` while
+`canMoveLater`. Tests: `WY` = `e2e/way.spec.ts`; `CF` = `e2e/cant-find.spec.ts`; `NK` = `src/features/way/noKey.test.tsx`; `GM` = `src/lib/googleMap.test.ts`; `LO` = `src/features/bookings/lost.test.ts`; `PL` = `e2e/places.spec.ts`. The map is a stand-in in all of them.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| DW1 | Directions | The first tap ever | `allowed` false; `PUT` | One line about Google; before the yes no map, no question | WY "the first tap ever…" | OK-tested |
+| DW2 | Directions | "Only show the address"; next time; taken back under You | `PUT` false | Address and "Show the way"; the sheet doesn't come by itself again | WY '"Only show the address"…' | OK-tested |
+| DW3 | Directions | The yes can't be saved; taken back on another phone | network; 409 DIRECTIONS_YES_NEEDED | Said in the sheet, nothing sent. Taken back: one question, the sheet, and one more after a new yes, also when reading the yes is slow or fails | WY "a yes that can't be saved…", "the yes was taken back…" (2) | OK-tested |
+| DW4 | Directions | Under 1 km; further | `mode` | "about 6 min walking" / "by two-wheeler", "Google Maps" beside it, both warnings in view, logo and terms uncovered | WY "walking…", "further away…" | OK-tested |
+| DW5 | Directions | Moving; over 200 m off; the new way doesn't come | `POST /directions` once a tap | The dot moves, no new question; "Draw the way again"; the old way stays and it is said | WY "further away…" | OK-tested |
+| DW6 | Directions | Limit, off, no way, over 100 km | 429, 503, 409 | Address, how far, which way, Copy; no Try again that can't help | WY "DIRECTIONS_LIMIT…", "…OFF…", "NO_ROUTE…" | OK-tested |
+| DW7 | Directions | Google or our server can't answer now | 503 | The same with Try again | WY "DIRECTIONS_UNAVAILABLE…" | OK-tested |
+| DW8 | Directions | The map doesn't load; no answer in 20 s; refused key | — | The same; the map is drawn before the way is asked for, so a refused key or a map never drawn sends no place and pays for no way; Try again only when it can help; never Google's error box | WY "the map doesn't load…", "Google refuses…", "a map that is never drawn…"; GM | OK-tested |
+| DW9 | Directions | No key in the build | — | The same without the sheet and without any call; no switch under You | NK | OK-tested |
+| DW10 | Directions | Offline when it opens; later | — | Address and how far, and the way by itself once back; later: the way stays, "You're offline." | WY "offline…" | OK-tested |
+| DW11 | Directions | Location off; allowed meanwhile; not found | — | The salon on the map, "Turn on" (or the steps); then the way | WY "location off…" | OK-tested; not found: by reading |
+| DW12 | Directions | A rough location | — | Waited for up to 5 s, then the way with "Your location isn't exact." | WY "a rough location…" | OK-tested |
+| DW13 | Directions | Under 50 m; away again | none | The board's photo, or in words; the way comes when they walk off | WY "at the door…" | OK-tested |
+| DW14 | Directions | Slow | — | Address and number at once, grey in the map's place | WY "slow…" | OK-tested |
+| DW15 | Directions | Cancelled on the way | `status` | Said on top, with the booking | WY "from a booking…" | OK-tested |
+| DW16 | Directions | What is kept | — | Nothing of the way or the place on the phone; Google hears no page address | WY "nothing of the way…", "the first tap…" | OK-tested |
+| DW17 | Many at once | Two taps, in and out | 10 a day each; half of everybody's kept for who has a booking there today | One question each time it opens; past it DW6 | WY; by reading | OK-tested |
+| DW18 | Saved places | Google's map: drag, tap, arrow keys, + and − | — | As before | PL; PinMap.test | OK-tested |
+| DW19 | Saved places | No key, or it doesn't load | — | "The map couldn't load. Your pin is kept and can be saved."; it is saved | NK "a saved place…" | OK-tested; INCONVENIENCE: the pin can't be corrected by hand then |
+| DW20 | Everything | A real key on a real phone | — | `docs/map-phone-test.md` | — | GAP until a key exists |
+| CF1 | Can't find | Before the last half hour; it begins while the page is open | `sendFrom` | Nothing; then the button, "kept until" the start and 10 minutes | CF "not before…", "\"kept until\" is 10 minutes…"; LO | OK-tested |
+| CF2 | Can't find | Tapped twice; seen; coming out | `SENT`, `SEEN`, `COMING_OUT` | One message; each answer in the same place, the same height (one line more with wide letters); the focus stays there | CF "sent once…" | OK-tested |
+| CF3 | Can't find | "I'll call you"; 3 minutes later nobody | `WILL_CALL`, `answeredAt` | "Keep your phone near."; then the number to copy, no call button | CF "an answer comes…", "three minutes after…" | OK-tested |
+| CF4 | Can't find | 3 minutes, no answer; sent again; a late answer | `NO_ANSWER`, `canSendAgain` | Landmark, number, address, later time, send again once (the later time stays); the answer replaces it | CF "no answer: landmark…" | OK-tested |
+| CF5 | Can't find | The protected miss used before | `wontCount` false | "…it counts as missed." | CF "no answer, with…" | OK-tested |
+| CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Said before: "You can move it once. If you cancel after that, it counts as a late cancel." (the second sentence not while the one free time is there); only later times; once | CF "to a later time…", "an ordinary booking…", "moved late…" (2) | OK-tested |
+| CF7 | Can't find | Cancelling meanwhile | `lateCancelFrom` = start | "Cancelling now won't count as a late cancel…" | CF "cancelling…" | OK-tested |
+| CF8 | Can't find | No internet; the answer got lost | network | Offline: "Not sent. Check your internet.", never "Sent". Lost: the booking is read; not readable: "we don't know" | CF "no internet…", "sent, but…" | OK-tested |
+| CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | CF "sent, then no internet…"; LO | OK-tested |
+| CF10 | Can't find | Started, cancelled, moved meanwhile | 409 CHANGED | The booking is read again; the box is gone | CF "cancelled by the salon…" | OK-tested |
+| CF11 | Can't find | The kept time over; marked missed | `ENDED`, `wontCount` | Doesn't count (and "Missed" isn't said), or counts with the chat | CF "the kept time over…" | OK-tested |
+| CF12 | Can't find | On Home; on the map's screen | — | The same box, followed there too, also while the salon's change of person waits (QA3) | CF "on Home…", "beside the map…" | OK-tested |
+| CF13 | Can't find | No number; an older backend; a walk-in | `null` | Nothing empty; no box | CF "a salon without…"; LO | OK-tested |
+| CF14 | Both | 360 px, 130%, six languages, long names | — | Nothing runs off or is cut | WY, CF "te: …" | OK-tested |
+| SV3 | Saved | No photo | — | The first letters 12 px left of the heart, at 130% too | saved.spec "a saved salon without a photo…" | OK-tested |
+
+## After the UX review — 2026-12-26
+
+Tests: `OC` = `e2e/offline-changes.spec.ts`; `CP` = `e2e/card-prices.spec.ts`; `UX` = `e2e/ux-review.spec.ts`; `TS` = `e2e/tap-size.spec.ts`. The fake backend now sends nothing while the browser is
+offline, can lose an answer (`loseAnswers`) and obeys the `Idempotency-Key`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| UX1 | Any change | Tapped without internet, then given up, then the internet comes back | nothing is sent, then or later | "You're offline. Nothing was sent. Try again." at once; what was chosen stays | OC "cancel offline…", "book offline…", "move offline…", "rating…" | OK-tested |
+| UX2 | Cancel, move, keep, can't find | The answer is lost on the way | the change is done; `GET /bookings/{id}` once | Done: said as done. The booking can't be read either: "…we don't know if it went through", and it is said once it can | OC "the answer of a cancel…", "the answer is lost and…" | OK-tested |
+| UX3 | Book | The answer is lost; Try again; or Back and another time | the same key: 200 with the same booking; another time: 409 IDEMPOTENCY_KEY_REUSED | "…we don't know if you're booked. Trying again can't book you twice."; the booking; or "See my bookings" | OC "the answer of a booking…" (2) | OK-tested |
+| UX4 | Any read | Offline with something on screen; opened offline; back online | — | It stays, with when it was read; said at once with Try again; comes by itself | OC "Home offline…", "opened offline…" | OK-tested |
+| UX5 | List, Saved | Long service, five digits, 320 to 390 px, 100% and 130%, six languages | — | The first price whole, on one line; the price group beside it or under it, never on it | CP | OK-tested |
+| UX6 | Salon page | Left open over closing time | — | "Closed now", the pause and today's offers follow the clock | UX "S1…" | OK-tested |
+| UX7 | Saved | Left open for hours; offline | — | "This list is from …" with Refresh; when it was read | UX "S2…" | OK-tested |
+| UX8 | Booking | Just booked, then the last half hour; a reload | — | "You're booked!" goes; not said again. Booked for within the half hour: said for 2 minutes | UX "S3…"; the 2 minutes: by reading | OK-tested |
+| UX9 | Move | She chose a woman | `choseWoman`, `anyone=true` only on her own tap | Women first; another free woman; "Anyone": "May be a man or a woman" | UX "S4: a woman was chosen…" (also an older server) | OK-tested on the fake; the backend's part isn't live |
+| UX10 | Move | The woman she chose can't be booked any more; no woman left | 409 BARBER_NOT_AVAILABLE | Another woman, with both names; none: nobody is chosen until she says who | UX "S4: she can't be booked…" | OK-tested |
+| UX11 | Booking | The salon says she agreed to somebody else | `salonSaysYes` | "{salon} says you agreed that Ravi will serve you. Not right?…", keep, move, cancel, chat | UX "S4: the salon says…" | OK-tested on the fake; the backend's part isn't live |
+| UX11a | Booking | Missed after that | `NO_SHOW`, `salonSaysYes`, `wontCount` | "This doesn't count as missed."; not that nobody answered | UX "S4: missed after…" | OK-tested on the fake |
+| UX12 | Sheets | Tab with nothing chosen in a group | — | Stays in the sheet | UX "S5…" | OK-tested |
+| UX13 | Back | The arrow, from a booking, from Saved, from a link; after a move | — | As the phone's Back; from a link Home; the booking isn't there twice | UX "S6…" (2) | OK-tested |
+| UX14 | Back | On Home with words, a tab or a filter on | — | The first clears them, the next leaves; cleared by hand, one is enough; back from a salon they are still on | UX "S7…" | OK-tested; on a phone's own Back: not tried |
+| UX15 | Screen reader | A new screen; "See all 20 services" | — | The tab's title and the focus on the heading; on the first new service | UX "S8…", "S9…" | OK-tested; TalkBack: not tried |
+| UX16 | At the door | A long name, or 130% | — | Whole on the ticket and under the bar over the map | UX "S10…" | OK-tested |
+| UX17 | Everything | Buttons and links that stand alone, 360 px | — | 48 x 48 px or more | TS (14 screens) | OK-tested |
+| UX18 | Pick a time | Left open overnight | — | Today is chosen, with its times | UX "N2…" | OK-tested |
+| UX19 | Report, search | 130%, 360 x 640, six languages | — | "Send" stays in sight; the search hint is whole | UX "N3, N6…" | OK-tested |
+| UX20 | Move; salon page | A day without times; "Book with Lakshmi" | — | Nothing asks for a time; "With Lakshmi" over the services | UX "S4…", "N5…" | OK-tested |
+| UX21 | Home, places | The address near the phone, looked up with Google | `reverse-geocode` | "Google Maps" right under it; not under a saved place | UX "Google's rule…" | OK-tested |
+
+## The last round before the final reviews — 2026-12-26
+
+Tests: `LR` = `e2e/last-round.spec.ts`. Backend piece 3b is read at e7fc0c5f.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| LR1 | After booking | Directions and back, then the arrow; the phone's Back | — | The arrow: still My bookings. Back: the salon once, then Home | LR "R1…" (2) | OK-tested |
+| LR2 | At the door | 320 and 360 px at 130% | — | The time is clear of the code: the code goes under it where they don't fit | LR "R2…" | OK-tested |
+| LR3 | My bookings | Offline with the list on screen | — | "You're offline. This is from …" on Upcoming and Past | LR "R3…" | OK-tested |
+| LR4 | Home | Typed, deleted and typed again quickly | — | One Back clears, the next leaves | LR "R4…" | OK-tested |
+| LR5 | Booking | Missed after the salon's word, nothing ever sent | `salonSaysYes`, `cantFind.wontCount` true, also with nothing sent (an older server: false) | "This doesn't count as missed." | LR "missed after…" | OK-tested on the fake, both answers |
+| LR6 | Move | She chose a woman and nobody who may serve her does the service | 409 `BARBER_NOT_AVAILABLE` | The server's sentence | LR "piece 3b: nobody…" (the fake) | OK-tested on the fake |
+| LR7 | Booking | Given to a man on the salon's word, then moved with a woman | `salonSaysYes` false again | The question goes | LR "piece 3b: given to a man…" | OK-tested on the fake |
+| LR8 | List, salon | A "from" price, six languages, 320 and 360 px, 100% and 130% | — | "from" is one text with its price: the same size and weight; nothing covers it | LR "… \"from\" is as large…" (already so before this round) | OK-tested |
+| LR9 | List | The one-a-minute limit on the salon list | 429 `TOO_MANY_REQUESTS` | "Too many salons at once. …" (unchanged: the limit counts list pages read, not salons opened) | city-list | OK-tested |
+
+## After QA and security (Sneha, Nikhil), and the server's last fixes — 2026-12-26
+
+Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` = `e2e/ux-review.spec.ts`, `CF` = `e2e/cant-find.spec.ts`, `CLe` = `e2e/city-list.spec.ts`,
+`WY` = `e2e/way.spec.ts`, `LC` = `src/features/bookings/lateCancel.test.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| QA1 | Pick a time | "Women staff" on and who works there can't be read: too many today, too many a minute, the connection lost | 429, network | "We couldn't read who works here." with Try again; "Anyone: May be a man or a woman", not chosen; no times until she says who or it is read. Confirm says once more who "Anyone" may be | QP "\"Women staff\" on and who works there…" (3), "who works there can't be read and she says…", "a time picked with anyone…" | OK-tested |
+| QA1a | Pick a time | The woman chosen is refused and the list can't be read again | 409 BARBER_NOT_AVAILABLE, 429 | Asked once, never without end; nobody else in silence | QP "she can't be booked any more and the list…" | OK-tested |
+| QA2 | Move | She chose a woman and who works there can't be read | 429, network | The one she chose stays, "Anyone" says who it may be. Hers gone too: no times until she says who | UX "S4: moving…" (2) | OK-tested |
+| QA3 | Can't find | The salon gave the booking to somebody else, and no answer yet | `barberChanged`, `cantFind` | On the booking and on Home the button, then the salon's answer; on the booking keep and cancel right under it, in the first view at 360 x 720 | CF "given to somebody else…" | OK-tested |
+| QA4 | Can't find | Two phones: sent on one | `cantFind` | On the other within half a minute | CF "two phones…" | OK-tested |
+| QA5 | Cancel | Once sent, the free 10 minutes after booking are over | `lateCancelFrom` | The page follows the server at once | CF "once sent…" | OK-tested |
+| QA6 | Cancel | After a late move | `lateCancelFrom` in the past | "You moved this booking late, so this counts as a late cancel…". The answer lost: still said as late (the cancelled booking keeps the moment of the move; from an older server, what the booking said before) | CF "moved late…"; LC | OK-tested on the fake |
+| QA7 | Move | Two phones: cancelled on one while a new time is chosen on the other | 409 WRONG_STATUS | The server's sentence; the booking is read again | by reading | OK-untested |
+| QA8 | Confirm | The salon's number is taken back while on Confirm | 409 SALON_NOT_BOOKABLE | The server's sentence and "Back to the salon"; nothing is booked | by reading (as 435) | OK-untested |
+| QA9 | List | Left open over midnight in India | — | A card still says "Next free: Tomorrow 10:00 AM" when that is today; "This list is from 11:50 PM" with Refresh comes only on returning to the app | by reading | INCONVENIENCE: open |
+| QA10 | Can't find | The phone's clock is wrong | `sendFrom`, `sendUntil` | The button and "over" follow the phone's clock; the server refuses a wrong moment and the time it can be sent from is said | by reading | INCONVENIENCE: open |
+| QA11 | List | Left open longer than the photo links live (15 to 30 minutes), then scrolled | — | The salon's first letters in place of photos, until Refresh | by reading | INCONVENIENCE: open |
+| QA12 | Salon page | The 201st salon opened today | 429 with a long Retry-After | "You've looked at a lot of salons today. Try again tomorrow.", never "wait a minute"; bookings and Saved go on | CLe "the 201st salon…"; unit pages | OK-tested |
+| QA13 | List | A limit that stays | 429 | Asked once more after the wait, then Try again | CLe "a limit that stays…" | OK-tested |
+| QA14 | Privacy | Where somebody is, in a web address | `lat`, `lng` | Three decimals (about 100 m) for the list, its next pages, the count, Saved salons and "Ask us to add a salon"; a few steps read nothing again. A distance is right to about 0.1 km. The exact point only in the body of `POST /directions` | CLe "where they are…", "walking about…"; unit addressPin | OK-tested |
+| QA16 | Saved | Undo tapped before the answer of "take off" is there | `DELETE`, then `PUT` | The row stays, the focus on its heart (before: it went and came back without the focus) | e2e:saved "Undo before the answer…" | OK-tested |
+| QA15 | List | A letter typed with 500 cards open | — | No card is drawn again | unit SalonList "a letter typed…" | OK-tested |
+
+## The last small batch — 2026-12-26 (backend dd14c882, "Second round"; goes live first)
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| SB1 | Booking | Our team took a "missed" away; the salon had answered, or nothing was ever sent | `wontCount`, `sentAt`, `answeredAt` | "This doesn't count as missed.", nothing about the salon's answer. "The salon didn't answer, …" only when something was sent and nobody did | unit LostCard; lost.test; CF "the kept time over…" | OK-tested |
+| SB2 | Confirm | A fixed price became "from" after Confirm showed it, the same amount | POST /bookings `expectedPriceIsFrom`: 409 `PRICE_CHANGED`, `details.pricePaise`, `details.priceIsFrom`; nothing booked | "It is now from ₹200. Check it, then tap Book now again."; the total says "from"; the next tap books | e2e:loyalty-reward "a fixed price became “from”…"; unit bookings | OK-tested on the fake |
+| SB3 | Confirm | The app goes live before the backend | 400 `UNKNOWN_FIELD` | Nothing can be booked: the backend goes live first | by reading | Release order |
+
+## Zoya's look (brand review) and one id with two names — 2026-12-26 (backend 880034fe)
+
+BL is `e2e/brand-look.spec.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| BL1 | Everywhere | A line ends in the middle of a time | — | "12:45 PM", "10 AM" and "సాయంత్రం 7" stay whole: 12 screens, six languages, 320 to 412 px, 100% and 130%; the server's messages and typed words too | BL "C1 …" (6); unit i18n wholeTimes | OK-tested |
+| BL2 | List | "Filling fast" and the next free time don't fit on one line | `load` | One under the other, without the dot | BL "C1: the card says…" | OK-tested |
+| BL3 | Bookings | Nothing booked, upcoming or past | empty list | The calendar in a circle, the title, "Find a salon" in orange, exactly as Saved salons | BL "C2…"; busy "no past bookings…" | OK-tested |
+| BL4 | You | Looking for support, the answers or the addresses | — | Rows of 56 px with an icon and an arrow; every link that was there still is; only the legal links and "Delete my account" are underlined | BL "C3…" | OK-tested |
+| BL5 | Sign-in | "Send code" tapped with no number, or half of one | nothing is sent | Orange all along; the field has the focus and says "Enter a 10-digit Indian mobile number" | BL "C4…"; unit PhoneStep | OK-tested |
+| BL6 | Sign-in | The number is whole, the robot check isn't done yet | — | Grey until it is, as in the owner's app | by reading | OK-untested |
+| BL7 | Chat | Going back | — | The same arrow in the same place as on every other screen | BL "C5…" | OK-tested |
+| BL8 | Pick a time | "Anyone" with the salon's photos | `barbers` | Two to four clear faces, the sign for people small at the bottom left; fewer than two photos: the sign alone, as before | BL "C6…" | OK-tested |
+| BL9 | Contact | A long first sentence | — | Ordinary lines, the link under it | BL "C7…" (6) | OK-tested |
+| BL10 | Release | A build with a stand-in, a space or half an address in `VITE_SUPPORT_EMAIL` | — | The build stops and names the setting; not set or empty: the app's own address | unit supportEmail | OK-tested |
+| ON1 | Booking | The woman they chose: her profile became another person | `barberChanged`, one id in `barber` and `requestedBarber`, two names | "Raju will serve you now…", on Home, My bookings and the booking; keep, "Move to another time" (never "with Lakshmi"), cancel | UX "a new person on the same profile…" (2) | OK-tested |
+| ON2 | Move | The same, then moved | `/reschedule` | Another woman is chosen and it is said; none: nobody and no times until she says who. Never the new person under the old name | UX, the same two | OK-tested |
+| ON3 | Book again | A visit whose person was replaced that way | the same fields | The services are ticked, nobody is chosen | unit askedFor | OK-tested |
+
+## After Kabir's last walk — 2026-12-27 (backend: "After Kabir's walk"; goes live first)
+
+NY is `e2e/not-a-yes.spec.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| NY1 | Earlier time | The salon changed her person, she hasn't answered; the time is of the one she asked for | link `&with=`; `/reschedule` `staffId`, `byName: true` | "An earlier time with Lakshmi: …", "Move to 11:30 AM with Lakshmi"; then it is with Lakshmi and the question is over | NY "the earlier time is Lakshmi's…" (2) | OK-tested on the fake |
+| NY2 | Earlier time | The same, the message names nobody (from before), she can't be booked, or the time is taken | no `with`; not in `/barbers`; not in the free times | "An earlier time opened. First choose below who serves you.", no Move button | NY (3) | OK-tested on the fake |
+| NY3 | Earlier time | The time is another woman's | `with` = hers | She is named on the button | NY "another woman's…" | OK-tested on the fake |
+| NY4 | Move | Which person is her own choice | `byName` only after a tap on the name, and only while unanswered | — | NY "Move: only a person she taps…" | OK-tested on the fake |
+| NY5 | Move | The profile becomes another person while the times are open | `/barbers` with another name | The booking is read again; nobody is chosen under the new name | NY "Move: that profile…" | OK-tested on the fake |
+| NY6 | Pick a time, Confirm, Book again | Chosen as a woman, and the salon doesn't say so of that profile any more | `/barbers` without `woman` | "The salon hasn't told us that Raju is a woman."; not chosen, nothing booked. In the last second: WP3 | NY (2) | OK-tested on the fake |
+| NY7 | Booking | A woman was chosen, and the one it is with now isn't told of as one | `womanNotTold` | The line under "You chose Lakshmi."; gone after "Keep it"; never for another woman | NY (3) | OK-tested on the fake |
+| NY8 | Home | Booked after a search or with a filter on | — | Home starts afresh with the booking on top; back without booking, the search stays | NY "Home after booking…" | OK-tested |
+| NY9 | Help | The six questions Kabir found missing | — | Two or three lines each, with the buttons' own names | unit guideHelp | OK-tested |
+
+## Which person — 2026-12-27 (Sneha's last check; backend: "Which person"; goes live first)
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| WP1 | Move | Her booking was given to Ravi, then Lakshmi's place to Raju | `requestedBarber.person` 1, the list has 2 | Never "Another time with Lakshmi". Move: "Lakshmi can't be booked here any more. Raju is there now.", nobody chosen, no times; Raju only after a tap on his name | NY "given to Ravi, then…" (2) | OK-tested on the fake |
+| WP2 | Earlier time | An old message about Lakshmi's time; or the time is of the person the booking is with now | link `with`, `person` | "First choose below who serves you.", no button in either name | NY "an old message…" (2), "the very person…" | OK-tested on the fake |
+| WP3 | Confirm, Move, "Keep it" | The place becomes somebody else's at that very moment | 409 `PERSON_CHANGED` | Nothing booked, moved or kept; who it is now, and they choose again | NY "Book now while…", "Move while…", "Keep it…" | OK-tested on the fake |
+| WP4 | Salon page | "Book with Lakshmi" on a page left open | the list has another number | Pick a time says it, nobody is chosen | NY "Book with Lakshmi…" | OK-tested on the fake |
+| WP5 | Pick a time, Move | A corrected name | the same number | Chosen as before, nothing said | NY "a corrected name…" | OK-tested on the fake |
+| WP6 | Move | "Anyone" tapped where a person not chosen as a woman was changed | `anyone: true` | The question is over | NY "\"Anyone\", tapped…" | OK-tested on the fake |

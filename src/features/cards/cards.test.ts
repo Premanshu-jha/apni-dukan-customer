@@ -42,13 +42,10 @@ it('counts are gathered, told once each, and sent again after no internet', asyn
   expect(send).toHaveBeenCalledTimes(2)
 })
 
-it('a tap on the link or Call, and leaving the app, send at once', () => {
+it('leaving the app sends at once', () => {
   const send = vi.spyOn(cardsApi, 'seen').mockResolvedValue(undefined)
-  seen('c1', 'CALL')
-  expect(send).toHaveBeenLastCalledWith([{ id: 'c1', what: 'CALL' }])
   seen('c1', 'SHOWN')
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
   document.dispatchEvent(new Event('visibilitychange'))
   expect(send).toHaveBeenLastCalledWith([{ id: 'c1', what: 'SHOWN' }])
 })
-

@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router'
+import { plainSpaces } from '../../i18n'
 import { signUpSteps, useSession } from '../../store/session'
 import type { ChatTopic } from '../../api/chat'
 import { screenKey, validKey } from './screenKey'
@@ -16,7 +17,7 @@ export function chatLink({ topic, booking, text, from }: { topic?: ChatTopic | s
   const params = new URLSearchParams()
   if (topic) params.set('topic', topic)
   if (booking) params.set('booking', booking)
-  if (text) params.set('text', text)
+  if (text) params.set('text', plainSpaces(text))
   if (from) params.set('from', from)
   const query = params.toString()
   return query ? `/help/chat?${query}` : '/help/chat'
@@ -52,7 +53,7 @@ export function useHelpLink(about?: string, text?: string, screen?: string): str
   if (!ready) return '/contact'
   const params = new URLSearchParams()
   if (about) params.set('about', about)
-  if (text) params.set('text', text)
+  if (text) params.set('text', plainSpaces(text))
   if (from) params.set('from', from)
   const query = params.toString()
   return query ? `/help?${query}` : '/help'

@@ -18,15 +18,18 @@ const HOME_STALE_MS = 30_000
  */
 function useBookingHistory() {
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
-  const nothingAhead = upcoming.isSuccess && upcoming.data.length === 0
+  const nothingAhead = upcoming.data?.length === 0
   const last = useLastVisit({ enabled: nothingAhead })
   return {
     /** Both read (or something is coming up): whether they booked is known */
-    known: upcoming.isSuccess && (!nothingAhead || last.isSuccess),
-    neverBooked: nothingAhead && last.isSuccess && last.data === null,
-    lastVisit: nothingAhead && last.isSuccess ? last.data : null,
+    known: upcoming.data !== undefined && (!nothingAhead || last.data !== undefined),
+    neverBooked: nothingAhead && last.data === null,
+    lastVisit: nothingAhead ? (last.data ?? null) : null,
   }
 }
+
+/** Known to have never booked: the list's "Tap a salon" is for them only. */
+export const useNeverBooked = (): boolean => useBookingHistory().neverBooked
 
 function StepIcon({ kind }: { kind: 'services' | 'time' | 'code' }) {
   return (
@@ -89,7 +92,7 @@ export function HowItWorks() {
               aria-expanded={open}
               aria-controls="how-it-works-steps"
               onClick={() => setOpen(!open)}
-              className="flex min-h-11 items-center gap-2 text-left text-link"
+              className="flex min-h-12 items-center gap-2 text-left text-link"
             >
               <TipIcon />
               <span>{t('guide.howItWorksTitle')}</span>
@@ -99,7 +102,7 @@ export function HowItWorks() {
             </button>
           </h2>
           {!open && (
-            <button type="button" onClick={dismiss} className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+            <button type="button" onClick={dismiss} className="min-h-12 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
               {t('guide.gotIt')}
             </button>
           )}
@@ -122,8 +125,8 @@ export function HowItWorks() {
             <p className="text-sm text-muted">
               <RulesText />
             </p>
-            <div className="flex items-center justify-between gap-3">
-              <Link to="/help" className="inline-flex min-h-11 items-center text-sm text-link underline">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <Link to="/help" className="inline-flex min-h-12 items-center text-sm text-link underline">
                 {t('guide.moreAnswers')}
               </Link>
               <Button variant="secondary" onClick={dismiss}>
@@ -166,8 +169,8 @@ export function VisitTip() {
           </div>
         </div>
         <SalonMessageSwitches />
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/profile#messages" className="inline-flex min-h-11 items-center text-sm text-link underline">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <Link to="/profile#messages" className="inline-flex min-h-12 items-center text-sm text-link underline">
             {t('guide.visitTipProfile')}
           </Link>
           <Button variant="secondary" onClick={dismiss}>
@@ -191,15 +194,16 @@ export function HomeVisitTip() {
  * home right now?" with "Save as Home", which opens a new Home place already taking the phone's location (the
  * address filled from it), so the Home chip is there next time. "Not now" hides it for this account. Uses Home's own
  * list of places (no extra request). Not while How booking works is on Home (one tip at a time, so the search box and
- * the salons stay on a small phone's first screen); nor before it is known whether that shows.
+ * the salons stay on a small phone's first screen); nor before it is known whether that shows; nor while a booking is ahead.
  */
 export function SaveHomeOffer() {
   const t = useT()
   const places = usePlaces()
   const [shown, dismiss] = useOnce('saveHome')
   const howItWorks = useHowItWorksShown()
+  const ahead = useUpcomingBookings({ staleTime: HOME_STALE_MS }).data?.length ?? 0
   // Nothing saved yet (with any place saved, the chips' "＋ Add Home" asks the same: one ask at a time)
-  if (!shown || !places.isSuccess || places.data.length > 0 || !howItWorks.known || howItWorks.shown) {
+  if (!shown || !places.data || places.data.length > 0 || !howItWorks.known || howItWorks.shown || ahead > 0) {
     return null
   }
   return (
@@ -216,13 +220,13 @@ export function SaveHomeOffer() {
         </div>
       </div>
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={dismiss} className="min-h-11 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+        <button type="button" onClick={dismiss} className="min-h-12 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
           {t('guide.notNow')}
         </button>
         <Link
           to="/places/new"
           state={{ kind: 'HOME', useGps: true }}
-          className="inline-flex min-h-11 items-center rounded-xl border border-edge bg-transparent px-4 text-sm font-semibold text-link hover:bg-raised"
+          className="inline-flex min-h-12 items-center rounded-xl border border-edge bg-transparent px-4 text-sm font-semibold text-link hover:bg-raised"
         >
           {t('guide.saveHomeButton')}
         </Link>

@@ -1,0 +1,15 @@
+{
+  "title": "What's wrong?",
+  "me": "This is me",
+  "nudityOrFake": "It shows nudity, or the photo is fake",
+  "under18": "Someone in it is under 18",
+  "notTheirs": "This isn't the salon's work",
+  "other": "Something else",
+  "send": "Send",
+  "hidden": "Thank you. We've hidden this photo. Our team will look within one working day.",
+  "willLook": "Thank you. Our team will look at it.",
+  "already": "You already told us. We're looking at it.",
+  "notSent": "Not sent. Try again.",
+  "tooMany": "You've told us about many photos today. Tell us the rest in a chat.",
+  "gone": "This photo isn't on the page any more."
+}

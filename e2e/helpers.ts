@@ -1,3 +1,4 @@
+import { CLOCK_OFFSET_MS, pinClock } from './clock'   // the fixed clock first, before anything reads the time
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
 import { MockApi } from './mockApi'
 
@@ -7,6 +8,8 @@ import { MockApi } from './mockApi'
  */
 export const test = base.extend<{ api: MockApi; cspClean: void; orangePlacement: void }>({
   api: async ({ context }, use) => {
+    // The page's clock is the test's: 11 am India time on the fixed day (clock.ts)
+    await context.addInitScript(pinClock, CLOCK_OFFSET_MS)
     const api = new MockApi()
     await api.attach(context)
     await use(api)
@@ -102,4 +105,10 @@ export async function languageKept(context: BrowserContext) {
   await context.addInitScript(() => {
     if (!localStorage.getItem('language')) localStorage.setItem('language', 'en')
   })
+}
+
+/** "11:20 AM": so many minutes after this start, in India, worked out here and not taken from an answer. */
+export const minutesAfter = (startsAt: unknown, minutes: number): string => {
+  const ist = new Date(Date.parse(String(startsAt)) + (330 + minutes) * 60_000)
+  return `${ist.getUTCHours() % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, '0')} ${ist.getUTCHours() < 12 ? 'AM' : 'PM'}`
 }

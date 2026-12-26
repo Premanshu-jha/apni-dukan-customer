@@ -1,4 +1,3 @@
-import { Directions } from '../bookings/Directions'
 import { useEffect, useRef, useState } from 'react'
 import type { Offer, OfferPrice } from '../../api/types'
 import { isCut, LowestLine } from './price'
@@ -6,24 +5,33 @@ import { AboutSalon } from './AboutSalon'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
-import { Banner, Button, ErrorState, Loading, Page, Switch } from '../../components/ui'
-import { clock12, dateTimeIst, dayLabel, weekdayName } from '../../lib/ist'
-import { offerWhen, ratingText } from '../../lib/salonCard'
+import { LineIcon } from '../../components/LineIcon'
+import { CopyBoth, Note, PhoneText } from '../../components/look'
+import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
+import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
+import { offerWhen, weekdayOf } from '../../lib/salonCard'
+import { useNow } from '../../lib/useNow'
+import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
-import { LevelAndKind, SalonPhoto } from './SalonList'
-import { PhotoViewer, SalonGallery } from './SalonGallery'
+import { OurWork } from './OurWork'
+import { SalonActions, SalonFacts } from './SalonFacts'
+import { MessageCardTop, PhotoBlock, photosOf } from './PhotoBlock'
+import { PhotoViewer } from './PhotoViewer'
+import { BarberPhoto } from './BarberPicker'
+import { SalonSays } from './SalonSays'
+import { WhoWorks } from './WhoWorks'
+import { WomenStaff } from './WomenStaff'
 import { useT } from '../../i18n'
+import { personOf, samePerson } from '../../lib/askedFor'
 import { serviceName } from '../../lib/serviceName'
 import { serviceRowLook } from '../../lib/serviceRowLook'
-import { tagText } from '../../lib/ratings'
-import { Hint } from '../guide/Hint'
 import { isApiError } from '../../api/errors'
 import { GoneSalon } from '../saved/GoneSalon'
-import { SaveFooter, SavePill, useSalonSave } from '../saved/saving'
+import { SaveFooter, useSalonSave } from '../saved/saving'
 import { StopMessages } from '../saved/StopMessages'
-import { cameThroughSignIn, openedFromItsLink } from '../auth/flow'
+import { cameThroughSignIn } from '../auth/flow'
 import { useAtBookingLimit, useServicesLastHere } from '../../api/bookings'
 import { TwoAlready } from './TwoAlready'
 import { daysShown } from '../../api/salons'
@@ -32,11 +40,10 @@ import { dayParam, type LinkDayState } from '../../lib/linkDay'
 import { useCard } from '../../api/cards'
 import { CardViewer } from '../cards/CardViewer'
 import { Art } from '../cards/Picture'
-import { cardInput, outside, SITE_NAME } from '../cards/model'
+import { cardInput } from '../cards/model'
 import { DESIGN } from '../../cards'
-import { seen, useShown } from '../cards/seen'
+import { useShown } from '../cards/seen'
 import { useLanguage } from '../../i18n'
-import { LineIcon } from '../../components/LineIcon'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
 function DatedPrice({ price, when, quiet }: { price: OfferPrice; when: string; quiet: boolean }) {
@@ -63,8 +70,43 @@ function DatedPrice({ price, when, quiet }: { price: OfferPrice; when: string; q
   )
 }
 
-/** From this many characters a name may not fit the header's two lines on a 360 px phone. */
-const LONG_NAME = 40
+/** A price list longer than this starts with its first services and "See all 33 services". */
+const ONE_LIST = 7
+const FIRST_SERVICES = 6
+
+/** Brings the services to the screen, and the focus with them. */
+function toServicesNow() {
+  const title = document.getElementById('services-title')
+  title?.focus({ preventScroll: true })
+  title?.scrollIntoView?.({ block: 'start' })
+}
+
+/** Whether the first prices are on the screen, above the footer. Looked at again when a part above comes later, or the text grows. */
+function usePricesInSight(ready: boolean) {
+  const list = useRef<HTMLUListElement>(null)
+  const [inSight, setInSight] = useState(true)
+  useEffect(() => {
+    if (!ready) return
+    const look = () => {
+      const box = list.current?.getBoundingClientRect()
+      if (!box) return
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      setInSight(box.top < window.innerHeight - 7 * rem && box.bottom > 120)
+    }
+    look()
+    window.addEventListener('scroll', look, { passive: true })
+    window.addEventListener('resize', look)
+    const grown = typeof ResizeObserver === 'function' ? new ResizeObserver(look) : null
+    grown?.observe(document.body)
+    if (list.current) grown?.observe(list.current)
+    return () => {
+      grown?.disconnect()
+      window.removeEventListener('scroll', look)
+      window.removeEventListener('resize', look)
+    }
+  }, [ready])
+  return { list, inSight }
+}
 
 export function SalonPage() {
   const t = useT()
@@ -72,12 +114,16 @@ export function SalonPage() {
   const navigate = useNavigate()
   const salon = useSalon(id)
   const services = useSalonServices(id)
-  const { draft, open, toggleService } = useDraft()
-  const [now] = useState(() => Date.now())
+  const { draft, open, toggleService, pickBarber } = useDraft()
+  // Open or closed, the pause and today's offers follow the clock while the page is open
+  const now = useNow()
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
   const againBarber = params.get('barber')
-  const againName = (useLocation().state as { barberName?: string } | null)?.barberName ?? ''
+  const againState = useLocation().state as { barberName?: string; woman?: boolean; person?: number } | null
+  const againName = againState?.barberName ?? ''
+  const againWoman = againState?.woman === true
+  const againPerson = againState?.person
   const arrived = useLocation().state as { fromMessage?: boolean } | null
   const hereState = useRef(arrived)
   useEffect(() => {
@@ -129,10 +175,10 @@ export function SalonPage() {
     const picked = again.split(',').filter((x) => offered.has(x))
     // None still offered: keep whatever the person had picked here. The barber asked for then comes along; Pick a time
     // shows him chosen, or says he can't be booked here any more
-    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked } : null)
+    if (picked.length > 0) useDraft.getState().pickOnly(id, picked, againBarber ? { id: againBarber, name: againName, services: picked, ...(againWoman ? { woman: true } : {}), ...personOf({ id: againBarber, person: againPerson }) } : null)
     // The card of the same message stays in the address
     setParams((p) => { p.delete('services'); p.delete('barber'); return p }, { replace: true, state: hereState.current })
-  }, [again, againBarber, againName, id, services.data, setParams])
+  }, [again, againBarber, againName, againWoman, againPerson, id, services.data, setParams])
 
   // An offer message: the services it covers picked (those still offered; one for every service picks nothing),
   // then the link's part goes, as above
@@ -153,7 +199,7 @@ export function SalonPage() {
 
   // The photos: front first, then the inside ones. A large one is `?photo=N` (1 based) and pushes a history entry, so
   // Back closes the photo and not the salon; closing with the X goes back that entry
-  const photos = [salon.data?.photoUrl, ...(salon.data?.insidePhotoUrls ?? [])].filter((u): u is string => Boolean(u))
+  const photos = salon.data ? photosOf(salon.data) : []
   const photoParam = Number(params.get('photo'))
   const viewing = Number.isInteger(photoParam) && photoParam >= 1 && photoParam <= photos.length ? photoParam - 1 : null
   const location = useLocation()
@@ -189,26 +235,22 @@ export function SalonPage() {
   const [toServices, setToServices] = useState(0)
   useEffect(() => {
     if (!toServices || viewingCard) return
-    const wait = window.setTimeout(() => {
-      const title = document.getElementById('services-title')
-      title?.focus({ preventScroll: true })
-      title?.scrollIntoView?.({ block: 'start' })
-    }, 50)
+    const wait = window.setTimeout(toServicesNow, 50)
     return () => window.clearTimeout(wait)
   }, [toServices, viewingCard])
-  // "Book" on an ad: the page opens at the services; the mark then goes, so Back to the page doesn't jump
-  const fromAd = (location.state as { toServices?: boolean } | null)?.toServices === true
   const ready = salon.data !== undefined && services.data !== undefined
+  const { list, inSight } = usePricesInSight(ready)
+  // Found by a service: that one stands first, not ticked
+  const searched = (location.state as { searched?: string } | null)?.searched
+  const [allServices, setAllServices] = useState(false)
+  // "See all" goes with its tap: the focus is then on the first service it brought
+  const firstNew = useRef<string | null>(null)
   useEffect(() => {
-    if (!fromAd || !ready) return
-    const wait = window.setTimeout(() => {
-      const title = document.getElementById('services-title')
-      title?.focus({ preventScroll: true })
-      title?.scrollIntoView?.({ block: 'start' })
-      setParams((p) => p, { replace: true, state: null })
-    }, 50)
-    return () => window.clearTimeout(wait)
-  }, [fromAd, ready, setParams])
+    if (!allServices || !firstNew.current) return
+    document.getElementById(`service-${firstNew.current}`)?.focus()
+    firstNew.current = null
+  }, [allServices])
+  const online = useOnline()
   const atLimit = useAtBookingLimit()
   const save = useSalonSave(id, salon.data?.saved)
   const openPhoto = (i: number) =>
@@ -218,31 +260,17 @@ export function SalonPage() {
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
-  // No internet and nothing kept: said, with Try again (the read waits by itself until the internet is back)
-  if ((salon.isPending && salon.fetchStatus === 'paused') || (services.isPending && services.fetchStatus === 'paused')) {
-    return (
-      <Page back="/" title={salon.data?.name ?? t('home.categorySalon')}>
-        <ErrorState
-          message={t('error.NETWORK')}
-          onRetry={() => {
-            void salon.refetch()
-            void services.refetch()
-          }}
-        />
-      </Page>
-    )
-  }
   if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
     return (
-      <Page back="/" title={t('home.categorySalon')}>
-        <Loading />
+      <Page back="/" title={t('home.categorySalon')} tight>
+        <GreySalon />
       </Page>
     )
   }
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
     const failed = (
-      <Page back="/">
+      <Page back="/" title={salon.data?.name ?? t('home.categorySalon')}>
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
           onRetry={() => {
@@ -261,6 +289,9 @@ export function SalonPage() {
   const stopped = state === undefined ? salon.data.messagesStopped : state === 'STOPPED'
   const s = stopped ? { ...salon.data, offerMessages: null } : salon.data
   const picked = draft?.salonId === id ? draft.serviceIds : []
+  // Somebody else on that profile by now: not said here under the old name; Pick a time says it
+  const chosenBefore = draft?.salonId === id ? (draft.barber ?? null) : null
+  const withWhom = chosenBefore && s.people?.some((p) => p.id === chosenBefore.id && !samePerson(p, chosenBefore)) ? null : chosenBefore
   const chosen = services.data.filter((x) => picked.includes(x.id))
   const minutes = chosen.reduce((sum, x) => sum + x.durationMinutes, 0)
   // With the chosen services' offer prices (only one offer's together, so the sum can really be had): "from", as an
@@ -274,11 +305,16 @@ export function SalonPage() {
   const isFrom = offered || chosen.some((x) => x.priceIsFrom)
   const paused = s.pausedUntil !== null && Date.parse(s.pausedUntil) > now
   const off = s.notTakingBookings === true
+  // The one searched for first, then what the salon is known for, then its own order
+  const firstIds = (s.knownFor ?? []).map((k) => k.serviceId)
+  const place = (x: { id: string; name: string }) => (x.name === searched ? -1 : firstIds.includes(x.id) ? firstIds.indexOf(x.id) : firstIds.length)
+  const sorted = [...services.data].sort((x, y) => place(x) - place(y))
+  // The first ones, and any ticked further down: a tick is never out of sight
+  const shown = allServices || sorted.length <= ONE_LIST ? sorted : sorted.filter((x, i) => i < FIRST_SERVICES || picked.includes(x.id))
+  const blocked = off || paused
+  const address = [s.addressLine, s.area, `${s.city} ${s.pincode}`].filter(Boolean).join(', ')
+  const today = todayIst(new Date(now))
   const names = new Map(services.data.map((x) => [x.id, serviceName(x.name)]))
-  // Opened from the salon's own link and nothing ticked yet: Save beside Book, the heart not twice
-  const ownLink = openedFromItsLink(location.pathname) || (location.state as { ownLink?: boolean } | null)?.ownLink === true
-  const linkBar = ownLink && s.saved === false && !chosen.length && !off && !paused && services.data.length > 0
-  const pill = s.saved !== undefined && !linkBar
   // An older backend's offers carry no prices: nothing is said about them (never a "% off" the app can't stand behind)
   // "Offers" lists only the services really cheaper; the rest of each offer's prices stand under "Different price"
   const offers = (s.offers ?? []).filter((o) => o.prices?.length)
@@ -289,108 +325,87 @@ export function SalonPage() {
   const offerCard = ({ o, prices }: { o: Offer; prices: OfferPrice[] }, lower: boolean) => {
     const lines = prices.map((p) => `${names.get(p.serviceId) ?? ''} ${rupees(p.offerPricePaise, p.priceIsFrom)}`.trim())
     const more = lines.length - 3
+    const words = [...lines.slice(0, 3), ...(more > 0 ? [t('misc.servicesMore', { count: more })] : [])].join(', ')
+    const isToday = o.startsOn <= today && today <= o.endsOn
+    // One service, running today: one line, as on the card
+    if (lower && isToday && prices.length === 1) {
+      const said = { service: names.get(prices[0].serviceId) ?? '', price: rupees(prices[0].offerPricePaise, prices[0].priceIsFrom) }
+      return (
+        <p key={o.id} className="rounded-xl border border-l-4 border-accent/45 border-l-accent bg-surface px-3 py-1.5 text-sm leading-snug font-semibold text-accent">
+          {o.from && o.until ? t('list.offerToday', { ...said, from: clock12(o.from), to: clock12(o.until) }) : t('list.offerTodayAll', said)}
+        </p>
+      )
+    }
     return (
-      <p key={o.id} className={`rounded-xl border bg-surface px-4 py-3 ${lower ? 'border-accent/45 border-l-4 border-l-accent' : 'border-line'}`}>
+      <p key={o.id} className={`rounded-xl border bg-surface px-3 py-1.5 text-sm leading-snug ${lower ? 'border-l-4 border-accent/45 border-l-accent' : 'border-line'}`}>
         {lower && o.percentShown != null && <span className="font-semibold text-accent">{t('salon.percentOff', { percent: o.percentShown })} </span>}
-        <span className="font-medium">{[...lines.slice(0, 3), ...(more > 0 ? [t('misc.servicesMore', { count: more })] : [])].join(', ')}</span>
-        <span className="block text-sm text-muted">{t('salon.offerWhenNote', { when: offerWhen(o) })}</span>
+        <span className="font-semibold">{words}</span>
+        <span className="block text-muted">{t('salon.offerWhenNote', { when: offerWhen(o) })}</span>
       </p>
     )
   }
-  const offersTitle = cheaper.length === 0 && other.length > 0 ? t('salon.differentPrice') : t('salon.offers')
 
   return (
     <Page
       back="/"
       title={s.name}
       help={{ about: t('guide.aboutSalon', { name: s.name }) }}
+      tight
       footer={
-        atLimit && !off && !paused ? <TwoAlready /> : (
-        <SaveFooter save={save} link={linkBar}>
-        <div className="flex items-center gap-3">
-          <div className="flex-1">
-            {off && !paused ? (
-              <p className="text-sm text-muted">{t('salon.notTakingOnline')}</p>
-            ) : chosen.length ? (
-              <>
-                <p className="font-semibold">
-                  {t('salon.servicesCount', { count: chosen.length })} · {rupees(paise, isFrom)}
-                </p>
-                <p className="text-sm text-muted">{t('salon.aboutDurationStart', { duration: duration(minutes) })}</p>
-              </>
+        atLimit && !blocked ? (
+          <TwoAlready />
+        ) : (
+          <SaveFooter save={save}>
+            {chosen.length > 0 && !blocked ? (
+              // The words take the row and the button drops under them when both don't fit
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <div className="min-w-0 flex-[999_1_8rem]">
+                  <p className="font-semibold">
+                    {t('salon.servicesCount', { count: chosen.length })} · {rupees(paise, isFrom)}
+                  </p>
+                  <p className="text-sm text-muted">{t('salon.aboutDurationStart', { duration: duration(minutes) })}</p>
+                </div>
+                <Button className="max-w-full min-w-0 flex-auto" onClick={() => navigate(`/salons/${id}/book`)}>
+                  {t('salon.pickTime')}
+                </Button>
+              </div>
+            ) : blocked || services.data.length === 0 ? (
+              <p className="py-0.5 text-center text-sm text-muted">{t(services.data.length === 0 ? 'salon.noServices' : 'salon.notTakingOnline')}</p>
+            ) : inSight ? (
+              <p className="py-0.5 text-center text-sm font-medium">{t('page.tickHint')}</p>
             ) : (
-              <p className="text-sm text-muted">{t('salon.pickServices')}</p>
+              <Button className="w-full" onClick={toServicesNow}>
+                {t('page.seeServices')}
+              </Button>
             )}
-          </div>
-          <Button disabled={!chosen.length || Boolean(paused) || off} onClick={() => navigate(`/salons/${id}/book`)}>
-            {t('salon.pickTime')}
-          </Button>
-        </div>
-        </SaveFooter>
+          </SaveFooter>
         )
       }
     >
-      {(salon.isRefetchError || services.isRefetchError) && (
-        <Banner tone="warn">{t('salon.refreshSalonFailed', { message: salonReadMessage(salon.error ?? services.error) })}</Banner>
-      )}
-      {/* First visit to a salon's page: how to go on (once per account) */}
-      {!off && !paused && !atLimit && services.data.length > 0 && <Hint name="hint.salon">{t('guide.hintSalon')}</Hint>}
-      <div className="relative not-first:pt-4">
-      {photos.length > 0 || drawn ? (
-        <SalonGallery
-          urls={photos}
-          name={s.name}
-          onOpen={openPhoto}
-          card={drawn ? { slide: <span ref={slide} className="block"><Art card={drawn} /></span>, thumb: <Art card={drawn} small />, onOpen: openCard, low: pill, own: drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined } : undefined}
-          video={
-            card?.link
-              ? {
-                  href: card.link.url,
-                  ...outside(),
-                  label: t(card.link.page === 'VIDEO' ? 'cards.videoLabel' : card.link.page === 'POST' ? 'cards.postLabel' : 'cards.pageLabel', { site: SITE_NAME[card.link.site] ?? card.link.site }),
-                  word: t(card.link.page === 'VIDEO' ? 'cards.video' : card.link.page === 'POST' ? 'cards.tilePost' : 'cards.tilePage'),
-                  onClick: () => seen(card.id, 'LINK'),
-                }
-              : undefined
-          }
-        />
+      {!online ? (
+        <Note icon="wifi" tone="warn">
+          {t('list.offline', { time: timeIst(new Date(salon.dataUpdatedAt).toISOString()) })}
+        </Note>
       ) : (
-        <SalonPhoto url={s.photoUrl} name={s.name} large />
+        (salon.isRefetchError || services.isRefetchError) && (
+          <Banner tone="warn">{t('salon.refreshSalonFailed', { message: salonReadMessage(salon.error ?? services.error) })}</Banner>
+        )
       )}
-      {/* The gallery runs to the screen's edges; a salon without photos keeps the page's margins */}
-      {pill && <SavePill save={save} className={photos.length > 0 || drawn ? '-top-1 -right-1' : 'top-3 right-3'} />}
+      <div className="-mx-4 first:-mt-3">
+        {drawn ? (
+          <MessageCardTop slide={<span ref={slide} className="block"><Art card={drawn} /></span>} onOpen={openCard} own={drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined} />
+        ) : (
+          <PhotoBlock photos={photos} name={s.name} onOpen={openPhoto} />
+        )}
       </div>
       {viewing !== null && photos.length > 0 && (
-        <PhotoViewer urls={photos} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
+        <PhotoViewer photos={photos} onRetry={() => void salon.refetch()} name={s.name} index={viewing} onIndex={(i) => setParams((p) => { p.set('photo', String(i + 1)); return p }, { replace: true, state: location.state })} onClose={closePhoto} />
       )}
       <div className="flex flex-col gap-1">
-        {/* A long name in full, once: the header keeps two lines of it (a short one fits there, so not repeated) */}
-        {s.name.length > LONG_NAME && <p className="break-words text-lg font-semibold">{s.name}</p>}
-        {(s.rating || s.level || s.category) && (
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            {s.rating && (
-              <span className={s.rating.average !== null ? 'font-semibold text-accent' : 'text-sm text-muted'}>{ratingText(s.rating)}</span>
-            )}
-            <LevelAndKind level={s.level} category={s.category} inline />
-          </p>
-        )}
-        {s.rating && s.rating.tags.length > 0 && (
-          <p className="text-sm text-muted">{s.rating.tags.map((tag) => `${tagText(tag.tag, tag.label)} (${tag.count})`).join(', ')}</p>
-        )}
-        {s.brand && (
-          <p className="text-sm text-muted break-words">
-            {[s.brand.name, s.brand.branchName, s.brand.branches > 1 ? t('look.branchOf', { count: s.brand.branches }) : null].filter(Boolean).join(' · ')}
-          </p>
-        )}
-        <Directions name={s.name} address={`${s.addressLine}, ${s.area}, ${s.city} ${s.pincode}`} mapLink={s.mapLink} quiet />
-        {/* Only while the salon chose to show its number: it was told customers see it here too */}
-        {s.phone && (
-          <a href={`tel:${s.phone}`} onClick={() => card && seen(card.id, 'CALL')} className="inline-flex min-h-12 items-center justify-center gap-2 font-semibold text-link">
-            <LineIcon name="phone" size={18} />
-            {t('cards.call')}
-          </a>
-        )}
+        <h2 className="font-display text-[1.375rem] leading-tight font-bold break-words">{s.name}</h2>
+        <SalonFacts salon={s} now={now} bookable={!blocked} />
       </div>
+      <SalonActions salon={s} save={save} />
       {off && !paused && (
         <Banner tone="warn">
           {t('salon.notTakingBefore')}{' '}
@@ -404,44 +419,37 @@ export function SalonPage() {
         <Banner tone="warn">{t('salon.pausedUntil', { time: dateTimeIst(s.pausedUntil!) })}</Banner>
       )}
 
+      {s.goodToKnow?.includes('WOMEN_STAFF') && <WomenStaff salon={s.name} />}
+
       {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward) */}
       {s.myReward && <p className="text-sm font-semibold text-accent">{t('salon.myReward', { percent: s.myReward.percent })}</p>}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}
-      {(offers.length > 0 || (s.offerMessages ?? null) !== null) && (
-        <section aria-labelledby="offers-title" className="flex flex-col gap-2">
-          <h2 id="offers-title" className="text-lg font-semibold">
-            {offersTitle}
-          </h2>
+      {offers.length > 0 && (
+        <section aria-label={t(cheaper.length > 0 ? 'salon.offers' : 'salon.differentPrice')} className="flex flex-col gap-2">
           {cheaper.map((x) => offerCard(x, true))}
-          {cheaper.length > 0 && other.length > 0 && <h3 className="mt-1 font-semibold">{t('salon.differentPrice')}</h3>}
+          {other.length > 0 && <h3 className="text-sm font-semibold">{t('salon.differentPrice')}</h3>}
           {other.map((x) => offerCard(x, false))}
-          {(s.offerMessages ?? null) !== null && (
-            <Switch
-              label={t('salon.offerMessagesLabel')}
-              hint={s.offerMessages ? t('salon.offerMessagesOnHint') : t('salon.offerMessagesOffHint')}
-              on={s.offerMessages === true}
-              busy={offerMessages.isPending}
-              onChange={(on) => offerMessages.mutate(on)}
-            />
-          )}
-          {offerMessages.isError && <Banner tone="bad">{messageOf(offerMessages.error)}</Banner>}
         </section>
       )}
 
-      <section aria-labelledby="services-title" className="flex flex-col gap-3">
-        <h2 id="services-title" tabIndex={-1} className="scroll-mt-28 text-lg font-semibold">
+      <section aria-labelledby="services-title" className="flex flex-col gap-2">
+        <h2 id="services-title" tabIndex={-1} className="scroll-mt-20 font-display text-lg leading-snug font-semibold outline-none!">
           {t('salon.services')}
         </h2>
+        {/* "Book with Lakshmi" leads here: who is chosen, before any service is */}
+        {withWhom && !blocked && (
+          <p role="status" className="flex items-center gap-2.5 self-start rounded-full border border-brand bg-brand-deep py-1 pr-4 pl-1 font-semibold text-brand-deep-ink">
+            <BarberPhoto small name={withWhom.name} url={s.people?.find((p) => p.id === withWhom.id)?.photoUrl} className="h-9 w-9 shrink-0 rounded-full" />
+            <span className="min-w-0 break-words">{t('barber.with', { name: withWhom.name })}</span>
+          </p>
+        )}
         {services.data.length === 0 ? (
-          <div className="flex flex-col gap-2">
-            <p className="text-muted">{t('salon.noServices')}</p>
-            <Link to="/" className="font-semibold text-link underline">
-              {t('salon.findAnotherSalon')}
-            </Link>
-          </div>
+          <Link to="/" className="inline-flex min-h-12 items-center self-start font-semibold text-link underline">
+            {t('salon.findAnotherSalon')}
+          </Link>
         ) : (
-          <ul className="flex flex-col gap-2">
-            {services.data.map((x) => {
+          <ul ref={list} className="flex flex-col gap-2">
+            {shown.map((x) => {
               const on = picked.includes(x.id)
               const full = !on && picked.length >= MAX_SERVICES
               const op = x.offerPrice
@@ -454,6 +462,7 @@ export function SalonPage() {
                     className={`flex min-h-14 flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl ${serviceRowLook(on, full)}`}
                   >
                     <input
+                      id={`service-${x.id}`}
                       type="checkbox"
                       checked={on}
                       disabled={full}
@@ -479,14 +488,67 @@ export function SalonPage() {
             })}
           </ul>
         )}
+        {shown.length < sorted.length && (
+          <Button variant="secondary" className="font-semibold" onClick={() => {
+            firstNew.current = sorted.find((x) => !shown.includes(x))?.id ?? null
+            setAllServices(true)
+          }}>
+            {t('page.seeAllServices', { count: sorted.length })}
+          </Button>
+        )}
         {chosen.some((x) => x.priceIsFrom) && (
           <p className="text-sm text-muted">{t('salon.fromPricesNote')}</p>
         )}
       </section>
 
+      <div className="mt-1 flex flex-col gap-5">
+      {/* Opened from a message, its card has the top alone: the photos come after the services */}
+      {drawn && photos.length > 0 && (
+        <section aria-labelledby="photos-title" className="flex flex-col gap-2">
+          <h2 id="photos-title" className="font-display text-lg leading-snug font-semibold">
+            {t('look.photos')}
+          </h2>
+          <div className="-mx-4">
+            <PhotoBlock photos={photos} name={s.name} onOpen={openPhoto} />
+          </div>
+        </section>
+      )}
+      {(s.offerMessages ?? null) !== null && (
+        <Card className="flex flex-col gap-2">
+          <Switch
+            label={t('salon.offerMessagesLabel')}
+            hint={s.offerMessages ? t('salon.offerMessagesOnHint') : t('salon.offerMessagesOffHint')}
+            on={s.offerMessages === true}
+            busy={offerMessages.isPending}
+            onChange={(on) => offerMessages.mutate(on)}
+          />
+          {offerMessages.isError && <Banner tone="bad">{messageOf(offerMessages.error)}</Banner>}
+        </Card>
+      )}
+      <SalonSays
+        salon={s}
+        onKnownFor={(service) => {
+          if (!picked.includes(service) && picked.length < MAX_SERVICES) toggleService(service)
+          toServicesNow()
+        }}
+      />
+      <WhoWorks
+        people={s.people ?? []}
+        chosen={withWhom?.id ?? null}
+        onBook={
+          blocked || services.data.length === 0
+            ? null
+            : (p) => {
+                // Chosen before any service: whether they do what is ticked is checked in Pick a time
+                pickBarber({ id: p.id, name: p.name, services: [], ...(p.woman ? { woman: true } : {}), ...personOf(p) })
+                window.setTimeout(toServicesNow, 0)
+              }
+        }
+      />
+      <OurWork salonId={id} salon={s.name} photos={s.workPhotos ?? []} onRetry={() => void salon.refetch()} />
       {s.hours.length > 0 && (
         <section aria-labelledby="hours-title" className="flex flex-col gap-2">
-          <h2 id="hours-title" className="text-lg font-semibold">
+          <h2 id="hours-title" className="font-display text-lg leading-snug font-semibold">
             {t('salon.openingHours')}
           </h2>
           <dl className="grid grid-cols-[4rem_1fr] gap-y-1 text-sm">
@@ -494,8 +556,8 @@ export function SalonPage() {
               const h = s.hours.find((x) => x.weekday === d)
               return (
                 <div key={d} className="contents">
-                  <dt className="text-muted">{weekdayName(d)}</dt>
-                  <dd>{h ? `${clock12(h.open)} – ${clock12(h.close)}` : t('salon.closed')}</dd>
+                  <dt className={d === weekdayOf(today) ? 'font-semibold' : 'text-muted'}>{weekdayName(d)}</dt>
+                  <dd className={d === weekdayOf(today) ? 'font-semibold' : ''}>{h ? `${clock12(h.open)} – ${clock12(h.close)}` : t('salon.closed')}</dd>
                 </div>
               )
             })}
@@ -505,6 +567,32 @@ export function SalonPage() {
           )}
         </section>
       )}
+      <section aria-labelledby="address-title" className="flex flex-col gap-3">
+        <h2 id="address-title" className="scroll-mt-20 font-display text-lg leading-snug font-semibold">
+          {t('page.addressPhone')}
+        </h2>
+        <Card className="flex flex-col gap-3">
+          <div>
+            <p className="break-words select-all">{address}</p>
+            {s.landmark && (
+              <p className="mt-1.5 flex items-start gap-2 text-sm break-words text-muted">
+                <span className="shrink-0 text-link">
+                  <LineIcon name="pin" size={18} />
+                </span>
+                <span className="min-w-0">{s.landmark}</span>
+              </p>
+            )}
+          </div>
+          {/* The number its owner chose for customers: text to read or copy, nothing calls */}
+          {s.publicPhone && (
+            <div className="border-t border-line pt-3">
+              <p className="text-sm text-muted">{t('page.phone')}</p>
+              <PhoneText phone={s.publicPhone} className="text-lg" />
+            </div>
+          )}
+          <CopyBoth address={`${s.name}, ${address}`} phone={s.publicPhone} />
+        </Card>
+      </section>
       <StopMessages
         key={id}
         id={id}
@@ -512,14 +600,14 @@ export function SalonPage() {
         can={state === undefined ? stopped === true || salon.data.offerMessages != null : state !== 'NONE'}
         told={state !== undefined}
       />
-      <AboutSalon registration={s.registration} />
+      <AboutSalon name={s.name} registration={s.registration} />
+      </div>
       {viewingCard && (
         <CardViewer
           key={cardId}
           id={cardId!}
           salonId={id}
           salon={s.name}
-          phone={s.phone ?? null}
           stopped={stopped === true}
           onBook={() => {
             toSalon()
@@ -530,5 +618,33 @@ export function SalonPage() {
         />
       )}
     </Page>
+  )
+}
+
+/** The page's shape while it is read, so nothing jumps when it comes. */
+function GreySalon() {
+  const t = useT()
+  const grey = 'animate-pulse rounded-xl bg-raised motion-reduce:animate-none'
+  return (
+    <>
+      <span role="status" className="sr-only">
+        {t('common.loading')}
+      </span>
+      <div aria-hidden className="flex flex-col gap-4">
+        <span className="-mx-4 -mt-3 block h-[240px] animate-pulse bg-raised motion-reduce:animate-none" />
+        <span className={`${grey} h-7 w-3/4`} />
+        <span className={`${grey} h-4 w-2/3`} />
+        <span className={`${grey} h-4 w-5/6`} />
+        <span className="grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`${grey} h-12`} />
+          ))}
+        </span>
+        <span className={`${grey} h-5 w-1/3`} />
+        {[0, 1, 2].map((i) => (
+          <span key={i} className={`${grey} h-16`} />
+        ))}
+      </div>
+    </>
   )
 }

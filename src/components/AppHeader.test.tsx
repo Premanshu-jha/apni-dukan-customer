@@ -62,8 +62,8 @@ describe('AppHeader, the top bar of the tab screens', () => {
   })
 
   it.each([
-    ['no name yet', null, '◉'],
-    ['a blank name', '   ', '◉'],
+    ['no name yet', null, ''],
+    ['a blank name', '   ', ''],
     ['a very long name', 'Venkata Satyanarayana Murthy Garu Of Kondapur', 'V'],
     ['a name in Telugu', 'వెంకట', 'వ'],
     ['a name starting with an emoji', '😀 Riya', '😀'],
@@ -71,6 +71,8 @@ describe('AppHeader, the top bar of the tab screens', () => {
     useSession.setState({ status: 'signedIn', user: { id: 'u1', name } } as never)
     const { container } = at('/')
     expect(container.querySelector('header a[href="/profile"]')).toHaveTextContent(initial)
+    // No letter to show: the person's icon, never an empty circle
+    if (!initial) expect(container.querySelector('header a[href="/profile"] svg')).not.toBeNull()
   })
 
   it('an inner screen keeps its own bar with Help, and no top bar', () => {

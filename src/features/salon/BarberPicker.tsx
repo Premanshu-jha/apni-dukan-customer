@@ -6,6 +6,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
+import { personOf } from '../../lib/askedFor'
 import { firstLetter } from '../../lib/firstLetter'
 import { useTightScreen } from '../../lib/textSize'
 
@@ -57,6 +58,12 @@ export function BestAtLine({ bestAt }: { bestAt: BestAt[] }) {
   )
 }
 
+/** Under a name: the salon told us she is a woman, with her yes. Nothing under anybody else's, which says nothing. */
+export function WomanLine({ large = false }: { large?: boolean }) {
+  const t = useT()
+  return <span className={`font-semibold text-link ${large ? '' : 'text-[0.8125rem] leading-snug'}`}>{t('page.woman')}</span>
+}
+
 /** One of this booking's services first: what the customer is choosing him for. */
 function bookedFirst(bestAt: BestAt[], serviceIds: string[]): BestAt[] {
   return [...bestAt.filter((s) => serviceIds.includes(s.serviceId)), ...bestAt.filter((s) => !serviceIds.includes(s.serviceId))]
@@ -98,7 +105,7 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[112px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line'}`}
+      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[118px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-edge'}`}
     >
       <span className={`relative block ${wall ? 'h-[124px] w-full' : tight ? 'my-1.5 ml-1.5 h-14 w-14 shrink-0 overflow-hidden rounded-xl' : 'h-[88px] w-full'}`}>
         {picture}
@@ -116,7 +123,7 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
   )
 }
 
-/** Anyone: the salon's own faces behind the sign for people. */
+/** Anyone: the salon's own faces, clear, with the sign for people small in the corner; no faces to show: the sign alone, large. */
 function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: boolean }) {
   const faces = barbers.filter((b) => b.photoUrl).slice(0, 4)
   return (
@@ -128,31 +135,50 @@ function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: 
           ))}
         </span>
       )}
-      {faces.length >= 2 && <span className="absolute inset-0 bg-bg/40" />}
-      <span className="absolute inset-0 flex items-center justify-center">
-        <span className={`flex items-center justify-center rounded-full bg-bg/85 text-white ${tight ? 'h-7 w-7' : 'h-12 w-12'}`}>
-          <LineIcon name="people" size={tight ? 17 : 26} />
+      {faces.length >= 2 ? (
+        <span data-people className={`absolute flex items-center justify-center rounded-full ${tight ? 'bottom-1 left-1 h-5 w-5' : 'bottom-2 left-2 h-7 w-7'} border border-brand bg-brand-deep text-brand-deep-ink`}>
+          <LineIcon name="people" size={tight ? 13 : 17} />
         </span>
-      </span>
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className={`flex items-center justify-center rounded-full bg-bg/85 text-white ${tight ? 'h-7 w-7' : 'h-12 w-12'}`}>
+            <LineIcon name="people" size={tight ? 17 : 26} />
+          </span>
+        </span>
+      )}
     </span>
   )
 }
 
-/** One working barber, or only one who does all of these services: nothing to choose, so nothing is shown. */
-export const canChoose = (list: BarberChoice | undefined): boolean => list !== undefined && list.choose && list.barbers.length > 1
+/**
+ * One working barber, or only one who does all of these services: nothing to choose, so nothing is shown. Unless that one is a woman:
+ * whoever wants a woman must see that it is one.
+ */
+export const canChoose = (list: BarberChoice | undefined): boolean => list !== undefined && list.choose && (list.barbers.length > 1 || list.barbers.some((b) => b.woman))
+/** The one woman who does these services: she stands alone, already chosen; there is no "Anyone" beside her. */
+export const onlyWoman = (list: BarberChoice | undefined): Barber | null => (list?.barbers.length === 1 && canChoose(list) ? list.barbers[0] : null)
 
 /** The least the picker needs to know of who is chosen. */
 export interface Chosen {
   id: string
   name: string
+  /** The salon told us that she is a woman */
+  woman?: boolean
+  /** Which person the profile is */
+  person?: number
 }
 
 /**
  * "Who would you like?": Anyone (chosen until they tap someone) and the barbers who do all the chosen services. Not
  * shown at all when there is nobody to choose between. A list that can't be read never stops a booking: Anyone stays,
  * with the person already chosen beside it.
+ * @param women     they asked for women staff: women first, and "Anyone" says it may be a man
+ * @param undecided nobody is chosen, not even Anyone: they must say who themselves. With women asked for and a list that can't be
+ *                  read too: "Anyone" is then offered with what it may mean, never taken for them
  */
-export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
+export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false, undecided = false }: {
+  women?: boolean
+  undecided?: boolean
   list: ReturnType<typeof useSalonBarbers>
   serviceIds: string[]
   chosen: Chosen | null
@@ -175,16 +201,15 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
     if (left - 16 < box.scrollLeft) box.scrollLeft = left - 16
     else if (left + card.offsetWidth + 16 > box.scrollLeft + box.clientWidth) box.scrollLeft = left + card.offsetWidth + 16 - box.clientWidth
   }, [chosenId, shown])
-  const waiting = list.isPending && list.fetchStatus !== 'paused'
 
-  if (waiting) {
+  if (list.isPending) {
     // The row's own size, so the times don't jump down under the thumb when it arrives
     return (
       <div aria-hidden="true" className="flex flex-col gap-1.5">
         <span className="my-1 h-4 w-40 rounded bg-raised" />
         <span className="flex gap-2.5 overflow-hidden py-1">
           {[0, 1, 2].map((i) => (
-            <span key={i} className="h-[136px] w-[112px] shrink-0 animate-pulse rounded-2xl bg-surface motion-reduce:animate-none" />
+            <span key={i} className="h-[136px] w-[118px] shrink-0 animate-pulse rounded-2xl bg-surface motion-reduce:animate-none" />
           ))}
         </span>
       </div>
@@ -194,49 +219,69 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
   if (!list.data) {
     // Nobody does them all together (the times below say so), no such list (an older backend) or salon: no choice
     const couldCome = !isApiError(list.error) || list.error.status === 0 || list.error.status === 429 || list.error.status >= 500
-    if (!couldCome && !chosen) return null
+    if (!couldCome && !chosen && !(women && undecided)) return null
+    const limited = isApiError(list.error) && list.error.status === 429
+    const why = (couldCome || undecided) && (
+      <p role={women ? 'status' : undefined} className={`text-sm ${women ? '' : 'text-muted'}`}>
+        {women && `${t('barber.notRead')} `}
+        {limited ? salonReadMessage(list.error) : !women && t('barber.listFailed')}{' '}
+        <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
+          {t('common.retry')}
+        </button>
+      </p>
+    )
     return (
       <section aria-labelledby={title} className="flex flex-col gap-1.5">
         <h2 id={title} className="font-semibold">
           {t('barber.title')}
         </h2>
-        {chosen && (
+        {/* Asked for a woman: first why nobody is named, then what "Anyone" may mean */}
+        {women && why}
+        {(chosen || women) && (
           <div role="group" aria-labelledby={title} className="flex gap-2.5 py-1">
-            <ChoiceCard on={false} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)} />
-            <ChoiceCard on name={chosen.name} picture={<BarberPhoto name={chosen.name} url={null} className="h-full w-full" />} onClick={() => onChoose(chosen)} />
+            <ChoiceCard on={chosen === null && !undecided} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)}>
+              {women && <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span>}
+            </ChoiceCard>
+            {chosen && <ChoiceCard on name={chosen.name} picture={<BarberPhoto name={chosen.name} url={null} className="h-full w-full" />} onClick={() => onChoose(chosen)} />}
           </div>
         )}
-        {couldCome && (
-          <p className="text-sm text-muted">
-            {isApiError(list.error) && list.error.status === 429 ? salonReadMessage(list.error) : t('barber.listFailed')}{' '}
-            <button type="button" className="inline-flex min-h-11 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
-              {t('common.retry')}
-            </button>
-          </p>
-        )}
+        {!women && why}
       </section>
     )
   }
 
   const { barbers } = list.data
-  if (!canChoose(list.data)) return null
+  // Asked for a woman and none was told of: even one man alone is shown, never booked without a word
+  // Nor one who came in the place of somebody they chose
+  if (!canChoose(list.data) && !((women || undecided) && barbers.length > 0)) return null
+  const alone = barbers.length === 1
+  const first = women ? barbers.filter((b) => b.woman) : []
+  const others = women ? barbers.filter((b) => !b.woman) : barbers
 
   const anyone = (wall: boolean) => (
-    <ChoiceCard on={chosen === null} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
-      {wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
+    <ChoiceCard on={chosen === null && !undecided} wall={wall} tight={tight && !wall} name={t('barber.any')} picture={<AnyonePicture barbers={barbers} tight={tight && !wall} />} onClick={() => pick(null)}>
+      {first.length > 0 ? <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span> : wall && <span className="text-xs leading-snug text-muted">{t('barber.anySub')}</span>}
     </ChoiceCard>
   )
   const card = (b: Barber, wall: boolean) => {
     const best = bookedFirst(b.bestAt, serviceIds)
     return (
-      <ChoiceCard key={b.id} on={chosen?.id === b.id} wall={wall} tight={tight && !wall} name={b.name} picture={<BarberPhoto small={tight && !wall} name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+      <ChoiceCard key={b.id} on={chosen?.id === b.id || (alone && chosen === null && !undecided)} wall={wall} tight={tight && !wall} name={b.name} picture={<BarberPhoto small={tight && !wall} name={b.name} url={b.photoUrl} className="h-full w-full" />} onClick={() => pick(b)}>
+        {b.woman && <WomanLine />}
         {wall ? <BestAtLine bestAt={best} /> : <BestAtShort bestAt={best} />}
       </ChoiceCard>
     )
   }
+  const everyone = (wall: boolean) => (
+    <>
+      {first.map((b) => card(b, wall))}
+      {!alone && anyone(wall)}
+      {others.map((b) => card(b, wall))}
+    </>
+  )
   function pick(b: Barber | null) {
     setSeeAll(false)
-    onChoose(b ? { id: b.id, name: b.name } : null)
+    onChoose(b ? { id: b.id, name: b.name, ...(b.woman ? { woman: true } : {}), ...personOf(b) } : null)
   }
 
   return (
@@ -251,15 +296,13 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
           </button>
         )}
       </div>
-      <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1">
-        {anyone(false)}
-        {barbers.map((b) => card(b, false))}
+      <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
+        {everyone(false)}
       </div>
       <Sheet open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('barber.title')} className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">
-            {anyone(true)}
-            {barbers.map((b) => card(b, true))}
+            {everyone(true)}
           </div>
           <Button variant="secondary" onClick={() => setSeeAll(false)}>
             {t('common.close')}

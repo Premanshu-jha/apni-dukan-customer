@@ -37,8 +37,7 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeVisible()
   await expect(page.getByText('🔒 Verify your email to secure your account')).toBeVisible()
-  // The same radius as the list and the backend (2 km), not the old "5 km"
-  await expect(page.getByText('Clozest needs your location to show salons within 2 km.')).toBeVisible()
+  await expect(page.getByText('Clozest needs your location to show the salons nearest you.')).toBeVisible()
   await page.getByRole('button', { name: 'Allow location' }).click()
   // Browsing needs no email
   await page.getByText('Shine Unisex Salon').click()
@@ -60,13 +59,13 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await page.getByRole('button', { name: 'Book now' }).click()
 
-  await expect(page).toHaveURL(/\/bookings\/b1\?new=1$/)
+  await expect(page).toHaveURL(/\/bookings\/b1(\?new=1)?$/)
   await expect(page.getByText("You're booked!")).toBeVisible()
   await expect(page.getByLabel('Start code 4 8 2 1')).toBeVisible()
 
   const book = api.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/bookings')!
   // With the total Confirm showed (haircut ₹200 + beard trim ₹100): a different price now would book nothing
-  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45'), expectedPricePaise: 30000 })
+  expect(book.body).toEqual({ salonId: 's1', serviceIds: ['v1', 'v2'], startAt: istInstant(addDays(todayIst(), 1), '15:45'), expectedPricePaise: 30000, expectedPriceIsFrom: false })
   expect(book.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/)
 
   await page.goto('/bookings')

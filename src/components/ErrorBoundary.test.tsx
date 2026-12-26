@@ -30,18 +30,17 @@ describe('ErrorBoundary', () => {
     expect(assign).toHaveBeenCalledWith('/')
   })
 
-  it('offers a person if starting again ends here again: Call us and WhatsApp us, plain links outside any router', () => {
+  it('offers a person if starting again ends here again: our number and email as text, nothing to tap that could fail', () => {
     render(
       <ErrorBoundary>
         <Broken />
       </ErrorBoundary>,
     )
     expect(screen.getByText('Still stuck? Talk to us:')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Call us' })).toHaveAttribute('href', 'tel:+916301647629')
-    const whatsApp = screen.getByRole('link', { name: 'WhatsApp us' })
-    expect(decodeURIComponent(whatsApp.getAttribute('href')!)).toBe('https://wa.me/916301647629?text=Hi Clozest, I need help with: Something went wrong on this screen')
-    // On the website a new tab keeps the app open
-    expect(whatsApp).toHaveAttribute('target', '_blank')
+    expect(screen.getByText('+91 63016 47629')).toBeInTheDocument()
+    expect(screen.getByText('10 AM to 7 PM')).toBeInTheDocument()
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(screen.getByText('Clozest')).toBeInTheDocument()
   })
 
   it('around each screen: the bottom bar stays, and opening another screen clears it', async () => {

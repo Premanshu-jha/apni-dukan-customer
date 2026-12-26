@@ -1,8 +1,11 @@
+import './clock'   // the fixed clock first, before anything here reads the time
 import { ChatMock, type ChatReply } from './chatMock'
-import { FeaturedMock } from './featuredMock'
+import { CityListMock } from './cityListMock'
 import { CardsMock } from './cardsMock'
+import { FakeMap } from './fakeMap'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
+import { WayMock } from './wayMock'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
 
@@ -217,7 +220,7 @@ function card(over: Record<string, unknown>) {
 }
 
 /**
- * The backend's salon search (GET /salons?q=, SalonSearch and ShopDirectoryService), for the fake list: q trimmed
+ * The backend's salon search (q of GET /salons/list, SalonSearch and ShopDirectoryService), for the fake list: q trimmed
  * with runs of spaces made one, 2 to 60 characters (else 400 VALIDATION_FAILED on q), blank for all. A salon
  * matches when its name, or one of its services a working barber does (`searchServices`; else the card's
  * topServices), contains the text in any case, or shows a picture the text starts a word of, or (the text letters and
@@ -253,13 +256,19 @@ export function similarity(a: string, b: string): number {
   return all === 0 ? 0 : [...x].filter((g) => y.has(g)).length / all
 }
 
+/** SalonSearch.icons: the pictures these words name. */
+export function searchIcons(q: string): string[] {
+  const text = q.toLowerCase()
+  return Object.entries(SEARCH_ICON_WORDS)
+    .filter(([, words]) => words.some((w) => w.startsWith(text) || w.includes(` ${text}`) || w.includes(`-${text}`)))
+    .map(([icon]) => icon)
+}
+
 /** Whether a salon card matches q as the backend reads it (q already checked: 2 to 60 characters, tidied). */
 export function salonMatches(salon: Record<string, any>, q: string): boolean {
   const text = q.toLowerCase()
   const typos = [...q].length >= 4 && /^[\p{L}\p{M} ]+$/u.test(q)
-  const icons = Object.entries(SEARCH_ICON_WORDS)
-    .filter(([, words]) => words.some((w) => w.startsWith(text) || w.includes(` ${text}`) || w.includes(`-${text}`)))
-    .map(([icon]) => icon)
+  const icons = searchIcons(q)
   const like = (name: string) => name.toLowerCase().includes(text)
   // Word by word (one common word shared is never enough: "haircut" doesn't find "Raju Hair Salon")
   const near = (name: string) => {
@@ -292,6 +301,10 @@ export interface MockBarber {
   does?: string[]
   /** "Best at", service ids (at most 3) */
   bestAt?: string[]
+  /** The owner told us she is a woman, with her yes */
+  woman?: boolean
+  /** Which person this profile is; from 1, up when the salon says it is somebody else (newPerson) */
+  person?: number
   /** Switched off, or he left: never offered */
   off?: boolean
   /** India dates he has no free time on at all */
@@ -472,12 +485,22 @@ export class MockApi {
   inbox: { id: string; type: string; title: string; body: string; url: string | null; sentAt: string; read: boolean; card?: unknown }[] = []
   /** Start times (ISO) that answer 409 SLOT_TAKEN once. */
   takenOnce = new Set<string>()
+  /** The phone has no internet (context.setOffline). */
+  private offline = false
+  /** Changes whose answer is lost on the way back: done here, never heard of there ("POST /api/v1/bookings"). */
+  loseAnswers: RegExp | null = null
+  private losesAnswer(route: Route): Route {
+    const asked = `${route.request().method()} ${new URL(route.request().url()).pathname}`
+    if (!this.loseAnswers?.test(asked)) return route
+    return new Proxy(route, { get: (r, k) => (k === 'fulfill' ? () => r.abort('connectionreset') : typeof r[k as keyof Route] === 'function' ? (r[k as keyof Route] as () => unknown).bind(r) : r[k as keyof Route]) })
+  }
+  /** Which booking each Idempotency-Key made. */
+  private bookedWith = new Map<string, { id: string; same: string }>()
   /** More free times ("HH:mm" on an India date), e.g. one starting within the hour. */
   extraTimes: { date: string; time: string }[] = []
   /** Start times (ISO) no longer offered. */
   gone = new Set<string>()
-  /** Approved salons within 2 km, nearest first (BookingService.salonsNear). */
-  /** GET /salons: SalonSummary records (the card fields optional here: a test's own list may leave them out). */
+  /** Every live salon, for the city's list (cityListMock.ts) and the saved ones: what a test's own list leaves out is empty. */
   salons: Array<Record<string, any>> = [
     card({
       id: 's1', name: SALON.name, area: SALON.area, city: SALON.city, distanceKm: 0.8, photoUrl: null, distanceMetres: 812.4,
@@ -489,12 +512,8 @@ export class MockApi {
     }),
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
-  /**
-   * The customer's city for a name search (GET /salons/city: `{name}`, null when none is known), and the salons of it
-   * beyond 2 km, found by their NAME only: after the near ones, each with `farInCity` (BookingService.salonsNear).
-   */
-  cityName: string | null = null
-  farSalons: Array<Record<string, any>> = []
+  /** GET /salons/list and its count: the city, the limits, what fails */
+  city = new CityListMock(() => this.salons, salonMatches, (q) => searchIcons(q).length > 0)
   /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
   googleOn = true
   googleNonce: string | null = null
@@ -506,27 +525,8 @@ export class MockApi {
   googlePhoneCodeRequired = false
   googleTaken: string[] = []
   googleClientId = 'e2e-client.apps.googleusercontent.com'
-  /** How many times GET /salons/city and /salons/count were asked. */
-  cityAsked = 0
-  countAsked: string[] = []
   /** s1's closed days (holidays) in its booking window, yyyy-MM-dd */
   closedDates: string[] = []
-  /**
-   * The salons a list or a count gives: the near ones (name or service matches q), then, for a name only, the rest of
-   * the city, nearest first; the kinds and levels asked for (a salon without one is left out while a filter is on).
-   * A string: the filter value the backend refuses.
-   */
-  listFor(q: string, url: URL): Array<Record<string, any>> | string {
-    const kinds = url.searchParams.getAll('category')
-    const levels = url.searchParams.getAll('level')
-    if (kinds.some((k) => !['MENS_SALON', 'BEAUTY_PARLOUR', 'UNISEX_SALON', 'SPA_WELLNESS', 'OTHER'].includes(k))) return 'unknown category'
-    if (levels.some((l) => !['NEIGHBOURHOOD', 'PREMIUM', 'CITY_BRAND', 'BIG_BRAND'].includes(l))) return 'unknown level'
-    const near: Array<Record<string, any>> = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
-    const far: Array<Record<string, any>> = q === '' || !this.cityName ? [] : this.farSalons.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())).map((s) => ({ ...s, farInCity: this.cityName }))
-    return [...near, ...far]
-      .filter((s) => (kinds.length === 0 || kinds.includes(s.category)) && (levels.length === 0 || levels.includes(s.level)))
-      .sort((a, b) => a.distanceMetres - b.distanceMetres)
-  }
   /** BookingService.salon: its subscription lapsed (no new online bookings; POST /bookings answers SALON_NOT_BOOKABLE). */
   notTakingBookings = false
   /** The salon this customer works in (owner, helper or barber), if any: its visits can't be rated (OWN_SALON). */
@@ -575,8 +575,6 @@ export class MockApi {
   visitedS1 = false
   /** Salon cards sent to this customer (cardsMock.ts) */
   cards = new CardsMock()
-  /** Ads of salons nearby (featuredMock.ts) */
-  featured = new FeaturedMock()
   mutedS1 = false
   /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
   walkInS1 = false
@@ -624,34 +622,67 @@ export class MockApi {
   profileIncompleteOnce = false
   /** Move targets (ISO) that answer SLOT_TAKEN once. */
   moveTakenOnce = new Set<string>()
-  /** How many next-page requests fail (the earlier pages must stay on screen). */
-  failSalonPages = 0
   /** The salon's name on its page (a long one, to check the title bar on a small phone). */
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
   salonPhoto: string | null = null
-  /** The salon's number, while its card shows it */
+  /** The number its owner chose for customers (PublicNumberRule), 10 digits or 11 with a 0; null: none */
   salonPhone: string | null = null
-  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order), kind, level and brand of s1 */
+  /** "Your salon's page" of s1, as customers get it: empty, as for every salon whose owner told nothing */
+  says: { readyLine: string | null; ownWords: string | null } | null = null
+  /** Service ids, in the owner's order; those that can't be booked are left out */
+  knownFor: string[] = []
+  /** The ticks, without WOMEN_STAFF (that comes from the barbers' `woman`) */
+  goodToKnow: string[] = []
+  landmark: string | null = null
+  workPhotos: Array<{ id: string; url: string; smallUrl: string | null; serviceName: string | null }> = []
+  /** BookingService.facesLeft: false past 200 salons a day: nobody's name and face */
+  facesLeft = true
+  /** WorkPhotoReports: what this person said of which photo, how many reports a day, and whether our team looks before hiding for them */
+  photoReports = new Map<string, string>()
+  photoReportsLeft = 10
+  falseReportBefore = false
+  /** What they answered to "Did you pay more?" (price_answers), by booking */
+  priceAnswers = new Map<string, string>()
+  /** BookingResponses.BarberCard: somebody of the staff as customers see them. `date`: also whether they are free that day */
+  private person(b: MockBarber, date: string | null) {
+    return {
+      id: b.id, name: b.name, photoUrl: b.photoUrl,
+      bestAt: SERVICES.filter((s) => b.bestAt?.includes(s.id)).map((s) => ({ serviceId: s.id, name: s.name })),
+      freeThatDay: date === null ? null : !this.noTimesOn.has(date) && TIMES.some((t) => this.barberFree(b, date, t, istInstant(date, t))),
+      woman: b.woman === true,
+      ...(this.personKnown ? { person: b.person ?? 1 } : {}),
+    }
+  }
+  /** SalonDetails' part of the salon's own page, field by field */
+  private profile() {
+    const staff = this.barbers.filter((b) => !b.off)
+    const order = ['WOMEN_STAFF', 'WOMEN_ONLY', 'WOMEN_ROOM', 'AC', 'PARKING', 'CHILDREN', 'NO_STEPS']
+    return {
+      phone: this.salonPhone, publicPhone: this.salonPhone, says: this.says,
+      knownFor: this.knownFor.flatMap((id) => SERVICES.filter((s) => s.id === id)).map((s) => ({ serviceId: s.id, name: s.name, icon: s.icon ?? null })),
+      goodToKnow: order.filter((g) => (g === 'WOMEN_STAFF' ? staff.some((b) => b.woman) : this.goodToKnow.includes(g))),
+      landmark: this.landmark,
+      people: this.facesLeft ? staff.map((b) => this.person(b, null)) : [],
+      workPhotos: this.workPhotos,
+      photoSmallUrl: this.salonPhotoSmall, insidePhotoSmallUrls: this.insidePhotos.map((_, i) => this.insidePhotosSmall[i] ?? null),
+      // As on its card in the list; null while it takes no online bookings
+      load: this.notTakingBookings || this.salonPausedUntil ? null : ((this.salons.find((x) => x.id === 's1')?.load as object | undefined) ?? null),
+    }
+  }
+  /** BookingService.asked: a booking of theirs, completed, still open for a rating, at one price; else null */
+  private priceQuestion(b: Record<string, unknown>) {
+    const asks = b.bookingNo !== null && b.status === 'COMPLETED' && b.rateUntil !== null && !b.priceIsFrom && (b.totalPricePaise as number) > 0
+    return asks ? { pricePaise: b.totalPricePaise as number, answer: this.priceAnswers.get(b.id as string) ?? null } : null
+  }
+  /** The small copies (640 px wide) of the front photo and of the inside ones; none: null in the answer */
+  salonPhotoSmall: string | null = null
+  insidePhotosSmall: (string | null)[] = []
+  /** GET /salons/{id}: the inside photos (approved ones only, in the owner's order, the first 3), kind, level and brand of s1 */
   insidePhotos: string[] = []
   salonCategory: string | null = 'UNISEX_SALON'
   salonLevel: string | null = 'NEIGHBOURHOOD'
   salonBrand: { name: string; branchName: string | null; branches: number } | null = null
-  /** Each q the salon list was asked with, in order (tidied, as the backend reads it). */
-  salonSearches: string[] = []
-  /** How many searches (requests with a q) fail with a 500. */
-  failSalonSearches = 0
-  /**
-   * Searches (GET /salons with q, every page) one person may make in a minute; past it, 429 TOO_MANY_REQUESTS with
-   * Retry-After until the minute is over, the same error as the salon pages' limit. Without q: no limit.
-   */
-  searchesPerMinute = 30
-  /** The searches counted in the current minute (when each was made). */
-  searchTimes: number[] = []
-  /** The next this many searches answer 429 at once, with this Retry-After (a test needn't wait a whole minute). */
-  limitSearches = { times: 0, retryAfter: 2 }
-  /** Searches answered 429 (the limit), in order. */
-  limitedSearches: string[] = []
   /** Royal Cuts (s2) left the app: its page answers 404. */
   s2Gone = false
   /** The salon was suspended: its pages answer 404 SALON_NOT_FOUND. */
@@ -665,6 +696,9 @@ export class MockApi {
    * past it, 429 TOO_MANY_REQUESTS with Retry-After until the minute is over.
    */
   readsPerMinute = 60
+  /** Different salons whose page one person may open in a day (app.salon.pages-per-day); past it 429. */
+  salonsPerDay = 200
+  salonsOpened = new Set<string>()
   /** The salon reads counted in the current minute, and when that minute started. */
   salonReads: number[] = []
   /** Makes "sign out everywhere" fail on the backend. */
@@ -700,14 +734,78 @@ export class MockApi {
   reassign(id: string, barberId: string) {
     const b = this.booking(id)!
     const to = this.barbers.find((x) => x.id === barberId)!
-    const asked = b.requestedBarber as { id: string; name: string } | null
-    const changed = asked !== null && asked.id !== to.id
+    const asked = b.requestedBarber as { id: string; name: string; person?: number } | null
+    const changed = asked !== null && !this.isAsked(b, to)
     Object.assign(b, {
-      barber: { id: to.id, name: to.name, photoUrl: to.photoUrl },
+      barber: this.shown(to),
       barberChanged: changed,
       lateCancelFrom: changed ? b.startsAt : b.lateCancelFrom,
     })
+    // She chose a woman and it goes to somebody else: only with the salon's word that she agreed (piece 3b)
+    const onSalonsWord = this.womenKnown && changed && b.choseWoman === true && to.woman !== true
+    if (this.womenKnown) b.salonSaysYes = onSalonsWord
+    if (onSalonsWord) {
+      this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_YOUR_BARBER_CHANGED', title: 'Someone else will serve you', body: `${SALON.name} says you agreed that ${to.name} will serve you. Not right? Cancel free, or tell us in a chat.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
+      return
+    }
     this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: changed ? 'BOOKING_YOUR_BARBER_CHANGED' : 'BOOKING_BARBER_CHANGED', title: 'Your barber changed', body: changed ? `You asked for ${asked.name} at ${SALON.name}. Your booking is now with ${to.name}. You can keep it, move it or cancel it.` : `Now with ${to.name}.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
+  }
+  /** A backend that numbers who a profile is (`person`, 409 PERSON_CHANGED); false: the one before it. */
+  personKnown = true
+  /**
+   * Somebody else on the same profile (PATCH /salon/staff/{id} with another name; `samePerson: false`, or left out by an older partner app
+   * for a profile chosen as a woman): its number goes up and "Woman" ends. Everybody who asked for the one before and has a booking there
+   * is told. What they chose keeps the name and the number they chose. One id, two names.
+   */
+  newPerson(barberId: string, name: string, samePerson?: false) {
+    const him = this.barbers.find((x) => x.id === barberId)!
+    const before = { ...him }
+    // The old face and "Best at" go only when it was really said to be somebody else (left out, as older apps do: they stay)
+    Object.assign(him, { name, woman: false, person: (him.person ?? 1) + 1, ...(samePerson === false ? { photoUrl: null, bestAt: [] } : {}) })
+    for (const b of this.bookings) {
+      if (b.status !== 'CONFIRMED' || (b.barber as { id: string } | null)?.id !== barberId) continue
+      b.barber = this.shown(him)
+      if (!b.requestedBarber || (b.requestedBarber as { id: string }).id !== before.id) continue
+      Object.assign(b, { barberChanged: true, salonSaysYes: false, lateCancelFrom: b.startsAt })
+      this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_YOUR_BARBER_CHANGED', title: 'Your barber changed', body: `You asked for ${(b.requestedBarber as { name: string }).name} at ${SALON.name}. Your booking is now with ${name}. You can keep it, move it or cancel it.`, url: `/bookings/${b.id as string}`, sentAt: new Date().toISOString(), read: false })
+    }
+  }
+  /** Whether this is the very person asked for: the profile and its number. */
+  private isAsked(b: Record<string, unknown>, x: MockBarber): boolean {
+    const asked = b.requestedBarber as { id: string; person?: number } | null
+    return asked !== null && asked.id === x.id && (asked.person ?? 1) === (x.person ?? 1)
+  }
+  /** 409 PERSON_CHANGED: the number sent isn't who is there now. */
+  private otherPerson(id: unknown, person: unknown) {
+    const x = this.barbers.find((y) => y.id === id)
+    return this.personKnown && person !== undefined && x && person !== (x.person ?? 1)
+      ? { staffId: x.id, person: x.person ?? 1, name: x.name } : null
+  }
+  /** `womanNotTold` on every booking of an answer, worked out at each reading (missing from the backend before piece 3b). */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private notTold(json: any): any {
+    if (Array.isArray(json)) return json.map((x) => this.notTold(x))
+    if (json === null || typeof json !== 'object') return json
+    if ('bookingNo' in json && 'heldUntil' in json) return { ...json, ...this.numbered(json), ...(this.womenKnown ? { womanNotTold: json.choseWoman === true && json.barberChanged === true && !this.barbers.some((x) => x.id === json.barber?.id && x.woman) } : {}) }
+    return 'booking' in json && 'countedAsLate' in json ? { ...json, booking: this.notTold(json.booking) } : json
+  }
+  /** `barber.person` and `requestedBarber.person` on every booking of an answer; a test's own booking without a number is the first person. */
+  private numbered(json: Record<string, unknown>) {
+    if (!this.personKnown) return {}
+    const one = (x: unknown) => (x ? { person: 1, ...(x as object) } : x)
+    return { barber: one(json.barber), requestedBarber: one(json.requestedBarber) }
+  }
+  /** A new person on the profile of the one she chose, and not kept. */
+  private newOnHers = (b: Record<string, unknown>) =>
+    b.barberChanged === true && b.requestedBarber !== null && (b.barber as { id: string } | null)?.id === (b.requestedBarber as { id: string }).id
+  /** A backend with `choseWoman`, `salonSaysYes` and `anyone` (piece 3b); false: the one before it. */
+  womenKnown = true
+  private shown = (b: MockBarber) => ({ id: b.id, name: b.name, photoUrl: b.photoUrl, ...(this.personKnown ? { person: b.person ?? 1 } : {}) })
+  /** Who a booking for which she chose a woman may be moved to when nobody is named; null: anybody. */
+  private forHer(b: Record<string, unknown>, anyone: boolean, ids: string[]): MockBarber[] | null {
+    if (!b.choseWoman || anyone) return null
+    const withNow = this.newOnHers(b) ? undefined : (b.barber as { id: string } | null)?.id
+    return this.able(ids).filter((x) => x.woman || x.id === withNow || this.isAsked(b, x))
   }
   /** The working barbers who do all of these services. */
   private able(ids: string[]): MockBarber[] {
@@ -815,13 +913,26 @@ export class MockApi {
   walkInVisits: Array<Record<string, any>> = []
   walkInsOfOthers = new Set<string>()
 
+  /** Directions and "I can't find the salon" */
+  way = new WayMock()
+  /** Google's map, never the real one */
+  map = new FakeMap()
+
   async attach(context: BrowserContext) {
+    await this.map.attach(context)
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
     await context.route('https://accounts.google.com/**', (route) => route.abort())
+    const setOffline = context.setOffline.bind(context)
+    context.setOffline = async (offline) => {
+      this.offline = offline
+      await setOffline(offline)
+    }
     await context.route(`${API}/**`, async (route) => {
+      // Playwright answers a routed request also while the browser is offline: here nothing leaves the phone then, as in life
+      if (this.offline) return route.abort('internetdisconnected')
       try {
-        await this.handle(route)
+        await this.handle(this.losesAnswer(route))
       } catch (e) {
         console.error('mock api failed on', route.request().method(), route.request().url(), e)
         await route.fulfill({ status: 500, body: JSON.stringify({ code: 'MOCK_FAILED', message: String(e) }) })
@@ -849,7 +960,7 @@ export class MockApi {
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
-      const text = json === undefined ? '' : JSON.stringify(json)
+      const text = json === undefined ? '' : JSON.stringify(this.notTold(this.way.into(json)))
       // Every successful GET carries an ETag (the bell's and the inbox's first page the backend's own "n1-…"); sent
       // back unchanged as If-None-Match, the answer is 304 with no body
       const etag = method === 'GET' && status >= 200 && status < 300 ? (ownTag ?? etagOf(text)) : null
@@ -1187,71 +1298,8 @@ export class MockApi {
     if (p === '/auth/logout-all') return this.failLogoutAll ? fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.") : ok(204)
     if (p === '/push/public-key') return ok(200, { publicKey: null })
 
-    if (p === '/salons') {
-      // With ads on, the list answers a moment after them (an ad that comes later than the list waits for next time)
-      if (this.featured.ads.length) await new Promise((done) => setTimeout(done, 150))
-      const lat = Number(url.searchParams.get('lat'))
-      if (lat < 6 || lat > 37.6) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { lat: 'the point must be in India' })
-      // Keyset pages of 30 after (distance, id), as the backend does
-      const afterDistance = url.searchParams.get('afterDistance')
-      const afterId = url.searchParams.get('afterId')
-      if ((afterDistance === null) !== (afterId === null)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { afterId: 'send afterDistance and afterId together' })
-      if (afterDistance !== null && !Number.isFinite(Number(afterDistance))) return fail(400, 'BAD_REQUEST', 'The request is not valid')
-      if (afterId !== null && this.failSalonPages > 0) {
-        this.failSalonPages -= 1
-        return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
-      }
-      // BookingController/SalonSearch: q trimmed, 2 to 60 characters, blank for all; then the same pages of the matches
-      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
-      if (q !== '' && ([...q].length < 2 || [...q].length > 60)) {
-        return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { q: [...q].length < 2 ? 'type at least 2 letters' : 'at most 60 letters' })
-      }
-      // SalonSearch's per-person limit, counted on every request with q (before the search runs)
-      if (q !== '') {
-        const now = Date.now()
-        this.searchTimes = this.searchTimes.filter((t) => now - t < 60_000)
-        const forced = this.limitSearches.times > 0
-        if (forced || this.searchTimes.length >= this.searchesPerMinute) {
-          if (forced) this.limitSearches.times -= 1
-          const wait = forced ? this.limitSearches.retryAfter : Math.max(1, Math.ceil((this.searchTimes[0] + 60_000 - now) / 1000))
-          this.limitedSearches.push(q)
-          return ok(
-            429,
-            { code: 'TOO_MANY_REQUESTS', message: 'Too many searches at once. Wait a few seconds and try again.', details: {} },
-            { 'Retry-After': String(wait) },
-          )
-        }
-        this.searchTimes.push(now)
-      }
-      if (q !== '') this.salonSearches.push(q)
-      if (q !== '' && this.failSalonSearches > 0) {
-        this.failSalonSearches -= 1
-        return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
-      }
-      const found = this.listFor(q, url)
-      if (typeof found === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: found })
-      const rest = afterId === null ? found : found.filter((s) =>
-        s.distanceMetres > Number(afterDistance) || (s.distanceMetres === Number(afterDistance) && s.id > afterId))
-      // searchServices is the fake's own (the backend's services table), never part of a card
-      return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
-    }
-    // GET /salons/count (BookingController.count): the same salons as the list, up to 500; counted with the salon reads
-    if (p === '/salons/count' && method === 'GET') {
-      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
-      const now = Date.now()
-      this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
-      if (this.salonReads.length >= this.readsPerMinute) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once. Wait a few seconds and try again.', details: {} }, { 'Retry-After': '5' })
-      this.salonReads.push(now)
-      this.countAsked.push(url.search)
-      const list = this.listFor(q, url)
-      if (typeof list === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: list })
-      return ok(200, { count: Math.min(500, list.length), more: list.length > 500 })
-    }
-    // GET /salons/city (BookingController.city): the name of the city a name is searched in from this point, or null
-    if (p === '/salons/city' && method === 'GET') {
-      this.cityAsked++
-      return ok(200, { name: this.cityName })
-    }
+    const city = this.city.handle(method, p, url)
+    if (city) return ok(city.status, city.json, city.headers)
     // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
     // before it counts as a salon read
     const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
@@ -1282,10 +1330,16 @@ export class MockApi {
       const id = this.shopCodes[byCode[1]]
       return id ? ok(200, { id }) : fail(404, 'SALON_NOT_FOUND', 'No such salon.')
     }
+    // OwnerNumbers.requirePageLeft: so many different salons a day; the same one again is free
+    const opened = method === 'GET' && /^\/salons\/([^/]+)$/.exec(p)?.[1]
+    if (opened && !this.salonsOpened.has(opened)) {
+      if (this.salonsOpened.size >= this.salonsPerDay) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
+      this.salonsOpened.add(opened)
+    }
     // Royal Cuts (s2), the second salon a customer may have been to: its page, unless it left the app (as BookingService)
     if (p === '/salons/s2' && method === 'GET') {
       if (this.s2Gone) return fail(404, 'SALON_NOT_FOUND', 'No such salon.')
-      return ok(200, { ...SALON, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
+      return ok(200, { ...SALON, phone: null, publicPhone: null, priceGroup: null, says: null, knownFor: [], goodToKnow: [], landmark: null, people: [], workPhotos: [], photoSmallUrl: null, insidePhotoSmallUrls: [], load: null, id: 's2', name: 'Royal Cuts', offers: [], offerMessages: null, maxDaysAhead: 7, closedDates: [], licensedUntil: null, notTakingBookings: false })
     }
     const part = this.saving.handle(method, url, body, (id) => (id === 's1' && this.visitedS1 ? !this.mutedS1 && !this.saving.isStopped(id) : null))
     if (part) return ok(part.status, part.json)
@@ -1296,7 +1350,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...this.profile(), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1306,21 +1360,38 @@ export class MockApi {
         return this.beforePartA ? { ...s, offerPricePaise } : { ...s, offerPricePaise, offerPrice: best ? this.rowFor(s, best) : null }
       }))
     }
-    // BookingService.barbers: the working ones who do all the chosen services; choose: at least two work here
+    // WorkPhotoController: "Something wrong with this photo" (WorkPhotoReports.report, in its order)
+    const report = p.match(/^\/salons\/s1\/work-photos\/([^/]+)\/reports$/)
+    if (report && method === 'POST') {
+      const unknown = Object.keys(body ?? {}).find((k) => k !== 'reason')
+      if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      // PhotoReport's order: the most urgent first
+      const reasons = ['NUDITY_OR_FAKE', 'UNDER_18', 'ME', 'NOT_THEIRS', 'OTHER']
+      if (!reasons.includes(body?.reason)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { reason: 'must not be null' })
+      if (this.photoReportsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'You told us about many photos today. Tell us more in a chat.', details: {} }, { 'Retry-After': '3600' })
+      this.photoReportsLeft -= 1
+      const id = report[1]
+      const on = this.workPhotos.some((x) => x.id === id)
+      const before = this.photoReports.get(id)
+      if (before && reasons.indexOf(before) <= reasons.indexOf(body.reason)) return ok(200, { hidden: !on, already: true })
+      if (!on) return fail(404, 'PHOTO_NOT_FOUND', "This photo isn't there any more.")
+      const hides = body.reason === 'NUDITY_OR_FAKE' || (['UNDER_18', 'ME'].includes(body.reason) && !this.falseReportBefore)
+      this.photoReports.set(id, body.reason)
+      if (hides) this.workPhotos = this.workPhotos.filter((x) => x.id !== id)
+      return ok(200, { hidden: hides, already: before !== undefined })
+    }
+    // BookingService.barbers: the working ones who do all the chosen services; choose: at least two work here, or one who does them
+    // is a woman. With `date`: who is free that day
     if (p === '/salons/s1/barbers') {
-      if (this.barberListsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Book with any barber, or try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
+      if (this.barberListsLeft <= 0) return ok(429, { code: 'TOO_MANY_REQUESTS', message: "You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow.", details: {} }, { 'Retry-After': '3600' })
       this.barberListsLeft -= 1
       const ids = url.searchParams.getAll('services').flatMap((s) => s.split(','))
       if (ids.length === 0 || ids.some((s) => !SERVICES.some((x) => x.id === s))) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { services: 'choose 1 to 10 services' })
       const able = this.able(ids)
       if (this.noBarberForAll || able.length === 0) return fail(409, 'NO_BARBER_FOR_SERVICES', 'No barber here does all of these services together. Try booking them separately.')
       return ok(200, {
-        choose: this.barbers.filter((b) => !b.off).length > 1,
-        barbers: able.map((b) => ({
-          id: b.id, name: b.name, photoUrl: b.photoUrl,
-          bestAt: SERVICES.filter((s) => b.bestAt?.includes(s.id)).map((s) => ({ serviceId: s.id, name: s.name })),
-          freeThatDay: null,
-        })),
+        choose: this.barbers.filter((b) => !b.off).length > 1 || able.some((b) => b.woman),
+        barbers: able.map((b) => this.person(b, url.searchParams.get('date'))),
       })
     }
     if (p === '/salons/s1/availability') {
@@ -1336,13 +1407,20 @@ export class MockApi {
       const movingId = url.searchParams.get('moving')
       const moving = movingId === null ? null : this.booking(movingId)
       if (movingId !== null && !moving) return fail(404, 'NOT_FOUND', 'No such booking.')
-      if (moving && (moving.status !== 'CONFIRMED' || Date.parse(moving.startsAt as string) <= Date.now())) {
+      // Nobody answered "I can't find the salon": once, until the kept time ends, and only to a later time
+      const onlyLater = moving && this.way.canMoveLater(moving) && Date.parse(moving.startsAt as string) - Date.now() < LATE_CANCEL_MS ? (moving.startsAt as string) : null
+      if (moving && !onlyLater && (moving.status !== 'CONFIRMED' || Date.parse(moving.startsAt as string) <= Date.now())) {
         return fail(409, 'WRONG_STATUS', "This booking can't be changed any more.")
       }
       // With staffId: only his free times, and the days coloured for him
       const staffId = url.searchParams.get('staffId')
+      // BookingService.availability: nothing to offer while it takes no new bookings (a move may)
+      if (this.notTakingBookings && !moving) return fail(409, 'SALON_NOT_BOOKABLE', "This salon isn't taking online bookings right now. Try again later.")
       const him = staffId === null ? null : this.able(ids).find((b) => b.id === staffId)
       if (staffId !== null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
+      const hers = moving && staffId === null ? this.forHer(moving, url.searchParams.get('anyone') === 'true', ids) : null
+      // BookingService.mayServe: nobody of those who may serve her does these services
+      if (hers?.length === 0) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
       const minutes = moving
         ? Math.round((Date.parse(moving.endsAt as string) - Date.parse(moving.startsAt as string)) / 60_000)
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
@@ -1358,7 +1436,7 @@ export class MockApi {
       const rewardPrices = new Map<string, object>()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
-        .filter((s) => !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
+        .filter((s) => (!onlyLater || Date.parse(s.startAt) > Date.parse(onlyLater)) && !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)) && (him || !hers || hers.some((x) => this.barberFree(x, date, s.time, s.startAt, movingId ?? undefined))))
         .map((s) => {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
@@ -1394,8 +1472,16 @@ export class MockApi {
 
     if (p === '/bookings' && method === 'POST') {
       // BookingRequests.Book; the backend refuses any other field
-      const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'staffId'].includes(k))
+      const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'expectedPriceIsFrom', 'staffId', ...(this.personKnown ? ['person'] : [])].includes(k))
       if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+      // BookingService.book: the same key again is the same booking (200, nothing made); for another salon, services, time or barber, 409
+      const key = req.headers()['idempotency-key'] ?? null
+      const same = JSON.stringify([body.salonId, [...body.serviceIds].sort(), body.startAt, body.staffId ?? null])
+      const before = key ? this.bookedWith.get(key) : undefined
+      if (before) {
+        if (before.same !== same) return fail(409, 'IDEMPOTENCY_KEY_REUSED', 'This booking attempt was already used for something else. Start again.')
+        return ok(200, this.booking(before.id))
+      }
       if (this.bookError) {
         const e = this.bookError
         this.bookError = null
@@ -1415,16 +1501,19 @@ export class MockApi {
       // BookingService.book: at most 2 bookings not started yet (CONFIRMED and not over; one in the chair doesn't count)
       const active = this.bookings.filter((b) => b.status === 'CONFIRMED' && Date.parse(b.endsAt as string) > Date.now()).length
       if (active >= 2) return fail(409, 'TOO_MANY_BOOKINGS', 'You already have 2 upcoming bookings. Cancel one to book another.')
-      // BookingService.book (N3): the total the app showed, checked against the price now (offers and the reward as
-      // they stand), before a barber is taken; nothing booked when it differs. Left out: booked at the price now
-      if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== null) {
-        if (!Number.isInteger(body.expectedPricePaise) || body.expectedPricePaise < 0) {
-          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
-        }
-        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward).totalPricePaise
-        if (body.expectedPricePaise !== now) {
+      // BookingService.book (N3): the total the app showed, and whether it showed it as "from", checked against the price now
+      // (offers and the reward as they stand), before a barber is taken; nothing booked when either differs. Left out:
+      // booked at the price now
+      const amount = body.expectedPricePaise ?? null
+      const shownFrom = body.expectedPriceIsFrom ?? null
+      if (amount !== null && (!Number.isInteger(amount) || amount < 0)) {
+        return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
+      }
+      if (amount !== null || shownFrom !== null) {
+        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward)
+        if ((amount !== null && amount !== now.totalPricePaise) || (shownFrom !== null && shownFrom !== now.priceIsFrom)) {
           this.priceChangedAnswers++
-          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now })
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now.totalPricePaise, priceIsFrom: now.priceIsFrom })
         }
       }
       if (this.takenOnce.has(body.startAt)) {
@@ -1436,6 +1525,8 @@ export class MockApi {
         if (!him) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
       }
       // BookingService.book with staffId: only he is tried, never silently another
+      const other = this.otherPerson(body.staffId, body.person)
+      if (other) return fail(409, 'PERSON_CHANGED', 'Somebody else has this place now. Choose again.', other)
       const asked = body.staffId == null ? null : this.able(body.serviceIds).find((b) => b.id === body.staffId)
       if (body.staffId != null && !asked) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
       if (asked) {
@@ -1451,10 +1542,12 @@ export class MockApi {
       if (held !== null) this.loyaltyReward = null
       booking.earlierAlert = body.earlierAlert === true
       if (asked) {
-        booking.barber = { id: asked.id, name: asked.name, photoUrl: asked.photoUrl }
-        booking.requestedBarber = { id: asked.id, name: asked.name, photoUrl: null }
+        booking.barber = this.shown(asked)
+        booking.requestedBarber = { ...this.shown(asked), photoUrl: null }
+        if (this.womenKnown) booking.choseWoman = asked.woman === true
       }
       this.bookings.push(booking)
+      if (key) this.bookedWith.set(key, { id: booking.id, same })
       this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: 'BOOKING_CONFIRMED', title: 'Booking confirmed', body: `${SALON.name}, booked.`, url: `/bookings/${booking.id}`, sentAt: new Date().toISOString(), read: false })
       return ok(201, booking)
     }
@@ -1525,7 +1618,7 @@ export class MockApi {
           .slice(0, PAST_PAGE),
       )
     }
-    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber)?$/)
+    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber|\/cant-find)?$/)
     if (one) {
       const walkIn = this.walkInVisits.find((w) => w.id === one[1])
       // A walk-in visit: only the account it was asked of may read and rate it; never cancel, move or keep a barber on it.
@@ -1533,12 +1626,17 @@ export class MockApi {
       if (walkIn && (this.walkInsOfOthers.has(walkIn.id) || (one[2] && one[2] !== '/rating'))) return fail(404, 'NOT_FOUND', 'No such booking.')
       const b = walkIn ?? this.booking(one[1])
       if (!b) return fail(404, 'NOT_FOUND', 'No such booking.')
+      if (one[2] === '/cant-find') {
+        const sent = this.way.send(b)
+        return ok(sent.status, sent.status === 200 ? { ...b, publicPhone: this.salonPhone, landmark: this.landmark } : sent.json)
+      }
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
-        const late = Date.now() > Date.parse(b.lateCancelFrom as string)
+        const late = this.way.cancelled(b)
         // The reward this booking held is given back
         const held = heldReward(b)
         if (held !== null) this.loyaltyReward = held
+        if (b.salonSaysYes) b.salonSaysYes = false
         Object.assign(b, { status: 'CANCELLED_BY_CUSTOMER', startCode: null, canChange: false, canMove: false, cancelReason: 'Cancelled by you' })
         return ok(200, { booking: b, countedAsLate: late })
       }
@@ -1546,9 +1644,12 @@ export class MockApi {
         // BookingService.keepBarber: 409 BARBER_CHANGED when it is with yet another one; nothing to keep: the same
         if (typeof body?.barberId !== 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { barberId: 'must not be null' })
         if (b.status !== 'CONFIRMED' || Date.parse(b.startsAt as string) <= Date.now()) return fail(409, 'WRONG_STATUS', "This booking can't be changed any more.")
+        const other = this.otherPerson(body.barberId, body.person)
+        if (other) return fail(409, 'PERSON_CHANGED', 'Somebody else has this place now. Choose again.', other)
         if ((b.barber as { id: string } | null)?.id !== body.barberId) return fail(409, 'BARBER_CHANGED', 'The salon changed the barber again. See who it is now.')
         if (b.barberChanged) {
           b.barberChanged = false
+          if (this.womenKnown) b.salonSaysYes = false
           b.lateCancelFrom = new Date(Math.max(Date.parse(b.startsAt as string) - LATE_CANCEL_MS, Date.parse(b.createdAt as string) + FREE_CANCEL_MINUTES * 60_000)).toISOString()
         }
         return ok(200, b)
@@ -1567,6 +1668,8 @@ export class MockApi {
       }
       if (one[2] === '/rating') {
         // BookingRequests.RateVisit (@Valid, checked first), then BookingService.rate in its order
+        const unknown = Object.keys(body ?? {}).find((k) => !['stars', 'tags', 'comment', 'paidMore'].includes(k))
+        if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
         const invalid: Record<string, string> = {}
         if (!(body.stars >= 1 && body.stars <= 5)) invalid.stars = 'must be between 1 and 5'
         if ((body.tags ?? []).length > 5) invalid.tags = 'size must be between 0 and 5'
@@ -1594,13 +1697,23 @@ export class MockApi {
           ratedAt: before?.ratedAt ?? now,
           updatedAt: now,
         }
-        return ok(200, b)
+        // PriceAnswerStore.save: only where it is asked; left out, an earlier answer goes
+        if (this.priceQuestion(b)) {
+          if (body.paidMore) this.priceAnswers.set(b.id as string, body.paidMore)
+          else this.priceAnswers.delete(b.id as string)
+        }
+        return ok(200, { ...b, priceQuestion: this.priceQuestion(b) })
       }
       if (one[2] === '/reschedule') {
         // BookingRequests.Reschedule; the backend refuses any other field
-        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise'].includes(k))
+        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise', ...(this.womenKnown ? ['anyone', 'byName'] : []), ...(this.personKnown ? ['person'] : [])].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+        const onlyLater = this.way.canMoveLater(b) && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS
+        if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', "Choose a later time than your booking's.")
+        if (!onlyLater && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS) return fail(409, 'TOO_LATE_TO_MOVE', "Less than 1 hour to go: this booking can't be moved any more. You can still cancel it.")
         const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
+        const other = this.otherPerson(body.staffId, body.person)
+        if (other) return fail(409, 'PERSON_CHANGED', 'Somebody else has this place now. Choose again.', other)
         const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
         if (body.staffId != null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
         const at = new Date(Date.parse(body.startAt) + IST).toISOString()
@@ -1627,25 +1740,53 @@ export class MockApi {
           return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then move again.', { pricePaise: price })
         }
         const withNow = this.barbers.find((x) => x.id === (b.barber as { id: string } | null)?.id)
-        const stays = withNow !== undefined && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
+        // She chose a woman: without `anyone` only the one it is with, the one asked for, and women (piece 3b)
+        const others = this.forHer(b, body.anyone === true, bookedIds)
+        const free = (x: MockBarber) => this.barberFree(x, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
+        if (!him && others?.length === 0) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
+        if (!him && others && !others.some(free)) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [], anyBarberFree: this.able(bookedIds).some(free) })
+        // The salon changed the person and she hasn't answered: a new time is no yes to the new one, unless she tapped that name herself
+        const asked = b.requestedBarber as { id: string } | null
+        const hers = b.barberChanged && asked ? this.able(bookedIds).find((x) => this.isAsked(b, x)) : undefined
+        const unanswered = this.womenKnown && b.barberChanged === true && asked !== null && body.anyone !== true && (!him
+          // The profile of the one asked for, somebody else's now: without a number that is no choice of hers, also with `byName`
+          || (asked.id === him.id && him !== hers && body.person === undefined && this.personKnown)
+          || (body.byName !== true && him !== hers && him === withNow))
+        if (unanswered) {
+          const women = b.choseWoman ? this.able(bookedIds).filter((x) => x.woman) : []
+          const got = [hers, ...women, him, ...(b.choseWoman ? [] : [withNow, ...this.able(bookedIds)])].find((x) => x && free(x))
+          if (!got) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [] })
+          const said = { choseWoman: b.choseWoman, salonSaysYes: b.salonSaysYes === true && got === withNow, requestedBarber: b.requestedBarber }
+          Object.assign(b, { ...this.makeBooking(b.id as string, bookedIds, body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert, barber: this.shown(got), ...said, barberChanged: got !== hers })
+          if (onlyLater) this.way.moved(b)
+          return ok(200, b)
+        }
+        const stays = withNow !== undefined && !(others && this.newOnHers(b)) && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
           // Asked for someone now: he is the one asked for. Left out: the one it is with when free (the request stays),
           // else another (the request is dropped: they chose the time over him)
           ...(him
-            ? { barber: { id: him.id, name: him.name, photoUrl: him.photoUrl }, requestedBarber: { id: him.id, name: him.name, photoUrl: null } }
+            ? { barber: this.shown(him), requestedBarber: { ...this.shown(him), photoUrl: null } }
+            : !stays && others ? { barber: this.shown(others.find(free)!), requestedBarber: null, choseWoman: b.choseWoman && others.find(free)!.woman === true }
             : stays ? { barber: b.barber, requestedBarber: b.requestedBarber, barberChanged: b.barberChanged } : {}) })
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
+        // Somebody named, or "Anyone": what she chose is that now; and the salon's word about the one before is over
+        if (him && this.womenKnown) Object.assign(b, { choseWoman: him.woman === true, salonSaysYes: false, barberChanged: false })
+        else if (body.anyone === true) Object.assign(b, { choseWoman: false, salonSaysYes: false, ...(b.barberChanged ? { barberChanged: false, requestedBarber: null } : {}) })
+        else if (!stays && others) b.salonSaysYes = false
+        if (onlyLater) this.way.moved(b)
         return ok(200, b)
       }
       // A walk-in visit read by an account that works in that salon: `rateUntil` null, exactly when rating answers 409
       // OWN_SALON (api.md, "The walk-in visit as that account sees it")
       // The same when this account rated that salon (another visit) in the last 30 days and not this visit (BookingService.views)
-      if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
-      return ok(200, b)
+      if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null, publicPhone: this.salonPhone, landmark: this.landmark })
+      // The one booking read on its own: with how to find and call the salon, and the price question (null in lists and changes)
+      return ok(200, { ...b, publicPhone: this.salonPhone, landmark: this.landmark, priceQuestion: this.priceQuestion(b) })
     }
 
-    const featured = this.featured.handle(method, p, url, body)
-    if (featured) return ok(featured.status, featured.json)
+    const way = this.way.directions(method, p, body, (id) => (id === 's1' || id === 's2' ? { lat: SALON.latitude, lng: SALON.longitude } : null))
+    if (way) return ok(way.status, way.json, way.headers)
 
     const card = this.cards.handle(method, p, body)
     if (card) return ok(card.status, card.json)
@@ -1734,7 +1875,6 @@ export class MockApi {
       }
       return ok(id ? 200 : 201, view(saved))
     }
-    if (p.startsWith('/tiles/')) return route.fulfill({ status: 404, body: '' })
     if (p === '/me/notifications/read') {
       // InboxService.markRead: these ids (at most 100); none: all, or (upTo) all sent up to then; both: 400
       const ids: string[] = body?.ids ?? []
@@ -1829,7 +1969,11 @@ export class MockApi {
       barber: (this.barbers[0] ? { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: this.barbers[0].photoUrl } : null) as { id: string; name: string; photoUrl: string | null } | null,
       requestedBarber: null as { id: string; name: string; photoUrl: string | null } | null,
       barberChanged: false,
+      ...(this.womenKnown ? { choseWoman: false, salonSaysYes: false } : {}) as { choseWoman?: boolean; salonSaysYes?: boolean },
       salonPhotoUrl: this.salonPhoto,
+      publicPhone: null as string | null,
+      landmark: null as string | null,
+      priceQuestion: null as { pricePaise: number; answer: string | null } | null,
     }
   }
 
