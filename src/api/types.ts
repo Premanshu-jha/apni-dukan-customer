@@ -100,6 +100,64 @@ export interface SalonSummary {
   readAt?: number
 }
 
+/** What a salon usually costs, worked out by the backend from its own list prices: price, never quality. */
+export type PriceGroup = 'POCKET' | 'MID' | 'HIGHER'
+
+/** A salon of the city's list (GET /salons/list; the backend's SalonListResponses.ListedSalon). */
+export interface ListedSalon {
+  id: string
+  name: string
+  addressLine: string
+  area: string
+  city: string
+  distanceKm: number
+  distanceMetres: number
+  photoUrl: string | null
+  /** The whole photo, 640 px wide (about 40 KB); null: use photoUrl. */
+  photoSmallUrl: string | null
+  rating: RatingSummary
+  /** At most two, in the order to show them: the service searched for, then the kind's most common, then the next. */
+  prices: PriceLine[]
+  serviceCount: number
+  today: DayHours | null
+  openNow: boolean | null
+  closedToday: boolean
+  offer: OfferBadge | null
+  /** The offer runs today and a time inside its hours is still free; false: none is; null: no offer, or not today. */
+  offerFreeToday: boolean | null
+  load: SalonLoad | null
+  category: string | null
+  priceGroup: PriceGroup | null
+  /** A brand our team approved, with how many live salons it has. */
+  brand: { name: string; branches: number } | null
+  /** What the salon says it is known for; always empty until salons can say it. */
+  knownFor: Array<{ name: string; icon: string | null }>
+}
+
+/** A page of GET /salons/list (SalonListPage), 30 salons at most. */
+export interface SalonListPage {
+  salons: ListedSalon[]
+  /** Sent back as `cursor` for the next page; null: the end. */
+  next: string | null
+  /** The customer's city; null: not known. */
+  city: string | null
+  scope: 'CITY' | 'NEAREST_NO_SALON_IN_CITY' | 'NEAREST_CITY_UNKNOWN'
+  /** Exact below 10; null from 10 on, without a city, and after the first page. */
+  cityTotal: number | null
+  /** The groups to show as tabs, in order; empty: none; null after the first page. */
+  tabs: PriceGroup[] | null
+  /** The group these salons are of; null: all. Another one than asked for when the search moved (foundIn). */
+  shownGroup: PriceGroup | null
+  foundIn: { where: 'GROUP' | 'ALL'; group: PriceGroup | null } | null
+  matchedBy: SearchKind | null
+  /** Filters were on, and a search by name leaves them out. */
+  filtersIgnored: boolean
+  /** The tab asked for has none with these filters: how many there are in all (to 100). */
+  allCount: number | null
+}
+
+export type SearchKind = 'NAME' | 'SERVICE'
+
 /**
  * MANY: less than half of the day's bookable time taken. FILLING: half or more, a time still free. FULL: no time free
  * for even the shortest service. Customers are never told how few bookings a salon has.
@@ -185,6 +243,8 @@ export interface DayHours {
 }
 
 export interface SalonDetails {
+  /** As on its card in the city's list; null: none, missing from an older backend */
+  priceGroup?: PriceGroup | null
   id: string
   name: string
   addressLine: string

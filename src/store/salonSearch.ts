@@ -1,13 +1,16 @@
 import { create } from 'zustand'
-import { NO_FILTERS, filtersOn, tidyFilters, type Filters } from '../lib/salonFilters'
+import type { PriceGroup } from '../api/types'
+import { GROUPS, NO_FILTERS, filtersOn, tidyFilters, type Filters } from '../lib/salonFilters'
 import { useSession } from './session'
 
 /** What is typed in the salon list's search box, kept in this tab only (sessionStorage). */
 export const SALON_SEARCH_KEY = 'ad.salonSearch'
 /** The chip tapped, as its English word (SEARCH_CHIPS' q), kept with the text in this tab. */
 export const SALON_SEARCH_CHIP_KEY = 'ad.salonSearchChip'
-/** The filters on (kinds and levels), kept in this tab only, so they are still on coming back from a salon. */
+/** The filters on (kinds, women staff), kept in this tab only, so they are still on coming back from a salon. */
 export const SALON_FILTERS_KEY = 'ad.salonFilters'
+/** The price tab open, kept in this tab only, so it is still open on coming back from a salon. */
+export const SALON_TAB_KEY = 'ad.salonTab'
 
 function readFilters(): Filters {
   try {
@@ -43,6 +46,8 @@ function write(key: string, text: string): void {
   }
 }
 
+const readTab = (): PriceGroup | null => GROUPS.find((g) => g.code === read(SALON_TAB_KEY))?.code ?? null
+
 interface SalonSearchState {
   text: string
   /**
@@ -51,11 +56,18 @@ interface SalonSearchState {
    */
   chip: string | null
   filters: Filters
+  /** The price tab the person is on; null: All. A search that moves elsewhere leaves it, so clearing it comes back here. */
+  tab: PriceGroup | null
+  /** A tab tapped during this search; undefined: none yet. */
+  searchTab: PriceGroup | null | undefined
+  setTab: (tab: PriceGroup | null) => void
+  /** Taps a tab on the results of a search: forgotten with the search. */
+  setSearchTab: (tab: PriceGroup | null) => void
   setText: (text: string, chip?: string | null) => void
   /** Clears the words (the filters stay: they are cleared on their own). */
   clear: () => void
   setFilters: (filters: Filters) => void
-  /** A sign-out: the words and the filters both (a shared phone). */
+  /** A sign-out: the words, the filters and the tab (a shared phone). */
   reset: () => void
 }
 
@@ -68,6 +80,13 @@ export const useSalonSearch = create<SalonSearchState>((set) => ({
   text: read(SALON_SEARCH_KEY),
   chip: read(SALON_SEARCH_CHIP_KEY) || null,
   filters: readFilters(),
+  tab: readTab(),
+  searchTab: undefined,
+  setTab: (tab) => {
+    write(SALON_TAB_KEY, tab ?? '')
+    set({ tab, searchTab: undefined })
+  },
+  setSearchTab: (searchTab) => set({ searchTab }),
   setFilters: (filters) => {
     const tidy = tidyFilters(filters)
     writeFilters(tidy)
@@ -76,18 +95,19 @@ export const useSalonSearch = create<SalonSearchState>((set) => ({
   setText: (text, chip = null) => {
     write(SALON_SEARCH_KEY, text)
     write(SALON_SEARCH_CHIP_KEY, chip ?? '')
-    set({ text, chip })
+    set({ text, chip, searchTab: undefined })
   },
   reset: () => {
     write(SALON_SEARCH_KEY, '')
     write(SALON_SEARCH_CHIP_KEY, '')
+    write(SALON_TAB_KEY, '')
     writeFilters(NO_FILTERS)
-    set({ text: '', chip: null, filters: NO_FILTERS })
+    set({ text: '', chip: null, filters: NO_FILTERS, tab: null, searchTab: undefined })
   },
   clear: () => {
     write(SALON_SEARCH_KEY, '')
     write(SALON_SEARCH_CHIP_KEY, '')
-    set({ text: '', chip: null })
+    set({ text: '', chip: null, searchTab: undefined })
   },
 }))
 

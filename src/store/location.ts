@@ -6,9 +6,6 @@ const CHOSEN_KEY = 'ad.chosenPlace'
 /** The address near the last GPS point, as shown on Home ("Lake View Apartments, Kondapur"), kept on the phone. */
 export const NEAR_ADDRESS_KEY = 'ad.locationAddress'
 
-/** Whether this person had saved places last time (Home keeps room for the chips while the list loads). */
-export const HAS_PLACES_KEY = 'ad.hasPlaces'
-
 /** A new place's form as typed, kept in this tab only (sessionStorage). */
 export const PLACE_DRAFT_KEY = 'ad.placeDraft'
 
@@ -127,7 +124,6 @@ export const useLocation = create<LocationState>((set) => ({
     storage.remove(KEY)
     storage.remove(CHOSEN_KEY)
     storage.remove(NEAR_ADDRESS_KEY)
-    storage.remove(HAS_PLACES_KEY)
     forgetPlaceDraft()
     set({ place: null, chosen: null, error: null, switched: null })
   },

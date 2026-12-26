@@ -14,8 +14,6 @@ import { NativeBridge } from './app/NativeBridge'
 import { chatKeys } from './api/chat'
 import { forgetSeen } from './features/cards/seen'
 import { forgetChat } from './features/chat/forget'
-import { useHiddenAds } from './features/featured/hidden'
-import { forgetAdSeen } from './features/featured/model'
 import { followConnection, openOutbox } from './features/chat/outbox'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { UpdatePrompt } from './components/UpdatePrompt'
@@ -51,13 +49,6 @@ const queryClient = new QueryClient({
   },
 })
 
-/** What the last person hid or saw of the ads and cards. */
-function forgetAds() {
-  useHiddenAds.getState().clear()
-  forgetAdSeen()
-  forgetSeen()
-}
-
 // The backend ended the session (expired, signed out everywhere, account deleted elsewhere): tidy this browser.
 whenSessionEnds(() => {
   void dropBrowserSubscription()
@@ -67,7 +58,7 @@ whenSessionEnds(() => {
   useDraft.getState().clear()
   // A shared phone: the next person mustn't see this one's saved address or last GPS point
   useLocation.getState().clear()
-  forgetAds()
+  forgetSeen()
   // Nor what this one searched for (the store's own sign-out watch may not be running yet at start-up)
   useSalonSearch.getState().reset()
   queryClient.clear()
@@ -87,7 +78,7 @@ useSession.subscribe((now, before) => {
 followOtherTabs(() => {
   forgetReturn()
   forgetChat()
-  forgetAds()
+  forgetSeen()
   useSalonSearch.getState().reset()
   queryClient.clear()
 })

@@ -18,16 +18,8 @@ export interface MessageCard {
   salon: { id: string; name: string; area: string | null; city: string | null }
 }
 
-export interface CardLink {
-  site: string
-  page: 'VIDEO' | 'POST' | 'PAGE'
-  url: string
-}
-
-/** GET /me/cards/{id}: the card, and what may change after it was sent. */
+/** GET /me/cards/{id}: the card, and whether I told us about it. */
 export interface OpenCard extends MessageCard {
-  link: CardLink | null
-  phone: string | null
   reported: boolean
 }
 
@@ -41,7 +33,7 @@ export const cardsApi = {
 
 export const cardKey = (id: string) => ['card', id] as const
 
-/** Always read again when it is opened: the link and the number may have gone, and photo links run out. */
+/** Always read again when it is opened: the card may have gone, and photo links run out. */
 export function useCard(id: string | null) {
   return useQuery({
     queryKey: cardKey(id ?? ''),
