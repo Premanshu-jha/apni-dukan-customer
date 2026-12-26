@@ -1,7 +1,19 @@
 # Words a native speaker hasn't read yet
 
-Lakshmi's words of 26 December 2026 are in the app as she wrote them. The ones below were added or changed after that, or
-differ from what she saw. `{…}` is filled in by the app. Take a line out once she has read it.
+Lakshmi, an AI reviewer (not a native speaker), read the lines below on 26 December 2026 (her second read), and her
+corrections are in the app. **Every line stays here until a human native speaker has read it**; take it out then. The values
+below are the app's words now. `{…}` is filled in by the app.
+
+One of her lines is not used: "Too many salons at once. Wait a few seconds and try again." Hers says "you opened too many
+salons", but the limit counts the pages of the salon list a person reads in a minute, so all six languages stay as they were.
+
+## For a native speaker to hear first (Lakshmi's own list)
+
+- Hindi: "शहर के ज़रा बाहर" after the count line.
+- Telugu: "మిస్ అయి ఉండవచ్చు" in `way.beta`.
+- Tamil, Telugu, Kannada: `barber.saysYesText`, said by a customer about herself.
+- Kannada: "{now} ಅವರಿಗೆ ಆಗುತ್ತದೆ"; "{at}ನೇದು" (read out only, left as it was).
+- Marathi: "आणखी {count}" after the count line.
 
 ## list.offerTodayAll (an offer with no hours)
 
@@ -87,7 +99,7 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 ## home.chipsLabel (made shorter)
 
 - en: Find salons near
-- hi: इसके पास सैलून देखें
+- hi: कहाँ खोजें?
 - te: ఎక్కడ వెతకాలి?
 - ta: எங்கே தேட வேண்டும்?
 - kn: ಎಲ್ಲಿ ಹುಡುಕಬೇಕು?
@@ -144,26 +156,26 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 - hi: {name} यहाँ अभी यह नहीं कर सकते। {now} कर सकती हैं।
 - te: {name} ఇప్పుడు ఇక్కడ దీన్ని చేయలేరు. {now} చేయగలరు.
 - ta: {name} இப்போது இங்கே இதைச் செய்ய முடியாது. {now} செய்ய முடியும்.
-- kn: {name} ಈಗ ಇಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. {now} ಮಾಡಬಹುದು.
-- mr: {name} आता इथे हे करू शकत नाही. {now} करू शकतात.
+- kn: {name} ಅವರಿಗೆ ಈಗ ಇಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. {now} ಅವರಿಗೆ ಆಗುತ್ತದೆ.
+- mr: {name} आता इथे हे करू शकत नाहीत. {now} करू शकतात.
 
 ## list.outside (joined after a comma to "All 3 salons on Clozest in Hyderabad so far"; the city is "it")
 
 - en: and {count} just outside it.
-- hi: और {count} ठीक इसके बाहर।
+- hi: और {count} शहर के ज़रा बाहर।
 - te: దీనికి కాస్త బయట ఇంకో {count}.
-- ta: இதற்குச் சற்று வெளியே {count}.
+- ta: இதற்குச் சற்று வெளியே இன்னும் {count}.
 - kn: ಇದರ ಸ್ವಲ್ಪ ಹೊರಗೆ ಇನ್ನೂ {count}.
-- mr: आणि {count} अगदी बाहेर.
+- mr: आणि शहराच्या जरा बाहेर आणखी {count}.
 
 ## list.outsideMore (the same, when not all are read yet)
 
 - en: and more just outside it.
-- hi: और कुछ ठीक इसके बाहर।
+- hi: और भी कुछ शहर के ज़रा बाहर।
 - te: దీనికి కాస్త బయట ఇంకొన్ని.
 - ta: இதற்குச் சற்று வெளியே இன்னும் சில.
 - kn: ಇದರ ಸ್ವಲ್ಪ ಹೊರಗೆ ಇನ್ನೂ ಕೆಲವು.
-- mr: आणि आणखी काही अगदी बाहेर.
+- mr: आणि शहराच्या जरा बाहेर आणखी काही.
 
 ## list.seeManyInAll (her seeInAll with 100+)
 
@@ -177,11 +189,11 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 ## look.showNone (in place of the button "Show 0 salons")
 
 - en: No salons with these choices
-- hi: इन पसंदों के साथ कोई सैलून नहीं
+- hi: इन फ़िल्टर में कोई सैलून नहीं
 - te: ఈ ఎంపికలతో సెలూన్‌లు లేవు
 - ta: இந்தத் தேர்வுகளுக்கு சலூன் இல்லை
 - kn: ಈ ಆಯ್ಕೆಗಳಿಗೆ ಸಲೂನ್ ಇಲ್ಲ
-- mr: या निवडींसाठी सलून नाही
+- mr: या फिल्टरमध्ये सलून नाही
 
 ## look.photos (a heading)
 
@@ -251,7 +263,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 
 - en: This way may miss footpaths or two-wheeler lanes. Check the road as you go.
 - hi: इस रास्ते में फ़ुटपाथ या टू-व्हीलर की लेन छूटी हो सकती है। चलते समय सड़क देखते रहें।
-- te: ఈ దారిలో ఫుట్‌పాత్‌లు లేదా టూ వీలర్ దారులు లేకపోవచ్చు. వెళ్లేటప్పుడు రోడ్డు చూసుకోండి.
+- te: ఈ దారిలో కొన్ని ఫుట్‌పాత్‌లు లేదా టూ వీలర్ దారులు మిస్ అయి ఉండవచ్చు. వెళ్లేటప్పుడు రోడ్డు చూసుకోండి.
 - ta: இந்த வழியில் நடைபாதையோ டூ வீலர் பாதையோ விடுபட்டிருக்கலாம். போகும்போது சாலையைக் கவனியுங்கள்.
 - kn: ಈ ದಾರಿಯಲ್ಲಿ ಫುಟ್‌ಪಾತ್ ಅಥವಾ ಟೂ ವೀಲರ್ ದಾರಿ ಬಿಟ್ಟುಹೋಗಿರಬಹುದು. ಹೋಗುವಾಗ ರಸ್ತೆ ನೋಡಿಕೊಳ್ಳಿ.
 - mr: या रस्त्यात फुटपाथ किंवा टू-व्हीलरची लेन सुटलेली असू शकते. जाताना रस्ता पाहत राहा.
@@ -263,7 +275,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - te: {salon} కి వెళ్లే దారి మ్యాప్
 - ta: {salon} செல்லும் வழியின் மேப்
 - kn: {salon} ಗೆ ಹೋಗುವ ದಾರಿಯ ಮ್ಯಾಪ್
-- mr: {salon} च्या रस्त्याचा नकाशा
+- mr: {salon} कडे जाणाऱ्या रस्त्याचा नकाशा
 
 ## way.switch
 
@@ -289,7 +301,7 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - hi: आप इसे {time} से भेज सकते हैं।
 - te: దీన్ని {time} నుండి పంపవచ్చు.
 - ta: இதை {time} முதல் அனுப்பலாம்.
-- kn: ಇದನ್ನು {time} ಯಿಂದ ಕಳುಹಿಸಬಹುದು.
+- kn: ಇದನ್ನು {time} ರಿಂದ ಕಳುಹಿಸಬಹುದು.
 - mr: हे {time} पासून पाठवता येईल.
 
 ## places.noMapHint
@@ -367,11 +379,11 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 ## barber.saysYesText (already written in the chat for them)
 
 - en: {salon} says I agreed that {name} will serve me. That isn't right: 
-- hi: {salon} का कहना है कि मैंने {name} के लिए हाँ कहा था। यह सही नहीं है: 
-- te: {name} కి నేను ఒప్పుకున్నానని {salon} చెబుతోంది. అది నిజం కాదు: 
-- ta: {name}-க்கு நான் சம்மதித்ததாக {salon} சொல்கிறது. அது சரியில்லை: 
-- kn: {name} ಅವರಿಗೆ ನಾನು ಒಪ್ಪಿದ್ದೇನೆ ಎಂದು {salon} ಹೇಳುತ್ತಿದೆ. ಅದು ಸರಿಯಲ್ಲ: 
-- mr: {name} साठी मी होकार दिला, असे {salon} म्हणते. हे बरोबर नाही: 
+- hi: {salon} का कहना है कि मैंने {name} से सर्विस लेने के लिए हाँ कहा था। यह सही नहीं है:
+- te: {name} నాకు సర్వీస్ చేయడానికి నేను ఒప్పుకున్నానని {salon} చెబుతోంది. అది నిజం కాదు:
+- ta: {name} எனக்குச் சேவை செய்ய நான் சம்மதித்ததாக {salon} சொல்கிறது. அது சரியில்லை:
+- kn: {name} ನನಗೆ ಸೇವೆ ಮಾಡಲು ನಾನು ಒಪ್ಪಿದ್ದೇನೆ ಎಂದು {salon} ಹೇಳುತ್ತಿದೆ. ಅದು ಸರಿಯಲ್ಲ:
+- mr: {name} मला सेवा देतील याला मी होकार दिला, असे {salon} म्हणते. हे बरोबर नाही:
 
 ## list.searchHint (only Tamil changed: "அல்லது" left out, so that it is whole at large text)
 
