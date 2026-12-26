@@ -5,7 +5,8 @@ import { inEnglish } from '../../i18n'
  * first-time customer meets them. Each has "Take me there": the screen where it is done, or `write` for the chat.
  * The numbers in the answers are the backend's rules (BookingService): free to cancel until 1 hour before the start
  * and for 10 minutes after booking; 3 missed or late-cancelled bookings within 60 days pause online booking for 30
- * days; at most 2 upcoming bookings; no moving within the last hour; ratings open for 14 days after a visit.
+ * days; at most 2 upcoming bookings; "I can't find the salon" from 30 minutes before the start; after the salon's change of person
+ * cancelling is free until the start; no moving within the last hour; ratings open for 14 days after a visit.
  */
 export interface HowTo {
   id: string
@@ -29,14 +30,19 @@ export const HOWTOS: readonly HowTo[] = [
   { id: 'whyEmail', to: '/verify-email', buttonKey: 'howto.verifyEmail' },
   { id: 'salonProblem', to: 'write' },
   { id: 'runningLate', to: '/bookings' },
+  { id: 'door', to: '/bookings' },
   { id: 'booking', to: '/' },
   { id: 'services', to: '/' },
+  { id: 'woman', to: '/' },
+  { id: 'free', to: '/' },
   { id: 'code', to: '/bookings' },
   { id: 'pay', to: '/bookings' },
   { id: 'move', to: '/bookings' },
+  { id: 'changed', to: '/bookings' },
   { id: 'freeCancel', to: '/bookings' },
   // A booking marked missed by mistake is put right by support: the chat, and which booking
   { id: 'missed', to: 'write', topic: 'BOOKING' },
+  { id: 'missedCount', to: 'write' },
   { id: 'earlier', to: '/bookings' },
   { id: 'comeBack', to: '/profile#messages' },
   { id: 'offers', to: '/profile#messages' },
@@ -46,6 +52,7 @@ export const HOWTOS: readonly HowTo[] = [
   { id: 'notifications', to: '/profile#messages' },
   { id: 'phoneEmail', to: '/profile' },
   { id: 'language', to: '/profile#language' },
+  { id: 'chatLate', to: 'write' },
   { id: 'delete', to: '/profile/delete' },
   { id: 'noSalons', to: 'write', textKey: 'salon.addSalonsHelpAbout', buttonKey: 'howto.tellUs' },
 ]
