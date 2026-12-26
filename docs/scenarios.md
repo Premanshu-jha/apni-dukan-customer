@@ -1328,7 +1328,7 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 | OP4 | Tell us or Stop messages answered; the card opened | The focus is on the card's title, with no box around it | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP5 | "Book" on the large card | The card closes and the services come to the screen | e2e:cards-own-picture "the focus is on what is shown…" | OK-tested |
 | OP6 | The tile under the card links to a page or a post | It says "Page" or "Post", not "Video" | e2e:cards-own-picture "an Instagram page under the card…" | OK-tested |
-| OP7 | A salon with photos; the card answers after the salon | The page opens on the card, "1 / 4" | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
+| OP7 | A salon with photos; the card answers after the salon | The card has the top alone; the salon's photos stand together after the services | e2e:cards-own-picture "a salon with photos, the card answering after it…" | OK-tested |
 | OP8 | A birthday card made with AI is shared | The picture carries the mark | unit promises.test | OK-tested |
 | OP9 | A card below the screen; then scrolled to | "Shown" is counted only once it is on the screen | unit promises.test | OK-tested |
 | OP10 | A tap on the link or Call; the app left with counts waiting | Sent at once, not after three seconds | unit cards.test "a tap on the link or Call…" | OK-tested |
@@ -1384,18 +1384,18 @@ API: `GET /me/notifications` (`card`), `GET /me/cards/{id}`, `POST /me/cards/see
 
 ## The city's list, price levels and the new look — 2026-12-26 (backend `feat/city-and-profile-2026-12`, #188; goes live first)
 
-API: `GET /salons/list?lat&lng&q&chip&category&womenStaff&priceGroup&cursor&brand`, `GET /salons/list/count` (same without `priceGroup`), `GET /salons/{id}`. Every read
+API: `GET /salons/list?lat&lng&q&qKind&group&stayInGroup&category&womenStaff&cursor`, `GET /salons/list/count` (same without `cursor`), `GET /salons/{id}`. Every read
 counts as a salon read (60 a minute); words also as a search. App tests: CLe = `e2e/city-list.spec.ts`, WT = `e2e/way-there.spec.ts`, U = `SalonList.test`,
 `salonCard.test`, `cityList` unit tests. Backend tests are in #188.
 
 | # | Where | What happens | API | What is seen | App test | Verdict |
 |---|---|---|---|---|---|---|
-| CL1 | List | More than one page | 30 a page, `nextCursor` | Nearest first; the next 30 come by themselves when 10 are left; the end says "That's every salon on Clozest in Hyderabad." | CLe "every salon of the city…" | OK-tested |
-| CL2 | List | Exactly 30 salons | `nextCursor` null | One read, the end is said | CLe "exactly 30 salons…" | OK-tested |
+| CL1 | List | More than one page | 30 a page, `next` | Nearest first; the next 30 come by themselves when 10 are left; the end says "That's every salon on Clozest in Hyderabad." | CLe "every salon of the city…" | OK-tested |
+| CL2 | List | Exactly 30 salons | `next` null | One read, the end is said | CLe "exactly 30 salons…" | OK-tested |
 | CL3 | Card | When you can come | `load`, `openNow`, `today`, `closedToday` | One line on the photo: "Next free: 5:00 PM", "Filling fast · …", "Full today · Next free: Tomorrow 10:00 AM", "Closed · Opens 6:00 PM", "Closed today"; closed is never green | CLe "the card…"; busy.spec; U | OK-tested |
 | CL4 | Card | Prices, price group, brand, offer | `prices` (2 at most), `priceGroup`, `brand`, `offer`, `offerFreeToday` | The second price whole or not at all; an offer only when really lower, today, with a free time left; its usual price is then left off | CLe "the card…"; U | OK-tested |
 | CL5 | Card | No photo, or it doesn't load | `photoSmallUrl`, `photoUrl` | The small copy, else the whole one, else the salon's first letters | CLe "pictures…" | OK-tested |
-| CL6 | Tabs | A price tab tapped | `priceGroup=`; `tabs` on the first page, null later | All's cards of that group at once, then its own list; arrows move; hidden when there are none | CLe "a price tab…" | OK-tested |
+| CL6 | Tabs | A price tab tapped | `group=`; `tabs` on the first page, null later | All's cards of that group at once, then its own list; arrows move; hidden when there are none | CLe "a price tab…" | OK-tested |
 | CL7 | List | Back from a salon, by the arrow or the phone | none | The same tab and card, in the same place | CLe "back from a salon…" | OK-tested |
 | CL8 | List | Few salons in the city | `cityTotal` | "All 7 salons on Clozest in …so far", "1 salon…", "Ask us to add a salon", no tabs | CLe "few salons…" | OK-tested |
 | CL9 | List | No salon in the city; city not known | `scope` NEAREST_NO_SALON_IN_CITY, NEAREST_CITY_UNKNOWN | "No salon in … yet. The nearest ones:"; "The nearest salons:" | CLe "few salons…" | OK-tested |
@@ -1405,23 +1405,23 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 | CL13 | List | Nothing could be read | network, 400 outside India | Offline says so and the salons come with the internet; outside India is said | CLe "nothing read…" | OK-tested |
 | CL14 | Many at once | Too many reads, a busy server | 429 `Retry-After`, 503 SERVICE_BUSY | The cards stay; waits what the server says, then asks once more | CLe "limits…" | OK-tested |
 | CL15 | Search | A salon's name | `foundIn`, `filtersIgnored` | The tab moves to where it is and says so; the filters are off and say so; clearing goes back | CLe "a name from a price tab…" | OK-tested |
-| CL16 | Search | A service, typed or by its chip | `chip`, `q` | Stays in the tab; its price first on the card and it first on the salon's page, not ticked | CLe "a service…" | OK-tested |
+| CL16 | Search | A service, typed or by its chip | `qKind=SERVICE`, `q` | Stays in the tab; its price first on the card and it first on the salon's page, not ticked | CLe "a service…" | OK-tested |
 | CL17 | Search | Nothing found | empty page | Says for what; a name can be told to us with the words filled in | CLe "nothing found…" | OK-tested |
 | CL18 | Search | Too many searches: a minute, a day | 429 TOO_MANY_REQUESTS | Searches again by itself; the day's limit says so | CLe "limits…" | OK-tested |
 | CL19 | Search | One letter; Hindi words | — | Waits for a second letter; sent as the English word salons use | CLe "one letter…" | OK-tested |
-| CL20 | Filter | Kinds (several) and women staff | `category`, `womenStaff`; `list/count` | "Show 12 salons", the number on the button, taken off one by one, kept after a salon | CLe "the filter…" | OK-tested |
+| CL20 | Filter | Kinds (several) and women staff | `category`, `womenStaff`; `list/count` | "Show 12 salons" (none: "No salons with these choices", no button), the number on the button, taken off one by one, kept after a salon | CLe "the filter…" | OK-tested |
 | CL21 | Filter | None here, or none in the city | `allCount` | "See 3 in All"; "No salon in … has told us this yet." | CLe "the filter…" | OK-tested |
 | CL22 | Filter | Over 100, or the count fails | `more` | "Show 100+ salons"; the button still leads on | CLe "over 100…" | OK-tested |
 | CL23 | List | Long names, big prices, 130% text, Telugu and Hindi, 360 px | — | Nothing runs off; tabs slide; touch areas stay 44 px | CLe "long names…" | OK-tested |
 | CL24 | List | Walking about | — | Within 200 m the list stays; past it, it starts again from there | CLe "walking about…" | OK-tested |
-| CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | Its card is there while the count says one less | — | INCONVENIENCE (reported to the backend) |
+| CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | "All 3 salons on Clozest in … so far, and 1 just outside it.": the sentence agrees with the cards | CLe "few salons and some just outside…" | OK-tested (was INCONVENIENCE) |
 | CL26 | Place | Changed on the places screen | — | "Showing salons near Work" once, floating; kept after a reload and in other tabs | places.spec; obvious-help.spec "another tab…" | OK-tested |
 | CL27 | Place | A long address | — | One line with "Change" whole; read out in full | CLe "Change place…"; busy.spec; real-walk.spec | OK-tested |
 | CL28 | Place | "Find my location again" | — | First on the places screen; says it looked, also at the same place | real-walk.spec | OK-tested |
 | CL29 | Salon page | Facts, three buttons, services in the first view | `GET /salons/{id}` | Rating, price group (tap: what it means), kind, open till, distance, next free; Directions, Share, Save. The next free time only when it was opened from the list. A long price list starts with 6 | saved, ratings, service-icons, part-b-review specs; pictures at 360 | OK-tested |
 | CL30 | Before location is allowed; About | — | — | "…to show the salons nearest you": no "within 2 km" any more | signup-and-book; legal.test | OK-tested |
 | CL31 | Pick a time | Nothing chosen | — | "Choose a time.", never a grey button | barber.spec; earlier-slot.spec | OK-tested |
-| CL32 | Salon page | Unknown yet: work photos, public profile, landmark, who works here, women staff | not in the answer | Nothing is shown and nothing is invented | — | N/A (next backend piece) |
+| CL32 | Salon page | The profile | see SP1 to SP22 below | — | profile.spec | OK-tested |
 | TW1 | Booking | Coming up, another day | — | A ticket: time, day, salon, who, the code; the address, large on a tap | WT "another day…" | OK-tested |
 | TW2 | Booking, salon page | The salon's number | `phone` only while the salon shows it | As text, with Copy number; no Call | WT "no number…"; cards-screens "…number as text" | OK-tested |
 | TW3 | Booking | On the day; the last half hour | — | "Running late?"; then one row with the code; follows the clock while open | WT "on the day…" | OK-tested |
@@ -1433,3 +1433,52 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 | TW9 | Help, Contact, errors | — | — | The chat first; our number and email are text to copy on Contact; nothing opens the phone, WhatsApp or a mail app | obvious-help.spec; brand.spec | OK-tested |
 | TW10 | Crash screen, old web view, update screen | — | — | Our number, email and hours as text | ErrorBoundary.test; UpdateWebView.test | OK-tested |
 | TW11 | Salon cards | The card's own link and number | `link`, `phone` | Not shown: nothing leaves the app from a card | cards-own-picture; cards-screens | OK-tested |
+
+## The salon's profile, women staff, photo reports and the price question — 2026-12-26 (backend #188, ab08df94)
+
+API: `GET /salons/{id}` (`says`, `knownFor`, `goodToKnow`, `landmark`, `publicPhone`, `people`, `workPhotos`, `load`, `photoSmallUrl`,
+`insidePhotoSmallUrls`), `POST /salons/{id}/work-photos/{photoId}/reports`, `GET /salons/{id}/barbers?services&date`, `GET /bookings/{id}`
+(`publicPhone`, `landmark`, `priceQuestion`), `POST /bookings/{id}/rating` (`paidMore`), `GET /me/saved-salons` (`card`).
+App tests: PR = `e2e/profile.spec.ts`, PH = `e2e/salon-photos.spec.ts`, RA = `e2e/ratings.spec.ts`, SA = `e2e/saved.spec.ts`, LT = `e2e/large-text.spec.ts`,
+CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/scenarios.md` there, sections 52 to 55.
+
+| # | Where | What happens | API | What is seen | App test | Verdict |
+|---|---|---|---|---|---|---|
+| SP1 | Salon page | A salon that told everything | all fields | Women staff, services, the salon says, who works here, our work, hours, address with landmark and number, in this order; known-for services first in the list | PR "the salon's profile…" | OK-tested |
+| SP2 | Salon page | It told nothing | null, `[]` | Photos, services, hours, address: a whole page, nothing "not added" | PR "a salon that told nothing…" | OK-tested |
+| SP3 | Salon page | Own words in another script; a ready line; a code this app doesn't know | `says`, `goodToKnow` | As typed; in the reader's language; left out | PR "the owner's own words…"; SalonSays.test | OK-tested |
+| SP4 | Salon page | No number for customers | `publicPhone` null, `notTakingBookings` true; 409 SALON_NOT_BOOKABLE | Says it takes no online bookings; everything stays to read; no "Book with…" | PR "no number for customers…"; bookings.spec | OK-tested |
+| SP5 | Salon page | "Known for" tapped, twice | — | Ticked, never taken off; the services on the screen | PR 'a tap on "Known for"…' | OK-tested |
+| SP6 | Salon page | "Women staff": is it wrong? | — | What it means; the chat opens with the salon named | PR '"Women staff": what it means…' | OK-tested |
+| SP7 | Salon page | "Book with Ravi"; he doesn't do the service ticked | `barbers` | Chosen in Pick a time; said, never swapped in silence | PR '"Book with Ravi"…', "chosen on the salon's page…" | OK-tested |
+| SP8 | Salon page | Seven people or more; very many salons opened today | `people`; `[]` | "See all 7"; the part isn't there | PR "seven people…", "a salon that told nothing…" | OK-tested |
+| SP9 | Our work | More than one page: 6, then 12; exactly 6 | at most 12 | "See all 12 photos"; Back closes the large one, then all of them, then leaves; no "See all" at 6 | PR "six work photos…", "exactly six…" | OK-tested |
+| SP10 | Photo report | "This is me" | `hidden` true | "We've hidden this photo…"; gone at once, only that one; the focus on the photos' title | PR '"This is me"…' | OK-tested |
+| SP11 | Photo report | Not the salon's work; again; something worse | `hidden` false; `already`; both | "Our team will look at it."; "You already told us."; hidden | PR '"Not the salon's work"…' | OK-tested |
+| SP12 | Photo report | After an earlier false report | `hidden` false | "Our team will look at it.": the app decides nothing | PR "after a false report…" | OK-tested |
+| SP13 | Photo report | No internet; Back or Escape | — | "Not sent. Try again.", the choice stays; the sheet closes, then the photo, nothing sent | PR "a report without internet…", "Escape…" | OK-tested |
+| SP14 | Photo report | An eleventh today; the photo gone meanwhile | 429; 404 PHOTO_NOT_FOUND | The chat for the rest; "This photo isn't on the page any more.", and it leaves | PR "ten reports today…" | OK-tested |
+| SP15 | Photo report | Two people at once, two taps | one report a person and photo | The button is busy while it is sent; the server answers `already` | by reading | OK-untested |
+| SP16 | Pick a time | "Women staff" on in the list | `date`, `freeThatDay`, `woman` | Women first, the first one free chosen, Anyone "May be a man or a woman"; she is booked | PR 'came with "Women staff" on…' | OK-tested |
+| SP17 | Pick a time | She is full that day | `freeThatDay` | Another free woman, then her next day, then anyone; "Anyone" tapped stays | PR "she is full that day…" | OK-tested |
+| SP18 | Pick a time | No woman told of for the service | — | Said; nobody chosen, no times until they say who | PR "no woman told of…" | OK-tested |
+| SP19 | Pick a time | Only one woman does it | `choose` true, one person | She stands alone, chosen; full: her next day, never "anyone" | PR "only one woman…"; onlyWoman.test | OK-tested |
+| SP20 | Booking | Its number and landmark; a change's answer without them | `publicPhone`, `landmark` null after a change | Both as text, kept | PR "a booking has the salon's number…" | OK-tested |
+| SP21 | Salon page | Next free, by a link | `load` | Shown; not while it takes no bookings | PR "the next free time stands…" | OK-tested |
+| SP22 | Salon page | Long names, 360 px, 130%, six languages | — | Nothing runs off or is cut | PR "long names…" | OK-tested |
+| PB1 | Photos | None, 1 to 4, more than the server should send | `photoUrl`, `insidePhotoUrls` | The initials; one block of 240 px with all of them; the first three inside | PH "none to seven photos…" | OK-tested |
+| PB2 | Photos | One tapped; X, Back, Escape; arrows; swipe | — | Large and whole; back to the same place; no arrow past the ends | PH "all the photos at once…", "the large view…" | OK-tested |
+| PB3 | Photos | Slow data | small copies | Small copies on the page, a big one only when opened | PH "small copies…" | OK-tested |
+| PB4 | Photos | They don't load, or the links ran out | — | Their places stay; "Couldn't load this photo." and Try again reads the salon again | PH "photos that don't load…" | OK-tested |
+| PB5 | Photos | First price in view, four photos and "Women staff" | — | At 360 x 720 in six languages. At 130% the footer's button leads to the prices | PH "…the first price shows…" | OK-tested; INCONVENIENCE at 130% (one tap or a short scroll) |
+| PQ1 | Rating | "Did you pay more?" | `priceQuestion`, `paidMore` | Nothing chosen; a second tap takes it off; Yes offers the chat; not repeated after | RA '"Did you pay more?"…' | OK-tested |
+| PQ2 | Rating | Not answered; a "from" price; a walk-in | left out; null | Sent without it; not asked | RA "not answered…"; walk-in-visit.spec | OK-tested |
+| PQ3 | Rating | To the chat and back; no internet | — | Stars, words and answer still there | RA "to the chat and back…" | OK-tested |
+| PQ4 | Rating | The app closed before Send | — | Starts again: kept only while the app is open | by reading | INCONVENIENCE (accepted: nothing of it on the phone) |
+| SV1 | Saved | The list's card; paused; not taking bookings; left Clozest | `card`, null | Price group, prices, small photo; why it can't be booked in place of the next free time; its name to take off | SA "the saved card…", "the saved list…" | OK-tested |
+| SV2 | Saved | More than a page; no place known | 30 a page; distance null | Show more; no distance, never "0.0 km" | SA "more than a page…", "without a place…" | OK-tested |
+| KL1 | List | A tab tapped on a name's results, 2 of 400 | `stayInGroup` | Both at once, one request; none: "See 100+ in All" | CLe "a tab tapped…" | OK-tested |
+| KL2 | Home, new and returning, 360 x 640 | Price tabs shown | — | At least 64 px of the first salon | GU "a new customer's first screen…"; obvious-help "a returning customer…" | OK-tested |
+| KL3 | Home | A visit ahead | — | It stands first; "At home right now?" isn't asked | LT "Home with a visit ahead…" | OK-tested |
+| KL4 | Large text | Footer button, titles, times, hints | — | Inside the screen; the number whole; one row of times; "Got it" under the words | LT; barber.spec | OK-tested |
+| KL5 | Chat | Back pressed the moment it opens | — | The screen before, not the chat | RA "to the chat and back…" (40 of 40; 18 of 30 before) | OK-tested |

@@ -88,11 +88,11 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/signin/recover` | Lost phone: email + new number, a code to each | `POST auth/recover/start`, `auth/recover/complete` |
 | `/welcome/email` | Step 2 of 3: email and its code | `POST auth/email/send-code`, `auth/email/verify` |
 | `/welcome/name` | Step 3 of 3, last: "What should we call you?" | `PATCH auth/me` |
-| `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then where they are looking (one line, "Change"), search, price tabs and every salon of the city, nearest first | `GET salons/list?lat&lng[&q&chip&category&womenStaff&priceGroup&cursor]`, `salons/list/count`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
-| `/salons/:id` | Salon: photos (front, inside, large view), rating, price group, kind, brand, Directions, Share and Save, offers (and its offer-messages switch once visited), services to tick (with offer prices), opening hours; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages` |
+| `/` | Home: "Good morning/afternoon/evening, {first name}" (India time); the next booking ("Your booking") and "Want to book again?" → Book now; then where they are looking (one line, "Change"), search, price tabs and every salon of the city, nearest first | `GET salons/list?lat&lng[&q&qKind&group&stayInGroup&category&womenStaff&cursor]`, `salons/list/count`, `me/bookings?when=upcoming` (and `when=past`, first page, only when nothing is coming up) |
+| `/salons/:id` | Salon: all its photos at once (outside, at most three inside; one large with `?photo=`), rating, price group, kind, brand, Directions, Share and Save, women staff, offers (and its offer-messages switch once visited), services to tick (with offer prices), what the salon says, who works there, its work (`?all-work=1`, one large with `?work=`, and "Something wrong with this photo?"), opening hours, address, landmark and number; `?offer=` picks the offer's services | `GET salons/{id}`, `salons/{id}/services`, `PUT salons/{id}/offer-messages`, `POST salons/{id}/work-photos/{photoId}/reports` |
 | `/saved` | Saved salons, the last saved first: book, take off and Undo, 30 at a time | `GET me/saved-salons`, `PUT`/`DELETE me/saved-salons/{id}` |
 | `/stopped-salons` | Salons whose messages are stopped, with Start again | `GET me/stopped-salons`, `PUT salons/{id}/messages` |
-| `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services`, `GET salons/{id}/availability?services&date[&staffId]` |
+| `/salons/:id/book` | "Who would you like?" (Anyone, or a barber's photo card, only when the salon has more than one barber who does all the chosen services, or the only one is a woman), day chips (7 days) and free times, each with when the visit would end ("10:00 AM to 10:30 AM") | `GET salons/{id}/barbers?services[&date]` (`date` only with the list's "Women staff" on), `GET salons/{id}/availability?services&date[&staffId]` |
 | `/salons/:id/confirm` | Summary ("With {barber}" when one was chosen) and Book now | `POST bookings` (with `Idempotency-Key`, `staffId` only when a barber was chosen) |
 | `/bookings` | Upcoming / Past | `GET me/bookings?when=` |
 | `/bookings/:id` | A ticket with the time, the salon, the barber and the start code; the address and the salon's number to copy; services, Move, Cancel, notifications offer; when the salon changed the barber you asked for: Keep, Another time or Cancel (never a late cancel then); a finished visit: "Something wrong with this visit? Tell us in a chat" | `GET bookings/{id}`, `POST bookings/{id}/cancel`, `POST bookings/{id}/keep-barber` |
@@ -315,13 +315,41 @@ public/         sw.js (push notifications), manifest, icon, offline.html and off
 - **A card** says when you can come (`lib/salonCard.ts` `pillOf`), how far, two prices, the price group, the brand, and
   today's offer only when it is really lower and still has a free time; its usual price is then left off, since two prices
   for one service would need the 30-day lowest beside them.
-- **Search** (`q`, or `chip` for a service's picture): a name looks in the whole city and moves the tab to where the salon is
-  (`foundIn`), with the filters off (`filtersIgnored`); a service stays in the tab. Requests wait for a 300 ms pause, none
+- **Search** (`q`; `qKind=SERVICE` when the app knows it is one): a name looks in the whole city and moves the tab to where the salon is
+  (`foundIn`), with the filters off (`filtersIgnored`); a service stays in the tab. A tab tapped on the results is sent with
+  `stayInGroup=true`: only what is in it, page after page; none there says how many are in All (`allCount`, "100+" from 100). Requests wait for a 300 ms pause, none
   below 2 letters. A word in Hindi or another script that the app itself uses for a service is sent as the English word
   (`englishSearch`). The text is kept for the tab of the browser and cleared on sign-out.
-- **Filters:** kinds (several) and women staff. The button counts (`GET /salons/list/count`) and says "Show 12 salons".
+- **Filters:** kinds (several) and women staff. The button counts (`GET /salons/list/count`) and says "Show 12 salons"; none: "No salons with
+  these choices" in words, with no button. With fewer than ten salons the sentence above the list also counts those just outside the city.
 - **Limits:** the server's `Retry-After` is waited for, then asked once more; the cards on screen stay. Offline the cards stay
   too, with the time they were read.
+
+### The salon's page: its profile
+
+`features/salon/SalonPage.tsx`. Everything the owner didn't tell is simply not there; nothing says "not added".
+
+- **Photos** (`PhotoBlock.tsx`): the outside one and at most three inside, all at once in one block 240 px high whatever their number,
+  from the 640 px copies (`photoSmallUrl`, `insidePhotoSmallUrls`; null: the big one). A wide outside photo is cut from below, so the
+  name board stays. A tap opens one large (`PhotoViewer.tsx`): X, two arrows under the photo (none further at the first and last),
+  swipe, arrow keys. One that doesn't load keeps its place; large it says so, and Try again reads the salon again (links run out).
+- **Women staff ›** under the three buttons, from `goodToKnow` (`WOMEN_STAFF`); absent means "not told", never "no".
+- **The salon says** (`SalonSays.tsx`): `says` (a ready line's words are ours, `says.ready1` to `ready5`; the owner's own stay as
+  typed), `knownFor` (a tap ticks it and goes to the services; they stand first in the price list) and `goodToKnow`. Codes this app has no
+  words for are left out.
+- **Who works here** (`WhoWorks.tsx`): `people`; a tap opens somebody, "Book with Ravi" chooses him for the visit.
+- **Our work** (`OurWork.tsx`): `workPhotos`, six and then all. **"Something wrong with this photo?"** (`ReportPhoto.tsx`): one of five reasons;
+  what happens is the server's answer (`hidden`, `already`), never decided here. Hidden or gone (404), it leaves the page at once.
+- **The number and the landmark** are text to read or copy (`publicPhone`, `landmark`), also on the booking; nothing calls. A salon without a
+  number may take no new online bookings: `notTakingBookings`, said on its page.
+- **Next free** comes from `load`, so also for somebody who came by a link.
+
+**Women staff in Pick a time.** A woman (told with her yes) has "Woman" under her name; the only one who does the service stands alone,
+chosen. With the list's filter on, women stand first and the first one free that day is chosen (`freeThatDay`), "Anyone" says it may be a man,
+and when none was told of for the service nobody is chosen and no times show until they say who. "Anyone" tapped by hand stays (`draft.anyone`).
+
+**Rating.** Only the stars at first. "Did you pay more?" stands where the booking has a `priceQuestion`; the answer goes as `paidMore`, left out when
+there is none (also takes an earlier one back). What was typed is kept in memory over a visit to the chat, never on the phone.
 
 ### Location and nearby salons
 
@@ -918,7 +946,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Contact** has our number, email and hours as text to copy; Help is the chat first.
 - **Removed:** "Featured nearby" ads in full, links and Call on salon cards, Share and Copy location, every Call and WhatsApp
   button, the place chips on Home, the field team's level (Premium, City Brand).
-- Large text: two-line buttons and switches have room in Tamil and Kannada at 130%.
+- **The salon's profile:** all its photos at once and each one large; what it says, what it is known for, good to know, women staff, who
+  works there, its work, landmark and number (as text). **A work photo can be reported.**
+- **Women staff in Pick a time**, for whoever filtered by it. **Rating** asks "Did you pay more?" (only Clozest sees it).
+- **Saved salons** have the city list's own card.
+- Large text: two-line buttons and switches have room in Tamil and Kannada at 130%; a booking's number is never cut in its title; the times stand
+  before what the colours mean; "Got it" goes under a hint's words. Pick a time and Confirm always open at their top.
+- **Home:** a visit ahead stands first, one note at a time, and the reminders line only from the day before. **You:** our email is only on Contact now.
+- Fixed: Back pressed the moment the chat opened stayed in the chat.
 
 ### Unreleased — before the Google Play release: tests on any day, and screens sent only when everything passed (26 December 2026)
 
