@@ -50,7 +50,7 @@ test('no salons nearby: the empty state with a way to tell us', async ({ page, c
   await expect(page.getByText('No salons near you yet')).toBeVisible()
   await page.getByRole('link', { name: 'Ask us to add a salon' }).click()
   const words = page.getByRole('textbox', { name: 'Type a message' })
-  await expect(words).toHaveValue(/^Please add salons near me\nMy area: \nLocation: 28\.\d{4}, 77\.\d{4}$/)
+  await expect(words).toHaveValue(/^Please add salons near me\nMy area: \nLocation: 28\.\d{3}, 77\.\d{3}$/)
   await words.fill('Please add salons near me\nMy area: Sector 62, Noida\nLocation: 28.627, 77.372')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
   await expect(page.getByText(/· Sent$/)).toBeVisible()
