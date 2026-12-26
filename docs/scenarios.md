@@ -1412,7 +1412,7 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 | CL20 | Filter | Kinds (several) and women staff | `category`, `womenStaff`; `list/count` | "Show 12 salons" (none: "No salons with these choices", no button), the number on the button, taken off one by one, kept after a salon | CLe "the filter…" | OK-tested |
 | CL21 | Filter | None here, or none in the city | `allCount` | "See 3 in All"; "No salon in … has told us this yet." | CLe "the filter…" | OK-tested |
 | CL22 | Filter | Over 100, or the count fails | `more` | "Show 100+ salons"; the button still leads on | CLe "over 100…" | OK-tested |
-| CL23 | List | Long names, big prices, 130% text, Telugu and Hindi, 360 px | — | Nothing runs off; tabs slide; touch areas stay 44 px | CLe "long names…" | OK-tested |
+| CL23 | List | Long names, big prices, 130% text, Telugu and Hindi, 360 px | — | Nothing runs off; tabs slide; touch areas stay 48 px; no words on other words (UX5) | CLe "long names…"; TS | OK-tested |
 | CL24 | List | Walking about | — | Within 200 m the list stays; past it, it starts again from there | CLe "walking about…" | OK-tested |
 | CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | "All 3 salons on Clozest in … so far, and 1 just outside it.": the sentence agrees with the cards | CLe "few salons and some just outside…" | OK-tested (was INCONVENIENCE) |
 | CL26 | Place | Changed on the places screen | — | "Showing salons near Work" once, floating; kept after a reload and in other tabs | places.spec; obvious-help.spec "another tab…" | OK-tested |
@@ -1518,7 +1518,7 @@ API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking
 | CF5 | Can't find | The protected miss used before | `wontCount` false | "…it counts as missed." | CF "no answer, with…" | OK-tested |
 | CF6 | Can't find | To a later time, also after the start | `canMoveLater` | Only later times; once; otherwise as before | CF "to a later time…", "an ordinary booking…" | OK-tested |
 | CF7 | Can't find | Cancelling meanwhile | `lateCancelFrom` = start | "Cancelling now won't count as a late cancel…" | CF "cancelling…" | OK-tested |
-| CF8 | Can't find | No internet; the answer got lost | network | "Not sent. Check your internet.", never "Sent"; the booking is read again | CF "no internet…", "sent, but…" | OK-tested |
+| CF8 | Can't find | No internet; the answer got lost | network | Offline: "Not sent. Check your internet.", never "Sent". Lost: the booking is read; not readable: "we don't know" | CF "no internet…", "sent, but…" | OK-tested |
 | CF9 | Can't find | The phone goes offline after sending | — | 20 s after the 3 minutes: "Nobody yet?" with the number; past the kept time the box goes | CF "sent, then no internet…"; LO | OK-tested |
 | CF10 | Can't find | Started, cancelled, moved meanwhile | 409 CHANGED | The booking is read again; the box is gone | CF "cancelled by the salon…" | OK-tested |
 | CF11 | Can't find | The kept time over; marked missed | `ENDED`, `wontCount` | Doesn't count (and "Missed" isn't said), or counts with the chat | CF "the kept time over…" | OK-tested |
@@ -1526,3 +1526,32 @@ API: `GET`/`PUT /me/directions`, `POST /directions`; `cantFind` on every booking
 | CF13 | Can't find | No number; an older backend; a walk-in | `null` | Nothing empty; no box | CF "a salon without…"; LO | OK-tested |
 | CF14 | Both | 360 px, 130%, six languages, long names | — | Nothing runs off or is cut | WY, CF "te: …" | OK-tested |
 | SV3 | Saved | No photo | — | The first letters 12 px left of the heart, at 130% too | saved.spec "a saved salon without a photo…" | OK-tested |
+
+## After the UX review — 2026-12-26
+
+Tests: `OC` = `e2e/offline-changes.spec.ts`; `CP` = `e2e/card-prices.spec.ts`; `UX` = `e2e/ux-review.spec.ts`; `TS` = `e2e/tap-size.spec.ts`. The fake backend now sends nothing while the browser is
+offline, can lose an answer (`loseAnswers`) and obeys the `Idempotency-Key`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| UX1 | Any change | Tapped without internet, then given up, then the internet comes back | nothing is sent, then or later | "You're offline. Nothing was sent. Try again." at once; what was chosen stays | OC "cancel offline…", "book offline…", "move offline…", "rating…" | OK-tested |
+| UX2 | Cancel, move, keep, can't find | The answer is lost on the way | the change is done; `GET /bookings/{id}` once | Done: said as done. The booking can't be read either: "…we don't know if it went through", and it is said once it can | OC "the answer of a cancel…", "the answer is lost and…" | OK-tested |
+| UX3 | Book | The answer is lost; Try again; or Back and another time | the same key: 200 with the same booking; another time: 409 IDEMPOTENCY_KEY_REUSED | "…we don't know if you're booked. Trying again can't book you twice."; the booking; or "See my bookings" | OC "the answer of a booking…" (2) | OK-tested |
+| UX4 | Any read | Offline with something on screen; opened offline; back online | — | It stays, with when it was read; said at once with Try again; comes by itself | OC "Home offline…", "opened offline…" | OK-tested |
+| UX5 | List, Saved | Long service, five digits, 320 to 390 px, 100% and 130%, six languages | — | The first price whole, on one line; the price group beside it or under it, never on it | CP | OK-tested |
+| UX6 | Salon page | Left open over closing time | — | "Closed now", the pause and today's offers follow the clock | UX "S1…" | OK-tested |
+| UX7 | Saved | Left open for hours; offline | — | "This list is from …" with Refresh; when it was read | UX "S2…" | OK-tested |
+| UX8 | Booking | Just booked, then the last half hour; a reload | — | "You're booked!" goes; not said again. Booked for within the half hour: said for 2 minutes | UX "S3…"; the 2 minutes: by reading | OK-tested |
+| UX9 | Move | She chose a woman | `choseWoman`, `anyone=true` only on her own tap | Women first; another free woman; "Anyone": "May be a man or a woman" | UX "S4: a woman was chosen…" (also an older server) | OK-tested on the fake; the backend's part isn't live |
+| UX10 | Move | The woman she chose can't be booked any more; no woman left | 409 BARBER_NOT_AVAILABLE | Another woman, with both names; none: nobody is chosen until she says who | UX "S4: she can't be booked…" | OK-tested |
+| UX11 | Booking | The salon says she agreed to somebody else | `salonSaysYes` | "{salon} says you agreed that Ravi will serve you. Not right?…", keep, move, cancel, chat | UX "S4: the salon says…" | OK-tested on the fake; the backend's part isn't live |
+| UX12 | Sheets | Tab with nothing chosen in a group | — | Stays in the sheet | UX "S5…" | OK-tested |
+| UX13 | Back | The arrow, from a booking, from Saved, from a link; after a move | — | As the phone's Back; from a link Home; the booking isn't there twice | UX "S6…" (2) | OK-tested |
+| UX14 | Back | On Home with words, a tab or a filter on | — | The first clears them, the next leaves; cleared by hand, one is enough; back from a salon they are still on | UX "S7…" | OK-tested; on a phone's own Back: not tried |
+| UX15 | Screen reader | A new screen; "See all 20 services" | — | The tab's title and the focus on the heading; on the first new service | UX "S8…", "S9…" | OK-tested; TalkBack: not tried |
+| UX16 | At the door | A long name, or 130% | — | Whole on the ticket and under the bar over the map | UX "S10…" | OK-tested |
+| UX17 | Everything | Buttons and links that stand alone, 360 px | — | 48 x 48 px or more | TS (14 screens) | OK-tested |
+| UX18 | Pick a time | Left open overnight | — | Today is chosen, with its times | UX "N2…" | OK-tested |
+| UX19 | Report, search | 130%, 360 x 640, six languages | — | "Send" stays in sight; the search hint is whole | UX "N3, N6…" | OK-tested |
+| UX20 | Move; salon page | A day without times; "Book with Lakshmi" | — | Nothing asks for a time; "With Lakshmi" over the services | UX "S4…", "N5…" | OK-tested |
+| UX21 | Home, places | The address near the phone, looked up with Google | `reverse-geocode` | "Google Maps" right under it; not under a saved place | UX "Google's rule…" | OK-tested |

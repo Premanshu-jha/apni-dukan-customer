@@ -127,7 +127,7 @@ test('a failed Book now says why right above the button, with the next step: Bac
   const passing = page.getByRole('alert').filter({ hasText: 'Something went wrong. Please try again.' })
   await expect(passing.getByRole('link', { name: 'Tell us in a chat' })).toHaveAttribute('href', /^\/help\/chat/)
   await passing.getByRole('button', { name: 'Try again' }).click()
-  await expect(page).toHaveURL(/\/bookings\/b1\?new=1$/)
+  await expect(page).toHaveURL(/\/bookings\/b1(\?new=1)?$/)
 })
 
 test('a Book now refusal no form can fix: today\'s limit offers the chat; the salon gone, another salon; anything else, Write to us', async ({ page, context, api }) => {

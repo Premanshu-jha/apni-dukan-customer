@@ -504,6 +504,24 @@ decides every state (`cantFind` on a booking); the phone's clock only shows and 
 "Sent" is said only when the server has it. Nobody answered in 3 minutes: landmark, number, a later time (once, also after the start), send again (once), and whether
 a miss would count. A change of state never moves what stands under the box, unless there is more to say.
 
+### Without internet, and a lost answer (`main.tsx`, `api/errors.ts`, `api/bookings.ts`)
+
+- **Nothing waits unseen.** Reads and changes are tried even when the phone says it is offline (`networkMode: 'always'`, for all of them in `main.tsx`), so
+  they fail at once: "You're offline. Nothing was sent. Try again." A change is never kept and sent later. Only a chat message waits, and it says so.
+- **What was read stays**, with when it was read; the internet back, everything is read again (`refetchOnReconnect` is set by hand: with `'always'`
+  the library leaves it off). A screen looks at `data`, never at `isSuccess`: a refresh that failed is an error with data.
+- **"Nothing was sent" is said only when it is sure** (`ApiError.nothingSent`: offline before and after). Any other lost connection may have reached the server:
+  for a cancel, a move, "Keep it" and "I can't find the salon" the booking is read once (`orFindOut`); done, it is said as done; not known, "we don't know if it went
+  through". A booking keeps its `Idempotency-Key` until the server gave a final answer, also after Back and another time, so it is never made twice.
+
+### Back, and where the focus is (`lib/nav.ts`, `components/ui.tsx`)
+
+- **The arrow does what the phone's Back does:** to the screen before; `Page`'s `back` is where to go when there is none. `backFixed`: sign-in steps and a booking just made.
+  `backWith` takes news to the screen before ("Moved to …") without putting it in the history twice.
+- **On Home, Back first clears** the words, the tab and the filters (one more step in the history while something is on, `SalonList.tsx`); the next leaves.
+- **A new screen is told:** the tab's title, and the focus on the heading; on Home after Back, on the card that was opened.
+- **To tap: 48 px** for every button and link that stands alone (`e2e/tap-size.spec.ts` looks at every screen).
+
 ### Continue with Google, on the email step (round 2026-12)
 
 It proves the email of the person already signed in with their phone; it never signs anyone in and keeps only the email
@@ -981,6 +999,16 @@ applies at once and keeps whatever was typed. The language code is the partner a
   before what the colours mean; "Got it" goes under a hint's words. Pick a time and Confirm always open at their top.
 - **Home:** a visit ahead stands first, one note at a time, and the reminders line only from the day before. **You:** our email is only on Contact now.
 - Fixed: Back pressed the moment the chat opened stayed in the chat.
+- **After the UX review (26 December 2026):**
+  - Without internet, Book, Cancel, Move, "Keep it", a rating and every switch say at once that nothing was sent. Before, they waited without a word and went out later by
+    themselves, also after the person had given up. An answer lost on the way is looked up, or said to be unknown.
+  - The price on a salon's card is never covered by the price group.
+  - A salon's page and Saved salons left open tell the time as it is now; "You're booked!" is said once.
+  - A woman who chose a woman: women first when she moves the booking, and "Anyone" says "May be a man or a woman". When the salon says she agreed to somebody else, it is said to her
+    (needs the backend's piece 3b).
+  - The arrow and the phone's Back do the same; on Home Back first clears a search. Each new screen is told to a screen reader; the focus is never lost behind a sheet or after "See all".
+  - At the door the salon's name is whole on the ticket and over the map. Everything that stands alone can be tapped on 48 px.
+  - "Google Maps" stands under an address looked up with it (Home, "Find salons near"), as Google asks.
 
 ### Unreleased — before the Google Play release: tests on any day, and screens sent only when everything passed (26 December 2026)
 

@@ -127,13 +127,20 @@ function useBackClears(on: boolean, clearAll: () => void) {
       const byHand = takingOff.current
       takingOff.current = false
       if (!byHand) {
+        window.history.scrollRestoration = 'auto'
         clear.current()
         return
       }
     }
     if (takingOff.current) return
-    if (on && !over) void navigate({ pathname, search }, { state: { ...(state as object | null), searching: true } })
-    else if (!on && over) {
+    if (on && !over) {
+      // Coming back to the step under it must not scroll the page to where it was then: the box stays under the thumb (Home)
+      window.history.scrollRestoration = 'manual'
+      void navigate({ pathname, search }, { state: { ...(state as object | null), searching: true } })
+      return
+    }
+    window.history.scrollRestoration = 'auto'
+    if (!on && over) {
       takingOff.current = true
       void navigate(-1)
     }

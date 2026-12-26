@@ -59,7 +59,7 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await page.getByRole('button', { name: 'Continue with 3:45 PM' }).click()
   await page.getByRole('button', { name: 'Book now' }).click()
 
-  await expect(page).toHaveURL(/\/bookings\/b1\?new=1$/)
+  await expect(page).toHaveURL(/\/bookings\/b1(\?new=1)?$/)
   await expect(page.getByText("You're booked!")).toBeVisible()
   await expect(page.getByLabel('Start code 4 8 2 1')).toBeVisible()
 
