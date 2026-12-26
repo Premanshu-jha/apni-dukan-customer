@@ -63,6 +63,22 @@ jobs:
           cat out/BuildConfig.java
           ls -l out
           if unzip -l out/UNSIGNED-not-for-upload.aab | grep -E 'META-INF/.*\.(RSA|EC|DSA)'; then echo "::error::It is signed"; exit 1; fi
+      - name: Facts for the release table (public values only)
+        run: |
+          set +e
+          APP=android/app/build
+          B=$(find $APP/generated -path '*release*' -name BuildConfig.java -path '*clozest*' | head -1); echo "== BuildConfig"; grep -E 'APPLICATION_ID|BUILD_TYPE|VERSION|NATIVE_LEVEL|DEBUG' "$B"
+          M=out/merged-release-manifest.xml; T=$(tr '\n' ' ' < $M)
+          echo "== manifest"; echo "$T" | grep -oE '<manifest[^>]*>|<uses-sdk[^>]*>|<application[^>]*>'; echo "== permissions"; echo "$T" | grep -oE '<uses-permission[^>]*>' | grep -oE 'android:name="[^"]*"|maxSdkVersion="[^"]*"' | sort
+          echo "== debuggable/testOnly/cleartext lines:"; grep -nE 'debuggable|testOnly|usesCleartext' $M
+          echo "== exported"; echo "$T" | grep -oE '<(activity|service|receiver|provider)[^>]*exported="true"[^>]*>' | grep -oE 'android:name="[^"]*"'
+          echo "== bundle"; ls -l out/*.aab; sha256sum out/*.aab; unzip -l out/*.aab | tail -1; unzip -l out/*.aab | grep -E 'native-debug|lib/.*\.so|META-INF' | head -20
+          mkdir x && unzip -q out/*.aab -d x; W=x/base/assets/public
+          echo "== capacitor config"; node -e 'const c=JSON.parse(require("fs").readFileSync("x/base/assets/capacitor.config.json","utf8"));const p=c.plugins?.CapacitorUpdater??{};console.log(JSON.stringify({appId:c.appId,server:c.server,updaterKey:Boolean(p.publicKey),webDebug:c.android?.webContentsDebuggingEnabled??null}))'
+          echo "== https addresses in the screens"; grep -rhoE 'https?://[A-Za-z0-9.-]+' $W --include=*.js --include=*.html | sort | uniq -c | sort -rn | head -60
+          echo "== must be 0 each"; for s in 'api\.example\.com' 'rzp_test_' 'rzp_live_' 'localhost:[0-9]' '127\.0\.0\.1' '10\.0\.2\.2' '\.up\.railway\.app' '1x00000000000000000000' '2x00000000000000000000' '3x00000000000000000000' 'BEGIN [A-Z ]*PRIVATE' 'sk_test' 'Kirana test build'; do echo "$s: $(grep -rlE "$s" $W x/base/assets/*.json | wc -l)"; done
+          echo "turnstile key present: $(grep -rlF "$VITE_TURNSTILE_SITE_KEY" $W | wc -l)"; echo "source maps: $(find $W -name '*.map' | wc -l)"; echo "kirana chunks: $(find $W -iname '*kirana*' | tr '\n' ' ')"
+          exit 0
       - name: Forget Firebase's file
         if: always()
         run: rm -f android/app/google-services.json
