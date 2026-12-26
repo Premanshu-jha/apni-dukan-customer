@@ -194,7 +194,10 @@ test('"Did you pay more?": nothing chosen, a second tap takes it off, Yes offers
   await expect(asks(page).getByRole('link')).toHaveCount(0)
   await asks(page).getByRole('button', { name: 'I added a service' }).click()
   await page.getByRole('button', { name: 'Send rating' }).click()
-  await expect(page.getByText('Your rating', { exact: true })).toBeVisible()
+  // The form was long and the card is short: it is on the screen, not above it
+  await expect(page.getByText('Your rating', { exact: true })).toBeInViewport()
+  await expect(page.getByText('Your rating', { exact: true })).toBeFocused()
+  await expect(page.getByText('Thanks! The salon sees your rating.')).toBeInViewport()
   expect(sentRatings(api)).toEqual([{ stars: 2, tags: [], comment: null, paidMore: 'ADDED_SERVICE' }])
   // Not repeated on the card; "Change rating" shows it as answered, and taken off it is gone
   await expect(page.getByText('I added a service')).toHaveCount(0)

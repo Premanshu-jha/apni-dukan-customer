@@ -56,6 +56,13 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
   }, [booking.id, editing, stars, tags, comment, paid])
   const [saved, setSaved] = useState(false)
   const first = useRef<HTMLButtonElement | null>(null)
+  // Sent: the card is much lower than the form was, so it is brought to the screen, with the focus on what became of it
+  const card = useRef<HTMLParagraphElement | null>(null)
+  useEffect(() => {
+    if (!saved || editing) return
+    card.current?.focus({ preventScroll: true })
+    card.current?.scrollIntoView?.({ block: 'center' })
+  }, [saved, editing])
   const [now] = useState(Date.now)
   const open = canRate(booking.rateUntil, now) && !isApiError(rate.error, 'RATING_CLOSED')
   const commentError = fieldError(rate.error, 'comment')
@@ -75,7 +82,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
   if (mine && (!editing || !open)) {
     return (
       <Card className="flex flex-col gap-2">
-        <p className="font-semibold">{t('ratings.yourRating')}</p>
+        <p ref={card} tabIndex={-1} className="font-semibold outline-none!">{t('ratings.yourRating')}</p>
         <p role="img" aria-label={t('ratings.starsOutOf5', { count: mine.stars })} className="flex gap-1 text-accent">
           {[1, 2, 3, 4, 5].map((n) => (
             <span key={n} className={n <= mine.stars ? '' : 'text-edge'}>
@@ -189,7 +196,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
                 type="button"
                 aria-pressed={paid === a.answer}
                 onClick={() => setPaid(paid === a.answer ? null : a.answer)}
-                className={`min-h-12 max-w-full rounded-xl border px-3 py-1.5 text-sm leading-snug transition ${a.answer === 'ADDED_SERVICE' ? 'flex-[2_1_8rem]' : 'flex-[1_1_3.5rem]'} ${paid === a.answer ? 'border-brand bg-brand-deep font-semibold text-brand-deep-ink' : 'border-edge bg-surface'}`}
+                className={`min-h-12 max-w-full rounded-xl border px-2 py-1.5 text-sm leading-snug transition ${a.answer === 'ADDED_SERVICE' ? 'flex-[2_1_8.5rem]' : 'flex-[1_1_3.25rem]'} ${paid === a.answer ? 'border-brand bg-brand-deep font-semibold text-brand-deep-ink' : 'border-edge bg-surface'}`}
               >
                 <span className="pillword">{t(a.words)}</span>
               </button>
