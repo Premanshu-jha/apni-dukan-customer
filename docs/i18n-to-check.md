@@ -147,6 +147,42 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 - kn: {name} ಈಗ ಇಲ್ಲಿ ಇದನ್ನು ಮಾಡಲು ಆಗುವುದಿಲ್ಲ. {now} ಮಾಡಬಹುದು.
 - mr: {name} आता इथे हे करू शकत नाही. {now} करू शकतात.
 
+## list.outside (joined after a comma to "All 3 salons on Clozest in Hyderabad so far"; the city is "it")
+
+- en: and {count} just outside it.
+- hi: और {count} ठीक इसके बाहर।
+- te: దీనికి కాస్త బయట ఇంకో {count}.
+- ta: இதற்குச் சற்று வெளியே {count}.
+- kn: ಇದರ ಸ್ವಲ್ಪ ಹೊರಗೆ ಇನ್ನೂ {count}.
+- mr: आणि {count} अगदी बाहेर.
+
+## list.outsideMore (the same, when not all are read yet)
+
+- en: and more just outside it.
+- hi: और कुछ ठीक इसके बाहर।
+- te: దీనికి కాస్త బయట ఇంకొన్ని.
+- ta: இதற்குச் சற்று வெளியே இன்னும் சில.
+- kn: ಇದರ ಸ್ವಲ್ಪ ಹೊರಗೆ ಇನ್ನೂ ಕೆಲವು.
+- mr: आणि आणखी काही अगदी बाहेर.
+
+## list.seeManyInAll (her seeInAll with 100+)
+
+- en: See 100+ in All
+- hi: ‘सभी’ में 100+ देखें
+- te: ‘అన్నీ’ లో 100+ చూడండి
+- ta: ‘எல்லாம்’ பகுதியில் 100+ பாருங்கள்
+- kn: ‘ಎಲ್ಲಾ’ ವಿಭಾಗದಲ್ಲಿ 100+ ನೋಡಿ
+- mr: ‘सगळी’ मध्ये 100+ पहा
+
+## look.showNone (in place of the button "Show 0 salons")
+
+- en: No salons with these choices
+- hi: इन पसंदों के साथ कोई सैलून नहीं
+- te: ఈ ఎంపికలతో సెలూన్‌లు లేవు
+- ta: இந்தத் தேர்வுகளுக்கு சலூன் இல்லை
+- kn: ಈ ಆಯ್ಕೆಗಳಿಗೆ ಸಲೂನ್ ಇಲ್ಲ
+- mr: या निवडींसाठी सलून नाही
+
 ## Her words, used as she wrote them, with one thing to look at
 
 - `page.knownFor` and `page.goodToKnow` in Tamil are the shorter ones from her partner notes (பெயர் பெற்றவை, தெரிந்துகொள்ள), as she asked.

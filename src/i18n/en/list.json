@@ -42,5 +42,8 @@
   "offerTodayAll": "{service} {price} today",
   "noMatch": "No salon on Clozest matches ‘{q}’ yet.",
   "foundInAll": "Showing all price groups",
-  "findMe": "Find my location again"
+  "findMe": "Find my location again",
+  "outside": {"one": "and {count} just outside it.", "other": "and {count} just outside it."},
+  "outsideMore": "and more just outside it.",
+  "seeManyInAll": "See 100+ in All"
 }

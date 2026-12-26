@@ -42,5 +42,8 @@
   "offerTodayAll": "{service} आज {price}",
   "noMatch": "Clozest वर अजून ‘{q}’ शी जुळणारे सलून नाही.",
   "foundInAll": "सगळ्या किमतींची सलून दाखवत आहोत",
-  "findMe": "माझे लोकेशन पुन्हा शोधा"
+  "findMe": "माझे लोकेशन पुन्हा शोधा",
+  "outside": {"one": "आणि {count} अगदी बाहेर.", "other": "आणि {count} अगदी बाहेर."},
+  "outsideMore": "आणि आणखी काही अगदी बाहेर.",
+  "seeManyInAll": "‘सगळी’ मध्ये 100+ पहा"
 }
