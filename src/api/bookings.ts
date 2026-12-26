@@ -137,8 +137,10 @@ export function useBooking(id: string, enabled = true) {
     queryFn: () => api<Booking>('GET', `/api/v1/bookings/${id}`),
     // Status changes at the salon (started, done, missed); keep it fresh while it can still change.
     refetchInterval: (q) => {
-      const s = q.state.data?.status
-      return s === 'CONFIRMED' || s === 'IN_SERVICE' ? 30_000 : false
+      const b = q.state.data
+      // The salon was told they can't find it: its answer is looked for more often
+      if (b?.status === 'CONFIRMED' && b.cantFind && b.cantFind.state !== 'NONE' && b.cantFind.state !== 'ENDED') return 10_000
+      return b?.status === 'CONFIRMED' || b?.status === 'IN_SERVICE' ? 30_000 : false
     },
   })
 }
@@ -228,6 +230,23 @@ export function useKeepBarber() {
     onError: (e, v) => {
       if (e instanceof ApiError && e.status > 0) void qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) })
     },
+  })
+}
+
+/**
+ * "I can't find the salon" (again: the once it may be sent twice). A second tap changes nothing at the server. `sentAt`: the sending
+ * on screen when they tapped, so an old failure isn't shown over a newer state.
+ */
+export function useSendCantFind() {
+  const refresh = useRefreshAfterChange()
+  const qc = useQueryClient()
+  return useMutation({
+    // Offline it fails at once: "Sent" is said only when the server has it, and nothing goes out later unseen
+    networkMode: 'always',
+    mutationFn: (v: { id: string; sentAt: string | null }) => api<Booking>('POST', `/api/v1/bookings/${v.id}/cant-find`),
+    onSuccess: refresh,
+    // It may have arrived although its answer didn't, or the booking changed meanwhile
+    onError: (_e, v) => qc.invalidateQueries({ queryKey: bookingKeys.one(v.id) }),
   })
 }
 

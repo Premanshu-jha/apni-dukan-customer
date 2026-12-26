@@ -205,7 +205,6 @@ export interface SalonDetails {
   pincode: string
   latitude: number
   longitude: number
-  mapLink: string | null
   hours: DayHours[]
   pausedUntil: string | null
   /**
@@ -439,7 +438,6 @@ export interface Booking {
   salonId: string
   salonName: string
   salonAddress: string
-  mapLink: string | null
   services: ServiceLine[]
   totalPricePaise: number
   /** The total before the salon's offer or the loyalty reward; null if booked without either */
@@ -486,6 +484,28 @@ export interface Booking {
   landmark?: string | null
   /** "Did you pay more?", asked with the rating, and what I answered before; null: not asked (a "from" price, a walk-in, too late to rate). */
   priceQuestion?: { pricePaise: number; answer: PaidMore | null } | null
+  /** Null for a walk-in visit; missing from an older backend */
+  cantFind?: CantFind | null
+}
+
+/** "I can't find the salon": what was sent for this booking, and what came of it. The server decides every state. */
+export interface CantFind {
+  state: 'NONE' | 'SENT' | 'SEEN' | 'COMING_OUT' | 'WILL_CALL' | 'NO_ANSWER' | 'ENDED'
+  /** Between these two, while nothing was sent */
+  canSend: boolean
+  sendFrom: string
+  sendUntil: string
+  /** The latest sending */
+  sentAt: string | null
+  seenAt: string | null
+  answeredAt: string | null
+  /** 3 minutes after the sending */
+  noAnswerAt: string | null
+  canSendAgain: boolean
+  /** A miss won't count, or didn't */
+  wontCount: boolean
+  /** It may move to a later time although it is too late for an ordinary move */
+  canMoveLater: boolean
 }
 
 export type PaidMore = 'NO' | 'YES' | 'ADDED_SERVICE'
