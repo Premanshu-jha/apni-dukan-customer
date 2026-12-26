@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { askTheWay, useDirectionsYes, useSetDirectionsYes, type TheWay } from '../../api/directions'
+import { askTheWay, useDirectionsTakenBack, useDirectionsYes, useSetDirectionsYes, type TheWay } from '../../api/directions'
 import { ApiError } from '../../api/errors'
 import { metresBetween } from '../../lib/addressPin'
 import { GOOGLE_MAPS_KEY } from '../../lib/config'
@@ -12,6 +12,8 @@ import { guideDone, markGuideDone } from '../guide/once'
 
 /** A first answer less exact than ROUGH_METRES waits this long for a better one before the way is asked for (each asking is paid). */
 const BETTER_MS = 5_000
+/** A map that Google hasn't drawn by then counts as not loaded. */
+const DRAWN_MS = 20_000
 
 /** Answers after which asking again can't help now: only the address is left. */
 const FINAL = new Set(['DIRECTIONS_OFF', 'DIRECTIONS_LIMIT', 'NO_ROUTE', 'SALON_NOT_FOUND', 'VALIDATION_FAILED'])
@@ -30,6 +32,9 @@ export type WayView =
 export interface Way {
   view: WayView
   maps: GoogleMaps | null
+  /** The map is drawn before the way is asked for: a key Google refuses shows only then, and nothing is sent or paid for in vain */
+  mapFirst: boolean
+  mapDrawn: () => void
   at: MyPlace | null
   way: (TheWay & { points: Point[] }) | null
   /** In a straight line, our own sum: for when there is no way */
@@ -58,6 +63,7 @@ export function useTheWay(salonId: string, salon: Point | null): Way {
   const withGoogle = GOOGLE_MAPS_KEY !== ''
   const yes = useDirectionsYes(withGoogle)
   const setYes = useSetDirectionsYes()
+  const takenBack = useDirectionsTakenBack()
   const allowed = withGoogle ? yes.data?.allowed : undefined
   const { maps, failed: mapFailed, retry: retryMap } = useGoogleMap(allowed === true && salon !== null)
   // Without Google the place stays on the phone: it only tells how far and which way
@@ -93,7 +99,16 @@ export function useTheWay(salonId: string, salon: Point | null): Way {
   const { mutate: saveYes, reset: resetYes } = setYes
   const { refetch: readYes } = yes
 
-  const ready = wanted && !asking && allowed === true && maps !== null && at !== null && (exact || waited) && salon !== null && online && !nearNow
+  const [drawn, setDrawn] = useState(false)
+  const mapDrawn = useCallback(() => setDrawn(true), [])
+  const mapFirst = allowed === true && maps !== null && at !== null && (exact || waited) && salon !== null && online && !nearNow && failure === null
+  const undrawn = mapFirst && !drawn
+  useEffect(() => {
+    if (!undrawn) return
+    const timer = setTimeout(() => setFailure('again'), DRAWN_MS)
+    return () => clearTimeout(timer)
+  }, [undrawn])
+  const ready = wanted && !asking && mapFirst && drawn
   useEffect(() => {
     if (!ready || !at) return
     setWanted(false)
@@ -111,10 +126,10 @@ export function useTheWay(salonId: string, salon: Point | null): Way {
           // A way drawn before stays when only the new one didn't come
           if (code === 'DIRECTIONS_YES_NEEDED') {
             setWay(null)
-            // Taken back on another phone: asked again
+            // Taken back on another phone: the yes kept here is over at once, so nothing is asked for before a new one
+            takenBack()
             setWanted(true)
             setAsked(true)
-            void readYes()
           } else setFailure(FINAL.has(code) ? 'final' : 'again')
         },
       )
@@ -149,7 +164,7 @@ export function useTheWay(salonId: string, salon: Point | null): Way {
   const declined = guideDone(user, 'addressOnly')
   const [closed, setClosed] = useState(false)
   return {
-    view, maps, at, way, problem, online,
+    view, maps, mapFirst, mapDrawn, at, way, problem, online,
     straight: at && salon && metres !== null ? { metres, degrees: bearing(at, salon) } : null,
     rough: at !== null && !exact,
     left,

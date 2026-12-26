@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { useBooking } from '../../api/bookings'
-import { ApiError, messageOf } from '../../api/errors'
+import { ApiError, messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon } from '../../api/salons'
 import type { SalonDetails } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
@@ -35,7 +35,7 @@ export function SalonWay() {
   if (!s) {
     return (
       <Page back={back} title={t('page.directions')}>
-        {salon.isError ? <ErrorState message={messageOf(salon.error)} onRetry={isGone(salon.error) ? undefined : () => void salon.refetch()} /> : <Loading />}
+        {salon.isError ? <ErrorState message={salonReadMessage(salon.error)} onRetry={isGone(salon.error) ? undefined : () => void salon.refetch()} /> : <Loading />}
       </Page>
     )
   }
@@ -172,8 +172,17 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
                 </span>
               </div>
             )}
-            {w.maps && salon && view !== 'loading' ? (
-              <RouteMap maps={w.maps} salon={pointOf(salon)!} name={name} me={w.at} line={w.way?.points ?? null} className={`min-h-[210px] ${size}`} />
+            {w.maps && salon && (view !== 'loading' || w.mapFirst) ? (
+              <div className="relative">
+                <RouteMap maps={w.maps} salon={pointOf(salon)!} name={name} me={w.at} line={w.way?.points ?? null} onDrawn={w.mapDrawn} className={`min-h-[210px] ${size}`} />
+                {view === 'loading' && (
+                  <div className="pointer-events-none absolute inset-x-0 top-3 z-10 flex justify-center">
+                    <span className="rounded-full bg-scrim/85 px-3 py-1.5">
+                      <Spinner small label={t('way.loading')} />
+                    </span>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className={`flex min-h-[210px] animate-pulse items-center justify-center bg-raised motion-reduce:animate-none ${size}`}>
                 <Spinner small label={t('way.loading')} />

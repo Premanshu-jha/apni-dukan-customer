@@ -21,6 +21,15 @@ export function useSetDirectionsYes() {
   })
 }
 
+/** The server said that there is no yes any more: kept so, and a read still on its way (older than that answer) isn't waited for. */
+export function useDirectionsTakenBack() {
+  const qc = useQueryClient()
+  return () => {
+    void qc.cancelQueries({ queryKey: yesKey })
+    qc.setQueryData<DirectionsYes>(yesKey, { allowed: false, since: null })
+  }
+}
+
 /** The way from here to a salon, as Google gave it to our server. In the memory of the screen that asked, and nowhere else. */
 export interface TheWay {
   mode: 'WALK' | 'TWO_WHEELER'

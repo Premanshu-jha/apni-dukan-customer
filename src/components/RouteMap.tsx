@@ -13,17 +13,23 @@ const myDot = () =>
  * Google's map with the salon, the person's own dot and the way between them: the minimum. Google's logo stands at the bottom left and
  * its terms at the bottom right, and nothing of ours covers them.
  */
-export function RouteMap({ maps, salon, name, me, line, className }: { maps: GoogleMaps; salon: Point; name: string; me: Point | null; line: Point[] | null; className: string }) {
+export function RouteMap({ maps, salon, name, me, line, onDrawn, className }: { maps: GoogleMaps; salon: Point; name: string; me: Point | null; line: Point[] | null; /** Google has drawn it: our key was taken */ onDrawn: () => void; className: string }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<GMap | null>(null)
   const dot = useRef<GMarker | null>(null)
+  const told = useRef(onDrawn)
+  useEffect(() => {
+    told.current = onDrawn
+  })
   useEffect(() => {
     if (!box.current) return
     const m = new maps.Map(box.current, { ...lookOfMap(), center: salon, zoom: 16 })
     const pin = new maps.Marker({ map: m, position: salon, title: name, clickable: false, zIndex: 2, icon: picture(maps, salonPin(), 44, 60, 22, 56) })
     map.current = m
+    const drawn = m.addListener('tilesloaded', () => told.current())
     return () => {
+      drawn.remove()
       pin.setMap(null)
       dot.current?.setMap(null)
       map.current = null
