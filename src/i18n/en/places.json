@@ -82,5 +82,6 @@
   "guideApp3": "Tap Permissions, then Location, and choose \"Allow only while using the app\".",
   "guideApp4": "Come back here and tap Try again.",
   "locBlockedApp": "Location is off for Clozest. Find the address on the map instead, or allow location in your phone's settings.",
-  "dragPinExact": "Drag the pin onto your exact building, or tap the map where it is."
+  "dragPinExact": "Drag the pin onto your exact building, or tap the map where it is.",
+  "noMapHint": "Use your current location when you are there, or find the address."
 }

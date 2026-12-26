@@ -15,7 +15,7 @@ const texts = (e: unknown): string[] => (typeof e === 'string' ? [e] : Object.va
 
 /**
  * Texts that are rightly the same as English in every language: an example email, the company number's name (CIN),
- * file sizes (KB, MB) and AM/PM after a time, and the map's legal attribution. Anything else the same as English is an
+ * file sizes (KB, MB) and AM/PM after a time. Anything else the same as English is an
  * English text left untranslated (Deepak's review).
  */
 const SAME_AS_ENGLISH = new Set([
@@ -23,7 +23,7 @@ const SAME_AS_ENGLISH = new Set([
   'legal.contactCin', // "CIN"
   'help.sizeKb', 'help.sizeMb', // file sizes
   'misc.clockAm', 'misc.clockPm', // AM and PM after a time
-  'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
+  'way.km', 'way.metres', // "{km} km", "{metres} m"
   'list.km', // "{km} km": the unit is written so in every language
   'page.ac', // "AC": written so in every language (Lakshmi's words)
 ])

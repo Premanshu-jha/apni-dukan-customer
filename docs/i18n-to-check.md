@@ -241,3 +241,80 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 
 - `page.knownFor` and `page.goodToKnow` in Tamil are the shorter ones from her partner notes (பெயர் பெற்றவை, தெரிந்துகொள்ள), as she asked.
 - `barber.noWoman` and `report.nudityOrFake` in English are her "better" lines. Pooja still says whether "fake" covers a real photo changed by computer.
+
+# Directions and "I can't find the salon" (26 Dec 2026, Kavya): not checked by a native speaker
+
+The other words of `way` and `lost` are Lakshmi's, as she wrote them. `lost.wontCount` in English is her "better" line; `lost.comingOut` stays "The salon is coming out.", as Padma decided.
+Pooja also looks at `way.beta` (Google asks for a warning, without giving its words) and `way.switchHint`.
+
+## way.beta
+
+- en: This way may miss footpaths or two-wheeler lanes. Check the road as you go.
+- hi: इस रास्ते में फ़ुटपाथ या टू-व्हीलर की लेन छूटी हो सकती है। चलते समय सड़क देखते रहें।
+- te: ఈ దారిలో ఫుట్‌పాత్‌లు లేదా టూ వీలర్ దారులు లేకపోవచ్చు. వెళ్లేటప్పుడు రోడ్డు చూసుకోండి.
+- ta: இந்த வழியில் நடைபாதையோ டூ வீலர் பாதையோ விடுபட்டிருக்கலாம். போகும்போது சாலையைக் கவனியுங்கள்.
+- kn: ಈ ದಾರಿಯಲ್ಲಿ ಫುಟ್‌ಪಾತ್ ಅಥವಾ ಟೂ ವೀಲರ್ ದಾರಿ ಬಿಟ್ಟುಹೋಗಿರಬಹುದು. ಹೋಗುವಾಗ ರಸ್ತೆ ನೋಡಿಕೊಳ್ಳಿ.
+- mr: या रस्त्यात फुटपाथ किंवा टू-व्हीलरची लेन सुटलेली असू शकते. जाताना रस्ता पाहत राहा.
+
+## way.mapAria
+
+- en: Map of the way to {salon}
+- hi: {salon} तक के रास्ते का मैप
+- te: {salon} కి వెళ్లే దారి మ్యాప్
+- ta: {salon} செல்லும் வழியின் மேப்
+- kn: {salon} ಗೆ ಹೋಗುವ ದಾರಿಯ ಮ್ಯಾಪ್
+- mr: {salon} च्या रस्त्याचा नकाशा
+
+## way.switch
+
+- en: Show the way on Google's map
+- hi: Google के मैप पर रास्ता दिखाएँ
+- te: Google మ్యాప్‌లో దారి చూపించండి
+- ta: Google மேப்பில் வழியைக் காட்டு
+- kn: Google ಮ್ಯಾಪ್‌ನಲ್ಲಿ ದಾರಿ ತೋರಿಸಿ
+- mr: Google च्या नकाशावर रस्ता दाखवा
+
+## way.switchHint
+
+- en: When you open Directions, your location and the salon's go to Google. Off: you see only the address.
+- hi: रास्ता खोलने पर आपकी और सैलून की लोकेशन Google को जाती है। बंद करने पर सिर्फ़ पता दिखता है।
+- te: దారి తెరిచినప్పుడు మీ లొకేషన్, సెలూన్ లొకేషన్ Google కి వెళ్తాయి. ఆఫ్ చేస్తే అడ్రస్ మాత్రమే కనిపిస్తుంది.
+- ta: வழியைத் திறக்கும்போது உங்கள் லொகேஷனும் சலூன் லொகேஷனும் Google-க்குச் செல்லும். ஆஃப் செய்தால் முகவரி மட்டும் தெரியும்.
+- kn: ದಾರಿ ತೆರೆದಾಗ ನಿಮ್ಮ ಮತ್ತು ಸಲೂನ್‌ನ ಲೊಕೇಶನ್ Google ಗೆ ಹೋಗುತ್ತದೆ. ಆಫ್ ಮಾಡಿದರೆ ವಿಳಾಸ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.
+- mr: रस्ता उघडल्यावर तुमचे आणि सलूनचे लोकेशन Google कडे जाते. बंद केल्यास फक्त पत्ता दिसतो.
+
+## lost.tooEarly
+
+- en: You can send this from {time}.
+- hi: आप इसे {time} से भेज सकते हैं।
+- te: దీన్ని {time} నుండి పంపవచ్చు.
+- ta: இதை {time} முதல் அனுப்பலாம்.
+- kn: ಇದನ್ನು {time} ಯಿಂದ ಕಳುಹಿಸಬಹುದು.
+- mr: हे {time} पासून पाठवता येईल.
+
+## places.noMapHint
+
+- en: Use your current location when you are there, or find the address.
+- hi: जब आप वहाँ हों तब अपनी मौजूदा लोकेशन इस्तेमाल करें, या पता ढूँढें।
+- te: మీరు అక్కడ ఉన్నప్పుడు మీ ప్రస్తుత లొకేషన్ వాడండి, లేదా అడ్రస్ వెతకండి.
+- ta: நீங்கள் அங்கே இருக்கும்போது தற்போதைய லொகேஷனைப் பயன்படுத்துங்கள், அல்லது முகவரியைத் தேடுங்கள்.
+- kn: ನೀವು ಅಲ್ಲಿರುವಾಗ ಈಗಿನ ಲೊಕೇಶನ್ ಬಳಸಿ, ಅಥವಾ ವಿಳಾಸ ಹುಡುಕಿ.
+- mr: तुम्ही तिथे असताना सध्याचे लोकेशन वापरा, किंवा पत्ता शोधा.
+
+## notifications.typeCANT_FIND_ANSWERED
+
+- en: The salon answered
+- hi: सैलून ने जवाब दिया
+- te: సెలూన్ జవాబు ఇచ్చింది
+- ta: சலூன் பதில் சொன்னது
+- kn: ಸಲೂನ್ ಉತ್ತರ ಕೊಟ್ಟಿದೆ
+- mr: सलूनने उत्तर दिले
+
+## notifications.typeCANT_FIND_NOT_COUNTED
+
+- en: Not counted as missed
+- hi: छूटी हुई नहीं गिनी गई
+- te: మిస్ అయినట్టు లెక్కించలేదు
+- ta: தவறியதாகக் கணக்கிடவில்லை
+- kn: ತಪ್ಪಿದ್ದೆಂದು ಲೆಕ್ಕಿಸಿಲ್ಲ
+- mr: चुकलेले म्हणून मोजले नाही
