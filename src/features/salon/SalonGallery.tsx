@@ -72,8 +72,11 @@ export function SalonGallery({ urls, name, onOpen, card }: { urls: string[]; nam
  * One photo, large, over the page. Back (the phone's, or the browser's) and Escape close the photo, not the salon: the
  * page keeps `?photo=` while it is open, so the caller closes it by going back. Arrows, a swipe or the arrow keys move
  * along the photos.
+ * @param urls  null: one that can't be seen any more
+ * @param below under the photo: what can be done with it
+ * @param under a sheet is open over it: the keys are the sheet's
  */
-export function PhotoViewer({ urls, name, index, onIndex, onClose }: { urls: string[]; name: string; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+export function PhotoViewer({ urls, name, index, onIndex, onClose, below, under = false }: { urls: (string | null)[]; name: string; index: number; onIndex: (i: number) => void; onClose: () => void; below?: ReactNode; under?: boolean }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
@@ -81,15 +84,16 @@ export function PhotoViewer({ urls, name, index, onIndex, onClose }: { urls: str
   const total = urls.length
   const i = Math.min(total - 1, Math.max(0, index))
   // The latest handlers, so the key listener is set up once
-  const latest = useRef({ onClose, onIndex, i, total })
+  const latest = useRef({ onClose, onIndex, i, total, under })
   useEffect(() => {
-    latest.current = { onClose, onIndex, i, total }
+    latest.current = { onClose, onIndex, i, total, under }
   })
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null
     title.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       const l = latest.current
+      if (l.under) return
       if (e.key === 'Escape') l.onClose()
       else if (e.key === 'ArrowRight' && l.i < l.total - 1) l.onIndex(l.i + 1)
       else if (e.key === 'ArrowLeft' && l.i > 0) l.onIndex(l.i - 1)
@@ -139,8 +143,9 @@ export function PhotoViewer({ urls, name, index, onIndex, onClose }: { urls: str
           step(to < from ? 1 : -1)
         }}
       >
-        <img src={urls[i]} alt={i === 0 ? name : `${name}, ${t('look.photoOf', { at: i + 1, total })}`} className="max-h-full max-w-full object-contain" />
+        {urls[i] && <img src={urls[i]} alt={i === 0 ? name : `${name}, ${t('look.photoOf', { at: i + 1, total })}`} className="max-h-full max-w-full object-contain" />}
       </div>
+      {below}
       <div className="flex items-center justify-between gap-2 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <button type="button" aria-label={t('look.prevPhoto')} aria-disabled={i === 0 || undefined} onClick={() => step(-1)} className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-raised text-2xl text-ink aria-disabled:opacity-40">
           ‹

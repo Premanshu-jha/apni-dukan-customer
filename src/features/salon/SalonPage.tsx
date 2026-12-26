@@ -5,6 +5,7 @@ import { AboutSalon } from './AboutSalon'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
+import { LineIcon } from '../../components/LineIcon'
 import { CopyBoth, Note, PhoneText } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
@@ -13,8 +14,12 @@ import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
+import { OurWork } from './OurWork'
 import { SalonActions, SalonFacts } from './SalonFacts'
 import { PhotoViewer, SalonGallery } from './SalonGallery'
+import { SalonSays } from './SalonSays'
+import { WhoWorks } from './WhoWorks'
+import { WomenStaff } from './WomenStaff'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { serviceRowLook } from '../../lib/serviceRowLook'
@@ -105,7 +110,7 @@ export function SalonPage() {
   const navigate = useNavigate()
   const salon = useSalon(id)
   const services = useSalonServices(id)
-  const { draft, open, toggleService } = useDraft()
+  const { draft, open, toggleService, pickBarber } = useDraft()
   const [now] = useState(() => Date.now())
   const [params, setParams] = useSearchParams()
   const again = params.get('services')
@@ -296,7 +301,10 @@ export function SalonPage() {
   const isFrom = offered || chosen.some((x) => x.priceIsFrom)
   const paused = s.pausedUntil !== null && Date.parse(s.pausedUntil) > now
   const off = s.notTakingBookings === true
-  const sorted = searched ? [...services.data.filter((x) => x.name === searched), ...services.data.filter((x) => x.name !== searched)] : services.data
+  // The one searched for first, then what the salon is known for, then its own order
+  const firstIds = (s.knownFor ?? []).map((k) => k.serviceId)
+  const place = (x: { id: string; name: string }) => (x.name === searched ? -1 : firstIds.includes(x.id) ? firstIds.indexOf(x.id) : firstIds.length)
+  const sorted = [...services.data].sort((x, y) => place(x) - place(y))
   // The first ones, and any ticked further down: a tick is never out of sight
   const shown = allServices || sorted.length <= ONE_LIST ? sorted : sorted.filter((x, i) => i < FIRST_SERVICES || picked.includes(x.id))
   const blocked = off || paused
@@ -412,6 +420,8 @@ export function SalonPage() {
         <Banner tone="warn">{t('salon.pausedUntil', { time: dateTimeIst(s.pausedUntil!) })}</Banner>
       )}
 
+      {s.goodToKnow?.includes('WOMEN_STAFF') && <WomenStaff salon={s.name} />}
+
       {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward) */}
       {s.myReward && <p className="text-sm font-semibold text-accent">{t('salon.myReward', { percent: s.myReward.percent })}</p>}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}
@@ -494,7 +504,27 @@ export function SalonPage() {
           {offerMessages.isError && <Banner tone="bad">{messageOf(offerMessages.error)}</Banner>}
         </Card>
       )}
-      {/* The salon says, Who works here and Our work stand here once the backend sends them (its next piece) */}
+      <SalonSays
+        salon={s}
+        onKnownFor={(service) => {
+          if (!picked.includes(service) && picked.length < MAX_SERVICES) toggleService(service)
+          toServicesNow()
+        }}
+      />
+      <WhoWorks
+        people={s.people ?? []}
+        chosen={draft?.salonId === id ? (draft.barber?.id ?? null) : null}
+        onBook={
+          blocked || services.data.length === 0
+            ? null
+            : (p) => {
+                // Chosen before any service: whether they do what is ticked is checked in Pick a time
+                pickBarber({ id: p.id, name: p.name, services: [] })
+                window.setTimeout(toServicesNow, 0)
+              }
+        }
+      />
+      <OurWork salonId={id} salon={s.name} photos={s.workPhotos ?? []} />
       {s.hours.length > 0 && (
         <section aria-labelledby="hours-title" className="flex flex-col gap-2">
           <h2 id="hours-title" className="font-display text-lg leading-snug font-semibold">
@@ -521,15 +551,25 @@ export function SalonPage() {
           {t('page.addressPhone')}
         </h2>
         <Card className="flex flex-col gap-3">
-          <p className="break-words select-all">{address}</p>
-          {/* Only while the salon chose to show its number */}
-          {s.phone && (
+          <div>
+            <p className="break-words select-all">{address}</p>
+            {s.landmark && (
+              <p className="mt-1.5 flex items-start gap-2 text-sm break-words text-muted">
+                <span className="shrink-0 text-link">
+                  <LineIcon name="pin" size={18} />
+                </span>
+                <span className="min-w-0">{s.landmark}</span>
+              </p>
+            )}
+          </div>
+          {/* The number its owner chose for customers: text to read or copy, nothing calls */}
+          {s.publicPhone && (
             <div className="border-t border-line pt-3">
               <p className="text-sm text-muted">{t('page.phone')}</p>
-              <PhoneText phone={s.phone} className="text-lg" />
+              <PhoneText phone={s.publicPhone} className="text-lg" />
             </div>
           )}
-          <CopyBoth address={`${s.name}, ${address}`} phone={s.phone} />
+          <CopyBoth address={`${s.name}, ${address}`} phone={s.publicPhone} />
         </Card>
       </section>
       <StopMessages
