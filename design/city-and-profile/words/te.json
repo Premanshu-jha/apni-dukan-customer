@@ -1,5 +1,5 @@
 {
-  "_note": "DRAFT by Riya (design). Lakshmi (language reviewer) owns the final words. Missing keys show in English.",
+  "_note": "DRAFT by Riya (design). Lakshmi (language reviewer) owns the final words. Missing keys show in English. To check: says.*, book.chooseTime, book.confirmTitle (shorter than the app's, the title was cut), lost.noCallYet.",
   "list": {
     "tabsLabel": "ధరల ప్రకారం సెలూన్‌లు",
     "tabAll": "అన్నీ",
@@ -138,14 +138,24 @@
     "cancelFree": "ఇప్పుడు క్యాన్సిల్ చేస్తే ఆలస్యంగా చేసినట్టు లెక్కించం: సెలూన్ జవాబు ఇవ్వలేదు.",
     "cancelCounts": "ఇప్పుడు క్యాన్సిల్ చేస్తే ఆలస్యంగా చేసినట్టు లెక్కిస్తాం.",
     "noAnswerBy": "{time} లోపు జవాబు రాకపోతే, ఏం చేయాలో చూపిస్తాం.",
-    "nobodyYet": "ఇంకా ఎవరూ రాలేదా? సెలూన్‌కి కాల్ చేయండి:"
+    "nobodyYet": "ఇంకా ఎవరూ రాలేదా? సెలూన్‌కి కాల్ చేయండి:",
+    "noCallYet": "ఇంకా కాల్ రాలేదా? సెలూన్‌కి కాల్ చేయండి:"
   },
   "book": {
-    "failed": "ఇంటర్నెట్ లేదు లేదా సర్వర్ అందడం లేదు."
+    "failed": "ఇంటర్నెట్ లేదు లేదా సర్వర్ అందడం లేదు.",
+    "chooseTime": "టైమ్ ఎంచుకోండి.",
+    "confirmTitle": "బుకింగ్ కన్ఫర్మ్"
   },
   "booking": {
     "bookedTitle": "మీ బుకింగ్ అయింది!",
     "seeYou": "{when} కి కలుద్దాం.",
     "code": "మీ కోడ్"
+  },
+  "says": {
+    "ready1": "ముందు మీ మాట వింటాం, తర్వాతే మొదలుపెడతాం.",
+    "ready2": "మొదలుపెట్టే ముందే ధర చెబుతాం.",
+    "ready3": "టైమ్‌కి మొదలుపెడతాం.",
+    "ready4": "పిల్లలతో ఓపిగ్గా ఉంటాం.",
+    "ready5": "పెళ్లిళ్లు, ఫంక్షన్‌లు అంటే మాకు ఇష్టం."
   }
 }

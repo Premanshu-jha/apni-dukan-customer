@@ -8,7 +8,7 @@ The partner screens are in their own folder.
 - **Start with** `overview/0-first-looks.png`: before, and new, side by side.
 - **Live:** `npx vite -c design/city-and-profile/vite.config.ts`, then pick a drawing. `?s=c1-01-all&lang=te` opens one directly. They are built from the app's real `src/` (styles, `Page`, `Card`, `Button`, `ServiceRow`, logo, words). Copy the markup from `src/screens/*.tsx` and `src/parts.tsx`.
 - **Pictures:** `overview/` has one for each group. `shots/` has every state: `<id>.<language>.<width>.webp`; `.today.` the real app; `.tall.` the whole page; `.large.` text at 130%.
-- **Made again with:** `shoot.mjs` (drawings; also warns of a page too wide, touch areas under 44 px, cut words, two orange buttons), `measure.mjs` (the first views, in px), `today.capture.ts` (today's app), `sheet.mjs` (overviews). Android's fonts (Roboto, Noto Sans) must be the system fonts, or widths differ.
+- **Made again with:** `shoot.mjs` (drawings; needs `FONTCONFIG_FILE` set to the Android-like fonts, else Telugu and Hindi come out wrong; also warns of a page too wide, touch areas under 44 px, cut words, two orange buttons), `measure.mjs` (the first views, in px), `today.capture.ts` (today's app), `sheet.mjs` (overviews). Android's fonts (Roboto, Noto Sans) must be the system fonts, or widths differ.
 - **Never shipped:** nothing here is imported by the app or built by CI. Leave `shots/` and `overview/` out when the words go to main.
 - Salons, people and prices are made up; the pictures are drawn in code. **The streets in C8 and C12 are a stand-in for Google's map,** and say so.
 
@@ -16,7 +16,7 @@ The partner screens are in their own folder.
 - Colours, radii and type only from `src/index.css`. No new colour. **Sizes in rem,** so they follow the phone's text size (checked at 130%).
 - Page margin 16; between parts 12 to 16; radius 16 (cards), 12 (buttons), 20 (ticket). Buttons 48 high, links at least 44.
 - **Sunlight (`src/app.css`, for the whole app):** everything that can be tapped has the `edge` border (#5a7bb5); `line` is only for boxes that do nothing. Salon cards: `edge` at 60%.
-- **One orange button a screen,** never a grey one where a sentence says it better (C3).
+- **One orange button a screen,** never a grey one: a sentence, or nothing (C3, C5).
 - **Top bar title:** one line, cut with "…"; the full name stands below. It doesn't grow past 5.2% of the width, so "Booking K7M2QX" stays whole at large text.
 - **No typed symbols** (✂ ⌖ ★): SVG only. **No photo** (`NoPhoto`): 96 px band, 165° `brand-deep` to `raised`, first letters of the first two words, Poppins 48/700.
 - **Telugu, Hindi:** chips, pills, tabs (class `pillword`) 15 px weight 500; nothing under 13 px; 16 px free above a footer.
@@ -31,7 +31,7 @@ The partner screens are in their own folder.
 2. **C1, offer's sample hours are 2:00 PM to 7:00 PM,** not to 5:00 PM: at 4:48 PM with the next free time at 5:00 PM, the decided rule would hide the example.
 3. **C3, "Women staff ›"** stands between the three buttons and Services, and no longer also in "Good to know".
 4. **C5, photos of people are 88 high** (104 on the salon page): with 52 px times, the last times and the colours' meaning would otherwise fall under the footer.
-5. **C5, footer keeps today's grey "Pick a time"** until a time is chosen. The "never a grey button" decision named only C3. Worth deciding for C5 too.
+5. **C5, the colours' meaning stands under the day row,** not under the times: it explains the days' dots, and there the footer can't cover it.
 6. **C9, every short state is one box of the same height (142),** so nothing under it moves when the answer comes. Two states are taller, and grow downwards only: "no answer", and "Nobody yet?" after 3 minutes.
 7. **C9, "Copy number" in "Nobody yet?"** has no icon: with it the number breaks at 360.
 8. **C10, the visit's card** has the ticket's blue, without the code.
@@ -59,7 +59,7 @@ Kept from the first drawing: tabs stay under the top bar while scrolling; "Ask u
 ## 5. Screen by screen
 
 ### C1. Home, list and tabs · `home/Home.tsx`, `salon/SalonList.tsx`, `salon/SalonSearchBox.tsx` · `src/screens/list.tsx`
-- **Top:** greeting (Poppins 20/700), then one 44 px line: pin, place, "Change" (one button). "Find me again" is the first row inside Change (`c1-20`). "What do you need today?" and the place box are gone.
+- **Top:** greeting (Poppins 20/700), then one 44 px line: pin, place, "Change" (one button, never wider than the page: a long place is cut with "…", "Change" stays whole; `c1-21`). "Find me again" is the first row inside Change (`c1-20`). "What do you need today?" and the place box are gone.
 - **Services (`ServicePicks`):** 40 px cream circles, 13 px labels, at least 68 wide, the row slides. Chosen: 3 px `brand` ring, 2 px gap, label in `link`.
 - **Tabs (`PriceTabs`):** 48 high, side padding 12, underline 3 px. Sticks at 56 px (60 from 390 wide). `role="tablist"`, arrows move.
 - **Card (`SalonCard`):** photo full width × 132, `object-position: 50% 30%`, fade of 80 px into `surface`. Pill 8 px from the corner, 32 high, `scrim` 85%, 14/500, dot 10 px: green, yellow with yellow words, or a hollow red ring; none when closed. Below, padding 12: name 17/600 (two lines at most) and rating; "0.4 km · Yapral · Unisex"; brand (13 px) if any; prices; offer pill if any. At large text the rating goes under the name.
@@ -76,23 +76,29 @@ Kinds, then "Women staff" with its sentence. "Clear all" is a text link under th
 - **Three buttons:** equal, 48 high, `raised` with `edge`. At large text the icon stands over a long word.
 - **Services:** "Known for" first, then the salon's order; 6, then "See all 33 services" (one list up to 7). Row 63 high.
 - **Footer:** first price row out of sight → orange "See services and prices" (scrolls to it); checked again when the text size or a part above changes. In sight → only "Tick what you want, then pick a time." Ticked → count, price, "Pick a time".
+- **Ready line:** from the word files by its code (`says.readyLine` → `says.ready1` to `ready5`, the codes the partner screens use; the backend's own names win), so it shows in the customer's language. Only the owner's own words (`says.ownWords`) stay as typed.
+- **From a service search:** that service stands first in Services, before "Known for", not ticked (`c3-23`).
+- **First visit:** no guide hint (`guide.hintSalon` goes): the footer says it.
 - "Known for" tiles tick the service and scroll to it.
 
 ### C4. Something wrong with this photo (new) · from `PhotoViewer`
 As before, with the new sheet. "Send" is off until one is chosen. The app shows what the server answers and never decides itself.
 
 ### C5. Pick a time · `salon/BookTime.tsx`, `BarberPicker.tsx` · `src/screens/rest.tsx`
+- **Footer, never a grey button:** times shown, none chosen → "Choose a time." (14 px, 600, `ink`). Time chosen → orange "Continue with 6:00 PM · ₹900". No footer at all: no woman told and nobody chosen; the person is full (the three buttons); loading.
+- **Order:** who → day → what the colours mean → times. At 130% text in Telugu the legend's last line can still start below the footer (scroll).
 - **Times (`Slot`):** 52 high, start 16/600, end 12 (13 in Telugu and Hindi); as many across as fit (3 at 360; 2 at 130%).
 - **No woman told:** nobody chosen, no women's faces on "Anyone", and a dashed box where the times stand. **Only one does it:** she stands alone, chosen. **She is full:** another free woman first (orange), then her next day, then "Show anyone's times" with "May be a man or a woman".
 
 ### C6. Confirm · `salon/ConfirmBooking.tsx`
-Same service, person, time and price as C5. The error is one sentence and one "Try again".
+Same service, person, time and price as C5. The title is `book.confirmTitle`: a shorter Telugu one, as `salon.confirmTitle` was cut. The error is one sentence and one "Try again".
 
 ### C7. Your booking · `bookings/BookingDetail.tsx`, `home/YourBooking.tsx` · `src/screens/lost.tsx`
 - **Ticket (`Ticket`):** 165°, `brand-deep` → `raised` 62% → `surface`, border `link` 45%, radius 20. Time Poppins 28/700, date, salon 18/600, person; photo 80 × 80. Fold: 2 px dashes, `ink` 45%, 18 px half circles in the page's colour. Code Poppins 52/700.
 - **Last 30 minutes, and on Home (`SmallTicket`):** one row, 93 high: time 24/700, salon, person | "Your code", 34/700.
 - **Just booked:** 48 px green tick, "You're booked!" 22/700, "See you on …", read out once.
-- **"Running late?"** only on the day itself. **Status pill** only for Cancelled, Missed, Done.
+- **"Running late?"** only on the day itself. **Status pill** only for Cancelled, Missed, Done. "Missed" and "Done" have one shape: `scrim` at 85%, no ring, `ink` text ("Missed" in `bad`).
+- **Time over:** no code and no "Show this code…"; the ticket keeps "The salon kept this until 5:10 PM", with the "Missed" pill when it counts.
 
 ### C8. Directions (new) · `src/screens/way.tsx`
 - Distance Poppins 22/700. Map 44% of the screen's height, 31% in the last 30 minutes, at least 210. Then "Riding?", **the C9 block**, address, landmark, number, both copy buttons, Google's notice.
@@ -100,10 +106,11 @@ Same service, person, time and price as C5. The error is one sentence and one "T
 - **Under 50 m:** "You're almost there. Look for this board." with the photo and the C9 block directly under it; other words without a photo. **Location off:** "Turn on" is orange.
 
 ### C9. "I can't find the salon" (new) · `LostCard` in `src/screens/lost.tsx`
-One component for C7, C8 and Home, directly under the ticket (C7, Home) or "Riding?" (C8). Words in one `role="status"`. "Your time is kept until 5:10 PM." in every waiting and answered state; whether it counts as missed is said once, in "no answer". From the notification: scroll to it and focus it.
+One component for C7, C8 and Home, directly under the ticket (C7, Home) or "Riding?" (C8). Words in one `role="status"`. "Your time is kept until 5:10 PM." in every waiting and answered state; whether it counts as missed is said once, in "no answer". From the notification: scroll to it and focus it. The button (ready, sending) has no outer box round it; the height stays. After 3 minutes: "coming out" says "Nobody yet?", "will call" says "No call yet?".
 
 ### C10. Rate your visit · `ratings/RateVisit.tsx`
 Only the stars (42 px) and "Tap a star" at first; the rest comes after a tap. Only the rating card is new; services, "Book again" and "Something wrong with this visit?" stay as today; `CallUs` goes.
+- **Developers:** keep the stars and the typed words when the customer goes to the chat and comes back.
 
 ### C11. Contact
 "10 AM to 7 PM" under the number, on the crash screen too, which now has the logo. "Can't sign in?" only when signed out; "Signed in?" and the chat only when signed in. Make "Wrong number? Change it" 44 high (20 today).
@@ -111,9 +118,11 @@ Only the stars (42 px) and "Tap a star" at first; the rest comes after a tap. On
 ### C12. Help and removals
 Saved salons: Home's card, heart 48 px on the photo. Agree: **the date and the three points are placeholders, Pooja writes them.** Address map: the same pin, + and − stay, a real pin before "Drag the pin". `c12-03` to `c12-05` are the real app with the calls removed.
 
+**Check on a real phone:** does a blue focus box show on "Photo 2 of 12" (the large photo) and on the chat's title after a touch? If so, hide it there.
+
 ## 6. Words
-- **`words/en.json` is final English, except `auth.point1` to `point3` (Pooja).** Each top name is a file in `src/i18n/en/`. New files: `list`, `page`, `report`, `way`, `lost`, `book`, `booking`. Add to today's: `look`, `barber`, `ratings`, `legal`, `help`, `auth`.
-- `words/te.json`, `words/hi.json`: **Riya's drafts.** Lakshmi owns the final ones, and Marathi, Tamil and Kannada.
+- **`words/en.json` is final English, except `auth.point1` to `point3` (Pooja).** Each top name is a file in `src/i18n/en/`. New files: `list`, `page`, `report`, `way`, `lost`, `book`, `booking`. Add to today's: `look`, `barber`, `ratings`, `legal`, `help`, `auth`. `says` holds the ready lines.
+- `words/te.json`, `words/hi.json`: **Riya's drafts.** Lakshmi owns the final ones, and Marathi, Tamil and Kannada. To check first: `says.*`, `book.chooseTime`, `book.confirmTitle`, `lost.noCallYet`.
 - Pooja checks: `way.consent`, `ratings.paidWho`, `report.*`, `legal.*`, `lost.wontCount`, `lost.willCount`, `lost.over*`.
 - Go with this round: `home.subtitle`, `level.json`, `look.level`, `featured.json`, `auth.agreeAds`, `bookings.shareLocation`, `copyLocation`, `locationText`.
 

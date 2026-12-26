@@ -3,7 +3,6 @@ import { ErrorBoundary } from '../../../../src/components/ErrorBoundary'
 import { LineIcon } from '../../../../src/components/LineIcon'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../../../src/components/ServiceRow'
 import { Banner, Button, Card, Chip, Page, Spinner, Switch } from '../../../../src/components/ui'
-import { StatusPill } from '../../../../src/features/bookings/StatusPill'
 import { CodeStep } from '../../../../src/features/auth/CodeStep'
 import { PhoneStep } from '../../../../src/features/auth/PhoneStep'
 import { BOOKING_RULES } from '../../../../src/features/guide/rules'
@@ -21,7 +20,7 @@ import { CopyIcon, PinIcon, Star, TextButton } from '../parts'
 import { useW } from '../words'
 import type { Scene } from '../main'
 import { SalonCard } from './list'
-import { PAPER } from './lost'
+import { OverPill, PAPER } from './lost'
 import { PersonCard } from './salon'
 
 /* ---------- C5. Pick a time (salon/BookTime.tsx, BarberPicker.tsx) ---------- */
@@ -48,16 +47,20 @@ function PickTime({ service = 2, people = PEOPLE.slice(0, 5), filter, chosen, no
   const [who, setWho] = useState<string | null | undefined>(noWoman ? undefined : chosen ?? (only ? people[0].id : null)), [at, setAt] = useState<string | null>(time)
   const list = filter ? [...people.filter((p) => p.woman), ...people.filter((p) => !p.woman)] : people
   const s = SERVICES[service], him = PEOPLE.find((p) => p.id === who), other = filter ? list.find((p) => p.woman && p.id !== chosen) : undefined
+  const full = Boolean(none && him && him.id === chosen)
+  // Never a grey button: a sentence while times wait to be chosen, nothing where there are no times
+  const footer = at ? <Button className="w-full">{t('salon.continueWithPrice', { time: clock12(at), price: rupees(s.paise) })}</Button>
+    : who === undefined || loading || full ? undefined : <p className="py-0.5 text-center text-sm font-semibold text-ink">{w('book.chooseTime')}</p>
   const groups: [string, string[]][] = [['salon.evening', ['17:15', '17:45', '18:00', '18:30', '19:00', '19:15', '19:45', '20:00']]]
   return (
-    <Page back="/salons/a" title={t('salon.pickTimeTitle')} tight footer={<Button className="w-full" disabled={!at}>{at ? t('salon.continueWithPrice', { time: clock12(at), price: rupees(s.paise) }) : t('salon.pickTime')}</Button>}>
+    <Page back="/salons/a" title={t('salon.pickTimeTitle')} tight footer={footer}>
       <p className="text-sm leading-snug"><span className="font-semibold">Sree Style Salon</span><span className="text-muted"> · {serviceName(s.name)} · {t('salon.aboutDuration', { duration: duration(s.min) })}</span></p>
       {noWoman && <div role="status" className="flex flex-col gap-1 rounded-xl border border-line bg-raised px-4 pt-3 pb-1 text-[0.9375rem] leading-snug"><p>{w('barber.noWoman', { service: serviceName(s.name) })}</p><TextButton className="self-start">{t('salon.changeServices')}</TextButton></div>}
       <section className="flex flex-col gap-1.5"><h2 className="font-semibold">{t('barber.title')}</h2><div className="-mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">{!filter && !only && <Anyone faces={noWoman ? people.filter((p) => !p.woman) : people} on={who === null} onClick={() => setWho(null)} />}{list.filter((p) => !filter || p.woman).map((p) => <PersonCard low key={p.id} p={p} on={who === p.id} onClick={() => setWho(p.id)} />)}{filter && <Anyone faces={people} on={who === null} sub={w('barber.anyMayBe')} onClick={() => setWho(null)} />}{filter && list.filter((p) => !p.woman).map((p) => <PersonCard low key={p.id} p={p} on={who === p.id} onClick={() => setWho(p.id)} />)}</div></section>
       <div role="group" aria-label={t('salon.dayLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">{[0, 1, 2, 3, 4].map((i) => { const d = addDays(todayIst(), i); const day = { date: d, level: none && i < 2 ? 'FULL' : i === 1 ? 'FILLING' : 'MANY' } as never; return <Chip key={d} selected={i === 0} onClick={() => {}}><span className="pillword block">{dayLabel(d)}</span><DayDot day={day} selected={i === 0} /></Chip> })}</div>
-      {who === undefined ? <p role="status" className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{w('barber.chooseWho')}</p> : loading ? <div className="flex min-h-40 items-center justify-center"><Spinner label={t('salon.checkingTimes')} /></div> : none && him && him.id === chosen ? (
+      {who === undefined ? <p role="status" className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{w('barber.chooseWho')}</p> : loading ? <div className="flex min-h-40 items-center justify-center"><Spinner label={t('salon.checkingTimes')} /></div> : full && him ? (
         <div className="flex flex-col gap-3 pt-1"><p className="text-center font-display text-lg leading-snug font-semibold text-balance">{t('barber.noneTitle', { name: him.name })}</p><div className="flex w-full flex-col gap-2">{other && <Button className="w-full" onClick={() => setWho(other.id)}>{w('barber.seeToday', { name: other.name })}</Button>}<Button variant={other ? 'secondary' : 'primary'} className="w-full">{t('barber.nextDay', { name: him.name, day: dayLabel(addDays(todayIst(), 2)) })}</Button><Button variant="secondary" className="w-full flex-col gap-0! py-1.5" onClick={() => setWho(null)}><span>{t('barber.showAny')}</span>{filter && <span className="text-xs text-muted">{w('barber.anyMayBe')}</span>}</Button></div></div>
-      ) : <div className="flex flex-col gap-4">{groups.map(([g, times]) => <section key={g} className="flex flex-col gap-2"><h3 className="text-sm font-medium text-muted">{t(g)}</h3><div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">{times.map((x) => <Slot key={x} from={x} min={s.min} on={at === x} onClick={() => setAt(x)} />)}</div></section>)}<BusyLegend /></div>}
+      ) : <div className="flex flex-col gap-3">{/* The colours explain the days, so they stand under them: never behind the footer */}<BusyLegend />{groups.map(([g, times]) => <section key={g} className="flex flex-col gap-2"><h3 className="text-sm font-medium text-muted">{t(g)}</h3><div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">{times.map((x) => <Slot key={x} from={x} min={s.min} on={at === x} onClick={() => setAt(x)} />)}</div></section>)}</div>}
     </Page>
   )
 }
@@ -67,7 +70,7 @@ function Confirm({ km = 4.2, error, long }: { km?: number; error?: boolean; long
   const t = useT(), w = useW()
   const lines = [SERVICES[2]]
   return (
-    <Page back="/salons/a/book" title={t('salon.confirmTitle')} footer={<>{error && <div role="alert" className="mb-2"><Banner tone="bad" live={false}>{w('book.failed')} <button type="button" className="-my-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{t('common.retry')}</button></Banner><div className="flex justify-center"><TextButton className="gap-2 text-sm"><LineIcon name="chat" size={18} />{w('page.tellUsChat')}</TextButton></div></div>}<Button className="w-full">{t('salon.bookNow')}</Button><p className="mt-2 text-xs text-muted">{t('salon.bookRules', BOOKING_RULES)}</p></>}>
+    <Page back="/salons/a/book" title={w('book.confirmTitle')} footer={<>{error && <div role="alert" className="mb-2"><Banner tone="bad" live={false}>{w('book.failed')} <button type="button" className="-my-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{t('common.retry')}</button></Banner><div className="flex justify-center"><TextButton className="gap-2 text-sm"><LineIcon name="chat" size={18} />{w('page.tellUsChat')}</TextButton></div></div>}<Button className="w-full">{t('salon.bookNow')}</Button><p className="mt-2 text-xs text-muted">{t('salon.bookRules', BOOKING_RULES)}</p></>}>
       <Card className="flex flex-col gap-3">
         <div className="flex flex-col gap-1"><p className="text-lg leading-snug font-semibold break-words">{long ? 'Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch' : 'Sree Style Salon'}</p><p className="text-sm break-words text-muted">{ADDRESS}</p><p className="text-sm text-muted"><span className="whitespace-nowrap select-all">{PHONE}</span>{km < 5 && <span className="whitespace-nowrap"> · {t('salon.kmAway', { km: km.toFixed(1) })}</span>}</p></div>
         {km >= 5 && <p className="flex items-center gap-2.5 rounded-xl border border-warn/45 px-3 py-2.5 font-semibold text-warn"><LineIcon name="warn" />{w('way.farAway', { km: Math.round(km) })}</p>}
@@ -89,7 +92,7 @@ function Rate({ stars: first = 0, paid: p0 = null, from, sent, failed }: { stars
   const words = ['', 'ratings.wordPoor', 'ratings.wordNotGreat', 'ratings.wordOkay', 'ratings.wordGood', 'ratings.wordExcellent']
   return (
     <Page back="/bookings" title={t('bookings.bookingNo', { no: 'K7M2QX' })}>
-      <section className={`${PAPER} flex flex-col gap-0.5 px-4 py-3.5`}><div className="flex items-start justify-between gap-3"><p className="text-lg font-semibold text-white">Sree Style Salon</p><span className="inline-flex shrink-0 rounded-full bg-bg/85 px-0.5 py-0.5"><StatusPill booking={{ status: 'COMPLETED', cancelReasonCode: null } as never} /></span></div><p className="font-semibold">{dateTimeIst('2026-12-26T15:00:00+05:30')}</p></section>
+      <section className={`${PAPER} flex flex-col gap-0.5 px-4 py-3.5`}><div className="flex items-start justify-between gap-3"><p className="text-lg font-semibold text-white">Sree Style Salon</p><OverPill status="COMPLETED" /></div><p className="font-semibold">{dateTimeIst('2026-12-26T15:00:00+05:30')}</p></section>
       {sent ? <Card className="flex flex-col gap-2"><p className="font-semibold">{t('ratings.yourRating')}</p><p aria-label={t('ratings.starCount', { count: 5 })} className="flex gap-1 text-accent">{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={26} />)}</p><p className="text-sm text-muted">{tagText('CLEAN')}</p><Banner tone="good">{t('ratings.thanks')}</Banner><Button variant="secondary">{t('ratings.changeRating')}</Button><p className="text-xs text-muted">{t('ratings.changeUntil', { when: dateTimeIst('2027-01-09T15:50:00+05:30') })}</p></Card> : (
         <Card className="flex flex-col gap-4">
           <div><p className="font-semibold">{t('ratings.howWasVisit')}</p><p className="text-sm text-muted">{t('ratings.helpsOthers', { salon: 'Sree Style Salon' })}</p></div>

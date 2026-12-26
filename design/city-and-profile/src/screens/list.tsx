@@ -92,7 +92,7 @@ export function PriceTabs({ on, tabs = ['POCKET', 'MID', 'HIGHER'], onTab }: { o
 export function Place({ unknown = false, where = 'GK Colony, Yapral' }: { unknown?: boolean; where?: string }) {
   const t = useT()
   return (
-    <button type="button" aria-label={`${unknown ? t('home.chipCurrent') : where}. ${t('home.changePlaceLabel')}`} className="-mx-1 -my-1.5 flex min-h-11 items-center gap-2 self-start rounded-xl px-1 text-left">
+    <button type="button" aria-label={`${unknown ? t('home.chipCurrent') : where}. ${t('home.changePlaceLabel')}`} className="-mx-1 -my-1.5 flex min-h-11 max-w-full items-center gap-2 self-start rounded-xl px-1 text-left">
       <span className="text-link"><PinIcon /></span><span className="min-w-0 truncate font-medium">{unknown ? t('home.chipCurrent') : where}</span><span className="ml-1.5 shrink-0 font-semibold text-link">{t('common.change')}</span>
     </button>
   )
@@ -210,6 +210,7 @@ export const listScenes: Scene[] = [
   { id: 'c1-18-no-photo-no-rating', at, tab: true, el: <Home plain cards={[{ ...SALONS[4], photo: null, load: undefined, knownFor: undefined }, { ...SALONS[2], photo: null, rating: null, deal: undefined, more: undefined, prices: [{ name: 'Haircut', paise: 8000 }] }, SALONS[0]]} /> },
   { id: 'c1-19-hard-photos', at, tab: true, el: <Home plain cards={[{ ...SALONS[1], photo: hard.dark }, { ...SALONS[3], photo: hard.bright, brand: undefined, load: ['FILLING', '17:45'] }, { ...SALONS[5], photo: hard.upright, open: true, till: '21:00' }, { ...SALONS[2], photo: null, deal: undefined }]} />, tall: true },
   { id: 'c1-20-change-place', at: '/places', el: <ChangePlace /> },
+  { id: 'c1-21-long-place', at, tab: true, el: <Home where="Lake View Apartments, GK Colony, Yapral" /> },
   { id: 'c2-01-filter', at, tab: true, el: <Home sheet={<FilterSheetNew />} />, langs: ['te', 'hi'] },
   { id: 'c2-02-over-100', at, tab: true, el: <Home sheet={<FilterSheetNew kinds={[]} women={false} count="many" />} /> },
   { id: 'c2-03-count-failed-or-offline', at, tab: true, el: <Home sheet={<FilterSheetNew kinds={['MENS_SALON', 'UNISEX_SALON']} women={false} count={null} />} /> },

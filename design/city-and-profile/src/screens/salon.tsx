@@ -12,7 +12,7 @@ import { serviceName } from '../../../../src/lib/serviceName'
 import { serviceRowLook } from '../../../../src/lib/serviceRowLook'
 import { tagText } from '../../../../src/lib/ratings'
 import { ADDRESS, front, hard, inside, MORE, PEOPLE, SERVICES, WORK, type Group, type P, type Person } from '../data'
-import { CopyBoth, CopyButton, Facts, groupKey, Heart, HintNote, NoPhoto, Note, Phone, PinIcon, Sheet, Star, TextButton } from '../parts'
+import { CopyBoth, CopyButton, Facts, groupKey, Heart, NoPhoto, Note, Phone, PinIcon, Sheet, Star, TextButton } from '../parts'
 import { useW } from '../words'
 import type { Scene } from '../main'
 
@@ -62,12 +62,12 @@ function Three({ saved }: { saved?: boolean }) {
 }
 
 interface SalonProps {
-  name?: string; photos?: string[]; rating?: [number, number] | 'new'; group?: Group | null; brand?: [string, number]; praise?: boolean; line?: string | null; known?: string[]; good?: string[]; women?: boolean; free?: string | null; offer?: boolean
-  people?: Person[]; work?: number; landmark?: boolean; phone?: boolean; services?: (P & { min: number })[]; ticked?: string[]; hint?: boolean; top?: ReactNode; over?: ReactNode; closed?: boolean; address?: string; km?: number; saved?: boolean; blocked?: ReactNode; all?: boolean
+  name?: string; photos?: string[]; rating?: [number, number] | 'new'; group?: Group | null; brand?: [string, number]; praise?: boolean; /** The ready line's code (says.readyLine) */ readyLine?: string | null; /** The owner's typed words: shown as typed */ ownWords?: string; /** Came from a search for this service: it stands first */ searched?: string; known?: string[]; good?: string[]; women?: boolean; free?: string | null; offer?: boolean
+  people?: Person[]; work?: number; landmark?: boolean; phone?: boolean; services?: (P & { min: number })[]; ticked?: string[]; top?: ReactNode; over?: ReactNode; closed?: boolean; address?: string; km?: number; saved?: boolean; blocked?: ReactNode; all?: boolean
 }
 const GOOD = ['womenRoom', 'ac', 'parking', 'children']
 /** C3. The salon's page (salon/SalonPage.tsx): photo, the facts to decide on, then the prices; everything else after them. */
-export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, ...inside], rating = [4.6, 120], group = 'MID', brand, praise = true, line = 'We tell you the price before we begin.', known = ['Beard trim', 'Facial', 'Hair colour'], good = GOOD, women = true, free = '17:00', offer, people = PEOPLE.slice(0, 4), work = 12, landmark = true, phone = true, services = [...SERVICES, ...MORE], ticked = [], hint, top, over, closed, address = ADDRESS, km = 0.4, saved, blocked, all: a0 = false }: SalonProps) {
+export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, ...inside], rating = [4.6, 120], group = 'MID', brand, praise = true, readyLine = 'ready2', ownWords, searched, known = ['Beard trim', 'Facial', 'Hair colour'], good = GOOD, women = true, free = '17:00', offer, people = PEOPLE.slice(0, 4), work = 12, landmark = true, phone = true, services = [...SERVICES, ...MORE], ticked = [], top, over, closed, address = ADDRESS, km = 0.4, saved, blocked, all: a0 = false }: SalonProps) {
   const t = useT(), w = useW()
   const [on, setOn] = useState(ticked), [all, setAll] = useState(a0), [seen, setSeen] = useState(true)
   const list = useRef<HTMLUListElement>(null)
@@ -79,7 +79,9 @@ export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, 
     const grown = new ResizeObserver(look); grown.observe(document.body); if (list.current) grown.observe(list.current)
     return () => { grown.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look) }
   }, [])
-  const sorted = [...known.flatMap((k) => services.filter((s) => s.name === k)), ...services.filter((s) => !known.includes(s.name))]
+  const first = searched ? [searched, ...known.filter((k) => k !== searched)] : known
+  const sorted = [...first.flatMap((k) => services.filter((s) => s.name === k)), ...services.filter((s) => !first.includes(s.name))]
+  const line = ownWords ?? (readyLine && w(`says.${readyLine}`))
   const shown = all || sorted.length <= 7 ? sorted : [...sorted.slice(0, 6), ...sorted.slice(6).filter((s) => on.includes(s.name))]
   const picked = services.filter((s) => on.includes(s.name))
   const go = () => document.getElementById('services-title')?.scrollIntoView({ block: 'start' })
@@ -106,7 +108,6 @@ export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, 
       </div>
       <Three saved={saved} />
       {blocked}
-      {hint && <HintNote>{t('guide.hintSalon')}</HintNote>}
       {women && <button type="button" aria-haspopup="dialog" className="-my-3 inline-flex min-h-11 items-center gap-1.5 self-start text-[0.9375rem] font-semibold text-link"><LineIcon name="check" size={18} /><span className="pillword font-semibold!">{w('page.womenStaff')}</span><span aria-hidden>›</span></button>}
       {offer && <section aria-label={t('salon.offers')} className="rounded-xl border border-l-4 border-accent/45 -mt-1 border-l-accent bg-surface px-3 py-1.5 text-sm leading-snug font-semibold text-accent">{w('list.offerToday', { service: serviceName('Beard trim'), price: rupees(12000), from: clock12('14:00'), to: clock12('19:00') })}</section>}
       <section aria-labelledby="services-title" className="flex flex-col gap-2"><H2 id="services-title">{t('salon.services')}</H2>
@@ -186,14 +187,14 @@ const big = [{ name: "Women's haircut", paise: 124900, min: 60 }, { name: 'Brida
 export const salonScenes: Scene[] = [
   { id: 'c3-01-full', at, el: <SalonPageNew people={PEOPLE} />, langs: ['te', 'hi'], tall: true },
   { id: 'c3-02-picked', at, el: <SalonPageNew ticked={['Beard trim', 'Facial']} saved /> },
-  { id: 'c3-03-little-content', at, el: <SalonPageNew name="Peacock Hair Studio" photos={[front.peacock]} rating="new" group={null} praise={false} line={null} known={[]} good={[]} women={false} people={[]} work={0} landmark={false} free="17:30" services={SERVICES.slice(0, 2)} />, tall: true },
-  { id: 'c3-04-long-names', at, el: <SalonPageNew name="Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch" brand={['Sri Venkateswara Hair and Beauty', 28]} known={['Bridal make-up', 'Hair straightening', "Women's haircut"]} services={big} line="Customers in Yapral have trusted our family with weddings and functions for years." address="Shop 12-13-1098/A, Ground Floor, Sri Lakshmi Narasimha Complex, GK Colony Main Road, Yapral, Secunderabad 500087" km={15.3} />, langs: ['te', 'hi'], tall: true },
+  { id: 'c3-03-little-content', at, el: <SalonPageNew name="Peacock Hair Studio" photos={[front.peacock]} rating="new" group={null} praise={false} readyLine={null} known={[]} good={[]} women={false} people={[]} work={0} landmark={false} free="17:30" services={SERVICES.slice(0, 2)} />, tall: true },
+  { id: 'c3-04-long-names', at, el: <SalonPageNew name="Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch" brand={['Sri Venkateswara Hair and Beauty', 28]} known={['Bridal make-up', 'Hair straightening', "Women's haircut"]} services={big} ownWords="Customers in Yapral have trusted our family with weddings and functions for years." address="Shop 12-13-1098/A, Ground Floor, Sri Lakshmi Narasimha Complex, GK Colony Main Road, Yapral, Secunderabad 500087" km={15.3} />, langs: ['te', 'hi'], tall: true },
   { id: 'c3-05-no-photo-no-number', at, el: <SalonPageNew photos={[]} phone={false} rating="new" praise={false} />, tall: true },
   { id: 'c3-06-loading', at, el: <LoadingSalon /> },
   { id: 'c3-07-error', at, el: <Failed /> },
   { id: 'c3-08-offline', at, el: <SalonPageNew top={<Off />} /> },
   { id: 'c3-09-paused', at, el: <SalonPageNew blocked={<Paused />} closed /> },
-  { id: 'c3-10-first-time', at, el: <SalonPageNew hint /> },
+  { id: 'c3-10-first-time', at, el: <SalonPageNew /> },
   { id: 'c3-11-person', at, el: <SalonPageNew over={<PersonSheet p={PEOPLE[1]} />} />, langs: ['te'] },
   { id: 'c3-12-see-all-people', at, el: <SalonPageNew over={<AllPeople />} /> },
   { id: 'c3-13-women-staff-told', at, el: <SalonPageNew over={<Told title="page.womenStaff" body="look.womenStaffMeans" wrong />} />, langs: ['te', 'hi'] },
@@ -201,6 +202,7 @@ export const salonScenes: Scene[] = [
   { id: 'c3-15-all-work', at, el: <AllWork />, tall: true },
   { id: 'c3-16-work-photo-large', at, el: <WorkViewer />, langs: ['te'] },
   { id: 'c3-17-all-services', at, el: <SalonPageNew all />, tall: true },
+  { id: 'c3-23-came-from-haircut', at, el: <SalonPageNew searched="Haircut" /> },
   { id: 'c3-18-offer', at, el: <SalonPageNew offer />, langs: ['te', 'hi'] },
   { id: 'c3-19-dark-photo', at, el: <SalonPageNew name="Lotus Beauty Parlour" photos={[hard.dark, ...inside]} /> },
   { id: 'c3-20-bright-photo', at, el: <SalonPageNew name="Mint & Rose" photos={[hard.bright, ...inside]} /> },

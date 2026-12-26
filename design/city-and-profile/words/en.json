@@ -160,7 +160,8 @@
     "cancelFree": "Cancelling now won't count as a late cancel: the salon didn't answer.",
     "cancelCounts": "Cancelling now counts as a late cancel.",
     "noAnswerBy": "No answer by {time}? We'll show you what to do.",
-    "nobodyYet": "Nobody yet? Call the salon:"
+    "nobodyYet": "Nobody yet? Call the salon:",
+    "noCallYet": "No call yet? Call the salon:"
   },
   "ratings": {
     "paidMore": "Your booking was {price}. Did you pay more?",
@@ -187,7 +188,9 @@
     "common": "Common questions"
   },
   "book": {
-    "failed": "You're offline or the server can't be reached."
+    "failed": "You're offline or the server can't be reached.",
+    "chooseTime": "Choose a time.",
+    "confirmTitle": "Confirm booking"
   },
   "booking": {
     "bookedTitle": "You're booked!",
@@ -198,5 +201,12 @@
     "point1": "PLACEHOLDER 1: how we use your number, name and bookings. Pooja's final words.",
     "point2": "PLACEHOLDER 2: Google draws the way, and gets your location for it. Pooja's final words.",
     "point3": "PLACEHOLDER 3: deleting your account, and what the law makes us keep. Pooja's final words."
+  },
+  "says": {
+    "ready1": "We listen first, then we start.",
+    "ready2": "We tell you the price before we begin.",
+    "ready3": "We start on time.",
+    "ready4": "We are patient with children.",
+    "ready5": "We love weddings and functions."
   }
 }

@@ -5,6 +5,7 @@ import { Banner, Button, Card, Page, Switch } from '../../../../src/components/u
 import { BarberPhoto } from '../../../../src/features/salon/BarberPicker'
 import { useT } from '../../../../src/i18n'
 import { clock12, dateTimeIst, dayLabel } from '../../../../src/lib/ist'
+import { statusKey } from '../../../../src/features/bookings/status'
 import { StatusPill } from '../../../../src/features/bookings/StatusPill'
 import { duration, rupees } from '../../../../src/lib/money'
 import { serviceName } from '../../../../src/lib/serviceName'
@@ -34,7 +35,7 @@ export function LostCard({ state }: { state: Lost }) {
   const w = useW()
   const until = nb(clock12('17:10'))
   const kept = <p className="text-sm leading-snug text-muted">{w('lost.keptUntil', { time: until })}</p>
-  if (state === 'ready' || state === 'sending') return <section className={`${BOX} border-line bg-surface`}><button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-brand bg-raised px-3 py-1.5 text-left active:bg-line"><span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink"><LineIcon name="help" size={24} /></span><span className="min-w-0 flex-1 text-[1.0625rem] leading-snug font-semibold break-words">{w('lost.button')}</span><span aria-hidden className="text-xl text-link">›</span></button><p className="text-sm leading-snug text-pretty text-muted">{w('lost.under', { time: until })}</p></section>
+  if (state === 'ready' || state === 'sending') return <section className={`${BOX} border-transparent px-0!`}><button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-brand bg-raised px-3 py-1.5 text-left active:bg-line"><span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-brand-ink"><LineIcon name="help" size={24} /></span><span className="min-w-0 flex-1 text-[1.0625rem] leading-snug font-semibold break-words">{w('lost.button')}</span><span aria-hidden className="text-xl text-link">›</span></button><p className="text-sm leading-snug text-pretty text-muted">{w('lost.under', { time: until })}</p></section>
   if (state === 'offline') return <section className={`${BOX} border-bad/45 bg-surface`}><div role="alert" className="flex items-center gap-2.5 font-semibold text-bad"><LineIcon name="wifi" />{w('lost.notSent')}</div><Button className="w-full">{w('lost.sendAgain')}</Button><p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">{w('page.phone')} <Phone className="text-lg text-ink" /></p></section>
   if (state === 'overProtected' || state === 'overCounts') return <section className={`${BOX} border-line bg-surface`}><p role="status" className="leading-snug font-semibold">{w(`lost.${state}`)}</p>{state === 'overCounts' && <p className="-my-2 text-sm text-muted">{w('lost.somethingWrong')} <TextButton>{w('lost.tellUsChat')}</TextButton></p>}<Button>{w('lost.bookAnother')}</Button></section>
   const look = LOOK[state]!
@@ -46,7 +47,7 @@ export function LostCard({ state }: { state: Lost }) {
         <div className="flex min-w-0 flex-col gap-0.5"><p className={`leading-snug font-semibold ${big ? 'font-display text-lg' : ''}`}>{w(look.title)}</p>{big && <p className="leading-snug font-medium">{w(look.title === 'lost.comingOut' ? 'lost.comingOutDo' : 'lost.willCallDo')}</p>}{kept}</div>
       </div>
       {!no && !big && <><span aria-hidden className="grid grid-cols-3 gap-1.5">{[1, 2, 3].map((i) => <span key={i} className={`h-1.5 rounded-full ${i <= look.step ? 'bg-brand' : 'bg-raised'} ${i === look.step + 1 ? 'animate-pulse bg-line! motion-reduce:animate-none' : ''}`} />)}</span><p className="text-sm leading-snug text-balance">{w('lost.noAnswerBy', { time: nb(clock12('16:52')) })}</p></>}
-      {long && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-good/35 pt-2.5"><p className="min-w-0 flex-1 basis-40 text-sm leading-snug">{w('lost.nobodyYet')} <Phone className="block text-lg" /></p><Button variant="secondary" className="px-3.5! text-sm! font-semibold">{w('page.copyNumber')}</Button></div>}
+      {long && <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-good/35 pt-2.5"><p className="min-w-0 flex-1 basis-40 text-sm leading-snug">{w(look.title === 'lost.willCall' ? 'lost.noCallYet' : 'lost.nobodyYet')} <Phone className="block text-lg" /></p><Button variant="secondary" className="px-3.5! text-sm! font-semibold">{w('page.copyNumber')}</Button></div>}
       {no && <>
         <Landmark />
         <p className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">{w('page.phone')} <Phone className="text-lg text-ink" /></p>
@@ -62,6 +63,11 @@ export function LostCard({ state }: { state: Lost }) {
 /** The edge of the ticket is cut where it folds: two half circles in the page's own colour. */
 const Notch = ({ at }: { at: string }) => <span aria-hidden className={`absolute h-[18px] w-[18px] rounded-full border border-link/45 bg-bg ${at}`} />
 export const PAPER = 'relative overflow-hidden rounded-[1.25rem] border border-link/45 bg-[linear-gradient(165deg,var(--color-brand-deep),var(--color-raised)_62%,var(--color-surface))] text-ink'
+/** "Missed" and "Done" on the ticket's blue: one shape, the app's own words. */
+export function OverPill({ status }: { status: 'NO_SHOW' | 'COMPLETED' }) {
+  const t = useT()
+  return <span className={`inline-flex shrink-0 rounded-full bg-scrim/85 px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${status === 'NO_SHOW' ? 'text-bad' : 'text-ink'}`}>{t(statusKey[status])}</span>
+}
 /** The booking as a ticket: the time, the salon, who, and under the fold the code. */
 export function Ticket({ when, foot, over, status }: { when: string; foot?: string; over?: boolean; /** Only a booking that is over says what it is; then there is no code */ status?: 'CANCELLED_BY_CUSTOMER' | 'NO_SHOW' }) {
   const t = useT()
@@ -69,13 +75,13 @@ export function Ticket({ when, foot, over, status }: { when: string; foot?: stri
   return (
     <section className={PAPER}>
       <div className="flex items-center gap-3 px-4 pt-3.5 pb-4">
-        <div className="min-w-0 flex-1"><p className="font-display text-[1.75rem] leading-tight font-bold text-white">{time}</p><p className="font-semibold text-white">{day}</p><p className="mt-2 text-lg leading-snug font-semibold break-words text-white">Sree Style Salon</p><p>{t('barber.with', { name: 'Ravi' })}</p>{status && <span className="mt-2.5 inline-flex rounded-full bg-bg/85 px-1 py-0.5"><StatusPill booking={{ status, cancelReasonCode: null } as never} /></span>}</div>
+        <div className="min-w-0 flex-1"><p className="font-display text-[1.75rem] leading-tight font-bold text-white">{time}</p><p className="font-semibold text-white">{day}</p><p className="mt-2 text-lg leading-snug font-semibold break-words text-white">Sree Style Salon</p><p>{t('barber.with', { name: 'Ravi' })}</p>{status === 'NO_SHOW' ? <span className="mt-2.5 flex"><OverPill status={status} /></span> : status && <span className="mt-2.5 inline-flex rounded-full bg-bg/85 px-1 py-0.5"><StatusPill booking={{ status, cancelReasonCode: null } as never} /></span>}</div>
         <BarberPhoto name="Ravi" url={PEOPLE[1].photo} className="h-20 w-20 shrink-0 self-center rounded-2xl" />
       </div>
-      {!status && <><div className="relative"><span aria-hidden className="mx-4 block border-t-2 border-dashed border-ink/45" /><Notch at="-top-2 -left-[10px]" /><Notch at="-top-2 -right-[10px]" /></div>
+      {over ? <p className="px-4 pb-3.5 text-sm leading-snug">{foot}</p> : !status && <><div className="relative"><span aria-hidden className="mx-4 block border-t-2 border-dashed border-ink/45" /><Notch at="-top-2 -left-[10px]" /><Notch at="-top-2 -right-[10px]" /></div>
       <div className="flex flex-col items-center gap-0.5 px-4 pt-3 pb-3.5 text-center">
         <p className="text-sm">{t('bookings.showCode')}</p>
-        <p className={`pl-[0.22em] font-display text-[3.25rem] leading-[1.15] font-bold tracking-[0.22em] text-white ${over ? 'opacity-60' : ''}`}>4821</p>
+        <p className={`pl-[0.22em] font-display text-[3.25rem] leading-[1.15] font-bold tracking-[0.22em] text-white`}>4821</p>
         <p className="text-sm leading-snug text-balance">{foot}</p>
       </div></>}
     </section>
@@ -103,7 +109,7 @@ export function Booking({ stage = 'last30', lost, just, over, sheet, offline }: 
     <Page back="/bookings" title={t('bookings.bookingNo', { no: 'K7M2QX' })} tight>
       {offline && <Note icon="wifi" tone="warn">{w('list.offline', { time: clock12('16:41') })}</Note>}
       {just && <div role="status" className="flex flex-col items-center gap-1 pt-2 pb-1 text-center"><span aria-hidden className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-good text-brand-ink"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg></span><p className="font-display text-[1.375rem] leading-snug font-bold">{w('booking.bookedTitle')}</p><p className="text-muted">{w('booking.seeYou', { when: dateTimeIst(when) })}</p></div>}
-      {stage === 'last30' && !over ? <SmallTicket /> : <Ticket when={when} over={over} foot={over ? t('bookings.heldOver', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: nb(clock12('17:10')) })} />}
+      {stage === 'last30' && !over ? <SmallTicket /> : <Ticket when={when} over={over} status={lost === 'overCounts' ? 'NO_SHOW' : undefined} foot={over ? t('bookings.heldOver', { time: clock12('17:10') }) : t('bookings.arriveBy', { time: nb(clock12('17:10')) })} />}
       {lost && <LostCard state={lost} />}
       {stage === 'day' && <TextButton className="-my-1.5 self-center text-center text-sm">{t('bookings.runningLate')}</TextButton>}
       <Card className="flex flex-col gap-3">
