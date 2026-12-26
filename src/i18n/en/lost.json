@@ -22,5 +22,8 @@
   "nobodyYet": "Nobody yet? Call the salon:",
   "noCallYet": "No call yet? Call the salon:",
   "tooEarly": "You can send this from {time}.",
-  "notCounted": "This doesn't count as missed."
+  "notCounted": "This doesn't count as missed.",
+  "moveOnce": "You can move it once.",
+  "moveOnceLate": "If you cancel after that, it counts as a late cancel.",
+  "cancelAfterMove": "You moved this booking late, so this counts as a late cancel. Too many late cancels or missed bookings can stop you booking for a while."
 }

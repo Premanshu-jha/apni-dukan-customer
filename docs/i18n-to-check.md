@@ -402,3 +402,59 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 - ta: இது தவறியதாகக் கணக்கிடப்படாது.
 - kn: ಇದನ್ನು ತಪ್ಪಿದ್ದೆಂದು ಲೆಕ್ಕಿಸುವುದಿಲ್ಲ.
 - mr: हे चुकलेले म्हणून मोजले जाणार नाही.
+
+# New after the last reviews: read by nobody yet (not by Lakshmi either)
+
+## barber.notRead ("Women staff" is on, or she chose a woman, and the list of people didn't come)
+
+- en: We couldn't read who works here.
+- hi: हम यह नहीं देख पाए कि यहाँ कौन काम करता है।
+- te: ఇక్కడ ఎవరు పని చేస్తారో చూడలేకపోయాం.
+- ta: இங்கே யார் வேலை செய்கிறார்கள் என்று பார்க்க முடியவில்லை.
+- kn: ಇಲ್ಲಿ ಯಾರು ಕೆಲಸ ಮಾಡುತ್ತಾರೆ ಎಂದು ನೋಡಲು ಆಗಲಿಲ್ಲ.
+- mr: इथे कोण काम करते ते पाहता आले नाही.
+
+## lost.moveOnce (before a booking is moved because nobody answered at the door)
+
+- en: You can move it once.
+- hi: आप इसे एक बार बाद के समय पर ले जा सकते हैं।
+- te: దీన్ని ఒక్కసారి మార్చవచ్చు.
+- ta: இதை ஒரு முறை மாற்றலாம்.
+- kn: ಇದನ್ನು ಒಂದು ಸಲ ಬದಲಾಯಿಸಬಹುದು.
+- mr: हे एकदा हलवता येईल.
+
+## lost.moveOnceLate (right after the line above)
+
+- en: If you cancel after that, it counts as a late cancel.
+- hi: उसके बाद कैंसल करने पर यह देर से कैंसल माना जाएगा।
+- te: ఆ తర్వాత క్యాన్సిల్ చేస్తే ఆలస్యంగా క్యాన్సిల్ చేసినట్టు లెక్క.
+- ta: அதன் பிறகு ரத்து செய்தால் அது தாமதமான ரத்தாகக் கணக்கிடப்படும்.
+- kn: ಅದಾದ ಮೇಲೆ ರದ್ದು ಮಾಡಿದರೆ ಅದು ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದ್ದು ಎಂದು ಲೆಕ್ಕ.
+- mr: त्यानंतर रद्द केले तर ते उशिरा रद्द केलेले मानले जाईल.
+
+## lost.cancelAfterMove (asked before cancelling such a booking; the second sentence is bookings.lateCancelWarning's)
+
+- en: You moved this booking late, so this counts as a late cancel. Too many late cancels or missed bookings can stop you booking for a while.
+- hi: आपने इसे देर से बदला था, इसलिए यह देर से कैंसल माना जाएगा। बहुत बार देर से कैंसल करने या बुकिंग छोड़ने पर कुछ समय के लिए आपकी बुकिंग रुक सकती है।
+- te: మీరు దీన్ని ఆలస్యంగా మార్చారు, అందుకే ఇది ఆలస్యంగా క్యాన్సిల్ చేసినట్టు లెక్క. ఆలస్యంగా క్యాన్సిల్ చేయడం లేదా బుకింగ్‌లు మిస్ చేయడం ఎక్కువైతే, కొంతకాలం బుక్ చేయలేరు.
+- ta: இதைத் தாமதமாக மாற்றினீர்கள்; அதனால் இது தாமதமான ரத்தாகக் கணக்கிடப்படும். தாமதமான ரத்துகளோ வராமல் போன புக்கிங்களோ அதிகமானால், சில காலம் புக் செய்ய முடியாமல் போகலாம்.
+- kn: ನೀವು ಇದನ್ನು ತಡವಾಗಿ ಬದಲಾಯಿಸಿದ್ದೀರಿ, ಹಾಗಾಗಿ ಇದು ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದ್ದು ಎಂದು ಲೆಕ್ಕ. ತುಂಬಾ ಸಲ ತಡವಾಗಿ ರದ್ದು ಮಾಡಿದರೆ ಅಥವಾ ಬುಕಿಂಗ್ ತಪ್ಪಿಸಿದರೆ, ಸ್ವಲ್ಪ ದಿನ ನಿಮಗೆ ಬುಕ್ ಮಾಡಲು ಆಗದಿರಬಹುದು.
+- mr: तुम्ही हे उशिरा हलवले होते, म्हणून हे उशिरा रद्द केलेले मानले जाईल. खूप वेळा उशिरा रद्द केले किंवा बुकिंग चुकवले, तर काही काळ तुम्हाला बुकिंग करता येणार नाही.
+
+## server.You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow. (more than 200 lists of who works there in a day; the word in quotes is barber.any)
+
+- en: You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow.
+- hi: आज आपने बहुत सारे सैलून देखे। 'कोई भी' चुनकर बुक करें, या कल फिर कोशिश करें।
+- te: ఈరోజు మీరు చాలా సెలూన్‌లు చూశారు. 'ఎవరైనా' ఎంచుకుని బుక్ చేయండి, లేదా రేపు మళ్లీ ప్రయత్నించండి.
+- ta: இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். 'யாரும் சரி' என்பதைத் தேர்ந்தெடுத்து புக் செய்யுங்கள், அல்லது நாளை மீண்டும் முயலுங்கள்.
+- kn: ಇಂದು ತುಂಬಾ ಸಲೂನ್‌ಗಳನ್ನು ನೋಡಿದ್ದೀರಿ. 'ಯಾರೇ ಆಗಲಿ' ಆರಿಸಿ ಬುಕ್ ಮಾಡಿ, ಅಥವಾ ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
+- mr: आज तुम्ही खूप सलून पाहिली. 'कोणीही' निवडून बुक करा, किंवा उद्या पुन्हा प्रयत्न करा.
+
+## server.You've looked at a lot of salons today. Try again tomorrow. (the 201st salon opened in a day)
+
+- en: You've looked at a lot of salons today. Try again tomorrow.
+- hi: आज आपने बहुत सारे सैलून देखे। कल फिर कोशिश करें।
+- te: ఈరోజు మీరు చాలా సెలూన్‌లు చూశారు. రేపు మళ్లీ ప్రయత్నించండి.
+- ta: இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். நாளை மீண்டும் முயலுங்கள்.
+- kn: ಇಂದು ತುಂಬಾ ಸಲೂನ್‌ಗಳನ್ನು ನೋಡಿದ್ದೀರಿ. ನಾಳೆ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
+- mr: आज तुम्ही खूप सलून पाहिली. उद्या पुन्हा प्रयत्न करा.

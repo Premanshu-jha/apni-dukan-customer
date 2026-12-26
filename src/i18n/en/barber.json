@@ -32,5 +32,6 @@
   "seeToday": "See {name}'s times today",
   "onlyOther": "{name} can't do this here now. {now} can.",
   "salonSaysYes": "{salon} says you agreed that {name} will serve you. Not right? Cancel free, or tell us in a chat.",
-  "saysYesText": "{salon} says I agreed that {name} will serve me. That isn't right: "
+  "saysYesText": "{salon} says I agreed that {name} will serve me. That isn't right: ",
+  "notRead": "We couldn't read who works here."
 }
