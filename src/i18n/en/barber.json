@@ -33,5 +33,9 @@
   "onlyOther": "{name} can't do this here now. {now} can.",
   "salonSaysYes": "{salon} says you agreed that {name} will serve you. Not right? Cancel free, or tell us in a chat.",
   "saysYesText": "{salon} says I agreed that {name} will serve me. That isn't right: ",
-  "notRead": "We couldn't read who works here."
+  "notRead": "We couldn't read who works here.",
+  "earlierWith": "An earlier time with {name}: {when}",
+  "moveToWith": "Move to {time} with {name}",
+  "earlierChooseFirst": "An earlier time opened. First choose below who serves you.",
+  "notToldWoman": "The salon hasn't told us that {name} is a woman."
 }

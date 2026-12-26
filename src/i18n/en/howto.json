@@ -54,5 +54,17 @@
   "salonProblemA": "Tell us with the booking number (like SB7K3Q9X): we talk to the salon about it. If a missed mark was wrong, we take it off so it doesn't count.",
   "runningLateQ": "I'm running late. What can I do?",
   "runningLateA": "Open the booking in My bookings and tap Move to another time, until 1 hour before it starts. If it's later than that, go as soon as you can: the booking waits 10 minutes after its time.",
-  "smsCodeK": "OTP code SMS not received"
+  "smsCodeK": "OTP code SMS not received",
+  "womanQ": "How do I get a woman to serve me?",
+  "womanA": "On Home, tap \"Filter\" and choose \"Women staff\": you see the salons that told us a woman can serve you. When you pick a time there, women stand first, with \"Woman\" under the name. \"Anyone\" may be a man or a woman.",
+  "changedQ": "The salon changed who serves me. What now?",
+  "changedA": "If you chose somebody and the salon gives your booking to another person, we tell you. Open the booking: you can keep it, move it until 1 hour before it starts, or cancel it. That cancel isn't a late one. If you don't answer, your time stays, with the new person.",
+  "doorQ": "I'm there but can't find the salon. What can I do?",
+  "doorA": "From 30 minutes before the start, tap \"I can't find the salon\" on your booking or on Home. We tell the salon, and its answer shows in the same place. If nobody answers, the app shows you what to do.",
+  "freeQ": "Does booking cost anything?",
+  "freeA": "No. Booking on Clozest is free. You pay only the salon, at the salon, for its services.",
+  "missedCountQ": "How many missed bookings do I have?",
+  "missedCountA": "The app doesn't show a total. In My bookings, under \"Past\", a missed one says \"Missed\". Late cancels count too: 3 in all within 60 days stop online booking for 30 days. To know your total, ask us in the chat.",
+  "chatLateQ": "Can I write in the chat after 7 PM?",
+  "chatLateA": "Yes, any time. Our team replies from 10 AM to 7 PM, here in the chat. If it's about a visit you have now, open the booking: the salon's number is there."
 }
