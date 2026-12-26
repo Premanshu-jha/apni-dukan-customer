@@ -46,7 +46,6 @@ for (const width of (process.env.WIDTHS ?? '360,390').split(',').map(Number)) {
     if (bad.length) problems.push(`${name}: ${[...new Set(bad)].join('; ')}`)
     await p.screenshot({ path: `${out}/${name}.png`, animations: 'disabled' })
     if (s.tall) { const h = await p.evaluate(() => document.documentElement.scrollHeight); await p.setViewportSize({ width, height: Math.min(4600, h) }); await p.waitForTimeout(60); await p.screenshot({ path: `${out}/${name}.tall.png`, animations: 'disabled' }) }
-    if (width === 390 && lang === 'en' && process.env.HTML) { const css = [...await p.evaluate(() => [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => new URL(l.href).pathname))]; mkdirSync(process.env.HTML, { recursive: true }); writeFileSync(`${process.env.HTML}/${s.id}.html`, `<!doctype html>${(await p.evaluate(() => document.documentElement.outerHTML)).replace(/<script[^>]*><\/script>/g, '').replace(/href="\/assets\/[^"]*\.css"/g, 'href="app.css"').replaceAll('/brand/', '../../../public/brand/')}`); void css }
   }
   await cx.close()
 }

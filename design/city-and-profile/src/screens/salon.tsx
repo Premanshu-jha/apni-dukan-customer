@@ -66,7 +66,7 @@ export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, 
       </div>
       <div className="flex flex-col gap-0.5">
         {name.length > 40 && <p className="text-lg leading-snug font-semibold break-words">{name}</p>}
-        <p className="flex flex-wrap items-center gap-x-2 text-[15px]">
+        <p className="flex flex-wrap items-center gap-x-2 text-[0.9375rem]">
           <span className={rating === 'new' ? 'font-semibold' : 'text-base font-semibold text-accent'}>{rating === 'new' ? t('misc.ratingNew') : `★ ${rating[0].toFixed(1)} (${rating[1]})`}</span>
           {group && <><span aria-hidden className="text-muted">·</span><button type="button" aria-haspopup="dialog" className="inline-flex min-h-11 items-center font-semibold text-link underline decoration-dotted underline-offset-4">{w(groupKey(group))}</button></>}
           <span aria-hidden className="text-muted">·</span><span className="text-muted">{t(kindWords('UNISEX_SALON', true)!)}</span>

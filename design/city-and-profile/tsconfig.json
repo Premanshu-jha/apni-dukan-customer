@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.app.json", "compilerOptions": { "noEmit": true, "composite": false, "incremental": false, "tsBuildInfoFile": null, "resolveJsonModule": true, "types": ["vite/client", "node"] }, "include": ["src", "../../src/vite-env.d.ts"] }

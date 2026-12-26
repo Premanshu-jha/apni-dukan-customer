@@ -22,7 +22,7 @@ const LOOK: Partial<Record<Lost, { icon: LineIconName; tone: string; step: numbe
   noAnswer: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1 }, noAnswerCounts: { icon: 'clock', tone: 'bg-warn text-brand-ink', step: 1 },
 }
 export const PhoneLine = ({ big = false }: { big?: boolean }) => { const w = useW(); return <div><p className="text-sm text-muted">{w('page.phone')}</p><p className={`font-semibold tracking-wide whitespace-nowrap select-all ${big ? 'text-2xl' : 'text-lg'}`}>{PHONE}</p></div> }
-export const Landmark = () => <p className="flex items-start gap-2 text-[15px]"><span className="text-link"><PinIcon /></span><span className="min-w-0 break-words">{LANDMARK}</span></p>
+export const Landmark = () => <p className="flex items-start gap-2 text-[0.9375rem]"><span className="text-link"><PinIcon /></span><span className="min-w-0 break-words">{LANDMARK}</span></p>
 
 /** C9. "I can't find the salon": the button, then one card that changes in place (its words are read out). */
 export function LostCard({ state, quiet = false }: { state: Lost; /** Where the address, number and copy button already stand just above */ quiet?: boolean }) {
@@ -96,7 +96,7 @@ export function Booking({ when = '2026-12-26T17:00:00+05:30', lost, just, over, 
   )
 }
 /** The address for an auto driver: large, and nothing else. */
-const Large = () => { const t = useT(); return <Sheet open title="Sree Style Salon" onClose={() => {}}><div className="flex flex-col gap-5"><p className="font-display text-[28px] leading-snug font-semibold break-words">{ADDRESS}</p><p className="text-xl leading-snug">{LANDMARK}</p><PhoneLine big /><div className="flex flex-col gap-2"><CopyButton big>{t('bookings.copyAddress')}</CopyButton><Button variant="secondary">{t('common.close')}</Button></div></div></Sheet> }
+const Large = () => { const t = useT(); return <Sheet open title="Sree Style Salon" onClose={() => {}}><div className="flex flex-col gap-5"><p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{ADDRESS}</p><p className="text-xl leading-snug">{LANDMARK}</p><PhoneLine big /><div className="flex flex-col gap-2"><CopyButton big>{t('bookings.copyAddress')}</CopyButton><Button variant="secondary">{t('common.close')}</Button></div></div></Sheet> }
 const CancelSheet = ({ counts }: { counts: boolean }) => { const t = useT(), w = useW(); return <Sheet open title={t('bookings.cancelTitle')} onClose={() => {}}><div className="flex flex-col gap-4">{counts ? <Banner tone="warn">{w('lost.cancelCounts')}</Banner> : <Banner tone="good">{w('lost.cancelFree')}</Banner>}<Button variant="danger">{t('bookings.yesCancel')}</Button><Button variant="secondary">{t('bookings.keepIt')}</Button></div></Sheet> }
 
 /** Home's "Your booking" (home/YourBooking.tsx). */

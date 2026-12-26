@@ -32,7 +32,7 @@ export function SalonCard({ s }: { s: Salon }) {
       <span className="flex gap-3">
         {s.photo ? <img src={s.photo} alt="" className="h-[92px] w-[92px] shrink-0 rounded-xl object-cover" /> : <span aria-hidden className="flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-xl bg-raised text-3xl text-muted">✂</span>}
         <span className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
-          <span className="line-clamp-2 text-[17px] leading-snug font-semibold break-words">{s.name}</span>
+          <span className="line-clamp-2 text-[1.0625rem] leading-snug font-semibold break-words">{s.name}</span>
           <span className="truncate text-sm text-muted"><span className={s.rating ? 'font-semibold text-accent' : 'font-semibold text-ink'}>{s.rating ? `★ ${s.rating[0].toFixed(1)} (${s.rating[1].toLocaleString('en-IN')})` : t('misc.ratingNew')}</span> · {s.area}</span>
           <span className="text-sm">
             {s.group && <span className="font-semibold text-link">{w(groupKey(s.group))}</span>}
@@ -67,7 +67,7 @@ export function PriceTabs({ on, tabs = ['POCKET', 'MID', 'HIGHER'], onTab }: { o
       <div ref={row} role="tablist" aria-label={w('list.tabsLabel')} className="relative flex overflow-x-auto border-b border-line px-2 [scrollbar-width:none]">
         {all.map((g) => (
           <button key={g.key} type="button" role="tab" aria-selected={on === g.code} tabIndex={on === g.code ? 0 : -1} onClick={() => onTab?.(g.code)}
-            className={`relative min-h-12 min-w-12 shrink-0 px-3 text-[15px] whitespace-nowrap transition-colors ${on === g.code ? 'font-semibold text-link' : 'text-muted'}`}>
+            className={`relative min-h-12 min-w-12 shrink-0 px-3 text-[0.9375rem] whitespace-nowrap transition-colors ${on === g.code ? 'font-semibold text-link' : 'text-muted'}`}>
             {w(g.key)}
             <span aria-hidden className={`absolute inset-x-3 bottom-0 h-[3px] rounded-t-full transition-transform duration-200 motion-reduce:transition-none ${on === g.code ? 'scale-x-100 bg-link' : 'scale-x-0'}`} />
           </button>
@@ -80,9 +80,9 @@ export function PriceTabs({ on, tabs = ['POCKET', 'MID', 'HIGHER'], onTab }: { o
 function Place({ unknown = false }: { unknown?: boolean }) {
   const t = useT()
   return (
-    <div className="flex items-center gap-x-3 rounded-xl border border-line bg-surface px-3 py-0.5">
+    <div className="flex flex-wrap items-center justify-end gap-x-3 rounded-xl border border-line bg-surface px-3 py-0.5">
       <span aria-hidden className="text-sm">⌖</span>
-      <span className="min-h-11 min-w-0 flex-1 truncate text-sm leading-[2.75rem]">{unknown ? t('home.chipCurrent') : 'GK Colony, Yapral'}</span>
+      <span className="min-h-11 min-w-[5rem] flex-1 truncate text-sm leading-[2.75rem]">{unknown ? t('home.chipCurrent') : 'GK Colony, Yapral'}</span>
       <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('home.update')}</span>
       <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('common.change')}</span>
     </div>
