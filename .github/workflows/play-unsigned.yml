@@ -1,0 +1,74 @@
+name: Play bundle, UNSIGNED (check only, never for upload)
+
+# Throwaway branch only, never merged: proves the Play Store bundle builds before the upload key exists.
+# It has no upload key, no release token and no send step: nothing reaches a phone, Google Play or the backend.
+on:
+  push:
+    branches: [ci/play-unsigned-2026-12-26]
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-24.04
+    env:
+      VITE_API_URL: ${{ vars.VITE_API_URL || 'https://api.example.com' }}
+      VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+      VITE_MAP_TILES: ${{ vars.VITE_MAP_TILES }}
+      VITE_SUPPORT_EMAIL: ${{ vars.VITE_SUPPORT_EMAIL }}
+      PHOTO_ORIGIN: ${{ vars.PHOTO_ORIGIN }}
+      # Only for this check; the real number is the CI workflow's run number
+      ANDROID_VERSION_CODE: 421
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad  # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Kirana on or off for this build
+        id: kirana
+        env:
+          KIRANA_SETTING: ${{ vars.VITE_KIRANA_ENABLED }}
+        run: node scripts/kirana-build.mjs
+      - name: Firebase's app file
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$GOOGLE_SERVICES_JSON" || { echo "::error::No GOOGLE_SERVICES_JSON"; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          echo "VITE_APP_PUSH=true" >> "$GITHUB_ENV"
+      - name: Build the website for the app and copy it into android/
+        env:
+          VITE_KIRANA_ENABLED: ${{ steps.kirana.outputs.kirana }}
+          VITE_KIRANA_TEST_BUILD: ${{ steps.kirana.outputs.test_build }}
+          CAPGO_PUBLIC_KEY: ${{ vars.CAPGO_PUBLIC_KEY }}
+        run: npm run android
+      - name: Build the release bundle, unsigned
+        working-directory: android
+        run: ./gradlew --no-daemon bundleRelease
+      - name: What is in it
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/bundle/release/app-release.aab out/UNSIGNED-not-for-upload.aab
+          cp "$(find android/app/build/intermediates -path '*merged_manifest*' -path '*elease*' -name AndroidManifest.xml | head -1)" out/merged-release-manifest.xml
+          cp "$(find android/app/build/generated -path '*release*' -name BuildConfig.java -path '*clozest*' | head -1)" out/BuildConfig.java
+          cat out/BuildConfig.java
+          ls -l out
+          if unzip -l out/UNSIGNED-not-for-upload.aab | grep -E 'META-INF/.*\.(RSA|EC|DSA)'; then echo "::error::It is signed"; exit 1; fi
+      - name: Forget Firebase's file
+        if: always()
+        run: rm -f android/app/google-services.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: UNSIGNED-customer-bundle-not-for-upload
+          path: out/
+          if-no-files-found: error
+          retention-days: 14
