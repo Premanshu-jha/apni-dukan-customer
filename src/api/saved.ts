@@ -1,3 +1,4 @@
+import { round3 } from '../lib/addressPin'
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { isApiError } from './errors'
@@ -54,7 +55,6 @@ export interface Point {
 
 const SAVED = 'saved-salons'
 const STOPPED = 'stopped-salons'
-const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 
 /** Changes to one salon go one after another, so an Undo never overtakes what it undoes. */
 const turns = new Map<string, Promise<unknown>>()
@@ -66,7 +66,7 @@ function inTurn<T>(key: string, call: () => Promise<T>): Promise<T> {
 
 function readSaved(point: Point | null, after: SavedSalon | null): Promise<SavedPage> {
   const query = [
-    point ? `lat=${round6(point.lat)}&lng=${round6(point.lng)}` : '',
+    point ? `lat=${round3(point.lat)}&lng=${round3(point.lng)}` : '',
     after ? `afterAt=${encodeURIComponent(after.savedAt)}&afterId=${encodeURIComponent(after.id)}` : '',
   ].filter(Boolean).join('&')
   return api<Omit<SavedPage, 'readAt'>>('GET', `/api/v1/me/saved-salons${query ? `?${query}` : ''}`)
@@ -84,7 +84,7 @@ function readSaved(point: Point | null, after: SavedSalon | null): Promise<Saved
  */
 export function useSavedSalons({ point = null, screen = false }: { point?: Point | null; screen?: boolean } = {}) {
   return useInfiniteQuery({
-    queryKey: [SAVED, screen ? 'list' : 'home', point ? `${round6(point.lat)},${round6(point.lng)}` : ''],
+    queryKey: [SAVED, screen ? 'list' : 'home', point ? `${round3(point.lat)},${round3(point.lng)}` : ''],
     initialPageParam: null as SavedSalon | null,
     queryFn: ({ pageParam }) => readSaved(point, pageParam),
     getNextPageParam: (last: SavedPage) => (last.more ? last.salons[last.salons.length - 1] : undefined),

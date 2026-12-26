@@ -46,6 +46,14 @@ export function round6(n: number): number {
   return Math.round(n * 1e6) / 1e6
 }
 
+/**
+ * Three decimals, about 100 m: all that may stand in a web address, which logs keep. At most 80 m off in India, so a distance told
+ * from it to one decimal of a km is right to about 0.1.
+ */
+export function round3(n: number): number {
+  return Math.round(n * 1e3) / 1e3
+}
+
 /** Metres between two points (haversine), to say how far the pin was moved from the GPS point. */
 export function metresBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const r = 6_371_000

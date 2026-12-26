@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { messageOf } from '../../api/errors'
+import { startingPoint } from '../salon/place'
 import { useSaveSalon, useSavedSalons, type SavedSalon } from '../../api/saved'
 import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
@@ -23,7 +24,9 @@ export function SavedSalons() {
   const t = useT()
   const chosen = useLocationStore((s) => s.chosen)
   const here = useLocationStore((s) => s.place)
-  const saved = useSavedSalons({ point: chosen ?? here, screen: true })
+  // From the same point as the city's list: the same distances, and a few steps don't read it again
+  const at = chosen ?? here
+  const saved = useSavedSalons({ point: at && startingPoint(at), screen: true })
   const save = useSaveSalon()
   const failure = useSaveFailure()
   const [note, setNote] = useState<Note | null>(null)

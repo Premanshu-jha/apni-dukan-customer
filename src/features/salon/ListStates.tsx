@@ -146,7 +146,7 @@ function None({ title, body, children }: { title: string; body?: string; childre
 /** "Ask us to add a salon": the chat, with where they are (and the salon's name) already written. */
 export function AskAdd({ ask, named }: { ask: CityAsk; named?: string }) {
   const t = useT()
-  const at = { lat: ask.lat.toFixed(4), lng: ask.lng.toFixed(4) }
+  const at = { lat: ask.lat.toFixed(3), lng: ask.lng.toFixed(3) }
   const text = named ? t('salon.searchHelpText', { q: named, ...at }) : `${t('salon.addSalonsHelpAbout')}\n${t('salon.addSalonsHelpText', at)}`
   return (
     <Link

@@ -37,7 +37,7 @@ test('location off: the customer types an address, finds it on the map, saves it
   const sent = api.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/me/places')!.body as Record<string, number | string>
   expect(sent).toMatchObject({ kind: 'HOME', ...flat })
   expect(sent.longitude as number).toBeLessThan(78.3644)
-  await expect.poll(() => salonsAt(api).at(-1)).toBe(String(sent.latitude))
+  await expect.poll(() => salonsAt(api).at(-1)).toBe(String(Math.round((sent.latitude as number) * 1000) / 1000))
 })
 
 test('use current location fills only the empty fields; an Other needs a name; Home is taken already', async ({ page, context, api }) => {

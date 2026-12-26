@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { ApiError, retryDelay, retryRead } from './errors'
+import { round3 } from '../lib/addressPin'
 import { filterParams, type Filters } from '../lib/salonFilters'
 import type { ListedSalon, PriceGroup, SalonListPage, SearchKind } from './types'
 
@@ -31,9 +32,8 @@ type Pages = InfiniteData<ReadPage, unknown>
 
 /** Its own root: what refreshes "salons" after a booking or a rating never reads a long list again. */
 const ROOT = 'city-salons'
-const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 const params = (a: CityAsk) =>
-  `lat=${round6(a.lat)}&lng=${round6(a.lng)}${a.q ? `&q=${encodeURIComponent(a.q)}` : ''}${a.q && a.kind ? `&qKind=${a.kind}` : ''}${a.group ? `&group=${a.group}` : ''}${a.q && a.stay ? '&stayInGroup=true' : ''}${filterParams(a.filters)}`
+  `lat=${round3(a.lat)}&lng=${round3(a.lng)}${a.q ? `&q=${encodeURIComponent(a.q)}` : ''}${a.q && a.kind ? `&qKind=${a.kind}` : ''}${a.group ? `&group=${a.group}` : ''}${a.q && a.stay ? '&stayInGroup=true' : ''}${filterParams(a.filters)}`
 
 export const cityKeys = {
   list: (a: CityAsk) => [ROOT, 'list', params(a)] as const,

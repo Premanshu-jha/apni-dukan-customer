@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { ApiError } from '../api/errors'
 import { resetLanguageForTests, setLanguage, t } from '../i18n'
-import { waitEndsText, addressProblems, addressSearchOff, canSearchAddress, searchQuery, fillEmpty, insideIndia, metresBetween, precisionHint, resetAddressSearch, round6, searchFailure, searchMessageText, zoomFor } from './addressPin'
+import { waitEndsText, addressProblems, addressSearchOff, canSearchAddress, searchQuery, fillEmpty, insideIndia, metresBetween, precisionHint, resetAddressSearch, round3, round6, searchFailure, searchMessageText, zoomFor } from './addressPin'
 
 /** A failure as the screen shows it: hidden, or its words. */
 function shown(e: unknown) {
@@ -146,4 +146,11 @@ describe('when the day\'s address searches come back', () => {
       resetLanguageForTests()
     }
   })
+})
+
+it('to 100 m for a web address: never more than 80 m off in India, so a card’s "0.8 km" stays right to about 0.1', () => {
+  expect([round3(17.450123), round3(78.501234)]).toEqual([17.45, 78.501])
+  for (const lat of [8.0005, 17.4504999, 28.6274999, 37.0005]) {
+    for (const lng of [68.5005, 78.5014999, 97.1004999]) expect(metresBetween({ lat, lng }, { lat: round3(lat), lng: round3(lng) })).toBeLessThanOrEqual(80)
+  }
 })
