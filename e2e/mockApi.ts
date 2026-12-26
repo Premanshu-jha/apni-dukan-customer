@@ -778,6 +778,12 @@ export class MockApi {
     const asked = b.requestedBarber as { id: string; person?: number } | null
     return asked !== null && asked.id === x.id && (asked.person ?? 1) === (x.person ?? 1)
   }
+  /** Appointment.askedForIsGone: the profile they asked for is another person's now, whoever the booking is with. */
+  private askedForIsGone(b: Record<string, unknown>): boolean {
+    const asked = b.requestedBarber as { id: string } | null
+    const now = this.barbers.find((x) => x.id === asked?.id)
+    return now !== undefined && !this.isAsked(b, now)
+  }
   /** 409 PERSON_CHANGED: the number sent isn't who is there now. */
   private otherPerson(id: unknown, person: unknown) {
     const x = this.barbers.find((y) => y.id === id)
@@ -1726,8 +1732,9 @@ export class MockApi {
           const open = b.barberChanged === true
           const asksFor = b.requestedBarber as { id: string } | null
           const sent = this.barbers.find((x) => x.id === body.staffId)
+          const gone = this.askedForIsGone(b)
           const appsOwn = body.staffId != null && !(sent && this.isAsked(b, sent))
-            && ((open && this.newOnHers(b) && (body.person === undefined || (body.byName !== true && body.staffId === asksFor?.id)))
+            && ((open && gone && (body.person === undefined || (body.byName !== true && body.staffId === asksFor?.id)))
               || (body.byName !== true && ((open && body.staffId === withId) || wasGiven)))
           if (body.staffId == null || body.staffId === withId || (appsOwn && !open)) {
             if (open && body.byName === true && body.staffId != null && !appsOwn) {
@@ -1778,8 +1785,8 @@ export class MockApi {
         const asked = b.requestedBarber as { id: string } | null
         const hers = b.barberChanged && asked ? this.able(bookedIds).find((x) => this.isAsked(b, x)) : undefined
         const unanswered = this.womenKnown && b.barberChanged === true && asked !== null && body.anyone !== true && (!him
-          // The profile of the one asked for, somebody else's now: without a number that is no choice of hers, also with `byName`
-          || (asked.id === him.id && him !== hers && body.person === undefined && this.personKnown)
+          // The profile of the one asked for, somebody else's now: a choice of hers only with the number and `byName`
+          || (this.personKnown && this.askedForIsGone(b) && (body.person === undefined || (body.byName !== true && asked.id === him.id)))
           || (body.byName !== true && him !== hers && (him === withNow || wasGiven)))
         if (unanswered) {
           const women = b.choseWoman ? this.able(bookedIds).filter((x) => x.woman) : []
