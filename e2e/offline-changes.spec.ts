@@ -12,7 +12,7 @@ const changes = (api: MockApi) => api.calls.filter((c) => c.method !== 'GET' && 
 /** Back online, and everything that would go out by itself has had its time. */
 async function backOnline(page: Page) {
   await page.context().setOffline(false)
-  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')) })
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })) })
   await page.waitForTimeout(700)
 }
 const tomorrow = () => addDays(todayIst(), 1)
@@ -195,7 +195,7 @@ test('Home offline: the booking, saved salons and "Book again" stay when the app
   await expect(page.locator('#salon-list a[data-salon]').first()).toBeVisible()
   await context.setOffline(true)
   await page.evaluate(() => { const real = Date.now; Date.now = () => real() + 3 * 60_000 })
-  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange')) })
+  await page.evaluate(() => { window.dispatchEvent(new Event('focus')); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })) })
   await page.waitForTimeout(500)
   await expect(mine).toBeVisible()
   await expect(page.locator('#salon-list a[data-salon]').first()).toBeVisible()

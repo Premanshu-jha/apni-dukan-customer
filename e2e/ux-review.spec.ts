@@ -12,7 +12,7 @@ const words = (lang: string, area: string) => JSON.parse(readFileSync(join(proce
 const LANGS = ['en', 'hi', 'te', 'ta', 'kn', 'mr']
 const cards = (page: Page) => page.locator('#salon-list a[data-salon]')
 const who = (page: Page) => page.getByRole('group', { name: 'Who would you like?' })
-const cameBack = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')) })
+const cameBack = (page: Page) => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); window.dispatchEvent(new Event('focus')) })
 const tomorrow = () => addDays(todayIst(), 1)
 async function large(context: BrowserContext, lang = 'en') {
   await context.addInitScript((l) => {
