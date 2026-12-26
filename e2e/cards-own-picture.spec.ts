@@ -91,5 +91,8 @@ test('a salon with photos, the card answering after it: the page opens on the ca
   })
   await page.goto('/salons/s1?card=c1')
   await expect(page.getByRole('button', { name: /^Card from the salon/ })).toBeInViewport()
-  await expect(page.getByText('1 / 4')).toBeVisible()
+  // The card has the top alone; the salon's own photos stand together after the services
+  const photos = page.getByRole('group', { name: 'Photos of Shine Unisex Salon' })
+  await expect(photos.getByRole('button')).toHaveCount(3)
+  expect((await photos.boundingBox())!.y).toBeGreaterThan((await page.locator('#services-title').boundingBox())!.y)
 })
