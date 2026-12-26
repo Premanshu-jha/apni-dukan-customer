@@ -22,7 +22,9 @@ test('another day: the ticket with the time, the salon, who and the code; the ad
   await expect(page.getByText('With Ravi')).toBeVisible()
   await expect(page.getByRole('img', { name: `Start code ${String(b.startCode).split('').join(' ')}` })).toHaveText(String(b.startCode))
   await expect(page.getByText(/^Arrive by/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Get directions' })).toHaveAttribute('href', /google\.com\/maps/)
+  await expect(page.getByRole('link', { name: 'Get directions' })).toHaveAttribute('href', `/bookings/${b.id}/way`)
+  // Nothing on the screen leads to Google Maps
+  await expect(page.locator('a[href*="google"]')).toHaveCount(0)
   await expect(page.getByText('+91 98480 12345')).toBeVisible()
   await expect(page.locator('a[href^="tel:"], a[href*="wa.me"], a[href^="mailto:"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Share location|Copy location/ })).toHaveCount(0)

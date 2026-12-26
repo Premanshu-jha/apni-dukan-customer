@@ -2,8 +2,10 @@ import './clock'   // the fixed clock first, before anything here reads the time
 import { ChatMock, type ChatReply } from './chatMock'
 import { CityListMock } from './cityListMock'
 import { CardsMock } from './cardsMock'
+import { FakeMap } from './fakeMap'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
+import { WayMock } from './wayMock'
 import { createHash } from 'node:crypto'
 import type { BrowserContext, Route } from '@playwright/test'
 
@@ -830,7 +832,13 @@ export class MockApi {
   walkInVisits: Array<Record<string, any>> = []
   walkInsOfOthers = new Set<string>()
 
+  /** Directions and "I can't find the salon" */
+  way = new WayMock()
+  /** Google's map, never the real one */
+  map = new FakeMap()
+
   async attach(context: BrowserContext) {
+    await this.map.attach(context)
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
     await context.route('https://accounts.google.com/**', (route) => route.abort())
@@ -864,7 +872,7 @@ export class MockApi {
     }
     const p = url.pathname.replace('/api/v1', '')
     const ok = (status: number, json?: unknown, extra: Record<string, string> = {}, ownTag?: string) => {
-      const text = json === undefined ? '' : JSON.stringify(json)
+      const text = json === undefined ? '' : JSON.stringify(this.way.into(json))
       // Every successful GET carries an ETag (the bell's and the inbox's first page the backend's own "n1-…"); sent
       // back unchanged as If-None-Match, the answer is 304 with no body
       const etag = method === 'GET' && status >= 200 && status < 300 ? (ownTag ?? etagOf(text)) : null
@@ -1305,7 +1313,9 @@ export class MockApi {
       const movingId = url.searchParams.get('moving')
       const moving = movingId === null ? null : this.booking(movingId)
       if (movingId !== null && !moving) return fail(404, 'NOT_FOUND', 'No such booking.')
-      if (moving && (moving.status !== 'CONFIRMED' || Date.parse(moving.startsAt as string) <= Date.now())) {
+      // Nobody answered "I can't find the salon": once, until the kept time ends, and only to a later time
+      const onlyLater = moving && this.way.canMoveLater(moving) && Date.parse(moving.startsAt as string) - Date.now() < LATE_CANCEL_MS ? (moving.startsAt as string) : null
+      if (moving && !onlyLater && (moving.status !== 'CONFIRMED' || Date.parse(moving.startsAt as string) <= Date.now())) {
         return fail(409, 'WRONG_STATUS', "This booking can't be changed any more.")
       }
       // With staffId: only his free times, and the days coloured for him
@@ -1329,7 +1339,7 @@ export class MockApi {
       const rewardPrices = new Map<string, object>()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
-        .filter((s) => !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
+        .filter((s) => (!onlyLater || Date.parse(s.startAt) > Date.parse(onlyLater)) && !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
         .map((s) => {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
@@ -1496,7 +1506,7 @@ export class MockApi {
           .slice(0, PAST_PAGE),
       )
     }
-    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber)?$/)
+    const one = p.match(/^\/bookings\/([^/]+)(\/cancel|\/reschedule|\/earlier-alert|\/rating|\/keep-barber|\/cant-find)?$/)
     if (one) {
       const walkIn = this.walkInVisits.find((w) => w.id === one[1])
       // A walk-in visit: only the account it was asked of may read and rate it; never cancel, move or keep a barber on it.
@@ -1504,9 +1514,13 @@ export class MockApi {
       if (walkIn && (this.walkInsOfOthers.has(walkIn.id) || (one[2] && one[2] !== '/rating'))) return fail(404, 'NOT_FOUND', 'No such booking.')
       const b = walkIn ?? this.booking(one[1])
       if (!b) return fail(404, 'NOT_FOUND', 'No such booking.')
+      if (one[2] === '/cant-find') {
+        const sent = this.way.send(b)
+        return ok(sent.status, sent.json)
+      }
       if (one[2] === '/cancel') {
         // BookingService.cancel: late after lateCancelFrom (at it, not)
-        const late = Date.now() > Date.parse(b.lateCancelFrom as string)
+        const late = Date.now() > Date.parse(this.way.into(b).lateCancelFrom as string)
         // The reward this booking held is given back
         const held = heldReward(b)
         if (held !== null) this.loyaltyReward = held
@@ -1578,6 +1592,8 @@ export class MockApi {
         // BookingRequests.Reschedule; the backend refuses any other field
         const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise'].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
+        const onlyLater = this.way.canMoveLater(b) && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS
+        if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', 'That time is too soon or too far ahead for this salon.')
         const bookedIds = (b.services as { serviceId: string }[]).map((s) => s.serviceId)
         const him = body.staffId == null ? null : this.able(bookedIds).find((x) => x.id === body.staffId)
         if (body.staffId != null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
@@ -1613,6 +1629,7 @@ export class MockApi {
             ? { barber: { id: him.id, name: him.name, photoUrl: him.photoUrl }, requestedBarber: { id: him.id, name: him.name, photoUrl: null } }
             : stays ? { barber: b.barber, requestedBarber: b.requestedBarber, barberChanged: b.barberChanged } : {}) })
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
+        if (onlyLater) this.way.moved(b)
         return ok(200, b)
       }
       // A walk-in visit read by an account that works in that salon: `rateUntil` null, exactly when rating answers 409
@@ -1622,6 +1639,9 @@ export class MockApi {
       // The one booking read on its own: with how to find and call the salon, and the price question (null in lists and changes)
       return ok(200, { ...b, publicPhone: this.salonPhone, landmark: this.landmark, priceQuestion: this.priceQuestion(b) })
     }
+
+    const way = this.way.directions(method, p, body, (id) => (id === 's1' || id === 's2' ? { lat: SALON.latitude, lng: SALON.longitude } : null))
+    if (way) return ok(way.status, way.json, way.headers)
 
     const card = this.cards.handle(method, p, body)
     if (card) return ok(card.status, card.json)
@@ -1710,7 +1730,6 @@ export class MockApi {
       }
       return ok(id ? 200 : 201, view(saved))
     }
-    if (p.startsWith('/tiles/')) return route.fulfill({ status: 404, body: '' })
     if (p === '/me/notifications/read') {
       // InboxService.markRead: these ids (at most 100); none: all, or (upTo) all sent up to then; both: 400
       const ids: string[] = body?.ids ?? []
