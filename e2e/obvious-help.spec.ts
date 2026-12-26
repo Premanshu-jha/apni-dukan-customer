@@ -272,8 +272,13 @@ test('in the last hour, being late is explained on the booking (too late to move
   const b = api.makeBooking('b1', ['v1'], new Date(Date.now() + 25 * 60_000).toISOString())
   api.bookings.push({ ...b, canMove: false })
   await page.goto('/bookings/b1')
-  await expect(page.getByText(/^Running late\? Go as soon as you can: the salon keeps it until /)).toBeVisible()
+  // Said under "I can't find the salon", and once only; without that box (an older backend) in its own line, as before
+  await expect(page.getByText(/Your time is kept until \d+:\d\d [AP]M\.$/)).toBeVisible()
+  await expect(page.getByText(/^Running late\?/)).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Running late? Move it to a later time' })).toHaveCount(0)
+  api.way.into = (json: unknown) => json
+  await page.reload()
+  await expect(page.getByText(/^Running late\? Go as soon as you can: the salon keeps it until /)).toBeVisible()
 })
 
 test('Move booking: a day with no free times offers the next one', async ({ page, context, api }) => {
