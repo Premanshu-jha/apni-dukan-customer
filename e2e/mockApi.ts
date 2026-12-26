@@ -1421,7 +1421,7 @@ export class MockApi {
 
     if (p === '/bookings' && method === 'POST') {
       // BookingRequests.Book; the backend refuses any other field
-      const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'staffId'].includes(k))
+      const unknown = Object.keys(body ?? {}).find((k) => !['salonId', 'serviceIds', 'startAt', 'earlierAlert', 'expectedPricePaise', 'expectedPriceIsFrom', 'staffId'].includes(k))
       if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
       // BookingService.book: the same key again is the same booking (200, nothing made); for another salon, services, time or barber, 409
       const key = req.headers()['idempotency-key'] ?? null
@@ -1450,16 +1450,19 @@ export class MockApi {
       // BookingService.book: at most 2 bookings not started yet (CONFIRMED and not over; one in the chair doesn't count)
       const active = this.bookings.filter((b) => b.status === 'CONFIRMED' && Date.parse(b.endsAt as string) > Date.now()).length
       if (active >= 2) return fail(409, 'TOO_MANY_BOOKINGS', 'You already have 2 upcoming bookings. Cancel one to book another.')
-      // BookingService.book (N3): the total the app showed, checked against the price now (offers and the reward as
-      // they stand), before a barber is taken; nothing booked when it differs. Left out: booked at the price now
-      if (body.expectedPricePaise !== undefined && body.expectedPricePaise !== null) {
-        if (!Number.isInteger(body.expectedPricePaise) || body.expectedPricePaise < 0) {
-          return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
-        }
-        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward).totalPricePaise
-        if (body.expectedPricePaise !== now) {
+      // BookingService.book (N3): the total the app showed, and whether it showed it as "from", checked against the price now
+      // (offers and the reward as they stand), before a barber is taken; nothing booked when either differs. Left out:
+      // booked at the price now
+      const amount = body.expectedPricePaise ?? null
+      const shownFrom = body.expectedPriceIsFrom ?? null
+      if (amount !== null && (!Number.isInteger(amount) || amount < 0)) {
+        return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { expectedPricePaise: 'must be greater than or equal to 0' })
+      }
+      if (amount !== null || shownFrom !== null) {
+        const now = this.makeBooking('price', body.serviceIds, body.startAt, undefined, this.loyaltyReward)
+        if ((amount !== null && amount !== now.totalPricePaise) || (shownFrom !== null && shownFrom !== now.priceIsFrom)) {
           this.priceChangedAnswers++
-          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now })
+          return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then book again.', { pricePaise: now.totalPricePaise, priceIsFrom: now.priceIsFrom })
         }
       }
       if (this.takenOnce.has(body.startAt)) {

@@ -46,6 +46,8 @@ describe('late cancel', () => {
     const far = { startsAt: at(3000), lateCancelFrom: at(2940) }
     expect(countedLate(far, true, now)).toBe(true)
     expect(countedLate(far, false, now)).toBe(false)
+    // Moved late, on a phone that hadn't read the move yet: the cancelled booking keeps the moment of the move
+    expect(countedLate({ startsAt: at(3000), lateCancelFrom: at(-5) }, false, now)).toBe(true)
     expect(countedLate({ ...far, cantFind: { wontCount: true } as never }, true, now)).toBe(false)
   })
 })

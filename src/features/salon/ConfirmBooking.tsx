@@ -190,7 +190,7 @@ export function ConfirmBooking() {
     setPriceChanged(false)
     book.mutate(
       // The total shown is the one checked: if the price changed meanwhile nothing is booked (409 PRICE_CHANGED)
-      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, staffId: draft.barber?.id ?? null },
+      { salonId: id, serviceIds: sendIds, startAt: draft.startAt, idempotencyKey: draft.idempotencyKey, earlierAlert, expectedPricePaise: paise, expectedPriceIsFrom: isFrom, staffId: draft.barber?.id ?? null },
       {
         onSuccess: (booking) => {
           setLeaving(true)
@@ -231,10 +231,12 @@ export function ConfirmBooking() {
             // Never booked at a price they didn't see: the prices are read again (useBook), the new total shows, and
             // they tap Book now again. Nothing was booked, so the same attempt (key) goes on
             const now = typeof e.details.pricePaise === 'number' ? e.details.pricePaise : null
+            // The amount may be the same and only "from" new: said as the price is now (an older server doesn't say)
+            const nowFrom = typeof e.details.priceIsFrom === 'boolean' ? e.details.priceIsFrom : isFrom
             setPriceChanged(true)
             setError({
               code: e.code,
-              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, isFrom) }),
+              message: now === null ? messageOf(e) : t('salon.priceChanged', { price: rupees(now, nowFrom) }),
             })
             return
           }

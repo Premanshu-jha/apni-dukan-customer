@@ -979,6 +979,11 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **The last small batch** (the server at `dd14c882`):
+  - A booking that doesn't count as missed says the salon didn't answer only when something was sent and nobody did.
+  - Booking sends `expectedPriceIsFrom` beside the total: a fixed price that became "from" books nothing until it is seen.
+    **A server from before this refuses the field, so no booking works until the backend is live: backend first.**
+  - Lakshmi's (AI reviewer) third read: the lines about moving and cancelling late, and Kannada's "doesn't count".
 - **After QA and security (Sneha, Nikhil), and the server's last fixes:**
   - With "Women staff" on, or when moving a booking with a woman, a list of people that can't be read is said, with Try again. No times and nobody chosen until she says who;
     "Anyone" always says "May be a man or a woman", on Confirm too. "Anyone" tapped where no woman was told of now works (it did nothing).

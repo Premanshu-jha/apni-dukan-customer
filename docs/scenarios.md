@@ -1586,7 +1586,7 @@ Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` 
 | QA3 | Can't find | The salon gave the booking to somebody else, and no answer yet | `barberChanged`, `cantFind` | On the booking and on Home the button, then the salon's answer; on the booking keep and cancel right under it, in the first view at 360 x 720 | CF "given to somebody else…" | OK-tested |
 | QA4 | Can't find | Two phones: sent on one | `cantFind` | On the other within half a minute | CF "two phones…" | OK-tested |
 | QA5 | Cancel | Once sent, the free 10 minutes after booking are over | `lateCancelFrom` | The page follows the server at once | CF "once sent…" | OK-tested |
-| QA6 | Cancel | After a late move | `lateCancelFrom` in the past | "You moved this booking late, so this counts as a late cancel…". The answer lost: still said as late, although the cancelled booking no longer tells (reported to the backend) | CF "moved late…"; LC | OK-tested on the fake |
+| QA6 | Cancel | After a late move | `lateCancelFrom` in the past | "You moved this booking late, so this counts as a late cancel…". The answer lost: still said as late (the cancelled booking keeps the moment of the move; from an older server, what the booking said before) | CF "moved late…"; LC | OK-tested on the fake |
 | QA7 | Move | Two phones: cancelled on one while a new time is chosen on the other | 409 WRONG_STATUS | The server's sentence; the booking is read again | by reading | OK-untested |
 | QA8 | Confirm | The salon's number is taken back while on Confirm | 409 SALON_NOT_BOOKABLE | The server's sentence and "Back to the salon"; nothing is booked | by reading (as 435) | OK-untested |
 | QA9 | List | Left open over midnight in India | — | A card still says "Next free: Tomorrow 10:00 AM" when that is today; "This list is from 11:50 PM" with Refresh comes only on returning to the app | by reading | INCONVENIENCE: open |
@@ -1597,3 +1597,11 @@ Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` 
 | QA14 | Privacy | Where somebody is, in a web address | `lat`, `lng` | Three decimals (about 100 m) for the list, its next pages, the count, Saved salons and "Ask us to add a salon"; a few steps read nothing again. A distance is right to about 0.1 km. The exact point only in the body of `POST /directions` | CLe "where they are…", "walking about…"; unit addressPin | OK-tested |
 | QA16 | Saved | Undo tapped before the answer of "take off" is there | `DELETE`, then `PUT` | The row stays, the focus on its heart (before: it went and came back without the focus) | e2e:saved "Undo before the answer…" | OK-tested |
 | QA15 | List | A letter typed with 500 cards open | — | No card is drawn again | unit SalonList "a letter typed…" | OK-tested |
+
+## The last small batch — 2026-12-26 (backend dd14c882, "Second round"; goes live first)
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| SB1 | Booking | Our team took a "missed" away; the salon had answered, or nothing was ever sent | `wontCount`, `sentAt`, `answeredAt` | "This doesn't count as missed.", nothing about the salon's answer. "The salon didn't answer, …" only when something was sent and nobody did | unit LostCard; lost.test; CF "the kept time over…" | OK-tested |
+| SB2 | Confirm | A fixed price became "from" after Confirm showed it, the same amount | POST /bookings `expectedPriceIsFrom`: 409 `PRICE_CHANGED`, `details.pricePaise`, `details.priceIsFrom`; nothing booked | "It is now from ₹200. Check it, then tap Book now again."; the total says "from"; the next tap books | e2e:loyalty-reward "a fixed price became “from”…"; unit bookings | OK-tested on the fake |
+| SB3 | Confirm | The app goes live before the backend | 400 `UNKNOWN_FIELD` | Nothing can be booked: the backend goes live first | by reading | Release order |

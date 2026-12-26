@@ -222,6 +222,8 @@ export function useBook() {
       earlierAlert: boolean
       /** The total Confirm showed: a different price now is 409 PRICE_CHANGED and nothing is booked (backend N3) */
       expectedPricePaise: number
+      /** Whether Confirm showed it as "from": another answer now is 409 PRICE_CHANGED too. A server from before this refuses the field */
+      expectedPriceIsFrom: boolean
       /** Only this barber (409 SLOT_TAKEN, BARBER_NOT_AVAILABLE); none: anyone */
       staffId?: string | null
     }) =>
@@ -233,6 +235,7 @@ export function useBook() {
           startAt: v.startAt,
           ...(v.earlierAlert ? { earlierAlert: true } : {}),
           expectedPricePaise: v.expectedPricePaise,
+          expectedPriceIsFrom: v.expectedPriceIsFrom,
           ...(v.staffId ? { staffId: v.staffId } : {}),
         },
         headers: { 'Idempotency-Key': v.idempotencyKey },

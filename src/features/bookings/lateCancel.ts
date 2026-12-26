@@ -34,8 +34,8 @@ export function movedLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>): bool
 }
 
 /**
- * A cancel whose answer was lost, read from the cancelled booking. `wasLate`: what it said before, since a cancelled booking no longer
- * tells that it had been moved late. Let off because nobody answered: `wontCount`.
+ * A cancel whose answer was lost, read from the cancelled booking. `wasLate`: what it said before, since an older server's cancelled booking
+ * no longer tells that it had been moved late (now `lateCancelFrom` stays the moment of the move). Let off because nobody answered: `wontCount`.
  */
 export function countedLate(now: Pick<Booking, 'startsAt' | 'lateCancelFrom' | 'cantFind'>, wasLate: boolean, at: number = Date.now()): boolean {
   return (wasLate || cancelIsLate(now, at)) && !now.cantFind?.wontCount

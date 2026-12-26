@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addDays, istInstant, todayIst } from './mockApi'
+import { addDays, istInstant, SERVICES, todayIst } from './mockApi'
 import { expect, languageKept, signedIn, test } from './helpers'
 import type { Page } from '@playwright/test'
 import type { MockApi } from './mockApi'
@@ -250,6 +250,27 @@ test('the price changed after Confirm showed it (an offer started): nothing book
   // The same attempt: nothing was booked by the first try
   const keys = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => c.idempotencyKey)
   expect(new Set(keys).size).toBe(1)
+})
+
+test('a fixed price became “from” meanwhile, the same amount: nothing booked until it is seen and confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await continueToConfirm(page, api, '10:00 AM')
+  const haircut = SERVICES[0]
+  try {
+    haircut.priceIsFrom = true
+    await page.getByRole('button', { name: 'Book now' }).click()
+    await expect(page.getByRole('alert')).toContainText('It is now from ₹200.')
+    expect(api.bookings).toHaveLength(0)
+    await expect(page.locator('div').filter({ hasText: /^Total · about/ }).last()).toContainText('from ₹200')
+    await page.getByRole('button', { name: 'Book now' }).click()
+    await expect(page).toHaveURL(/\/bookings\/b1/)
+    const sent = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => (c.body as { expectedPriceIsFrom: boolean }).expectedPriceIsFrom)
+    expect(sent).toEqual([false, true])
+  } finally {
+    haircut.priceIsFrom = false
+  }
 })
 
 test('the reward went meanwhile (used at the counter): Confirm showed ₹100, nothing booked at ₹200 until confirmed again', async ({ page, context, api }) => {

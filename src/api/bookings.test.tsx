@@ -16,7 +16,7 @@ function setup() {
   return { ...renderHook(() => useBook(), { wrapper }), invalidated }
 }
 
-const booking = { salonId: 's1', serviceIds: ['v1'], startAt: '2030-01-10T04:30:00Z', idempotencyKey: 'k1', earlierAlert: false, expectedPricePaise: 10000 }
+const booking = { salonId: 's1', serviceIds: ['v1'], startAt: '2030-01-10T04:30:00Z', idempotencyKey: 'k1', earlierAlert: false, expectedPricePaise: 10000, expectedPriceIsFrom: false }
 
 describe('booking with the price Confirm showed', () => {
   beforeEach(() => mocked.mockReset())
@@ -26,7 +26,7 @@ describe('booking with the price Confirm showed', () => {
     const { result } = setup()
     await act(() => result.current.mutateAsync(booking))
     expect(mocked).toHaveBeenCalledWith('POST', '/api/v1/bookings', {
-      body: { salonId: 's1', serviceIds: ['v1'], startAt: '2030-01-10T04:30:00Z', expectedPricePaise: 10000 },
+      body: { salonId: 's1', serviceIds: ['v1'], startAt: '2030-01-10T04:30:00Z', expectedPricePaise: 10000, expectedPriceIsFrom: false },
       headers: { 'Idempotency-Key': 'k1' },
     })
   })
