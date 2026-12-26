@@ -9,7 +9,7 @@ import { Banner, Button, Field, Page } from '../../components/ui'
 import { formatPhone, looksLikeEmail, normalizePhone } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { keepShownLanguage, useT } from '../../i18n'
-import { CallUs } from '../help/CallUs'
+import { ContactUs } from '../help/ContactUs'
 import { useSession } from '../../store/session'
 import { nextAfterSignIn } from './flow'
 
@@ -125,7 +125,7 @@ export function RecoverStep() {
           <p className="text-sm text-muted">{t('auth.recoverNoEmailCode')}</p>
         </div>
       )}
-      <CallUs about={t('auth.recoverTitle')} />
+      <ContactUs />
     </Page>
   )
 }

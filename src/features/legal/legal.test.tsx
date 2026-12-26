@@ -68,24 +68,31 @@ describe('public pages', () => {
     expect(document.body.textContent).not.toMatch(/parent or guardian/)
   })
 
-  it('Contact says where to write and that we reply in the chat: no email replies, no My requests (round 2026-12, Pooja M3)', () => {
+  it('Contact: signed out, how to reach us without an account; signed in, the chat; no email replies, no My requests', () => {
     at('/contact', <Contact />)
-    const help = screen.getByText(/^Signed in\? Use/).closest('p')!
-    expect(help.textContent).toBe("Signed in? Use You → Write to support and tap the visit it's about. We reply in the chat.")
-    expect(help.querySelectorAll('strong')).toHaveLength(1)
-    expect(document.body.textContent).not.toMatch(/My requests|We reply by email/)
+    expect(screen.getByText("Can't sign in? Write or call us with your mobile number, and we'll help.")).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/My requests|We reply by email|Signed in\?/)
+    cleanup()
+    useSession.setState({ status: 'signedIn' })
+    at('/contact', <Contact />)
+    expect(screen.getByRole('link', { name: 'Tell us in a chat' })).toHaveAttribute('href', '/help/chat')
+    expect(document.body.textContent).not.toMatch(/Can't sign in/)
+    useSession.setState({ status: 'signedOut' })
   })
 
-  it('Contact gives an email, a phone to tap and the address', () => {
+  it('Contact gives the email, the phone with its hours and the address as plain text with Copy: nothing calls or opens another app', () => {
     at('/contact', <Contact />)
-    expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
-    // Twice: the phone line and the grievance officer's line
-    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
-    expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me"]')).toBeNull()
+    // Twice: the line with Copy and the grievance officer's line
+    expect(screen.getAllByText(BUSINESS.phone)).toHaveLength(2)
+    expect(screen.getAllByText(BUSINESS.email)).toHaveLength(2)
+    expect(screen.getByText('10 AM to 7 PM')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy: Customer care' })).toBeInTheDocument()
+    expect(screen.getByText(BUSINESS.address)).toBeInTheDocument()
     // The full contact address, with its PIN code: Razorpay's website check wants a full address
     expect(BUSINESS.address).toMatch(/G-10, A Block, G\.K\. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087/)
     // The company runs Clozest; the grievance officer is a named person (IT Rules), with his role
-    expect(screen.getByText(new RegExp(`^${BUSINESS.operator} \\(Clozest\\)`))).toBeInTheDocument()
+    expect(screen.getByText(BUSINESS.operator)).toBeInTheDocument()
     expect(document.body.textContent).toContain('write to Premanshu Jha, Director, at')
     expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, give you its number, and resolve it within 7 days.')
     // The company's CIN and registered office, besides the contact address
@@ -108,9 +115,9 @@ describe('public pages', () => {
     expect(screen.queryByRole('link', { name: /Sign in or sign up|Find a salon/ })).toBeNull()
   })
 
-  it('About says the real search radius', () => {
+  it('About says what the list really shows: the city, nearest first', () => {
     at('/about', <About />)
-    expect(screen.getByText(/Find salons within 2 km of you/)).toBeInTheDocument()
+    expect(screen.getByText(/Find the salons of your city, nearest first/)).toBeInTheDocument()
   })
 
   it('no customer page talks about paying Clozest: no price, no subscription, no refunds', () => {
@@ -126,11 +133,10 @@ describe('public pages', () => {
     }
   })
 
-  it('the grievance officer can be written to or called: the support number, as a phone link', () => {
+  it('the grievance officer can be written to or called: our email and number, as text', () => {
     at('/contact', <Contact />)
     const officer = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes(`write to ${BUSINESS.grievanceOfficer}, Director`))
     expect(officer).toHaveTextContent(`at ${BUSINESS.email} or call ${BUSINESS.phone}.`)
-    expect(officer.querySelector('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+916301647629')
   })
 
   it('the policies show when they were last changed', () => {
@@ -174,12 +180,11 @@ describe('public pages', () => {
     })
     at('/contact', <Contact />)
     expect(screen.getByRole('heading', { level: 1, name: te.contactTitle })).toBeInTheDocument()
-    expect(screen.getByText(te.contactPhone)).toBeInTheDocument()
-    // Twice: the phone line and the grievance officer's line
-    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
-    expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
-    expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
-    expect(screen.getByText(`${words('te', 'app').tabProfile} → ${words('te', 'help').writeToSupport}`)).toBeInTheDocument()
+    expect(screen.getByText(te.contactCare)).toBeInTheDocument()
+    expect(screen.getByText(te.contactNoSignIn)).toBeInTheDocument()
+    expect(screen.getAllByText(BUSINESS.phone)).toHaveLength(2)
+    expect(screen.getAllByText(BUSINESS.email)).toHaveLength(2)
+    expect(screen.getByText(BUSINESS.address)).toBeInTheDocument()
     expect(document.body.textContent).toContain('డైరెక్టర్ Premanshu Jha గారికి')
     expect(document.body.textContent).not.toMatch(/Write or call|Grievance officer|Signed in\?/)
   })
@@ -265,7 +270,7 @@ describe('public pages', () => {
       let text = document.body.textContent ?? ''
       expect(text).toContain(fill(contact.contactGrievanceMiddle, { officer: BUSINESS.grievanceOfficer }))
       expect(text).toContain(contact.contactGrievanceTimes)
-      expect(text).toContain(`${BUSINESS.operator} (${BUSINESS.brand}), ${BUSINESS.address}`)
+      expect(text).toContain(BUSINESS.address)
       expect(text).toContain(OPERATED_BY)
       expect(screen.getByText(contact.contactRegisteredOffice)).toBeInTheDocument()
       expect(text).toContain(BUSINESS.cin)

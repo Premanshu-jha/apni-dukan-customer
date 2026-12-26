@@ -165,9 +165,9 @@ export function ChangePhone() {
                 {t('profile.oldNumberLink')}
               </Link>{' '}
               {t('profile.oldNumberAfter')}{' '}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link underline [overflow-wrap:anywhere]">
+              <span className="text-ink select-all [overflow-wrap:anywhere]">
                 {SUPPORT_EMAIL}
-              </a>
+              </span>
               .
             </p>
           )}

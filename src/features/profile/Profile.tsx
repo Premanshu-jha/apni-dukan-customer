@@ -10,7 +10,6 @@ import { formatPhone } from '../../lib/phone'
 import { takePhoneChanged } from '../../lib/phoneMoved'
 import { SUPPORT_EMAIL } from '../../lib/config'
 import { LegalLinks } from '../legal/LegalPage'
-import { CallUs } from '../help/CallUs'
 import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
@@ -116,11 +115,10 @@ export function Profile() {
         </Link>
         <p className="text-sm text-muted">
           {t('profile.orEmail')}{' '}
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link underline [overflow-wrap:anywhere]">
+          <span className="text-ink select-all [overflow-wrap:anywhere]">
             {SUPPORT_EMAIL}
-          </a>
+          </span>
         </p>
-        <CallUs className="pt-2" />
       </Card>
 
       <Card className="flex flex-col gap-4">

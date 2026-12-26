@@ -28,11 +28,9 @@ const WORDS_MAX = 5000
  * The box at the bottom: typing, a photo, video or file (looked at first), or a voice message (listened to first).
  * Nothing goes out by itself, and nothing typed or recorded is lost: words and a recording not sent stay on this phone.
  */
-export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
+export function Composer({ userId, box, onChangeVisit, onSent }: {
   userId: string
   box: RefObject<HTMLTextAreaElement | null>
-  /** Opened to talk at once ("Record a voice message" after a call at night) */
-  speakNow: boolean
   onChangeVisit: () => void
   onSent: () => void
 }) {
@@ -89,13 +87,7 @@ export function Composer({ userId, box, speakNow, onChangeVisit, onSent }: {
     },
     onRefused: setMic,
   })
-  const startNow = useRef(speakNow)
   const { start } = recorder
-  useEffect(() => {
-    if (!startNow.current || !able) return
-    startNow.current = false
-    void start()
-  }, [able, start])
 
   useEffect(() => {
     if (!wantBox.current || recorder.phase === 'recording' || voice || !box.current) return

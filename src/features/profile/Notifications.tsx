@@ -155,7 +155,7 @@ export function NotificationsRow() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <p className="font-medium">{t('profile.bookingNotifications')}</p>
           <p className="text-sm text-muted">{t('profile.bookingNotificationsHint')}</p>
         </div>

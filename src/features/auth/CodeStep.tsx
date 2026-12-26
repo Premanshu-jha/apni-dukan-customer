@@ -6,7 +6,7 @@ import { CodeInput } from '../../components/CodeInput'
 import { Turnstile } from '../../components/Turnstile'
 import { TURNSTILE_SITE_KEY } from '../../lib/config'
 import { useT } from '../../i18n'
-import { CallUs } from '../help/CallUs'
+import { ContactUs } from '../help/ContactUs'
 import { Banner, Button, Page } from '../../components/ui'
 import { formatPhone } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
@@ -111,13 +111,13 @@ export function CodeStep() {
             </Button>
           </>
         )}
-        <button type="button" className="text-sm text-link underline" onClick={() => navigate('/signin')}>
+        <button type="button" className="inline-flex min-h-11 items-center text-sm text-link underline" onClick={() => navigate('/signin')}>
           {t('auth.codeWrongNumber')}
         </button>
       </div>
-      {/* No SMS: what to check, and a person to call (no account needed) */}
-      <p className="text-sm text-muted">{t('auth.codeNoSms')}</p>
-      <CallUs about={t('auth.codeNoSmsAbout')} />
+      {/* No SMS: what to check, and how to reach a person (no account needed) */}
+      <p className="text-sm text-muted">{t('legal.noSmsContact')}</p>
+      <ContactUs className="-mt-3" />
     </Page>
   )
 }

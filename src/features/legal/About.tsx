@@ -1,5 +1,4 @@
 import { Link } from 'react-router'
-import { SALONS_RADIUS_KM } from '../../api/salons'
 import { spaceBefore, useT } from '../../i18n'
 import { LanguagePicker } from '../../i18n/LanguagePicker'
 import { BUSINESS } from '../../lib/business'
@@ -37,7 +36,7 @@ export function About() {
 
       <Section title={t('legal.aboutForCustomersTitle')}>
         <ul>
-          <li>{t('legal.aboutFind', { km: SALONS_RADIUS_KM })}</li>
+          <li>{t('legal.aboutFind')}</li>
           <li>{t('legal.aboutBook')}</li>
           <li>{t('legal.aboutMove')}</li>
         </ul>

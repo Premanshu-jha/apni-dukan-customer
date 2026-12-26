@@ -4,7 +4,6 @@ import { useT } from '../../i18n'
 import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { HOWTOS, searchHowTos, type HowTo } from './howto'
-import { CallUs } from './CallUs'
 import { chatLink } from './helpLink'
 
 /**
@@ -22,7 +21,6 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
   const emailPending = user !== null && needsEmail(user)
 
   function go(h: HowTo) {
-    if (h.to === 'call') return
     if (h.to === 'write') onWrite(chatLink({ topic: h.topic, text: h.textKey && `${t(h.textKey)}: ` }))
     else if (h.to === '/verify-email') {
       // Verifying from an answer comes back to the answers (not an older detour)
@@ -79,9 +77,7 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
                 {expanded && (
                   <div id={`${id}-${h.id}`} className="flex flex-col gap-3 border-t border-line px-4 py-3">
                     <p className="text-sm text-muted">{t(`howto.${h.id}A`)}</p>
-                    {h.to === 'call' ? (
-                      <CallUs about={t(`howto.${h.id}Q`)} />
-                    ) : h.to === '/verify-email' && !emailPending ? null : (
+                    {h.to === '/verify-email' && !emailPending ? null : (
                     <button
                       type="button"
                       onClick={() => go(h)}

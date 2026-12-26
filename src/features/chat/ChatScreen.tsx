@@ -10,10 +10,10 @@ import { useT } from '../../i18n'
 import { dateOfIst, dayLabel, fullDate } from '../../lib/ist'
 import { useTightScreen } from '../../lib/textSize'
 import { useSession } from '../../store/session'
+import { ContactUs } from '../help/ContactUs'
 import { validKey } from '../help/screenKey'
 import { RemindersLine } from '../profile/Notifications'
 import { Message, Mine, Ours, topicText, useOffline, useWaiting, Waiting } from './Bubbles'
-import { CallButton } from './CallButton'
 import { Composer } from './Composer'
 import { pickedVisit, useChatDraft } from './draft'
 import { openOutbox } from './outbox'
@@ -52,7 +52,6 @@ export function ChatScreen() {
   const [choosing, setChoosing] = useState(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  const [speakNow] = useState(() => (location.state as { speak?: boolean } | null)?.speak === true)
 
   useEffect(() => {
     open(user.id)
@@ -199,10 +198,6 @@ export function ChatScreen() {
           </h1>
           {!tight && <p className="pb-0.5 text-xs leading-snug text-muted">{t('chat.hours')}</p>}
         </div>
-        <CallButton onSpeak={() => navigate('/help/chat', { replace: true, state: { speak: true } })} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-link hover:bg-raised">
-          <LineIcon name="phone" />
-          <span className="sr-only">{t('help.callUs')}</span>
-        </CallButton>
       </header>
       {offline && (
         <div role="status" className="flex items-start gap-2 bg-warn/15 px-4 py-2.5 text-sm text-warn">
@@ -224,7 +219,7 @@ export function ChatScreen() {
           </div>
         )}
         {!loaded && !offline && chat.isPending && <Loading />}
-        {!loaded && chat.isError && <ErrorState message={messageOf(chat.error)} onRetry={() => void chat.refetch()} />}
+        {!loaded && chat.isError && <ErrorState message={messageOf(chat.error)} onRetry={() => void chat.refetch()} action={<ContactUs />} />}
         {loaded && chat.isError && !offline && !isApiError(chat.error, 'TOO_MANY_REQUESTS') && <Banner tone="warn">{t('help.couldntRefresh', { reason: messageOf(chat.error) })}</Banner>}
 
         <div role="log" aria-label={t('chat.title')} className="flex flex-col gap-3 empty:hidden">
@@ -286,7 +281,7 @@ export function ChatScreen() {
           </button>
         </div>
       )}
-      <Composer key={speakNow ? 'speak' : 'write'} userId={user.id} box={box} speakNow={speakNow} onChangeVisit={() => setChoosing(true)} onSent={() => { stick.current = true; requestAnimationFrame(toBottom) }} />
+      <Composer userId={user.id} box={box} onChangeVisit={() => setChoosing(true)} onSent={() => { stick.current = true; requestAnimationFrame(toBottom) }} />
       <VisitPicker
         open={choosing}
         onPick={(b) => {

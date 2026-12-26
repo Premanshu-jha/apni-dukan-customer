@@ -9,7 +9,7 @@ import { looksLikeEmail } from '../../lib/phone'
 import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
 import { SUPPORT_EMAIL } from '../../lib/config'
-import { CallUs } from '../help/CallUs'
+import { ContactUs } from '../help/ContactUs'
 import { GoogleChoice, type GoogleProblem } from './GoogleChoice'
 import { GoogleNote } from './GoogleNote'
 import { emailReason, forgetAfterEmail, takeAfterEmail } from './flow'
@@ -167,9 +167,9 @@ export function EmailStep() {
           </div>
           <p className="text-center text-sm text-muted">
             {t('auth.emailNoCode')}{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-link underline [overflow-wrap:anywhere]">
+            <span className="text-ink select-all [overflow-wrap:anywhere]">
               {SUPPORT_EMAIL}
-            </a>
+            </span>
           </p>
         </div>
       )}
@@ -187,7 +187,7 @@ export function EmailStep() {
       )}
       {/* Stuck here (no code, no email app): a person, without an email */}
       <p className="pt-2 text-sm text-muted">{t('auth.emailStuck')}</p>
-      <CallUs about={t('guide.aboutVerifyEmail')} />
+      <ContactUs className="-mt-3" />
     </Page>
   )
 }
