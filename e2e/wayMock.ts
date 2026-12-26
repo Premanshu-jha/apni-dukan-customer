@@ -115,8 +115,8 @@ export class WayMock {
       noAnswerAt: noAnswerAt === null ? null : new Date(noAnswerAt).toISOString(),
       canSendAgain: state === 'NO_ANSWER' && s!.times === 1,
       // Told from the sending on; it says nothing about an answer that may still come
-      // Also with nothing sent, while the salon says that they agreed to somebody else
-      wontCount: b.salonSaysYes === true || (s !== undefined && this.notCounted.has(b.id)) || s !== undefined && s.answer === null && !this.protectionUsed && Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN <= until,
+      // Also with nothing sent, while the salon says that they agreed to somebody else, or has a new person on that profile
+      wontCount: b.salonSaysYes === true || (b.barberChanged === true && b.barber?.id === b.requestedBarber?.id) || (s !== undefined && this.notCounted.has(b.id)) || s !== undefined && s.answer === null && !this.protectionUsed && Date.parse(s.firstAt) + NO_ANSWER_MIN * MIN <= until,
       canMoveLater: !ended && inVain && !this.movedLater.has(b.id),
     }
   }

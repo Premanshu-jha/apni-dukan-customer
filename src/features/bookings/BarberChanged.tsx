@@ -8,6 +8,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { TEXT_LINK } from '../../components/look'
 import { Banner, Button } from '../../components/ui'
 import { useT } from '../../i18n'
+import { canStillAsk } from '../../lib/askedFor'
 import { minutesUntil } from '../../lib/ist'
 import { useSession } from '../../store/session'
 import { chatLink } from '../help/helpLink'
@@ -36,7 +37,9 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
   const userId = useSession((s) => s.user?.id ?? '')
   // The booking names the one they chose without his photo: from the salon's list, if he can still be chosen there
   const list = useSalonBarbers(booking.salonId, booking.services.map((s) => s.serviceId))
-  const askedPhoto = asked.photoUrl ?? list.data?.barbers.find((b) => b.id === asked.id)?.photoUrl ?? null
+  // A new person on the same profile: its photo and its times are theirs now, not those of the one they chose
+  const stillThere = canStillAsk(booking)
+  const askedPhoto = asked.photoUrl ?? (stillThere ? list.data?.barbers.find((b) => b.id === asked.id)?.photoUrl : null) ?? null
   return (
     <section aria-labelledby="barber-changed" className="rounded-3xl border border-l-4 border-accent/45 border-l-accent bg-surface p-5">
       <div className="mb-4 flex items-center gap-3">
@@ -66,8 +69,8 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
           {t('barber.keep', { name: now.name })}
         </Button>
         {booking.canMove && (
-          <Button variant="secondary" className="w-full" onClick={() => navigate(`/bookings/${booking.id}/move?barber=${encodeURIComponent(asked.id)}`)}>
-            {t('barber.another', { name: asked.name })}
+          <Button variant="secondary" className="w-full" onClick={() => navigate(`/bookings/${booking.id}/move${stillThere ? `?barber=${encodeURIComponent(asked.id)}` : ''}`)}>
+            {stillThere ? t('barber.another', { name: asked.name }) : t('bookings.moveToAnother')}
           </Button>
         )}
         {booking.canChange && (

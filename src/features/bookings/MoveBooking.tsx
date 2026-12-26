@@ -5,6 +5,7 @@ import { useSalon, useSalonBarbers, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
+import { canStillAsk } from '../../lib/askedFor'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { backWith } from '../../lib/nav'
@@ -46,7 +47,9 @@ export function MoveBooking() {
   const asked = useSearchParams()[0].get('barber')
   // `byApp`: the one before can't be booked any more, so somebody else stands there without a tap
   const [pick, setPick] = useState<{ barber: ChosenBarber | null; byApp?: boolean } | null>(null)
-  const start = loaded?.requestedBarber
+  // A new person on the profile of the one they chose: nobody to start with, as when that one can't be booked any more
+  const goneName = loaded?.requestedBarber && !canStillAsk(loaded) ? loaded.requestedBarber.name : null
+  const start = loaded?.requestedBarber && goneName === null
     ? loaded.barberChanged || asked === loaded.requestedBarber.id ? loaded.requestedBarber : (loaded.barber ?? loaded.requestedBarber)
     : null
   const barber: ChosenBarber | null = pick ? pick.barber : start ? { id: start.id, name: start.name } : null
@@ -69,12 +72,14 @@ export function MoveBooking() {
     anyone,
   })
   // Hers can't be booked any more: another woman, the first one free that day. None: she says herself who
-  const fellAway = women && pick?.byApp === true && pick.barber === null
+  const fellAway = women && (pick ? pick.byApp === true && pick.barber === null : goneName !== null)
   const herself = list.isPlaceholderData ? undefined : list.data?.barbers.filter((x) => x.woman && !out.includes(x.id))
   const instead = fellAway ? (herself?.find((x) => x.freeThatDay) ?? herself?.[0] ?? null) : null
   useEffect(() => {
     if (instead) setPick({ barber: { id: instead.id, name: instead.name }, byApp: true })
   }, [instead])
+  // Who can't be asked for any more, until they choose somebody themselves
+  const left = gone?.name ?? (!pick || pick.byApp ? goneName : null)
   // No woman left, or who works there can't be read: nobody is chosen until she says who. While it is read: no times
   const undecided = fellAway && (herself !== undefined ? herself.length === 0 : unread)
   const finding = fellAway && !undecided
@@ -135,7 +140,7 @@ export function MoveBooking() {
   const anyTime = (slots.data?.starts ?? []).some((s) => !withHim || s.startAt !== b.startsAt)
 
   function choose(next: Chosen | null) {
-    if ((next?.id ?? null) === (barber?.id ?? null) && !pick?.byApp) return
+    if ((next?.id ?? null) === (barber?.id ?? null) && !pick?.byApp && !fellAway) return
     switched.current = true
     setTaken(false)
     setChosenNow(true)
@@ -231,8 +236,8 @@ export function MoveBooking() {
               : messageOf(move.error)}
         </Banner>
       )}
-      {gone && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: gone.name, now: barber.name }) : t('barber.gone', { name: gone.name })}</Banner>}
-      {gone && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
+      {left && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: left, now: barber.name }) : t('barber.gone', { name: left })}</Banner>}
+      {left && undecided && list.data && !list.data.barbers.some((x) => x.woman) && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
       <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women} undecided={undecided} />
       {canChoose(list.data) && (
         <p aria-live="polite" className="sr-only">

@@ -91,6 +91,43 @@ for (const known of [true, false]) {
   })
 }
 
+for (const others of [true, false]) {
+  test(`a new person on the same profile (one id, two names): said as somebody else, and never chosen in her name${others ? '' : '; no other woman'}`, async ({ page, context, api }) => {
+    await signedIn(context, api)
+    api.barbers = [{ ...RAVI }, { ...LAKSHMI }, ...(others ? [{ ...FATIMA }] : [])]
+    const her = { id: 'r2', name: 'Lakshmi', photoUrl: null }
+    api.bookings.push({ ...api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '11:30')), barber: her, requestedBarber: her, choseWoman: true })
+    api.newPerson('r2', 'Raju')
+    const said = 'Raju will serve you now, at the same time. The salon changed it.'
+    await page.goto('/')
+    await expect(page.getByRole('link', { name: said })).toBeVisible()
+    await page.goto('/bookings')
+    await expect(page.getByText(said)).toBeVisible()
+    await page.goto('/bookings/b1')
+    const change = page.getByRole('region', { name: said })
+    await expect(change.getByText('You chose Lakshmi.')).toBeVisible()
+    await expect(change.getByRole('button', { name: 'Keep it with Raju' })).toBeVisible()
+    // Her id is his now: "Another time with Lakshmi" can't be kept
+    await expect(page.getByRole('button', { name: 'Another time with Lakshmi' })).toHaveCount(0)
+    await change.getByRole('button', { name: 'Move to another time' }).click()
+    if (others) {
+      await expect(who(page).getByRole('button', { name: /Fatima/ })).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByText("Lakshmi can't do this here now. Fatima can.")).toBeVisible()
+    } else {
+      await expect(page.getByText("The salon hasn't told us of a woman who does", { exact: false })).toBeVisible()
+      await expect(who(page).locator('[aria-pressed="true"]')).toHaveCount(0)
+      await expect(page.getByRole('button', { name: /^6:30 PM/ })).toHaveCount(0)
+      await who(page).getByRole('button', { name: /^Anyone/ }).click()
+      await expect(who(page).getByRole('button', { name: /^Anyone/ })).toHaveAttribute('aria-pressed', 'true')
+    }
+    await page.getByRole('button', { name: /^6:30 PM/ }).click()
+    await page.getByRole('button', { name: 'Move to 6:30 PM' }).click()
+    await expect(page.getByText(/^Moved to /)).toBeVisible()
+    const sent = api.calls.find((c) => c.path.endsWith('/reschedule'))!.body
+    expect(sent).toMatchObject(others ? { staffId: 'r3' } : { anyone: true })
+  })
+}
+
 test('S4: she can’t be booked any more: another woman is chosen, never a man in silence, and "anyone" isn’t asked for', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.barbers = [{ ...RAVI }, { ...LAKSHMI, off: true }, { ...FATIMA }]
