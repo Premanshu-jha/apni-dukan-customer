@@ -82,17 +82,33 @@ export function SmallTicket({ booking: b, who, day, to }: { booking: Shown; who?
   // text) it goes across the ticket, under both
   const name = useRef<HTMLSpanElement>(null)
   const [across, setAcross] = useState(false)
+  // Large text on a small phone: the time doesn't fit beside the code, so the code goes under everything
+  const time = useRef<HTMLSpanElement>(null)
+  const column = useRef<HTMLSpanElement>(null)
+  const [under, setUnder] = useState(false)
+  // A new width or text size: measured again, also when nothing was moved before
+  const [sizes, setSizes] = useState(0)
   useLayoutEffect(() => {
     const look = () => {
+      const t = time.current
+      const c = column.current
+      if (t && c && !under) {
+        const s = getComputedStyle(c)
+        if (t.getBoundingClientRect().width > c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) + 0.5) setUnder(true)
+      }
       const el = name.current
-      if (el && !across && el.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(el).lineHeight)) setAcross(true)
+      if (el && !across && !under && el.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(el).lineHeight)) setAcross(true)
     }
     look()
-    const again = () => setAcross(false)
+    const again = () => {
+      setAcross(false)
+      setUnder(false)
+      setSizes((n) => n + 1)
+    }
     window.addEventListener('resize', again)
     void document.fonts?.ready.then(look)
     return () => window.removeEventListener('resize', again)
-  }, [across, b.salonName])
+  }, [across, under, sizes, b.salonName, b.startsAt, b.startCode])
   const salon = (
     <span ref={name} className="leading-snug font-semibold break-words text-white">
       {b.salonName}
@@ -100,20 +116,28 @@ export function SmallTicket({ booking: b, who, day, to }: { booking: Shown; who?
   )
   const row = (
     <>
-      <span className="flex min-w-0 flex-1 flex-col justify-center py-2.5 pr-3 pl-4">
+      <span ref={column} className="flex min-w-0 flex-1 flex-col justify-center py-2.5 pr-3 pl-4">
         <span className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-2xl leading-tight font-bold whitespace-nowrap text-white">{timeIst(b.startsAt)}</span>
+          <span ref={time} className="font-display text-2xl leading-tight font-bold whitespace-nowrap text-white">{timeIst(b.startsAt)}</span>
           {day && <span className="text-sm font-semibold text-white">{day}</span>}
         </span>
-        {!across && salon}
-        {!across && who && <span className="text-sm leading-snug break-words">{t('barber.with', { name: who.name })}</span>}
+        {(!across || under) && salon}
+        {(!across || under) && who && <span className="text-sm leading-snug break-words">{t('barber.with', { name: who.name })}</span>}
       </span>
       {b.startCode && (
         <>
-          <span aria-hidden className="relative my-3.5 border-l-2 border-dashed border-ink/45">
-            <Notch at="-top-[24px] -left-[10px]" />
-            <Notch at="-bottom-[24px] -left-[10px]" />
-          </span>
+          {under ? (
+            <span aria-hidden className="relative block">
+              <span className="mx-4 block border-t-2 border-dashed border-ink/45" />
+              <Notch at="-top-2 -left-[10px]" />
+              <Notch at="-top-2 -right-[10px]" />
+            </span>
+          ) : (
+            <span aria-hidden className="relative my-3.5 border-l-2 border-dashed border-ink/45">
+              <Notch at="-top-[24px] -left-[10px]" />
+              <Notch at="-bottom-[24px] -left-[10px]" />
+            </span>
+          )}
           <span className="flex shrink-0 flex-col items-center justify-center px-3.5 py-2 text-center">
             <span className="text-sm leading-snug">{t('booking.code')}</span>
             <Code code={b.startCode} className="pl-[0.12em] text-[2.125rem] leading-tight tracking-[0.12em]" />
@@ -122,7 +146,9 @@ export function SmallTicket({ booking: b, who, day, to }: { booking: Shown; who?
       )}
     </>
   )
-  const inside = across ? (
+  const inside = under ? (
+    <span className="flex w-full flex-col">{row}</span>
+  ) : across ? (
     <span className="flex w-full flex-col">
       <span className="flex">{row}</span>
       <span className="flex flex-col border-t border-link/25 px-4 pt-2 pb-2.5">
