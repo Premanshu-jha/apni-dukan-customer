@@ -1,6 +1,5 @@
 {
   "photoOf": "{total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು",
-  "seeAll": "ಎಲ್ಲಾ {count} ಫೋಟೋ ನೋಡಿ",
   "branchOf": "{count} ಬ್ರ್ಯಾಂಚ್‌ಗಳು",
   "filter": "ಫಿಲ್ಟರ್",
   "filterTitle": "ನನಗೆ ತೋರಿಸಿ",
@@ -20,5 +19,11 @@
   "womenStaffMeans": "ಮಹಿಳೆ ನಿಮಗೆ ಸೇವೆ ಮಾಡಬಹುದು. ಇದು ಸಲೂನ್ ಹೇಳಿದ್ದು.",
   "whoServes": "ನಿಮಗೆ ಯಾರು ಸೇವೆ ಮಾಡುತ್ತಾರೆ",
   "showMany": "100+ ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
-  "showNone": "ಈ ಆಯ್ಕೆಗಳಿಗೆ ಸಲೂನ್ ಇಲ್ಲ"
+  "showNone": "ಈ ಆಯ್ಕೆಗಳಿಗೆ ಸಲೂನ್ ಇಲ್ಲ",
+  "photos": "ಫೋಟೋಗಳು",
+  "photosOf": "{salon} ಫೋಟೋಗಳು",
+  "photoOutside": "{total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು, ಹೊರಗೆ",
+  "photoInside": "{total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು, ಒಳಗೆ",
+  "nOf": "{total} ರಲ್ಲಿ {at}",
+  "photoFailed": "ಈ ಫೋಟೋ ತೆರೆಯಲಿಲ್ಲ."
 }

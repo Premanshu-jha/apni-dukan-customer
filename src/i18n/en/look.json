@@ -1,6 +1,5 @@
 {
   "photoOf": "Photo {at} of {total}",
-  "seeAll": "See all {count} photos",
   "branchOf": "{count} branches",
   "filter": "Filter",
   "filterTitle": "Show me",
@@ -20,5 +19,11 @@
   "womenStaffMeans": "A woman can serve you. The salon told us this.",
   "whoServes": "Who serves you",
   "showMany": "Show 100+ salons",
-  "showNone": "No salons with these choices"
+  "showNone": "No salons with these choices",
+  "photos": "Photos",
+  "photosOf": "Photos of {salon}",
+  "photoOutside": "Photo {at} of {total}, outside",
+  "photoInside": "Photo {at} of {total}, inside",
+  "nOf": "{at} of {total}",
+  "photoFailed": "Couldn't load this photo."
 }

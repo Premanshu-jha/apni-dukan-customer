@@ -183,6 +183,60 @@ differ from what she saw. `{…}` is filled in by the app. Take a line out once 
 - kn: ಈ ಆಯ್ಕೆಗಳಿಗೆ ಸಲೂನ್ ಇಲ್ಲ
 - mr: या निवडींसाठी सलून नाही
 
+## look.photos (a heading)
+
+- en: Photos
+- hi: फ़ोटो
+- te: ఫోటోలు
+- ta: ஃபோட்டோக்கள்
+- kn: ಫೋಟೋಗಳು
+- mr: फोटो
+
+## look.photosOf (read out only)
+
+- en: Photos of {salon}
+- hi: {salon} की फ़ोटो
+- te: {salon} ఫోటోలు
+- ta: {salon} ஃபோட்டோக்கள்
+- kn: {salon} ಫೋಟೋಗಳು
+- mr: {salon} चे फोटो
+
+## look.photoOutside (read out only)
+
+- en: Photo {at} of {total}, outside
+- hi: {total} में से फ़ोटो {at}, बाहर की
+- te: {total} ఫోటోల్లో {at}వది, బయట
+- ta: {total} ஃபோட்டோக்களில் {at}, வெளியே
+- kn: {total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು, ಹೊರಗೆ
+- mr: {total} पैकी फोटो {at}, बाहेरचा
+
+## look.photoInside (read out only)
+
+- en: Photo {at} of {total}, inside
+- hi: {total} में से फ़ोटो {at}, अंदर की
+- te: {total} ఫోటోల్లో {at}వది, లోపల
+- ta: {total} ஃபோட்டோக்களில் {at}, உள்ளே
+- kn: {total} ಫೋಟೋಗಳಲ್ಲಿ {at}ನೇದು, ಒಳಗೆ
+- mr: {total} पैकी फोटो {at}, आतला
+
+## look.nOf ("2 of 4" on the large photo)
+
+- en: {at} of {total}
+- hi: {total} में से {at}
+- te: {total} లో {at}
+- ta: {total} இல் {at}
+- kn: {total} ರಲ್ಲಿ {at}
+- mr: {total} पैकी {at}
+
+## look.photoFailed (the large photo)
+
+- en: Couldn't load this photo.
+- hi: यह फ़ोटो नहीं खुली।
+- te: ఈ ఫోటో తెరుచుకోలేదు.
+- ta: இந்த ஃபோட்டோ திறக்கவில்லை.
+- kn: ಈ ಫೋಟೋ ತೆರೆಯಲಿಲ್ಲ.
+- mr: हा फोटो उघडला नाही.
+
 ## Her words, used as she wrote them, with one thing to look at
 
 - `page.knownFor` and `page.goodToKnow` in Tamil are the shorter ones from her partner notes (பெயர் பெற்றவை, தெரிந்துகொள்ள), as she asked.

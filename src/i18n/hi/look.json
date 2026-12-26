@@ -1,6 +1,5 @@
 {
   "photoOf": "{total} में से फ़ोटो {at}",
-  "seeAll": "सभी {count} फ़ोटो देखें",
   "branchOf": "{count} ब्रांच",
   "filter": "फ़िल्टर",
   "filterTitle": "मुझे दिखाएँ",
@@ -20,5 +19,11 @@
   "womenStaffMeans": "आपकी सर्विस कोई महिला कर सकती हैं। यह सैलून ने बताया है।",
   "whoServes": "आपकी सर्विस कौन करेगा",
   "showMany": "100+ सैलून दिखाएँ",
-  "showNone": "इन पसंदों के साथ कोई सैलून नहीं"
+  "showNone": "इन पसंदों के साथ कोई सैलून नहीं",
+  "photos": "फ़ोटो",
+  "photosOf": "{salon} की फ़ोटो",
+  "photoOutside": "{total} में से फ़ोटो {at}, बाहर की",
+  "photoInside": "{total} में से फ़ोटो {at}, अंदर की",
+  "nOf": "{total} में से {at}",
+  "photoFailed": "यह फ़ोटो नहीं खुली।"
 }
