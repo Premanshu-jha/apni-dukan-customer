@@ -23,7 +23,7 @@ function TimePill({ salon, readAt }: { salon: ListedSalon; readAt: number }) {
         <span className={`flex flex-wrap ${pill.first ? '-ml-3.5 *:pl-3.5' : ''}`}>
           {pill.first && <span className={`font-semibold ${pill.dot === 'warn' ? 'text-warn' : ''}`}>{pill.first}</span>}
           <span className="relative">
-            {pill.first && <span className="absolute left-0 whitespace-pre"> · </span>}
+            {pill.first && <span className="absolute left-0 w-3.5 text-center whitespace-pre"> · </span>}
             {pill.rest}
           </span>
         </span>

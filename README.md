@@ -24,7 +24,7 @@ npm run dev                    # http://localhost:5173
 | `VITE_API_URL` | The backend's address, no trailing slash | `http://localhost:8080` or `https://apni-dukan-backend-production.up.railway.app` |
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
 | `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
-| `VITE_SUPPORT_EMAIL` | The support address behind "Email us" on Help. Default `support@clozest.in` | `support@clozest.in` |
+| `VITE_SUPPORT_EMAIL` | The support address on Contact, sign-in and the policies. Not set or empty: `support@clozest.in`. The build stops on a stand-in (`…@example.com`), a space or half an address; only `--mode e2e` may have one | `support@clozest.in` |
 | `VITE_GOOGLE_MAPS_KEY` | Google's key for the map (Maps JavaScript API; public, limited at Google to our address, this API and a daily quota). Empty: no map anywhere, the CSP opens nothing for it; the way to a salon is its address, distance and direction, and a place is saved without a map | empty |
 
 All are public values baked into the page at build time. No secret ever goes in this app.
@@ -979,6 +979,18 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **Zoya's look (brand review), C1 to C7, and one contract point:**
+  - **A time is one piece:** "12:45 PM", "10 AM" and "సాయంత్రం 7" never break over two lines, in any language. `t()` and `lib/ist.ts` put a
+    no-break space in it (`wholeTimes` in `i18n/index.ts`; call it on words that come from the server or are typed). `plainSpaces` takes it out
+    of words that leave the screen. On a card "Filling fast" and the next free time stand on one line, or one under the other without the dot.
+  - **My bookings with nothing booked** looks as Saved salons does (`components/EmptyScreen.tsx`, used by both).
+  - **You:** "Write to support", "Common questions" and "Manage addresses" are rows with an icon and an arrow (`components/LinkRow.tsx`). The
+    third way to the language is gone; the top bar's button and the Language card stay.
+  - **Sign-in:** "Send code" is orange from the start; tapped without a whole number, the field has the focus and says what is missing.
+  - The chat has the top bar's own arrow; "Anyone" shows the faces clear; Contact's first sentence has its link under it.
+  - **Somebody else will serve you** is `barberChanged` alone. `barber` and `requestedBarber` can be one id with two names (a new person on the
+    same profile, backend `880034fe`); then nothing is asked for in the old name (`lib/askedFor.ts`).
+  - **A build with a stand-in for our email stops** (`support-email.ts`, see `VITE_SUPPORT_EMAIL`).
 - **The last small batch** (the server at `dd14c882`):
   - A booking that doesn't count as missed says the salon didn't answer only when something was sent and nobody did.
   - Booking sends `expectedPriceIsFrom` beside the total: a fixed price that became "from" books nothing until it is seen.

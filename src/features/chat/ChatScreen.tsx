@@ -183,7 +183,7 @@ export function ChatScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 bg-surface px-2 py-1 shadow-bar">
+      <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 py-1 shadow-bar">
         <button
           type="button"
           aria-label={t('common.back')}

@@ -169,7 +169,7 @@ test('C5: the chat’s back arrow is the top bar’s own, in the same place', as
     const svg = page.getByRole('button', { name: 'Back' }).locator('svg')
     await expect(svg).toBeVisible()
     const box = (await svg.boundingBox())!
-    return { drawn: await svg.innerHTML(), x: box.x, width: box.width }
+    return { drawn: await svg.innerHTML(), x: box.x, y: box.y, width: box.width }
   }
   expect(await arrow('/help/chat')).toEqual(await arrow('/saved'))
 })
