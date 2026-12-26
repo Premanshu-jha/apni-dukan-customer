@@ -116,6 +116,8 @@ function useBackClears(on: boolean, clearAll: () => void) {
   const over = (state as { searching?: boolean } | null)?.searching === true
   const was = useRef(over)
   const takingOff = useRef(false)
+  // The step is asked for and not yet told of (quick typing: on, off and on again): it isn't put a second time
+  const putting = useRef(false)
   const clear = useRef(clearAll)
   useEffect(() => {
     clear.current = clearAll
@@ -123,6 +125,7 @@ function useBackClears(on: boolean, clearAll: () => void) {
   useEffect(() => {
     const before = was.current
     was.current = over
+    if (over) putting.current = false
     if (before && !over && how === 'POP') {
       const byHand = takingOff.current
       takingOff.current = false
@@ -134,6 +137,8 @@ function useBackClears(on: boolean, clearAll: () => void) {
     }
     if (takingOff.current) return
     if (on && !over) {
+      if (putting.current) return
+      putting.current = true
       // Coming back to the step under it must not scroll the page to where it was then: the box stays under the thumb (Home)
       window.history.scrollRestoration = 'manual'
       void navigate({ pathname, search }, { state: { ...(state as object | null), searching: true } })
