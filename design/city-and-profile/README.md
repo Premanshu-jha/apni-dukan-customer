@@ -75,7 +75,7 @@ Kinds, then "Women staff" with its sentence. "Clear all" is a text link under th
 - **Photo** 208 high, only "1 / 4" on it. **Name** Poppins 22/700. Gaps 4 between fact lines, 12 between parts, 20 after Services. Facts wrap whole, without a loose dot (`Facts`).
 - **Three buttons:** equal, 48 high, `raised` with `edge`. At large text the icon stands over a long word.
 - **Services:** "Known for" first, then the salon's order; 6, then "See all 33 services" (one list up to 7). Row 63 high.
-- **Footer:** first price row out of sight → orange "See services and prices" (scrolls to it). In sight → only "Tick what you want, then pick a time." Ticked → count, price, "Pick a time".
+- **Footer:** first price row out of sight → orange "See services and prices" (scrolls to it); checked again when the text size or a part above changes. In sight → only "Tick what you want, then pick a time." Ticked → count, price, "Pick a time".
 - "Known for" tiles tick the service and scroll to it.
 
 ### C4. Something wrong with this photo (new) · from `PhotoViewer`

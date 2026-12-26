@@ -73,9 +73,11 @@ export function SalonPageNew({ name = 'Sree Style Salon', photos = [front.sree, 
   const list = useRef<HTMLUListElement>(null)
   // The first price is on the screen, above the footer: then the footer only says what to do
   useEffect(() => {
-    const look = () => { const r = list.current?.getBoundingClientRect(); if (r) setSeen(r.top < innerHeight - 130 && r.bottom > 120) }
+    const look = () => { const r = list.current?.getBoundingClientRect(); if (r) setSeen(r.top < innerHeight - 7 * parseFloat(getComputedStyle(document.documentElement).fontSize) && r.bottom > 120) }
     look(); addEventListener('scroll', look, { passive: true }); addEventListener('resize', look)
-    return () => { removeEventListener('scroll', look); removeEventListener('resize', look) }
+    // The phone's text size changed, or a part above came later
+    const grown = new ResizeObserver(look); grown.observe(document.body); if (list.current) grown.observe(list.current)
+    return () => { grown.disconnect(); removeEventListener('scroll', look); removeEventListener('resize', look) }
   }, [])
   const sorted = [...known.flatMap((k) => services.filter((s) => s.name === k)), ...services.filter((s) => !known.includes(s.name))]
   const shown = all || sorted.length <= 7 ? sorted : [...sorted.slice(0, 6), ...sorted.slice(6).filter((s) => on.includes(s.name))]
