@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { daysShown, useSalon, useSalonServices, useSlots } from '../../api/salons'
 import { TEXT_LINK } from '../../components/look'
 import { Banner, Button, Loading, Page } from '../../components/ui'
@@ -8,7 +8,7 @@ import type { LinkDayState } from '../../lib/linkDay'
 import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
 import { duration, rupees } from '../../lib/money'
 import { useNow } from '../../lib/useNow'
-import { takeHanded, useOpensAtTop } from '../../lib/nav'
+import { takeHanded, useOpensAtTop, useSendOn } from '../../lib/nav'
 import { useDraft } from '../../store/bookingDraft'
 import { useSalonSearch } from '../../store/salonSearch'
 import { DateChips, Legend, SlotGrid } from './SlotGrid'
@@ -55,6 +55,8 @@ export function BookTime() {
   const services = useSalonServices(id)
   const { draft, pickDate, pickSlot, pickBarber } = useDraft()
   const ready = draft?.salonId === id && draft.serviceIds.length > 0
+  // Nothing chosen (Back to here after booking): on to the salon, never met twice
+  useSendOn(ready ? null : `/salons/${id}`)
   // Left open overnight: a day that is over is today again
   const today = todayIst(new Date(useNow()))
   const over = draft?.date != null && draft.date < today
@@ -155,7 +157,7 @@ export function BookTime() {
   // The message may have named a part of the day that has filled since: said for any part, without naming one
   const stillFree = onLinkDay && !blocked && (slots.data?.starts.length ?? 0) > 0
 
-  if (!ready) return <Navigate to={`/salons/${id}`} replace />
+  if (!ready) return null
 
   const picked = (services.data ?? []).filter((s) => draft.serviceIds.includes(s.id)).map((s) => serviceName(s.name))
   const isFrom = (services.data ?? []).some((s) => draft.serviceIds.includes(s.id) && s.priceIsFrom)

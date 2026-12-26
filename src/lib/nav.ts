@@ -1,5 +1,5 @@
-import { useLayoutEffect } from 'react'
-import type { NavigateFunction } from 'react-router'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
 /** How many app screens are behind this one in the tab's history (react-router keeps the index). */
 export function screensBehind(): number {
@@ -20,6 +20,21 @@ export function goBack(navigate: NavigateFunction, fallback: string, steps = 1):
 const trail: string[] = []
 export function noteScreen(path: string): void {
   trail[screensBehind()] = path
+}
+
+/**
+ * A step with nothing left to do here (Back to Pick a time after booking) sends on to `to`: back to it when it is the very screen before,
+ * so that Back doesn't meet it twice; else in this one's place. Null: stay.
+ */
+export function useSendOn(to: string | null): void {
+  const navigate = useNavigate()
+  const sent = useRef(false)
+  useEffect(() => {
+    if (to === null || sent.current) return
+    sent.current = true
+    if (screensBehind() > 0 && trail[screensBehind() - 1] === to) void navigate(-1)
+    else void navigate(to, { replace: true })
+  }, [to, navigate])
 }
 
 /** What a screen hands to the one before it. */

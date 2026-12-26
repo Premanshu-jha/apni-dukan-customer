@@ -67,6 +67,9 @@ export function BookingDetail() {
   const [asking, setAsking] = useState(false)
   // Back from Move booking: say it worked, at the top, in focus
   const here = useLocation()
+  // Behind a booking just made are the steps that made it, and they stay behind it: kept with this history entry, so that the arrow
+  // still says so after Directions and back
+  const [afterBooking] = useState(() => justBooked || (here.state as { afterBooking?: boolean } | null)?.afterBooking === true)
   const [movedTo] = useState(() => (takeHanded<{ movedTo?: string }>(`/bookings/${id}`) ?? (here.state as { movedTo?: string } | null))?.movedTo)
   const [note, setNote] = useState<string | null>(() => (movedTo ? t('bookings.movedTo', { when: dateTimeIst(movedTo) }) : null))
   // Said once: the history entry forgets it (Back to here, or a reload, doesn't say it again)
@@ -74,7 +77,7 @@ export function BookingDetail() {
     if (!movedTo && !justBooked) return
     const rest = new URLSearchParams(here.search)
     rest.delete('new')
-    void navigate({ pathname: here.pathname, search: rest.toString() }, { replace: true, state: null })
+    void navigate({ pathname: here.pathname, search: rest.toString() }, { replace: true, state: afterBooking ? { afterBooking } : null })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the screen opens
   }, [])
   // Another offer opened on this same screen (from the bell): the last offer's answer no longer applies
@@ -175,8 +178,7 @@ export function BookingDetail() {
   return (
     <Page
       back="/bookings"
-      // Behind a booking just made are the steps that made it
-      backFixed={justBooked}
+      backFixed={afterBooking}
       tight
       title={walkIn ? t('bookings.visitTitle') : t('bookings.bookingNo', { no })}
       shortTitle={walkIn ? undefined : no}
@@ -241,7 +243,7 @@ export function BookingDetail() {
                       {
                         onSuccess: (moved) => {
                           setNote(t('bookings.movedTo', { when: dateTimeIst(moved.startsAt) }))
-                          setParams({}, { replace: true })
+                          setParams({}, { replace: true, state: here.state })
                           focusNote.current = true
                         },
                         // The button is replaced by the answer: keep focus on the card, not the page top
