@@ -8,10 +8,13 @@ import { Note, TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../lib/ist'
+import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { NotificationsPrompt } from '../profile/Notifications'
 import { WayThere } from './Directions'
+import { LostCard } from './LostCard'
+import { lostLeads, useLost } from './lost'
 import { SmallTicket, Ticket } from './Ticket'
 import { BarberChanged } from './BarberChanged'
 import { RateVisit } from '../ratings/RateVisit'
@@ -43,11 +46,7 @@ export function BookingDetail() {
   const justBooked = params.get('new') === '1'
   const online = useOnline()
   // What is shown follows the clock while the page is open (the last half hour, the kept time over)
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
   const earlier = earlierOffer(params.get('earlier'))
   // Opened from "How was your visit?"
   const toRate = params.get('rate') === '1'
@@ -60,6 +59,7 @@ export function BookingDetail() {
   const cancel = useCancelBooking()
   const earlierSwitch = useEarlierAlert()
   const move = useMoveBooking()
+  const lost = useLost(booking.data, now)
   const [asking, setAsking] = useState(false)
   // Back from Move booking: say it worked, at the top, in focus
   const here = useLocation()
@@ -137,7 +137,11 @@ export function BookingDetail() {
   const atTheDoor = b.status === 'CONFIRMED' && !heldOver && minutesUntil(b.startsAt, new Date(now)) <= AT_THE_DOOR_MIN
   const offer = earlier !== null && b.status === 'CONFIRMED' && isEarlier(earlier, b.startsAt)
   // The way there is the one orange button, unless something else is the next thing to do
-  const quietWay = b.status === 'IN_SERVICE' || heldOver || changed || offer
+  const lostHere = gone || changed ? null : lost.view
+  const lostOver = lostHere === 'overWontCount' || lostHere === 'overCounts'
+  const landmark = b.landmark ?? salon.data?.landmark
+  const phone = b.publicPhone ?? salon.data?.publicPhone
+  const quietWay = lostLeads(lostHere) || b.status === 'IN_SERVICE' || heldOver || changed || offer
   const bookAnother = (
     <Link to={`/salons/${b.salonId}`} className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
       {t('bookings.bookAnotherTime')}
@@ -247,8 +251,10 @@ export function BookingDetail() {
         <Ticket
           booking={heldOver ? { ...b, startCode: null } : b}
           who={who}
+          // "Missed" isn't said of a visit that doesn't count as one
+          pill={lostHere !== 'overWontCount'}
           foot={
-            heldOver
+            heldOver || lostOver
               ? t('bookings.heldOver', { time: timeIst(b.heldUntil) })
               : b.status === 'IN_SERVICE'
                 ? t('bookings.statusInService')
@@ -258,18 +264,20 @@ export function BookingDetail() {
           }
         />
       )}
+      {/* Always here, in every state: an answer comes where the button was */}
+      {lostHere && <LostCard booking={b} lost={lost} now={now} landmark={landmark} phone={phone} />}
       {b.status === 'CONFIRMED' && b.startCode && !heldOver && dateOfIst(b.startsAt) === todayIst(new Date(now)) && (
         b.canMove && !withinHour ? (
           <Link to={`/bookings/${b.id}/move`} className={`${TEXT_LINK} -my-1.5 self-center text-center text-sm`}>
             {t('bookings.runningLate')}
           </Link>
-        ) : atTheDoor ? (
-          // The small ticket has no room for it: what being late means here
+        ) : atTheDoor && !lostHere ? (
+          // The small ticket has no room for it: what being late means here (the block above says it too)
           <p className="text-center text-sm text-muted">{t('bookings.runningLateSoon', { time: timeIst(b.heldUntil) })}</p>
         ) : null
       )}
-      {heldOver && !gone && bookAnother}
-      {ahead && <WayThere name={b.salonName} address={b.salonAddress} mapLink={b.mapLink} landmark={b.landmark ?? salon.data?.landmark} phone={b.publicPhone ?? salon.data?.publicPhone} quiet={quietWay} />}
+      {heldOver && !gone && !lostOver && bookAnother}
+      {ahead && <WayThere name={b.salonName} address={b.salonAddress} to={`/bookings/${b.id}/way`} landmark={landmark} phone={phone} quiet={quietWay} />}
       {b.status === 'CANCELLED_BY_SALON' && missedTakenBack(b) && <Banner tone="info">{t(cameLate(b) ? 'bookings.cameLate' : 'bookings.missedTakenBack')}</Banner>}
       {b.cancelReason && !missedTakenBack(b) && (b.status === 'CANCELLED_BY_SALON' || b.status === 'CANCELLED_BY_CUSTOMER') && (
         <Banner tone={b.status === 'CANCELLED_BY_SALON' ? 'bad' : 'info'}>{t('bookings.reason', { reason: b.cancelReason })}</Banner>
@@ -314,9 +322,9 @@ export function BookingDetail() {
         {!walkIn && (b.status === 'CONFIRMED' || b.status === 'IN_SERVICE') && <p className="text-sm text-muted">{t('bookings.payAtSalon')}</p>}
       </Card>
 
-      {(b.status === 'NO_SHOW' || (!walkIn && (b.status === 'CANCELLED_BY_CUSTOMER' || (b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b))))) && bookAnother}
+      {!lostOver && (b.status === 'NO_SHOW' || (!walkIn && (b.status === 'CANCELLED_BY_CUSTOMER' || (b.status === 'CANCELLED_BY_SALON' && !missedTakenBack(b))))) && bookAnother}
       {/* Marked missed, or cancelled by the salon: "this is wrong" right here, with what happened already written */}
-      {b.status === 'NO_SHOW' && (
+      {b.status === 'NO_SHOW' && !lostOver && (
         <p className="text-center text-sm text-muted">
           {t('bookings.missedByMistake')}{' '}
           <Link to={chatLink({ topic: 'BOOKING', booking: b.id, text: t('bookings.missedText', { no, when: dateTimeIst(b.startsAt), salon: b.salonName }) })} className={TEXT_LINK}>
@@ -358,7 +366,7 @@ export function BookingDetail() {
               {t('bookings.moveToAnother')}
             </Button>
           ) : (
-            b.canChange && (
+            b.canChange && !b.cantFind?.canMoveLater && (
               <p className="text-center text-sm text-muted">
                 {withinHour
                   ? t('bookings.noMoveWithinHour')
@@ -395,6 +403,8 @@ export function BookingDetail() {
             <Banner tone="warn">
               {t('bookings.lateCancelWarning', { time: timeIst(lateCancelFromOf(b)) })}
             </Banner>
+          ) : b.cantFind?.wontCount && b.cantFind.state === 'NO_ANSWER' ? (
+            <Banner tone="good">{t('lost.cancelFree')}</Banner>
           ) : (
             <p className="text-muted">{t('bookings.cancelInfo')}</p>
           )}

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { Link } from 'react-router'
 import { listedSalon } from '../../api/cityList'
 import type { SalonDetails } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
@@ -7,7 +8,6 @@ import { Facts } from '../../components/look'
 import { Rating } from '../../components/Rating'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
-import { isApp } from '../../lib/platform'
 import { groupWords, kindWords } from '../../lib/salonFilters'
 import { hoursToday, kmBetween, kmText, nextFreeText, pillOf } from '../../lib/salonCard'
 import { tagText } from '../../lib/ratings'
@@ -109,28 +109,15 @@ export function SalonActions({ salon: s, save }: { salon: SalonDetails; save: Re
     setShared(came === 'done' ? null : came)
     if (came !== 'done') window.setTimeout(() => setShared(null), 3000)
   }
-  const directions: ReactNode = (
-    <>
-      <span className="text-link">
-        <LineIcon name="pin" size={20} />
-      </span>
-      {t('page.directions')}
-    </>
-  )
   return (
     <div className="flex flex-col gap-2">
       <div className={`grid gap-2 ${save.saved === undefined ? 'grid-cols-2' : 'grid-cols-3'}`}>
-        {s.mapLink ? (
-          // Until our own map: Google's, in the phone's browser or its app
-          <a href={s.mapLink} {...(isApp() ? {} : { target: '_blank', rel: 'noopener noreferrer' })} className={ACTION}>
-            {directions}
-          </a>
-        ) : (
-          // No pin on the map: its address in words
-          <a href="#address-title" className={ACTION} onClick={(e) => { e.preventDefault(); document.getElementById('address-title')?.scrollIntoView({ block: 'start' }) }}>
-            {directions}
-          </a>
-        )}
+        <Link to={`/salons/${s.id}/way`} className={ACTION}>
+          <span className="text-link">
+            <LineIcon name="pin" size={20} />
+          </span>
+          {t('page.directions')}
+        </Link>
         <button type="button" onClick={() => void share()} className={ACTION}>
           <span className="text-link">
             <LineIcon name={shared === 'copied' ? 'check' : 'share'} size={20} />

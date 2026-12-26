@@ -28,6 +28,7 @@ import { StoppedSalons } from '../features/saved/StoppedSalons'
 import { BookTime } from '../features/salon/BookTime'
 import { ConfirmBooking } from '../features/salon/ConfirmBooking'
 import { SalonPage } from '../features/salon/SalonPage'
+import { BookingWay, SalonWay } from '../features/way/WayPage'
 import { EmptyState, Page } from '../components/ui'
 import { useT } from '../i18n'
 import { LanguageFirst, LanguageFirstGate } from '../i18n/LanguageFirst'
@@ -90,6 +91,7 @@ export function App() {
           {/* Deleting the account never asks for an email first: nobody should have to give one to leave */}
           <Route path="/profile/delete" element={<DeleteAccount />} />
           <Route path="/salons/:id" element={<SalonPage />} />
+          <Route path="/salons/:id/way" element={<SalonWay />} />
           {/* Changing the number never waits for an email: it can come before one is verified (the second code then
               goes to the number they have now) */}
           <Route path="/profile/phone" element={<ChangePhone />} />
@@ -109,6 +111,7 @@ export function App() {
           <Route path="/help/answers" element={<Answers />} />
           <Route path="/help/chat" element={<ChatScreen />} />
           <Route path="/bookings/:id" element={<BookingDetail />} />
+          <Route path="/bookings/:id/way" element={<BookingWay />} />
           <Route path="/bookings/:id/move" element={<MoveBooking />} />
           <Route path="/notifications" element={<Inbox />} />
           <Route path="/profile/email" element={<ChangeEmail />} />

@@ -14,6 +14,7 @@ import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
 import { NotificationsRow } from './Notifications'
 import { BirthdayRow } from './BirthdayRow'
+import { DirectionsSwitch } from './DirectionsSwitch'
 import { SalonMessageSwitches } from './SalonMessageSwitches'
 import { signOutHere } from './signOut'
 import { StoppedSalonsRow } from '../saved/StoppedSalonsRow'
@@ -171,6 +172,8 @@ export function Profile() {
         <SalonMessageSwitches />
         <StoppedSalonsRow />
       </Card>
+
+      <DirectionsSwitch />
 
       <Card id="language" className="flex scroll-mt-20 flex-col gap-2">
         <p className="font-medium">{t('language.title')}</p>

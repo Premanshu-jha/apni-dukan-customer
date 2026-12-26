@@ -94,7 +94,9 @@ export function MoveBooking() {
     )
   }
   const b = booking.data
-  if (!b.canMove) return <Navigate to={`/bookings/${id}`} replace />
+  // Nobody answered "I can't find the salon": once, it may still move to a later time
+  const onlyLater = !b.canMove && b.cantFind?.canMoveLater === true
+  if (!b.canMove && !onlyLater) return <Navigate to={`/bookings/${id}`} replace />
   const day = date ?? dateOfIst(b.startsAt)
   // The booking's own time isn't a move with the barber it has (or with Anyone, who would be him again); with another
   // barber it is
@@ -113,7 +115,7 @@ export function MoveBooking() {
   return (
     <Page
       back={`/bookings/${id}`}
-      title={t('bookings.moveTitle')}
+      title={t(onlyLater ? 'lost.moveLater' : 'bookings.moveTitle')}
       help={{ about: t('bookings.helpAbout', { no: b.bookingNo ?? '' }), screen: `bookings/${(b.bookingNo ?? '').toLowerCase()}` }}
       footer={
         !startAt || timesPending ? (

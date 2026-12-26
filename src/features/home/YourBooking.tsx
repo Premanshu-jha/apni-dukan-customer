@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { atBookingLimit, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
+import { atBookingLimit, useBooking, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
 import { addDays, compareTimes, dateOfIst, dayLabel, todayIst } from '../../lib/ist'
 import { CopyBoth } from '../../components/look'
+import { useNow } from '../../lib/useNow'
 import { DirectionsButton } from '../bookings/Directions'
+import { LostCard } from '../bookings/LostCard'
+import { lostLeads, useLost } from '../bookings/lost'
 import { SmallTicket } from '../bookings/Ticket'
 import { RemindersLine } from '../profile/Notifications'
 import { bookAgainLink, bookAgainState } from './bookAgain'
@@ -49,7 +52,19 @@ export function YourBooking() {
   const [openedAt] = useState(() => Date.now())
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
   const ahead = upcoming.isSuccess ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
-  const next = ahead[0] ?? null
+  const listed = ahead[0] ?? null
+  // In its last half hour the booking itself is followed: "I can't find the salon" and what the salon answers
+  const now = useNow()
+  const atTheDoor = listed?.status === 'CONFIRMED' && !!listed.cantFind && now >= Date.parse(listed.cantFind.sendFrom)
+  const live = useBooking(listed?.id ?? '', atTheDoor)
+  const fresh = atTheDoor && live.data?.id === listed.id ? live.data : null
+  const ended = fresh !== null && !isAhead(fresh)
+  const { refetch } = upcoming
+  useEffect(() => {
+    if (ended) void refetch()
+  }, [ended, refetch])
+  const next = fresh && !ended ? fresh : listed
+  const lost = useLost(next, now)
   // The last visit only once the upcoming list says there is nothing ahead (never from a cache while it loads)
   const pastWanted = upcoming.isSuccess && next === null
   const lastVisit = useLastVisit({ enabled: pastWanted })
@@ -64,6 +79,8 @@ export function YourBooking() {
   // The salon's number, to copy on the day
   const nextSalon = useSalon(next && dateOfIst(next.startsAt) === todayIst() ? next.salonId : '')
   if (!again) return <SavedRow />
+  const phone = next?.publicPhone ?? nextSalon.data?.publicPhone
+  const lostShown = next?.barberChanged ? null : lost.view
   const full = atBookingLimit(ahead)
   const isToday = next !== null && dateOfIst(next.startsAt) === todayIst()
   // Who they chose; while the salon's change waits for an answer, that is said instead
@@ -87,8 +104,9 @@ export function YourBooking() {
           {/* The way there: the main thing on the day, quiet before it */}
           {next.status === 'CONFIRMED' && (
             <>
-              <DirectionsButton mapLink={next.mapLink} quiet={!isToday} />
-              {isToday && <CopyBoth address={`${next.salonName}, ${next.salonAddress}`} phone={nextSalon.data?.publicPhone} />}
+              {lostShown && <LostCard booking={next} lost={lost} now={now} landmark={next.landmark ?? nextSalon.data?.landmark} phone={phone} />}
+              <DirectionsButton to={`/bookings/${next.id}/way`} quiet={!isToday || lostLeads(lostShown)} />
+              {isToday && lostShown !== 'noAnswer' && <CopyBoth address={`${next.salonName}, ${next.salonAddress}`} phone={phone} />}
             </>
           )}
           {/* From the day before the visit (earlier it only pushes the search down), where a reminder is still to come (sent 1 hour before, for a booking made more than 75 minutes ahead) */}

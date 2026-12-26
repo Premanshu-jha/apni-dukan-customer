@@ -35,7 +35,7 @@ function Code({ code, className }: { code: string; className: string }) {
 }
 
 /** `foot`: what stands under the code, or without one under the salon. */
-export function Ticket({ booking: b, who, foot }: { booking: Shown; who?: { name: string; photoUrl: string | null } | null; foot?: string }) {
+export function Ticket({ booking: b, who, foot, pill = true }: { pill?: boolean; booking: Shown; who?: { name: string; photoUrl: string | null } | null; foot?: string }) {
   const t = useT()
   const over = b.status !== 'CONFIRMED' && b.status !== 'IN_SERVICE'
   return (
@@ -46,7 +46,7 @@ export function Ticket({ booking: b, who, foot }: { booking: Shown; who?: { name
           <p className="font-semibold text-white">{dayIst(b.startsAt)}</p>
           <p className="mt-2 text-lg leading-snug font-semibold break-words text-white">{b.salonName}</p>
           {who && <p className="break-words">{t('barber.with', { name: who.name })}</p>}
-          {over && (
+          {over && pill && (
             <span className="mt-2.5 flex">
               <OverPill booking={b} />
             </span>
