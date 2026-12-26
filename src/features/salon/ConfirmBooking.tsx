@@ -413,6 +413,13 @@ export function ConfirmBooking() {
             </div>
           </div>
         )}
+        {/* They looked for women staff: who "Anyone" may be is said once more before they book */}
+        {!draft.barber && women && (
+          <div className="border-t border-line pt-3">
+            <p className="text-lg leading-snug font-semibold">{t('barber.any')}</p>
+            <p className="text-sm text-muted">{t('barber.anyMayBe')}</p>
+          </div>
+        )}
         <ul className="flex flex-col gap-2 border-t border-line pt-3">
           {chosen.map((s) => {
             const line = offerLines.find((l) => l.serviceId === s.id)

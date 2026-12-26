@@ -163,7 +163,8 @@ export interface Chosen {
  * shown at all when there is nobody to choose between. A list that can't be read never stops a booking: Anyone stays,
  * with the person already chosen beside it.
  * @param women     they asked for women staff: women first, and "Anyone" says it may be a man
- * @param undecided nobody is chosen, not even Anyone: they must say who themselves
+ * @param undecided nobody is chosen, not even Anyone: they must say who themselves. With women asked for and a list that can't be
+ *                  read too: "Anyone" is then offered with what it may mean, never taken for them
  */
 export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false, undecided = false }: {
   women?: boolean
@@ -208,26 +209,33 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
   if (!list.data) {
     // Nobody does them all together (the times below say so), no such list (an older backend) or salon: no choice
     const couldCome = !isApiError(list.error) || list.error.status === 0 || list.error.status === 429 || list.error.status >= 500
-    if (!couldCome && !chosen) return null
+    if (!couldCome && !chosen && !(women && undecided)) return null
+    const limited = isApiError(list.error) && list.error.status === 429
+    const why = (couldCome || undecided) && (
+      <p role={women ? 'status' : undefined} className={`text-sm ${women ? '' : 'text-muted'}`}>
+        {women && `${t('barber.notRead')} `}
+        {limited ? salonReadMessage(list.error) : !women && t('barber.listFailed')}{' '}
+        <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
+          {t('common.retry')}
+        </button>
+      </p>
+    )
     return (
       <section aria-labelledby={title} className="flex flex-col gap-1.5">
         <h2 id={title} className="font-semibold">
           {t('barber.title')}
         </h2>
-        {chosen && (
+        {/* Asked for a woman: first why nobody is named, then what "Anyone" may mean */}
+        {women && why}
+        {(chosen || women) && (
           <div role="group" aria-labelledby={title} className="flex gap-2.5 py-1">
-            <ChoiceCard on={false} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)} />
-            <ChoiceCard on name={chosen.name} picture={<BarberPhoto name={chosen.name} url={null} className="h-full w-full" />} onClick={() => onChoose(chosen)} />
+            <ChoiceCard on={chosen === null && !undecided} name={t('barber.any')} picture={<AnyonePicture barbers={[]} />} onClick={() => onChoose(null)}>
+              {women && <span className="text-[0.8125rem] leading-snug text-muted">{t('barber.anyMayBe')}</span>}
+            </ChoiceCard>
+            {chosen && <ChoiceCard on name={chosen.name} picture={<BarberPhoto name={chosen.name} url={null} className="h-full w-full" />} onClick={() => onChoose(chosen)} />}
           </div>
         )}
-        {couldCome && (
-          <p className="text-sm text-muted">
-            {isApiError(list.error) && list.error.status === 429 ? salonReadMessage(list.error) : t('barber.listFailed')}{' '}
-            <button type="button" className="inline-flex min-h-12 items-center font-semibold text-link underline" onClick={() => void list.refetch()}>
-              {t('common.retry')}
-            </button>
-          </p>
-        )}
+        {!women && why}
       </section>
     )
   }

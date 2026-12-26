@@ -78,7 +78,7 @@ export function BookTime() {
   const barber = ready ? (draft.barber ?? null) : null
   // Came with the list's "Women staff" on (a link's own day is about that day, not about who)
   const asksWomen = useSalonSearch((s) => s.filters.women) && link === null
-  const { list, gone, clearGone, timesPending } = useBarberChoice({
+  const { list, unread, out, gone, clearGone, timesPending } = useBarberChoice({
     salonId: id,
     serviceIds: ready ? draft.serviceIds : NO_SERVICES,
     date,
@@ -91,14 +91,16 @@ export function BookTime() {
   const listed = list.isPlaceholderData ? undefined : list.data
   const alone = onlyWoman(list.data)
   const open = ready && barber === null && !draft.anyone && link === null
-  const women = asksWomen ? (listed?.barbers.filter((b) => b.woman) ?? []) : []
-  const forThem = open && listed ? (onlyWoman(listed) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
+  const women = asksWomen ? (listed?.barbers.filter((b) => b.woman && !out.includes(b.id)) ?? []) : []
+  const forThem = open && listed ? ((alone && !out.includes(alone.id) ? alone : null) ?? women.find((b) => b.freeThatDay) ?? women[0] ?? null) : null
   useEffect(() => {
     if (forThem && ready) pickBarber({ id: forThem.id, name: forThem.name, services: draft.serviceIds })
   }, [forThem, ready, draft?.serviceIds, pickBarber])
   // No woman told of for these services: they say themselves who they'd like, and see times only then
   const undecided = asksWomen && open && listed !== undefined && listed.barbers.length > 0 && women.length === 0
-  const finding = asksWomen && open && (forThem !== null || list.isPending)
+  const finding = asksWomen && open && (forThem !== null || list.isPending || list.isPlaceholderData)
+  // Nor times while who works there can't be read: "Anyone" may be a man, and only they can say that it will do
+  const waits = undecided || finding || (open && unread)
   // His times are in: from now on a time that goes was taken by someone (declared after the times' own effects ran)
   useEffect(() => {
     if (!timesPending) switched.current = false
@@ -106,7 +108,8 @@ export function BookTime() {
   // "The times below changed", for a screen reader: who they are of now (only after a tap on a card)
   const [chosenNow, setChosenNow] = useState(false)
   function choose(next: Chosen | null) {
-    if ((next?.id ?? null) === (barber?.id ?? null)) return
+    // "Anyone" where nobody is chosen yet is a choice too
+    if ((next?.id ?? null) === (barber?.id ?? null) && !waits) return
     switched.current = true
     setTaken(false)
     setChose(true)
@@ -130,14 +133,14 @@ export function BookTime() {
   // free times is shown instead (the card already said "Next free: …"), and it says so
   useEffect(() => {
     // With a barber chosen his own "no free time this day" offers both ways on instead
-    if (!ready || (barber && barber.id !== alone?.id) || undecided || finding || chose || jumpedFrom !== null || !dayLoads || date !== todayIst() || onLinkDay) return
+    if (!ready || (barber && barber.id !== alone?.id) || waits || chose || jumpedFrom !== null || !dayLoads || date !== todayIst() || onLinkDay) return
     const today = dayLoads.find((d) => d.date === date)
     if (today && (today.level === 'MANY' || today.level === 'FILLING')) return
     const first = dayLoads.find((d) => d.date > date && (d.level === 'MANY' || d.level === 'FILLING'))
     if (!first) return
     setJumpedFrom(date)
     pickDate(first.date)
-  }, [ready, barber, alone?.id, undecided, finding, chose, jumpedFrom, dayLoads, date, onLinkDay, pickDate])
+  }, [ready, barber, alone?.id, waits, chose, jumpedFrom, dayLoads, date, onLinkDay, pickDate])
 
   // Why the link's day has nothing to book, if it hasn't
   const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > slots.dataUpdatedAt ? salon.data.pausedUntil : null
@@ -191,13 +194,13 @@ export function BookTime() {
               pickDate(d)
             }}
           />
-        ) : draft.startAt && !timesPending && !undecided && !finding ? (
+        ) : draft.startAt && !timesPending && !waits ? (
           <Button className="w-full" onClick={() => navigate(`/salons/${id}/confirm`)}>
             {typeof startPaise === 'number'
               ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
               : t('salon.continueWith', { time: timeIst(draft.startAt) })}
           </Button>
-        ) : (slots.data?.starts.length ?? 0) > 0 && !undecided && !finding ? (
+        ) : (slots.data?.starts.length ?? 0) > 0 && !waits ? (
           // Never a grey button: a sentence while times wait to be chosen, nothing where there are none
           <p className="py-0.5 text-center text-sm font-semibold text-ink">{t('book.chooseTime')}</p>
         ) : undefined
@@ -249,10 +252,10 @@ export function BookTime() {
       {gone && barber ? (
         // Somebody else was chosen for them already (the only woman, or a woman free that day)
         <Banner tone="info">{t('barber.onlyOther', { name: gone.name, now: barber.name })}</Banner>
-      ) : gone ? (
+      ) : gone && !waits ? (
         <Banner tone="info">{t(gone.why === 'gone' ? 'barber.gone' : 'barber.notAll', { name: gone.name })}</Banner>
-      ) : cameWith?.barberGone && !chosenNow && !draft.startAt ? (
-        <Banner tone="info">{t('barber.gone', { name: cameWith.barberGone })}</Banner>
+      ) : cameWith?.barberGone && !chosenNow && !draft.startAt && !waits ? (
+        <Banner tone="info">{barber ? t('barber.onlyOther', { name: cameWith.barberGone, now: barber.name }) : t('barber.gone', { name: cameWith.barberGone })}</Banner>
       ) : null}
       {slotTaken && !taken && !draft.startAt && (cameWith?.barberId ? (
         // His time went: he stays chosen, and another time or anyone is one tap away (gone once they chose someone else)
@@ -266,6 +269,7 @@ export function BookTime() {
                 <button type="button" className="font-semibold underline" onClick={() => choose(null)}>
                   {t('barber.showAny')}
                 </button>
+                {asksWomen && <span className="block text-sm">{t('barber.anyMayBe')}</span>}
               </>
             )}
           </Banner>
@@ -281,7 +285,7 @@ export function BookTime() {
             : t('salon.firstFreeDay', { today: dayLabel(jumpedFrom), day: dayLabel(date) })}
         </Banner>
       )}
-      {undecided && (
+      {undecided && !listed!.barbers.some((b) => b.woman) && (
         <div role="status" className="flex flex-col items-start rounded-xl border border-line bg-raised px-4 pt-3 pb-1 text-[0.9375rem] leading-snug">
           <p>{t('barber.noWoman', { service: picked.join(', ') })}</p>
           <Link to={`/salons/${id}`} className={TEXT_LINK}>
@@ -289,7 +293,7 @@ export function BookTime() {
           </Link>
         </div>
       )}
-      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={asksWomen} undecided={undecided} />}
+      {(!link || (choosing && !blocked)) && <BarberPicker list={list} serviceIds={draft.serviceIds} chosen={barber} onChoose={choose} women={asksWomen} undecided={undecided || (open && unread)} />}
       {withBarbers && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
@@ -313,7 +317,7 @@ export function BookTime() {
         <>
           <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />
         </>
-      ) : undecided ? (
+      ) : waits && !finding ? (
         <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
       ) : finding ? (
         <Loading label={t('salon.checkingTimes')} />
