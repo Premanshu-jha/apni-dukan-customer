@@ -15,7 +15,7 @@ export interface BarberGone {
  * shown are still being read, and what happens when the one they chose can't be booked: Anyone is chosen for them and
  * the screen says so (found from the list, or from the free times' 409 when the list is a few minutes old).
  */
-export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onChoose, women = false }: {
+export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onChoose, women = false, anyone = false }: {
   salonId: string
   serviceIds: string[]
   date: string
@@ -24,10 +24,12 @@ export function useBarberChoice({ salonId, serviceIds, date, moving, chosen, onC
   onChoose: (barber: ChosenBarber | null) => void
   /** They asked for women staff: the list then also says who is free on the day */
   women?: boolean
+  /** useSlots' `anyone` */
+  anyone?: boolean
 }) {
   const qc = useQueryClient()
   const list = useSalonBarbers(salonId, serviceIds, women ? date : null)
-  const slots = useSlots(salonId, serviceIds, date, moving, chosen?.id)
+  const slots = useSlots(salonId, serviceIds, date, moving, chosen?.id, anyone)
   const [gone, setGone] = useState<BarberGone | null>(null)
   const refused = chosen !== null && isApiError(slots.error, 'BARBER_NOT_AVAILABLE')
   const unlisted = chosen !== null && list.data !== undefined && !list.data.barbers.some((b) => b.id === chosen.id)

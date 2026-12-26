@@ -477,6 +477,10 @@ export interface Booking {
   requestedBarber?: BarberShown | null
   /** I asked for someone, the salon gave it to another, and I haven't said I keep it: keep, move or cancel (never late). */
   barberChanged?: boolean
+  /** I chose somebody shown as "Woman" for it. Missing from an older backend. */
+  choseWoman?: boolean
+  /** The salon gave it to somebody else and says that I agreed. False again after "Keep it" or another change. */
+  salonSaysYes?: boolean
   /** The salon's photo, or null. */
   salonPhotoUrl?: string | null
   /** The number to call and what is near the door, as on the salon's page. Only when this one booking is read: null in lists and in the answer of a change. */

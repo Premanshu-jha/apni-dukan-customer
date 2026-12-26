@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useKeepBarber } from '../../api/bookings'
 import { messageOf } from '../../api/errors'
 import { useSalonBarbers } from '../../api/salons'
 import type { BarberShown, Booking } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
+import { TEXT_LINK } from '../../components/look'
 import { Banner, Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { minutesUntil } from '../../lib/ist'
 import { useSession } from '../../store/session'
+import { chatLink } from '../help/helpLink'
 import { BarberPhoto } from '../salon/BarberPicker'
 import { changedAgain } from './barberSeen'
 
@@ -29,6 +31,8 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
   const t = useT()
   const navigate = useNavigate()
   const keep = useKeepBarber()
+  // The salon says this customer agreed to it: asked back, with the chat beside the ways on
+  const saysYes = booking.salonSaysYes === true
   const userId = useSession((s) => s.user?.id ?? '')
   // The booking names the one they chose without his photo: from the salon's list, if he can still be chosen there
   const list = useSalonBarbers(booking.salonId, booking.services.map((s) => s.serviceId))
@@ -42,7 +46,7 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
         </span>
         <BarberPhoto name={now.name} url={now.photoUrl} className="h-20 w-20 shrink-0 rounded-2xl ring-2 ring-brand" />
       </div>
-      <ChangedTitle key={now.id} userId={userId} booking={booking.id} now={now} />
+      <ChangedTitle key={now.id} userId={userId} booking={booking} now={now} saysYes={saysYes} />
       <p className="mt-1 text-muted">
         {t('barber.youChose', { name: asked.name })}
         {withinHour && ` ${t('barber.tooClose', { count: Math.max(1, minutesUntil(booking.startsAt)) })}`}
@@ -72,18 +76,25 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
           </Button>
         )}
       </div>
-      <p className="mt-3 text-sm text-muted">{t('barber.noAnswer', { name: now.name })}</p>
+      {saysYes ? (
+        <Link to={chatLink({ topic: 'SALON_PROBLEM', booking: booking.id, text: t('barber.saysYesText', { salon: booking.salonName, name: now.name }) })} className={`${TEXT_LINK} mt-1.5 gap-2`}>
+          <LineIcon name="chat" size={20} />
+          {t('page.tellUsChat')}
+        </Link>
+      ) : (
+        <p className="mt-3 text-sm text-muted">{t('barber.noAnswer', { name: now.name })}</p>
+      )}
     </section>
   )
 }
 
 /** Its own component, keyed on who it is now: whether this is the first change or another is looked up once. */
-function ChangedTitle({ userId, booking, now }: { userId: string; booking: string; now: BarberShown }) {
+function ChangedTitle({ userId, booking, now, saysYes }: { userId: string; booking: Booking; now: BarberShown; saysYes: boolean }) {
   const t = useT()
-  const [again] = useState(() => changedAgain(userId, booking, now.id))
+  const [again] = useState(() => changedAgain(userId, booking.id, now.id))
   return (
     <h2 id="barber-changed" className="font-display text-lg leading-snug font-semibold break-words">
-      {t(again ? 'barber.changedAgain' : 'barber.changedTitle', { now: now.name })}
+      {saysYes ? t('barber.salonSaysYes', { salon: booking.salonName, name: now.name }) : t(again ? 'barber.changedAgain' : 'barber.changedTitle', { now: now.name })}
     </h2>
   )
 }

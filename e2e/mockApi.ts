@@ -737,6 +737,15 @@ export class MockApi {
     })
     this.inbox.unshift({ id: `n${this.inbox.length + 1}`, type: changed ? 'BOOKING_YOUR_BARBER_CHANGED' : 'BOOKING_BARBER_CHANGED', title: 'Your barber changed', body: changed ? `You asked for ${asked.name} at ${SALON.name}. Your booking is now with ${to.name}. You can keep it, move it or cancel it.` : `Now with ${to.name}.`, url: `/bookings/${id}`, sentAt: new Date().toISOString(), read: false })
   }
+  /** A backend with `choseWoman`, `salonSaysYes` and `anyone` (piece 3b); false: the one before it. */
+  womenKnown = true
+  private shown = (b: MockBarber) => ({ id: b.id, name: b.name, photoUrl: b.photoUrl })
+  /** Who a booking for which she chose a woman may be moved to when nobody is named; null: anybody. */
+  private forHer(b: Record<string, unknown>, anyone: boolean, ids: string[]): MockBarber[] | null {
+    if (!b.choseWoman || anyone) return null
+    const mine = [b.barber, b.requestedBarber].map((x) => (x as { id: string } | null)?.id)
+    return this.able(ids).filter((x) => x.woman || mine.includes(x.id))
+  }
   /** The working barbers who do all of these services. */
   private able(ids: string[]): MockBarber[] {
     return this.barbers.filter((b) => !b.off && ids.every((s) => !b.does || b.does.includes(s)))
@@ -1342,6 +1351,7 @@ export class MockApi {
       if (this.notTakingBookings && !moving) return fail(409, 'SALON_NOT_BOOKABLE', "This salon isn't taking online bookings right now. Try again later.")
       const him = staffId === null ? null : this.able(ids).find((b) => b.id === staffId)
       if (staffId !== null && !him) return fail(409, 'BARBER_NOT_AVAILABLE', "This barber can't be booked for these services now. Choose another barber, or any barber.")
+      const hers = moving ? this.forHer(moving, url.searchParams.get('anyone') === 'true', ids) : null
       const minutes = moving
         ? Math.round((Date.parse(moving.endsAt as string) - Date.parse(moving.startsAt as string)) / 60_000)
         : SERVICES.filter((s) => ids.includes(s.id)).reduce((t, s) => t + s.durationMinutes, 0)
@@ -1357,7 +1367,7 @@ export class MockApi {
       const rewardPrices = new Map<string, object>()
       const starts = times
         .map((t) => ({ startAt: istInstant(date, t), time: t }))
-        .filter((s) => (!onlyLater || Date.parse(s.startAt) > Date.parse(onlyLater)) && !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)))
+        .filter((s) => (!onlyLater || Date.parse(s.startAt) > Date.parse(onlyLater)) && !this.gone.has(s.startAt) && (!him || this.barberFree(him, date, s.time, s.startAt, movingId ?? undefined)) && (him || !hers || hers.some((x) => this.barberFree(x, date, s.time, s.startAt, movingId ?? undefined))))
         .map((s) => {
           // Slot.of: what the chosen services cost at this start, and without the offer when one applies
           const lines = this.priced(ids, date, s.time)
@@ -1460,6 +1470,7 @@ export class MockApi {
       if (asked) {
         booking.barber = { id: asked.id, name: asked.name, photoUrl: asked.photoUrl }
         booking.requestedBarber = { id: asked.id, name: asked.name, photoUrl: null }
+        if (this.womenKnown) booking.choseWoman = asked.woman === true
       }
       this.bookings.push(booking)
       if (key) this.bookedWith.set(key, { id: booking.id, same })
@@ -1561,6 +1572,7 @@ export class MockApi {
         if ((b.barber as { id: string } | null)?.id !== body.barberId) return fail(409, 'BARBER_CHANGED', 'The salon changed the barber again. See who it is now.')
         if (b.barberChanged) {
           b.barberChanged = false
+          if (this.womenKnown) b.salonSaysYes = false
           b.lateCancelFrom = new Date(Math.max(Date.parse(b.startsAt as string) - LATE_CANCEL_MS, Date.parse(b.createdAt as string) + FREE_CANCEL_MINUTES * 60_000)).toISOString()
         }
         return ok(200, b)
@@ -1617,7 +1629,7 @@ export class MockApi {
       }
       if (one[2] === '/reschedule') {
         // BookingRequests.Reschedule; the backend refuses any other field
-        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise'].includes(k))
+        const unknown = Object.keys(body ?? {}).find((k) => !['startAt', 'staffId', 'expectedPricePaise', ...(this.womenKnown ? ['anyone'] : [])].includes(k))
         if (unknown) return fail(400, 'UNKNOWN_FIELD', `'${unknown}' is not a field of this request`, { field: unknown })
         const onlyLater = this.way.canMoveLater(b) && Date.parse(b.startsAt as string) - Date.now() < LATE_CANCEL_MS
         if (onlyLater && Date.parse(body.startAt) <= Date.parse(b.startsAt as string)) return fail(400, 'OUTSIDE_WINDOW', "Choose a later time than your booking's.")
@@ -1649,12 +1661,17 @@ export class MockApi {
           return fail(409, 'PRICE_CHANGED', 'The price changed just now. Check the new price, then move again.', { pricePaise: price })
         }
         const withNow = this.barbers.find((x) => x.id === (b.barber as { id: string } | null)?.id)
+        // She chose a woman: without `anyone` only the one it is with, the one asked for, and women (piece 3b)
+        const others = this.forHer(b, body.anyone === true, bookedIds)
+        const free = (x: MockBarber) => this.barberFree(x, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
+        if (!him && others && !others.some(free)) return fail(409, 'SLOT_TAKEN', "That time isn't free any more. Pick one of the nearest free times.", { nearest: [], anyBarberFree: this.able(bookedIds).some(free) })
         const stays = withNow !== undefined && this.barberFree(withNow, at.slice(0, 10), at.slice(11, 16), body.startAt, b.id as string)
         Object.assign(b, { ...this.makeBooking(b.id as string, (b.services as { serviceId: string }[]).map((s) => s.serviceId), body.startAt, b.createdAt as string, held), earlierAlert: b.earlierAlert,
           // Asked for someone now: he is the one asked for. Left out: the one it is with when free (the request stays),
           // else another (the request is dropped: they chose the time over him)
           ...(him
             ? { barber: { id: him.id, name: him.name, photoUrl: him.photoUrl }, requestedBarber: { id: him.id, name: him.name, photoUrl: null } }
+            : !stays && others ? { barber: this.shown(others.find(free)!), requestedBarber: null, choseWoman: b.choseWoman && others.find(free)!.woman === true }
             : stays ? { barber: b.barber, requestedBarber: b.requestedBarber, barberChanged: b.barberChanged } : {}) })
         if (held !== null && heldReward(b) === null) this.loyaltyReward = held
         if (onlyLater) this.way.moved(b)
@@ -1852,6 +1869,7 @@ export class MockApi {
       barber: (this.barbers[0] ? { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: this.barbers[0].photoUrl } : null) as { id: string; name: string; photoUrl: string | null } | null,
       requestedBarber: null as { id: string; name: string; photoUrl: string | null } | null,
       barberChanged: false,
+      ...(this.womenKnown ? { choseWoman: false, salonSaysYes: false } : {}) as { choseWoman?: boolean; salonSaysYes?: boolean },
       salonPhotoUrl: this.salonPhoto,
       publicPhone: null as string | null,
       landmark: null as string | null,

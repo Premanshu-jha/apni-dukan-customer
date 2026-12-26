@@ -12,8 +12,8 @@ export const isSlotsKey = (key: readonly unknown[]) => key[0] === 'salons' && ke
 export const salonKeys = {
   one: (id: string) => ['salons', id] as const,
   services: (id: string) => ['salons', id, 'services'] as const,
-  slots: (id: string, services: string[], date: string, moving?: string, staffId?: string | null) =>
-    ['salons', id, 'slots', [...services].sort(), date, moving ?? null, staffId ?? null] as const,
+  slots: (id: string, services: string[], date: string, moving?: string, staffId?: string | null, anyone = false) =>
+    ['salons', id, 'slots', [...services].sort(), date, moving ?? null, staffId ?? null, anyone] as const,
   barbers: (id: string, services: string[], date: string | null = null) => ['salons', id, 'barbers', [...services].sort(), date] as const,
 }
 
@@ -112,15 +112,17 @@ export function useSalonBarbers(id: string, services: string[], date?: string | 
  * @param moving a booking of mine being moved: the backend counts its own time as free
  * @param staffId only this barber's free times, the days coloured for him (409 BARBER_NOT_AVAILABLE when he left or
  *                doesn't do them all); none: anyone's
+ * @param anyone she chose a woman for the booking being moved, and tapped "Anyone" herself: men's times too
  */
-export function useSlots(id: string, services: string[], date: string, moving?: string, staffId?: string | null) {
+export function useSlots(id: string, services: string[], date: string, moving?: string, staffId?: string | null, anyone = false) {
   const params = new URLSearchParams()
   services.forEach((s) => params.append('services', s))
   params.set('date', date)
   if (moving) params.set('moving', moving)
   if (staffId) params.set('staffId', staffId)
+  if (anyone) params.set('anyone', 'true')
   return useQuery({
-    queryKey: salonKeys.slots(id, services, date, moving, staffId),
+    queryKey: salonKeys.slots(id, services, date, moving, staffId, anyone),
     queryFn: () => api<Slots>('GET', `/api/v1/salons/${id}/availability?${params.toString()}`),
     enabled: services.length > 0,
     staleTime: 15_000,

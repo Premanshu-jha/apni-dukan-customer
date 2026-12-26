@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { movedThere, useBooking, useMoveBooking } from '../../api/bookings'
-import { useSalon, useSlots } from '../../api/salons'
+import { useSalon, useSalonBarbers, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
+import { backWith } from '../../lib/nav'
 import { serviceName } from '../../lib/serviceName'
 import { useTightScreen } from '../../lib/textSize'
 import { isCut, LowestLine, WasNow } from '../salon/price'
@@ -43,39 +44,57 @@ export function MoveBooking() {
   // Who with: until they tap a card, the one they asked for ("Another time with Ravi" too), or the one they kept after
   // the salon changed him; a booking that asked for nobody: Anyone
   const asked = useSearchParams()[0].get('barber')
-  const [pick, setPick] = useState<{ barber: ChosenBarber | null } | null>(null)
+  // `byApp`: the one before can't be booked any more, so somebody else stands there without a tap
+  const [pick, setPick] = useState<{ barber: ChosenBarber | null; byApp?: boolean } | null>(null)
   const start = loaded?.requestedBarber
     ? loaded.barberChanged || asked === loaded.requestedBarber.id ? loaded.requestedBarber : (loaded.barber ?? loaded.requestedBarber)
     : null
   const barber: ChosenBarber | null = pick ? pick.barber : start ? { id: start.id, name: start.name } : null
   const chooseBarber = useCallback((next: ChosenBarber | null) => setPick({ barber: next }), [])
+  const replaced = useCallback((next: ChosenBarber | null) => setPick({ barber: next, byApp: next === null }), [])
+  // She chose a woman for this booking: women first here too, and never a man without a word. An older server doesn't say it: then
+  // whether the one she asked for is told of as a woman
+  const known = useSalonBarbers(loaded?.salonId ?? '', loaded && loaded.choseWoman === undefined && loaded.requestedBarber ? serviceIds : [])
+  const women = loaded?.choseWoman ?? known.data?.barbers.some((x) => x.woman && x.id === loaded?.requestedBarber?.id) ?? false
+  // "Anyone", tapped by herself: only then a man's times are asked for
+  const anyone = loaded?.choseWoman === true && pick !== null && pick.barber === null && !pick.byApp
   const { list, gone, clearGone, timesPending } = useBarberChoice({
     salonId: loaded?.salonId ?? '',
     serviceIds,
     date: shownDate,
     moving: loaded?.id,
     chosen: barber,
-    onChoose: chooseBarber,
+    onChoose: replaced,
+    women,
+    anyone,
   })
+  // Hers can't be booked any more: another woman, the first one free that day. None: she says herself who
+  const fellAway = women && pick?.byApp === true && pick.barber === null
+  const herself = list.isPlaceholderData ? undefined : list.data?.barbers.filter((x) => x.woman)
+  const instead = fellAway ? (herself?.find((x) => x.freeThatDay) ?? herself?.[0] ?? null) : null
+  useEffect(() => {
+    if (instead) setPick({ barber: { id: instead.id, name: instead.name }, byApp: true })
+  }, [instead])
+  const undecided = fellAway && herself !== undefined && herself.length === 0
   useEffect(() => {
     if (!timesPending) switched.current = false
   }, [timesPending, barber?.id])
   const [chosenNow, setChosenNow] = useState(false)
   // The free times as read now (the same read as the times below): a price changed meanwhile shows the new one
-  const slots = useSlots(loaded?.salonId ?? '', startAt ? serviceIds : [], shownDate, loaded?.id, barber?.id)
+  const slots = useSlots(loaded?.salonId ?? '', serviceIds, shownDate, loaded?.id, barber?.id, anyone)
   const fresh = slots.data?.starts.find((s) => s.startAt === startAt)
   const price = fresh && slots.data ? slotPriceOf(slots.data, fresh) : pickedPrice
   // What the booking would cost there, with the reward it holds
   const newTotal = price && price.startAt === startAt ? (price.rewardTotalPaise ?? price.pricePaise) : undefined
   // Refused for the price: Move waits until the prices are read again
   const rereading = isApiError(move.error, 'PRICE_CHANGED') && slots.isFetching
-  const dayLoads = useDayLoads(loaded?.salonId ?? '', serviceIds, shownDate, loaded?.id, barber?.id)
+  const dayLoads = useDayLoads(loaded?.salonId ?? '', serviceIds, shownDate, loaded?.id, barber?.id, anyone)
 
   // The answer of a move was lost, and the booking says now that it stands at that time: as if the answer had come
   const wanted = move.variables
   const movedAfterAll = isApiError(move.error, 'NO_ANSWER') && loaded !== undefined && wanted !== undefined && movedThere(loaded, wanted.startAt, wanted.staffId)
   useEffect(() => {
-    if (movedAfterAll) void navigate(`/bookings/${id}`, { replace: true, state: { movedTo: loaded!.startsAt } })
+    if (movedAfterAll) backWith(navigate, `/bookings/${id}`, { movedTo: loaded!.startsAt })
   }, [movedAfterAll, navigate, id, loaded])
 
   if (booking.isPending) {
@@ -94,7 +113,7 @@ export function MoveBooking() {
           message={messageOf(booking.error)}
           onRetry={booking.error instanceof ApiError && booking.error.status === 404 ? undefined : () => booking.refetch()}
           action={booking.error instanceof ApiError && booking.error.status === 404
-            ? <Link to="/bookings" className="font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link>
+            ? <Link to="/bookings" className="inline-flex min-h-12 items-center font-semibold text-link underline">{t('bookings.backToMyBookings')}</Link>
             : undefined}
         />
       </Page>
@@ -109,8 +128,12 @@ export function MoveBooking() {
   // barber it is
   const withHim = barber === null || !b.barber || barber.id === b.barber.id
 
+  const otherWoman = (women && barber && herself?.some((x) => x.id === barber.id) && herself.find((x) => x.id !== barber.id && x.freeThatDay)) || null
+  // Nothing is asked for on a day with no time to choose
+  const anyTime = (slots.data?.starts ?? []).some((s) => !withHim || s.startAt !== b.startsAt)
+
   function choose(next: Chosen | null) {
-    if ((next?.id ?? null) === (barber?.id ?? null)) return
+    if ((next?.id ?? null) === (barber?.id ?? null) && !pick?.byApp) return
     switched.current = true
     setTaken(false)
     setChosenNow(true)
@@ -125,8 +148,8 @@ export function MoveBooking() {
       title={t(onlyLater ? 'lost.moveLater' : 'bookings.moveTitle')}
       help={{ about: t('bookings.helpAbout', { no: b.bookingNo ?? '' }), screen: `bookings/${(b.bookingNo ?? '').toLowerCase()}` }}
       footer={
-        !startAt || timesPending ? (
-          // As in Pick a time: a sentence while times wait to be chosen, never a grey button
+        undecided || (!startAt && !anyTime) ? undefined : !startAt || timesPending ? (
+          // As in Pick a time: a sentence while times wait to be chosen, never a grey button, and nothing where there are none
           <p className="py-0.5 text-center text-sm font-semibold text-ink">{t('book.chooseTime')}</p>
         ) : (
         <Button
@@ -135,10 +158,10 @@ export function MoveBooking() {
           onClick={() =>
             !rereading &&
             move.mutate(
-              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, expectedPricePaise: newTotal },
+              { id, salonId: b.salonId, startAt, staffId: barber?.id ?? null, anyone, expectedPricePaise: newTotal },
               {
                 // The booking page says it worked ("Moved to Tue 2 Dec, 5:30 PM"), at the top, in focus
-                onSuccess: (moved) => navigate(`/bookings/${id}`, { replace: true, state: { movedTo: moved.startsAt } }),
+                onSuccess: (moved) => backWith(navigate, `/bookings/${id}`, { movedTo: moved.startsAt }),
                 onError: (e) => {
                   if (isApiError(e, 'SLOT_TAKEN') || isApiError(e, 'BARBER_NOT_AVAILABLE')) setStartAt(null)
                 },
@@ -199,8 +222,9 @@ export function MoveBooking() {
               : messageOf(move.error)}
         </Banner>
       )}
-      {gone && <Banner tone="info">{t('barber.gone', { name: gone.name })}</Banner>}
-      <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} />
+      {gone && !fellAway && <Banner tone="info">{barber ? t('barber.onlyOther', { name: gone.name, now: barber.name }) : t('barber.gone', { name: gone.name })}</Banner>}
+      {gone && undecided && <Banner tone="info">{t('barber.noWoman', { service: b.services.map((s) => serviceName(s.name)).join(', ') })}</Banner>}
+      <BarberPicker list={list} serviceIds={serviceIds} chosen={barber} onChoose={choose} women={women} undecided={undecided} />
       {canChoose(list.data) && (
         <p aria-live="polite" className="sr-only">
           {chosenNow && !timesPending ? `${barber ? t('barber.with', { name: barber.name }) : t('barber.any')}. ${t('barber.timesChanged')}` : ''}
@@ -217,13 +241,19 @@ export function MoveBooking() {
           setTaken(false)
         }}
       />
+      {undecided ? (
+        <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
+      ) : (
       <SlotGrid
         salonId={b.salonId}
         offers={salon.data?.offers}
         priceIsFrom={b.priceIsFrom}
         serviceIds={serviceIds}
         barber={barber ? { ...barber, photoUrl: list.data?.barbers.find((x) => x.id === barber.id)?.photoUrl ?? (b.barber?.id === barber.id ? b.barber.photoUrl : null) } : null}
+        anyone={anyone}
         onAnyone={onlyWoman(list.data) ? undefined : () => choose(null)}
+        anyoneNote={women ? t('barber.anyMayBe') : undefined}
+        otherWoman={otherWoman && { name: otherWoman.name, onChoose: () => choose(otherWoman) }}
         date={day}
         selected={startAt}
         onPick={(at, _terms, p) => {
@@ -245,6 +275,7 @@ export function MoveBooking() {
           setTaken(false)
         }}
       />
+      )}
       {tight && <Legend days={dayLoads} />}
     </Page>
   )

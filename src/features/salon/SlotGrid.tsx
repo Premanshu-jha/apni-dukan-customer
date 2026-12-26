@@ -81,6 +81,7 @@ export function SlotGrid({
   priceIsFrom = false,
   salonName = '',
   barber = null,
+  anyone = false,
   onAnyone,
   anyoneNote,
   otherWoman = null,
@@ -90,6 +91,8 @@ export function SlotGrid({
   offers?: Offer[]
   /** The barber chosen: only his free times; none: anyone's */
   barber?: { id: string; name: string; photoUrl: string | null } | null
+  /** useSlots' `anyone` */
+  anyone?: boolean
   /** "Show anyone's times", when the barber chosen has none on this day. */
   onAnyone?: () => void
   /** Under it: "May be a man or a woman", for somebody who asked for women staff. */
@@ -130,7 +133,7 @@ export function SlotGrid({
 }) {
   const t = useT()
   const tight = useTightScreen()
-  const slots = useSlots(salonId, serviceIds, date, moving, barber?.id)
+  const slots = useSlots(salonId, serviceIds, date, moving, barber?.id, anyone)
   // My own bookings (the cached list My bookings and Home use): times that clash with them are left out
   const mine = useUpcomingBookings({ staleTime: 30_000 })
   // The times shown: the backend's free ones, without the booking's own time when moving, nor any that clash with my
@@ -161,11 +164,11 @@ export function SlotGrid({
           body={t(moving ? 'salon.noBarberMoveBody' : 'salon.noBarberBody')}
           action={moving ? (
             // Services can't change on a move: the way out is the booking itself (keep it, or cancel it there)
-            <Link to={`/bookings/${moving}`} className="font-semibold text-link underline">
+            <Link to={`/bookings/${moving}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
               {t('salon.backToBooking')}
             </Link>
           ) : (
-            <Link to={`/salons/${salonId}`} className="font-semibold text-link underline">
+            <Link to={`/salons/${salonId}`} className="inline-flex min-h-12 items-center font-semibold text-link underline">
               {t('salon.changeServices')}
             </Link>
           )}

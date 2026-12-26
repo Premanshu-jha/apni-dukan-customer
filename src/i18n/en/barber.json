@@ -30,5 +30,7 @@
   "noWoman": "The salon hasn't told us of a woman who does {service}. Choose another service, or choose who you'd like.",
   "chooseWho": "Choose who you'd like to see free times.",
   "seeToday": "See {name}'s times today",
-  "onlyOther": "{name} can't do this here now. {now} can."
+  "onlyOther": "{name} can't do this here now. {now} can.",
+  "salonSaysYes": "{salon} says you agreed that {name} will serve you. Not right? Cancel free, or tell us in a chat.",
+  "saysYesText": "{salon} says I agreed that {name} will serve me. That isn't right: "
 }
