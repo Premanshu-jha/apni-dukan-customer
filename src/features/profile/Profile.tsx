@@ -8,7 +8,6 @@ import { LANGUAGES, useLanguage, useT } from '../../i18n'
 import { GlobeIcon, LanguagePicker } from '../../i18n/LanguagePicker'
 import { formatPhone } from '../../lib/phone'
 import { takePhoneChanged } from '../../lib/phoneMoved'
-import { SUPPORT_EMAIL } from '../../lib/config'
 import { LegalLinks } from '../legal/LegalPage'
 import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
@@ -111,14 +110,8 @@ export function Profile() {
           {t('help.writeToSupport')}
         </Link>
         <Link to="/help/answers" className="inline-flex min-h-11 items-center text-sm text-link underline">
-          {t('profile.howToAnswers')}
+          {t('help.common')}
         </Link>
-        <p className="text-sm text-muted">
-          {t('profile.orEmail')}{' '}
-          <span className="text-ink select-all [overflow-wrap:anywhere]">
-            {SUPPORT_EMAIL}
-          </span>
-        </p>
       </Card>
 
       <Card className="flex flex-col gap-4">

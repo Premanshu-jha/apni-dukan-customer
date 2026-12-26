@@ -28,6 +28,9 @@ function useBookingHistory() {
   }
 }
 
+/** Known to have never booked: the list's "Tap a salon" is for them only. */
+export const useNeverBooked = (): boolean => useBookingHistory().neverBooked
+
 function StepIcon({ kind }: { kind: 'services' | 'time' | 'code' }) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -191,15 +194,16 @@ export function HomeVisitTip() {
  * home right now?" with "Save as Home", which opens a new Home place already taking the phone's location (the
  * address filled from it), so the Home chip is there next time. "Not now" hides it for this account. Uses Home's own
  * list of places (no extra request). Not while How booking works is on Home (one tip at a time, so the search box and
- * the salons stay on a small phone's first screen); nor before it is known whether that shows.
+ * the salons stay on a small phone's first screen); nor before it is known whether that shows; nor while a booking is ahead.
  */
 export function SaveHomeOffer() {
   const t = useT()
   const places = usePlaces()
   const [shown, dismiss] = useOnce('saveHome')
   const howItWorks = useHowItWorksShown()
+  const ahead = useUpcomingBookings({ staleTime: HOME_STALE_MS }).data?.length ?? 0
   // Nothing saved yet (with any place saved, the chips' "＋ Add Home" asks the same: one ask at a time)
-  if (!shown || !places.isSuccess || places.data.length > 0 || !howItWorks.known || howItWorks.shown) {
+  if (!shown || !places.isSuccess || places.data.length > 0 || !howItWorks.known || howItWorks.shown || ahead > 0) {
     return null
   }
   return (

@@ -4,6 +4,9 @@ import { useT } from '../../i18n'
 
 /** Elements that banners rendered further down Home (they need the phone's location) are moved into. */
 const Slots = createContext<Record<string, HTMLElement | null>>({})
+/** Whether a note stands above the salons now: the list's own first-time hint then waits. */
+const Shown = createContext(false)
+export const useBannerShown = (): boolean => useContext(Shown)
 
 /**
  * Home's notes and tips above the salons (verify your email, rough location, how booking works, the visit tip, save
@@ -72,7 +75,7 @@ export function BannerStack({ items, aside = false, children }: {
           {open ? t('home.fewerThings') : t('home.moreThings', { count: more })}
         </button>
       )}
-      {children}
+      <Shown.Provider value={!aside && pending.length > 0}>{children}</Shown.Provider>
     </Slots.Provider>
   )
 }

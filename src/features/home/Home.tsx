@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { useUpcomingBookings } from '../../api/bookings'
 import { chosenOf, useAddressNear, usePlaces } from '../../api/places'
 import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from '../../store/location'
 import { LineIcon } from '../../components/LineIcon'
@@ -38,12 +39,21 @@ export function Home() {
   // close to it; under a banner or their booking it starts the part below
   const placeRow = searching ? 'hidden' : 'flex peer-[:empty]/booking:peer-[[hidden]]/banners:-mt-3 peer-[:not(:empty)]/booking:mt-1 peer-[:not(:empty)]/booking:border-t peer-[:not(:empty)]/booking:border-line peer-[:not(:empty)]/booking:pt-3'
 
+  const ahead = (useUpcomingBookings({ staleTime: 30_000 }).data?.length ?? 0) > 0
+  const booking = (
+    <div className={searching ? 'hidden' : 'peer/booking flex flex-col gap-3 empty:hidden'}>
+      <YourBooking />
+    </div>
+  )
+
   return (
     <Page>
       {/* Help, the bell and the language are in the top bar (AppHeader) */}
       <div className={searching ? 'sr-only' : 'flex flex-col'}>
         <h1 className="font-display text-xl leading-snug font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
       </div>
+      {/* A visit ahead comes before any note */}
+      {ahead && booking}
       <BannerStack
         aside={searching}
         items={[
@@ -55,9 +65,7 @@ export function Home() {
           { key: 'saveHome', slot: true },
         ]}
       >
-      <div className={searching ? 'hidden' : 'peer/booking flex flex-col gap-3 empty:hidden'}>
-        <YourBooking />
-      </div>
+      {!ahead && booking}
       {/* Tabs only once a second category is open */}
       {shown.length > 1 && (
       <div role="tablist" aria-label={t('home.categoriesLabel')} className="grid grid-cols-3 gap-2">

@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { atBookingLimit, useLastVisit, useOtherRecentSalons, useUpcomingBookings } from '../../api/bookings'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
-import { compareTimes, dateOfIst, dayLabel, todayIst } from '../../lib/ist'
+import { addDays, compareTimes, dateOfIst, dayLabel, todayIst } from '../../lib/ist'
 import { CopyBoth } from '../../components/look'
 import { DirectionsButton } from '../bookings/Directions'
 import { SmallTicket } from '../bookings/Ticket'
@@ -91,8 +91,8 @@ export function YourBooking() {
               {isToday && <CopyBoth address={`${next.salonName}, ${next.salonAddress}`} phone={nextSalon.data?.publicPhone} />}
             </>
           )}
-          {/* Only where a reminder is still to come (sent 1 hour before, for a booking made more than 75 minutes ahead) */}
-          {next.status === 'CONFIRMED' && Date.parse(next.startsAt) - openedAt > 75 * 60_000 && <RemindersLine />}
+          {/* From the day before the visit (earlier it only pushes the search down), where a reminder is still to come (sent 1 hour before, for a booking made more than 75 minutes ahead) */}
+          {next.status === 'CONFIRMED' && dateOfIst(next.startsAt) <= addDays(todayIst(), 1) && Date.parse(next.startsAt) - openedAt > 75 * 60_000 && <RemindersLine />}
           {ahead.length > 1 && (
             <Link to="/bookings" className="text-sm text-link underline">
               {t('home.seeAllBookings', { count: ahead.length })}
