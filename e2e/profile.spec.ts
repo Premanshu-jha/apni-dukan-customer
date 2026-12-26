@@ -435,6 +435,18 @@ test('only one woman does it: she stands alone, chosen, without "Anyone"; full t
   expect(api.calls.filter((c) => c.path.includes('/availability')).at(-1)!.path).toContain(`date=${addDays(todayIst(), 1)}`)
 })
 
+test('chosen before, and only one woman does what is ticked now: said with both names, and she is chosen', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  api.barbers = copy({ ...RAVI, does: ['v1', 'v2'] }, LAKSHMI)
+  await page.goto('/salons/s1')
+  await page.getByRole('group', { name: 'Who works here' }).getByRole('button', { name: /^Ravi/ }).click()
+  await page.getByRole('button', { name: 'Book with Ravi' }).click()
+  await page.getByRole('checkbox', { name: /Hair colour/ }).check()
+  await page.getByRole('button', { name: 'Pick a time' }).click()
+  await expect(page.getByText("Ravi can't do this here now. Lakshmi can.")).toBeVisible()
+  await expect(who(page).getByRole('button')).toHaveText([/^Lakshmi/])
+})
+
 // ---------- The booking ----------
 
 test('a booking has the salon’s number and landmark as text, and keeps them when a change’s answer has neither', async ({ page, context, api }) => {

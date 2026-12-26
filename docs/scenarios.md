@@ -1463,6 +1463,7 @@ CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/sc
 | SP17 | Pick a time | She is full that day | `freeThatDay` | Another free woman, then her next day, then anyone; "Anyone" tapped stays | PR "she is full that day…" | OK-tested |
 | SP18 | Pick a time | No woman told of for the service | — | Said; nobody chosen, no times until they say who | PR "no woman told of…" | OK-tested |
 | SP19 | Pick a time | Only one woman does it | `choose` true, one person | She stands alone, chosen; full: her next day, never "anyone" | PR "only one woman…"; onlyWoman.test | OK-tested |
+| SP19a | Pick a time | Somebody chosen before can't do it, and only one woman can | — | "Ravi can't do this here now. Lakshmi can." | PR "chosen before, and only one woman…" | OK-tested |
 | SP20 | Booking | Its number and landmark; a change's answer without them | `publicPhone`, `landmark` null after a change | Both as text, kept | PR "a booking has the salon's number…" | OK-tested |
 | SP21 | Salon page | Next free, by a link | `load` | Shown; not while it takes no bookings | PR "the next free time stands…" | OK-tested |
 | SP22 | Salon page | Long names, 360 px, 130%, six languages | — | Nothing runs off or is cut | PR "long names…" | OK-tested |
@@ -1472,7 +1473,7 @@ CLe = `e2e/city-list.spec.ts`, GU = `e2e/guide.spec.ts`. Backend tests: `docs/sc
 | PB4 | Photos | They don't load, or the links ran out | — | Their places stay; "Couldn't load this photo." and Try again reads the salon again | PH "photos that don't load…" | OK-tested |
 | PB5 | Photos | First price in view, four photos and "Women staff" | — | At 360 x 720 in six languages. At 130% the footer's button leads to the prices | PH "…the first price shows…" | OK-tested; INCONVENIENCE at 130% (one tap or a short scroll) |
 | PQ1 | Rating | "Did you pay more?" | `priceQuestion`, `paidMore` | Nothing chosen; a second tap takes it off; Yes offers the chat; not repeated after | RA '"Did you pay more?"…' | OK-tested |
-| PQ2 | Rating | Not answered; a "from" price; a walk-in | left out; null | Sent without it; not asked | RA "not answered…"; walk-in-visit.spec | OK-tested |
+| PQ2 | Rating | Not answered; a "from" price; a walk-in | left out; null | Sent without it; not asked | RA "not answered…", "a walk-in visit…" | OK-tested |
 | PQ3 | Rating | To the chat and back; no internet | — | Stars, words and answer still there | RA "to the chat and back…" | OK-tested |
 | PQ4 | Rating | The app closed before Send | — | Starts again: kept only while the app is open | by reading | INCONVENIENCE (accepted: nothing of it on the phone) |
 | SV1 | Saved | The list's card; paused; not taking bookings; left Clozest | `card`, null | Price group, prices, small photo; why it can't be booked in place of the next free time; its name to take off | SA "the saved card…", "the saved list…" | OK-tested |

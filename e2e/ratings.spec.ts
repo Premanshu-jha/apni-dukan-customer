@@ -227,6 +227,15 @@ test('not answered: the rating goes without it; a "from" price isn’t asked abo
   await expect(asks(page)).toHaveCount(0)
 })
 
+test('a walk-in visit is rated without the price question', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  const w = api.walkInVisit()
+  await page.goto(`/bookings/${w.id}`)
+  await page.getByRole('radio', { name: '4 stars' }).click()
+  await expect(page.getByRole('button', { name: 'Send rating' })).toBeVisible()
+  await expect(asks(page)).toHaveCount(0)
+})
+
 test('to the chat and back: the stars, the words and the answer are still there; not sent without internet: they stay too', async ({ page, context, api }) => {
   await signedIn(context, api)
   const b = api.completedVisit()
