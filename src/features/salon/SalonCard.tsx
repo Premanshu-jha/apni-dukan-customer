@@ -75,13 +75,17 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, 
         {noBooking && <span className="text-sm leading-snug break-words text-warn">{noBooking}</span>}
         {s.brand && <span className="line-clamp-2 text-[0.8125rem] break-words text-muted">{t('list.brand', { brand: s.brand.name, count: s.brand.branches })}</span>}
         {(prices.length > 0 || group) && (
-          <span className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
-            {/* The second price is shown whole or not at all: it falls to a second line that isn't shown */}
+          <span data-prices className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-sm">
+            {/* Never narrower than the first price needs (`min-w-fit`): the price group then goes under it, not over it. A name too
+                long for the card wraps, its price stays whole. The second price asks for no room (`w-0`): it is shown whole where
+                it fits, else it falls to a second line that isn't shown */}
             {prices[0] && (
-              <span className="flex min-w-0 grow basis-0">
-                <span className="font-semibold min-[0px]:whitespace-nowrap">{say(prices[0])}</span>
+              <span className="flex min-w-fit grow basis-0">
+                <span className="min-w-0 font-semibold break-words">
+                  {serviceName(prices[0].name)} <span data-price className="whitespace-nowrap">{rupees(prices[0].pricePaise, prices[0].priceIsFrom)}</span>
+                </span>
                 {prices[1] && (
-                  <span className="flex h-[1.5em] min-w-0 grow flex-wrap overflow-hidden">
+                  <span className="flex h-[1.5em] w-0 grow flex-wrap overflow-hidden">
                     <span aria-hidden className="h-[1.5em] w-px" />
                     <span className="font-semibold whitespace-pre">
                       <span className="font-normal text-muted"> · </span>
