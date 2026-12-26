@@ -52,7 +52,7 @@ export function SalonCard({ salon: s, readAt, index, byService = false, onOpen, 
         <Photo
           urls={[s.photoSmallUrl, s.photoUrl]}
           className="h-[132px] w-full bg-raised object-cover object-[50%_30%]"
-          instead={<NoPhoto name={s.name} />}
+          instead={<NoPhoto name={s.name} beside={onPhoto !== undefined} />}
         />
         {(s.photoSmallUrl || s.photoUrl) && <span aria-hidden className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-surface via-surface/45 to-surface/0" />}
         {!noBooking && <TimePill salon={s} readAt={readAt} />}

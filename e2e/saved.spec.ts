@@ -266,3 +266,23 @@ test('without a place the saved card says no distance, never "0.0 km"', async ({
   await expect(page.getByRole('main').getByRole('listitem')).toContainText('Kondapur')
   await expect(page.getByRole('main')).not.toContainText('km')
 })
+
+test('a saved salon without a photo: its initials stand 12 px left of the heart, at 130% text and with a long name too', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await page.setViewportSize({ width: 360, height: 720 })
+  const { salon } = api.saving.cardOf('s1')
+  api.saving.add('s1', { salon: { ...salon, name: 'Sri Venkateswara Unisex Hair and Beauty Salon, Yapral Main Road Branch', photoUrl: null, photoSmallUrl: null } })
+  await page.goto('/saved')
+  const card = page.getByRole('main').getByRole('listitem')
+  const letters = card.locator('[data-no-photo] > span')
+  await expect(letters).toHaveText('SV')
+  for (const text of ['100%', '130%']) {
+    await page.addStyleTag({ content: `html{font-size:${text}}` })
+    const at = (await letters.boundingBox())!
+    const heart = (await card.getByRole('button', { name: /^Save / }).boundingBox())!
+    expect(heart.x - (at.x + at.width), text).toBeCloseTo(12, 0)
+    expect(at.x, text).toBeGreaterThan(16)
+    // On the heart's height, clear of the line below that says when they can come
+    expect(at.y + at.height, text).toBeLessThanOrEqual(heart.y + heart.height + 3)
+  }
+})

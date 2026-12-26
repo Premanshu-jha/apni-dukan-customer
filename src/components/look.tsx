@@ -24,11 +24,14 @@ function firstLetterOf(word: string): string {
   return letters ? ([...letters.segment(word)][0]?.segment ?? '') : ([...word][0] ?? '')
 }
 
-/** The front photo's place when there is none: the brand's blue and the salon's first letters. Never a typed symbol. */
-export function NoPhoto({ name }: { name: string }) {
+/**
+ * The front photo's place when there is none: the brand's blue and the salon's first letters. Never a typed symbol.
+ * `beside`: a 3rem button stands in its top right corner (0.5rem in), so the letters end 12 px left of it (the card's edge is 1), on its height.
+ */
+export function NoPhoto({ name, beside = false }: { name: string; beside?: boolean }) {
   return (
-    <span aria-hidden data-no-photo className="flex h-24 w-full items-center justify-end bg-linear-165 from-brand-deep to-raised pr-4 font-display text-[3rem] leading-none font-bold text-ink">
-      {initials(name)}
+    <span aria-hidden data-no-photo className={`flex h-24 w-full justify-end bg-linear-165 from-brand-deep to-raised font-display text-[3rem] leading-none font-bold text-ink ${beside ? 'items-start pt-2 pr-[calc(3.5rem+11px)]' : 'items-center pr-4'}`}>
+      <span>{initials(name)}</span>
     </span>
   )
 }
