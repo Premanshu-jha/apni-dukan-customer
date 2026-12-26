@@ -19,12 +19,13 @@ export function Contact() {
   return (
     <LegalPage path="/contact" title={t('legal.contactTitle')}>
       {signedIn ? (
-        <p>
-          {t('legal.contactSignedIn')}{' '}
+        // The link on its own line: 48 px high inside the sentence, it would push the lines apart
+        <div className="flex flex-col items-start">
+          <p>{t('legal.contactSignedIn')}</p>
           <Link to={chatLink()} className={TEXT_LINK}>
             {t('page.tellUsChat')}
           </Link>
-        </p>
+        </div>
       ) : (
         <p>{t('legal.contactNoSignIn')}</p>
       )}

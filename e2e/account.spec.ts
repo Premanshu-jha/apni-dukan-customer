@@ -37,9 +37,9 @@ test('signing out ends the session and the next person starts at Home', async ({
   // The sign-in screen may still be settling after the sign-out redirect: type until it sticks
   await expect(async () => {
     await page.getByLabel('Mobile number').fill('9848012345')
-    await expect(page.getByRole('button', { name: 'Send code' })).toBeEnabled({ timeout: 500 })
+    await page.getByRole('button', { name: 'Send code' }).click()
+    await expect(page.getByLabel('Code')).toBeVisible({ timeout: 2000 })
   }).toPass()
-  await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('123456')
   await expect(page).toHaveURL(/\/$/)
 })

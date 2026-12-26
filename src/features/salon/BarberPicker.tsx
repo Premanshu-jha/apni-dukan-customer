@@ -122,7 +122,7 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
   )
 }
 
-/** Anyone: the salon's own faces behind the sign for people. */
+/** Anyone: the salon's own faces, clear, with the sign for people small in the corner; no faces to show: the sign alone, large. */
 function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: boolean }) {
   const faces = barbers.filter((b) => b.photoUrl).slice(0, 4)
   return (
@@ -134,12 +134,17 @@ function AnyonePicture({ barbers, tight = false }: { barbers: Barber[]; tight?: 
           ))}
         </span>
       )}
-      {faces.length >= 2 && <span className="absolute inset-0 bg-bg/40" />}
-      <span className="absolute inset-0 flex items-center justify-center">
-        <span className={`flex items-center justify-center rounded-full bg-bg/85 text-white ${tight ? 'h-7 w-7' : 'h-12 w-12'}`}>
-          <LineIcon name="people" size={tight ? 17 : 26} />
+      {faces.length >= 2 ? (
+        <span data-people className={`absolute flex items-center justify-center rounded-full ${tight ? 'bottom-1 left-1 h-5 w-5' : 'bottom-2 left-2 h-7 w-7'} border border-brand bg-brand-deep text-brand-deep-ink`}>
+          <LineIcon name="people" size={tight ? 13 : 17} />
         </span>
-      </span>
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className={`flex items-center justify-center rounded-full bg-bg/85 text-white ${tight ? 'h-7 w-7' : 'h-12 w-12'}`}>
+            <LineIcon name="people" size={tight ? 17 : 26} />
+          </span>
+        </span>
+      )}
     </span>
   )
 }

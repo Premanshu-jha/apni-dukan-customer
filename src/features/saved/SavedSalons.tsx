@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { messageOf } from '../../api/errors'
 import { startingPoint } from '../salon/place'
 import { useSaveSalon, useSavedSalons, type SavedSalon } from '../../api/saved'
+import { EmptyScreen } from '../../components/EmptyScreen'
 import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
@@ -79,16 +79,7 @@ export function SavedSalons() {
       ) : saved.isError && !saved.data ? (
         <ErrorState message={messageOf(saved.error)} onRetry={() => saved.refetch()} />
       ) : shown.length === 0 && total === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <span aria-hidden className="flex h-24 w-24 items-center justify-center rounded-full bg-raised text-link">
-            <Heart size={46} />
-          </span>
-          <h2 className="font-display text-xl font-semibold text-balance">{t('saved.emptyTitle')}</h2>
-          <p className="text-balance text-muted">{t('saved.emptyBody')}</p>
-          <Link to="/" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
-            {t('saved.seeNearby')}
-          </Link>
-        </div>
+        <EmptyScreen picture={<Heart size={46} />} title={t('saved.emptyTitle')} body={t('saved.emptyBody')} to="/" action={t('saved.seeNearby')} />
       ) : (
         <>
           {shown.length > 0 && (

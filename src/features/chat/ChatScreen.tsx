@@ -183,15 +183,15 @@ export function ChatScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 bg-surface px-1 py-1 shadow-bar">
+      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 bg-surface px-2 py-1 shadow-bar">
         <button
           type="button"
           aria-label={t('common.back')}
           // Opened by a notification there is nothing behind it: to Help then
           onClick={() => (location.key === 'default' ? navigate('/help', { replace: true }) : navigate(-1))}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl hover:bg-raised"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-raised"
         >
-          ←
+          <LineIcon name="back" size={24} />
         </button>
         <SupportFace />
         <div className="min-w-0 flex-1">

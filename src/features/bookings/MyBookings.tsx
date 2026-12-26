@@ -4,7 +4,9 @@ import { PAST_MAX_PAGES, PAST_PAGE, useMorePastAfterCap, usePastBookings, useUpc
 import { isApiError, messageOf } from '../../api/errors'
 import { uniqueById } from '../../api/pages'
 import type { Booking } from '../../api/types'
-import { Banner, Button, Chip, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
+import { Banner, Button, Chip, ErrorState, Loading, Page } from '../../components/ui'
+import { EmptyScreen } from '../../components/EmptyScreen'
+import { LineIcon } from '../../components/LineIcon'
 import { useT } from '../../i18n'
 import { dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
@@ -57,15 +59,7 @@ function Upcoming() {
     return (
       <>
       {stale}
-      <EmptyState
-        title={t('bookings.noUpcoming')}
-        body={t('bookings.noUpcomingBody')}
-        action={
-          <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
-            {t('bookings.findSalon')}
-          </Link>
-        }
-      />
+      <EmptyScreen picture={<LineIcon name="bookings" size={46} />} title={t('bookings.noUpcoming')} body={t('bookings.noUpcomingBody')} to="/" action={t('bookings.findSalon')} />
       </>
     )
   }
@@ -123,14 +117,7 @@ function Past() {
     return (
       <>
         {!online && <Offline readAt={list.dataUpdatedAt} />}
-        <EmptyState
-          title={t('bookings.noPast')}
-          action={
-            <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
-              {t('bookings.findSalon')}
-            </Link>
-          }
-        />
+        <EmptyScreen picture={<LineIcon name="bookings" size={46} />} title={t('bookings.noPast')} to="/" action={t('bookings.findSalon')} />
       </>
     )
   }

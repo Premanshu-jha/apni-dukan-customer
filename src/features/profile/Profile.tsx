@@ -4,8 +4,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { fieldError, messageOf } from '../../api/errors'
 import { Banner, Button, Card, Field, Page, Sheet } from '../../components/ui'
-import { LANGUAGES, useLanguage, useT } from '../../i18n'
-import { GlobeIcon, LanguagePicker } from '../../i18n/LanguagePicker'
+import { LinkRow, LinkRows } from '../../components/LinkRow'
+import { useT } from '../../i18n'
+import { LanguagePicker } from '../../i18n/LanguagePicker'
 import { formatPhone } from '../../lib/phone'
 import { takePhoneChanged } from '../../lib/phoneMoved'
 import { LegalLinks } from '../legal/LegalPage'
@@ -24,7 +25,6 @@ const ROW_ACT = '-my-2 inline-flex min-h-12 min-w-12 items-center justify-end te
 
 export function Profile() {
   const t = useT()
-  const lang = useLanguage()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const [phoneChanged] = useState(takePhoneChanged)
@@ -84,21 +84,6 @@ export function Profile() {
 
   return (
     <Page title={t('profile.title')}>
-      {/* The way to the language, first thing on Profile: found without reading (its name in its own script) */}
-      <div className="-mb-2 flex justify-end">
-        <button
-          type="button"
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full border border-line px-3 text-sm text-link"
-          onClick={() => {
-            const card = document.getElementById('language')
-            card?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            card?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true })
-          }}
-        >
-          <GlobeIcon />
-          {t('language.button', { name: LANGUAGES.find((l) => l.code === lang)?.name ?? lang })}
-        </button>
-      </div>
       <VerifyEmailBanner />
       {phoneChanged && (
         <Banner tone="good">
@@ -109,13 +94,11 @@ export function Profile() {
       <Card className="flex flex-col gap-1">
         <p className="font-medium">{t('profile.needHelp')}</p>
         <p className="text-sm text-muted">{t('chat.cardBody')}</p>
-        <Link to="/help/chat" className="inline-flex min-h-12 items-center text-sm text-link underline">
+        <LinkRows>
           {/* The name Contact gives it ("You → Write to support") */}
-          {t('help.writeToSupport')}
-        </Link>
-        <Link to="/help/answers" className="inline-flex min-h-12 items-center text-sm text-link underline">
-          {t('help.common')}
-        </Link>
+          <LinkRow to="/help/chat" icon="chat">{t('help.writeToSupport')}</LinkRow>
+          <LinkRow to="/help/answers" icon="help">{t('help.common')}</LinkRow>
+        </LinkRows>
       </Card>
 
       <Card className="flex flex-col gap-4">
@@ -187,9 +170,9 @@ export function Profile() {
       <Card className="flex flex-col gap-1">
         <p className="font-medium">{t('profile.savedAddresses')}</p>
         <p className="text-sm text-muted">{t('profile.savedAddressesBody')}</p>
-        <Link to="/places" className="inline-flex min-h-12 items-center text-sm text-link underline">
-          {t('profile.manageAddresses')}
-        </Link>
+        <LinkRows>
+          <LinkRow to="/places" icon="pin">{t('profile.manageAddresses')}</LinkRow>
+        </LinkRows>
       </Card>
 
       <div className="flex flex-col gap-2">
