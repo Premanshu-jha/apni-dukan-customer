@@ -10,7 +10,6 @@ import { useDraft } from '../../store/bookingDraft'
 import { DateChips, SlotGrid } from './SlotGrid'
 import { useDayLoads } from './useDayLoads'
 import { BarberPicker, canChoose, type Chosen } from './BarberPicker'
-import { BusyLegend } from './busy'
 import { useBarberChoice } from './useBarberChoice'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
@@ -154,15 +153,16 @@ export function BookTime() {
               pickDate(d)
             }}
           />
-        ) : (
-          <Button className="w-full" disabled={!draft.startAt || timesPending} onClick={() => navigate(`/salons/${id}/confirm`)}>
-            {!draft.startAt
-              ? t('salon.pickTime')
-              : typeof startPaise === 'number'
-                ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
-                : t('salon.continueWith', { time: timeIst(draft.startAt) })}
+        ) : draft.startAt && !timesPending ? (
+          <Button className="w-full" onClick={() => navigate(`/salons/${id}/confirm`)}>
+            {typeof startPaise === 'number'
+              ? t('salon.continueWithPrice', { time: timeIst(draft.startAt), price: rupees(startPaise, isFrom) })
+              : t('salon.continueWith', { time: timeIst(draft.startAt) })}
           </Button>
-        )
+        ) : (slots.data?.starts.length ?? 0) > 0 ? (
+          // Never a grey button: a sentence while times wait to be chosen, nothing where there are none
+          <p className="py-0.5 text-center text-sm font-semibold text-ink">{t('book.chooseTime')}</p>
+        ) : undefined
       }
     >
       {link ? (
@@ -249,7 +249,6 @@ export function BookTime() {
       {/* Paused: no day takes a booking, so none is offered to tap */}
       {blocked?.kind !== 'paused' && (
         <DateChips
-          legend={!withBarbers && !blocked && !link}
           value={date}
           onChange={(d) => {
             setTaken(false)
@@ -263,7 +262,6 @@ export function BookTime() {
       {blocked ? (
         <>
           <BlockedDay blocked={blocked} date={date} services={picked.join(', ')} first={first} />
-          {blocked.kind !== 'paused' && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
         </>
       ) : (
         <SlotGrid
@@ -292,7 +290,6 @@ export function BookTime() {
           }}
         />
       )}
-      {(withBarbers || link !== null) && !blocked && dayLoads?.some((d) => d.level !== null) && <BusyLegend />}
     </Page>
   )
 }

@@ -2,15 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { messageOf } from '../../api/errors'
 import { useSaveSalon, useSavedSalons, type SavedSalon } from '../../api/saved'
+import { SmallPhoto } from '../../components/look'
+import { Rating } from '../../components/Rating'
 import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
 import { dateTimeIst } from '../../lib/ist'
 import { uniqueById } from '../../api/pages'
-import { openText, ratingText } from '../../lib/salonCard'
+import { kmText, pillOf } from '../../lib/salonCard'
+import { kindWords } from '../../lib/salonFilters'
 import { useLocation as useLocationStore } from '../../store/location'
-import { BusyLabel } from '../salon/busy'
-import { LevelAndKind, SalonPhoto } from '../salon/SalonList'
 import { Heart } from './Heart'
 import { useSaveFailure } from './saving'
 import { Toast } from './Toast'
@@ -123,28 +124,28 @@ function SavedCard({ row, readAt, onTakeOff }: { row: SavedSalon; readAt: number
       </li>
     )
   }
-  const open = row.state === 'BOOKABLE' ? openText(s, new Date(readAt + 5.5 * 3600_000).toISOString().slice(11, 16)) : null
+  const when = row.state === 'BOOKABLE' ? pillOf(s, readAt) : null
+  const kind = kindWords(s.category, true)
   return (
-    <li className="flex gap-1 rounded-2xl border border-line bg-surface p-3">
+    <li className="flex gap-1 rounded-2xl border border-edge/60 bg-surface p-3">
       <Link to={`/salons/${row.id}`} className="flex min-w-0 flex-1 gap-3">
-        <SalonPhoto url={s.photoUrl} name={row.name} />
+        <SmallPhoto url={s.photoUrl} name={row.name} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="font-semibold break-words">{row.name}</span>
           <span className="truncate text-sm text-muted">{s.addressLine ? `${s.addressLine}, ` : ''}{s.area}</span>
           {row.state === 'PAUSED' && row.pausedUntil && <span className="text-sm text-warn">{t('salon.pausedUntil', { time: dateTimeIst(row.pausedUntil) })}</span>}
           {row.state === 'NOT_TAKING_BOOKINGS' && <span className="text-sm text-warn">{t('salon.notTakingOnline')}</span>}
-          {row.state === 'BOOKABLE' && s.load && <BusyLabel load={s.load} now={new Date(readAt)} />}
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            {s.rating && <span className={`text-sm ${s.rating.average !== null ? 'font-semibold text-accent' : 'text-muted'}`}>{ratingText(s.rating)}</span>}
-            <LevelAndKind level={s.level} category={s.category} inline />
-          </span>
-          {(row.distanceKm !== null || open) && (
+          {when && (
             <span className="text-sm">
-              {row.distanceKm !== null && <span className="text-link">{t('salon.kmAway', { km: row.distanceKm.toFixed(1) })}</span>}
-              {row.distanceKm !== null && open && ' · '}
-              {open && <span className={s.openNow ? 'text-good' : 'text-muted'}>{open}</span>}
+              {when.first && <span className={`font-semibold ${when.dot === 'warn' ? 'text-warn' : ''}`}>{when.first} · </span>}
+              {when.rest}
             </span>
           )}
+          <span className="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+            {s.rating && <Rating rating={s.rating} />}
+            {kind && <span>{t(kind)}</span>}
+            {row.distanceKm !== null && <span className="font-semibold text-ink">{t('list.km', { km: kmText(row.distanceKm) })}</span>}
+          </span>
         </span>
       </Link>
       <button type="button" data-heart={row.id} aria-pressed="true" aria-label={t('saved.saveNamed', { name: row.name })} onClick={onTakeOff} className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center self-start text-link">

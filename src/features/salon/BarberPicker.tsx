@@ -98,7 +98,7 @@ function ChoiceCard({ on, name, picture, wall = false, tight = false, onClick, c
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[112px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-line'}`}
+      className={`relative flex overflow-hidden rounded-2xl bg-surface text-left ${tight ? 'items-center' : 'flex-col'} ${wall ? 'w-full' : `${tight ? (name.length > 14 ? 'w-[212px]' : 'w-[180px]') : name.length > 14 ? 'w-[138px]' : 'w-[118px]'} shrink-0`} ${on ? 'ring-[3px] ring-brand' : 'ring-1 ring-edge'}`}
     >
       <span className={`relative block ${wall ? 'h-[124px] w-full' : tight ? 'my-1.5 ml-1.5 h-14 w-14 shrink-0 overflow-hidden rounded-xl' : 'h-[88px] w-full'}`}>
         {picture}
@@ -184,7 +184,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
         <span className="my-1 h-4 w-40 rounded bg-raised" />
         <span className="flex gap-2.5 overflow-hidden py-1">
           {[0, 1, 2].map((i) => (
-            <span key={i} className="h-[136px] w-[112px] shrink-0 animate-pulse rounded-2xl bg-surface motion-reduce:animate-none" />
+            <span key={i} className="h-[136px] w-[118px] shrink-0 animate-pulse rounded-2xl bg-surface motion-reduce:animate-none" />
           ))}
         </span>
       </div>
@@ -251,7 +251,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose }: {
           </button>
         )}
       </div>
-      <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1">
+      <div ref={row} role="group" aria-labelledby={title} className="relative -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
         {anyone(false)}
         {barbers.map((b) => card(b, false))}
       </div>

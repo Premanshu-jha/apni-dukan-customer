@@ -13,21 +13,23 @@ configure({ asyncUtilTimeout: 4000 })
 const mocked = vi.mocked(api)
 
 const salon = (id: string, name: string) => ({
-  id, name, addressLine: 'Shop 1', area: 'Kondapur', city: 'Hyderabad', distanceKm: 0.4, distanceMetres: 400, photoUrl: null,
-  rating: { count: 0, average: null, tags: [] }, topServices: [], serviceCount: 0, today: null, openNow: null, closedToday: false,
-  registered: false,
+  id, name, addressLine: 'Shop 1', area: 'Kondapur', city: 'Hyderabad', distanceKm: 0.4, distanceMetres: 400, photoUrl: null, photoSmallUrl: null,
+  rating: { count: 0, average: null, tags: [] }, prices: [], serviceCount: 0, today: null, openNow: null, closedToday: false,
+  offer: null, offerFreeToday: null, load: null, category: null, priceGroup: null, brand: null, knownFor: [],
 })
 
 /** Answers the list: every salon without q; with q, those whose name has it ("facial" finds "Facial Point"). */
 function answer(all = [salon('a', 'Raju Hair'), salon('b', 'Facial Point')]) {
   mocked.mockImplementation((_method: string, path: string) => {
-    if (path.startsWith('/salons/city')) return Promise.resolve({ name: null }) as never
     const q = new URL(path, 'http://x').searchParams.get('q')
-    return Promise.resolve(q ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all) as never
+    const salons = q ? all.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())) : all
+    return Promise.resolve({ salons, next: null, city: 'Hyderabad', scope: 'CITY', cityTotal: all.length, tabs: [], shownGroup: null, foundIn: null, matchedBy: q && salons.length ? 'NAME' : null, filtersIgnored: false, allCount: null }) as never
   })
 }
 
-const searched = () => mocked.mock.calls.filter((c) => c[1].startsWith('/api/v1/salons?')).map((c) => new URL(c[1], 'http://x').searchParams.get('q'))
+const asked = () => mocked.mock.calls.filter((c) => c[1].startsWith('/api/v1/salons/list?')).map((c) => new URL(c[1], 'http://x').searchParams)
+const searched = () => asked().map((p) => p.get('q'))
+const card = (name: RegExp) => screen.findByRole('link', { name })
 
 function show() {
   return render(
@@ -42,17 +44,18 @@ function show() {
 describe('the salon list search', () => {
   beforeEach(() => {
     mocked.mockReset()
-    useSalonSearch.getState().clear()
+    useSalonSearch.getState().reset()
+    // jsdom has none: nothing here is longer than a page
+    vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   })
 
   it('waits for a pause in typing, then asks once with the whole word and shows the matches', async () => {
     answer()
     show()
-    expect(await screen.findByText('2 salons within 2 km, nearest first')).toBeInTheDocument()
+    expect(await screen.findByText('All 2 salons on Clozest in Hyderabad so far')).toBeInTheDocument()
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search salons' }), 'facial')
-    expect(await screen.findByText('1 salon matching ‘facial’ within 2 km')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Facial Point/ })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: /Raju Hair/ })).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole('link', { name: /Raju Hair/ })).not.toBeInTheDocument())
+    expect(await card(/Facial Point/)).toBeInTheDocument()
     expect(searched()).toEqual([null, 'facial'])   // not one request per letter
   })
 
@@ -63,48 +66,56 @@ describe('the salon list search', () => {
     await userEvent.type(box, 'f')
     expect(screen.getByText('Type at least 2 letters to search')).toBeInTheDocument()
     await userEvent.type(box, 'acial')
-    await screen.findByText('1 salon matching ‘facial’ within 2 km')
+    await waitFor(() => expect(searched()).toContain('facial'))
     await userEvent.click(screen.getByRole('button', { name: 'Clear search' }))
     expect(box).toHaveValue('')
     expect(box).toHaveFocus()
-    expect(await screen.findByText('2 salons within 2 km, nearest first')).toBeInTheDocument()
+    expect(await card(/Raju Hair/)).toBeInTheDocument()
     expect(searched().filter((q) => q === 'f')).toEqual([])
   })
 
-  it('a chip searches at once for its word; tapping it again goes back to all', async () => {
+  it('a chip says it is a service and searches at once for its word; tapping it again goes back to all', async () => {
     answer([salon('a', 'Raju Hair'), salon('b', 'Beard Bros')])
     show()
-    await screen.findByText('2 salons within 2 km, nearest first')
+    await card(/Raju Hair/)
     const chip = screen.getByRole('button', { name: 'Beard' })
     await userEvent.click(chip)
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('searchbox')).toHaveValue('Beard')
-    expect(await screen.findByText('1 salon matching ‘Beard’ within 2 km')).toBeInTheDocument()
+    await waitFor(() => expect(asked().at(-1)?.get('qKind')).toBe('SERVICE'))
     expect(searched()).toContain('beard')
     await userEvent.click(chip)
-    expect(await screen.findByText('2 salons within 2 km, nearest first')).toBeInTheDocument()
+    expect(await card(/Raju Hair/)).toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toHaveValue('')
   })
 
-  it('nothing found: says so with the words, a button back to all salons and the help link', async () => {
+  it('other words are left to the backend: a name or a service', async () => {
     answer()
     show()
-    await screen.findByText('2 salons within 2 km, nearest first')
-    await userEvent.type(screen.getByRole('searchbox'), 'pedicure{Enter}')
-    expect(await screen.findByText('No salon within 2 km offers ‘pedicure’ yet')).toBeInTheDocument()
-    const help = screen.getByRole('link', { name: 'Let us know' })
-    expect(decodeURIComponent(help.getAttribute('href')!.replace(/\+/g, ' '))).toContain('I searched for: pedicure')
-    await userEvent.click(screen.getByRole('button', { name: 'Show all salons near you' }))
-    expect(await screen.findByText('2 salons within 2 km, nearest first')).toBeInTheDocument()
+    await userEvent.type(await screen.findByRole('searchbox'), 'raju{Enter}')
+    await waitFor(() => expect(asked().at(-1)?.get('q')).toBe('raju'))
+    expect(asked().at(-1)?.has('qKind')).toBe(false)
+  })
+
+  it('nothing found: says so for a service or a name, with the way on', async () => {
+    answer()
+    show()
+    await userEvent.type(await screen.findByRole('searchbox'), 'pedicure{Enter}')
+    expect(await screen.findByText('No salon in Hyderabad offers ‘pedicure’ yet.')).toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('searchbox'))
+    await userEvent.type(screen.getByRole('searchbox'), 'zzyzx{Enter}')
+    expect(await screen.findByText('No salon named ‘zzyzx’ in Hyderabad')).toBeInTheDocument()
+    const help = screen.getByRole('link', { name: 'Ask us to add this salon' })
+    expect(decodeURIComponent(help.getAttribute('href')!.replace(/\+/g, ' '))).toContain('I searched for: zzyzx')
   })
 
   it('words typed before are searched at once when the list opens again (back from a salon)', async () => {
     answer()
     useSalonSearch.getState().setText('facial')
     show()
-    expect(await screen.findByText('1 salon matching ‘facial’ within 2 km')).toBeInTheDocument()
+    expect(await card(/Facial Point/)).toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toHaveValue('facial')
-    await waitFor(() => expect(searched()).toEqual(['facial']))   // never the whole list first
+    expect(searched()).toEqual(['facial'])   // never the whole list first
   })
 
   it('a chip tapped in Hindi, then the app in English: still searches its English word, shows its English label pressed', async () => {
@@ -112,14 +123,12 @@ describe('the salon list search', () => {
     await setLanguage('hi')
     try {
       show()
-      const chip = await screen.findByRole('button', { name: 'दाढ़ी' })
-      await userEvent.click(chip)
+      await userEvent.click(await screen.findByRole('button', { name: 'दाढ़ी' }))
       expect(screen.getByRole('searchbox')).toHaveValue('दाढ़ी')
       await waitFor(() => expect(searched()).toContain('beard'))
       await act(() => setLanguage('en'))
       expect(screen.getByRole('button', { name: 'Beard' })).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('searchbox')).toHaveValue('Beard')
-      expect(await screen.findByText('1 salon matching ‘Beard’ within 2 km')).toBeInTheDocument()
       expect(searched().filter((q) => q !== null && q !== 'beard')).toEqual([])   // never q=दाढ़ी
     } finally {
       await setLanguage('en')
@@ -127,29 +136,9 @@ describe('the salon list search', () => {
   })
 
   it('a Hindi word that is no chip label is sent as the English word salons use', async () => {
-    answer([salon('a', 'Raju Hair'), salon('b', 'Facial Point')])
+    answer()
     show()
-    await screen.findByText('2 salons within 2 km, nearest first')
-    await userEvent.type(screen.getByRole('searchbox'), 'फेशियल{Enter}')
-    expect(await screen.findByText('1 salon matching ‘फेशियल’ within 2 km')).toBeInTheDocument()
-    expect(searched()).toEqual([null, 'facial'])
-  })
-
-  it('"You\'re offline" under Show more goes once another search is made', async () => {
-    const many = Array.from({ length: 30 }, (_, i) => salon(`f${i}`, `Facial ${i}`))
-    answer([...many, salon('r', 'Raju Hair')])
-    show()
-    await screen.findByText('Salons within 2 km, nearest first')
-    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-    try {
-      await userEvent.click(screen.getByRole('button', { name: 'Show more salons' }))
-      expect(await screen.findByRole('alert')).toBeInTheDocument()
-      online.mockReturnValue(true)
-      await userEvent.type(screen.getByRole('searchbox'), 'raju{Enter}')
-      expect(await screen.findByText('1 salon matching ‘raju’ within 2 km')).toBeInTheDocument()
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    } finally {
-      online.mockRestore()
-    }
+    await userEvent.type(await screen.findByRole('searchbox'), 'फेशियल{Enter}')
+    await waitFor(() => expect(searched()).toEqual([null, 'facial']))
   })
 })

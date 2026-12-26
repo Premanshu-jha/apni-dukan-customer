@@ -18,8 +18,15 @@ import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { BOOKING_RULES } from '../guide/rules'
-import { CallUs } from '../help/CallUs'
 import { chatLink } from '../help/helpLink'
+import { LineIcon } from '../../components/LineIcon'
+import { phoneText, TEXT_LINK } from '../../components/look'
+import { kmBetween, kmText } from '../../lib/salonCard'
+import { useLocation as useLocationStore } from '../../store/location'
+import { forgetCard } from './place'
+
+/** From this far the distance stands out before they book. */
+const FAR_KM = 5
 
 /** A booking can't be moved within this many minutes of its start (the backend's LATE_CANCEL). */
 const LATE_CANCEL_MIN = 60
@@ -94,6 +101,9 @@ export function ConfirmBooking() {
     if (slotsOn) void refetchSlots()
   }, [slotsOn, refetchSlots])
 
+  const chosenPlace = useLocationStore((s) => s.chosen)
+  const here = useLocationStore((s) => s.place)
+
   if (leaving) return null
 
   if (!draft || draft.salonId !== id || !draft.startAt || draft.serviceIds.length === 0) {
@@ -101,7 +111,7 @@ export function ConfirmBooking() {
   }
   if (salon.isPending || services.isPending) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('salon.confirmTitle')}>
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')}>
         <Loading />
       </Page>
     )
@@ -109,7 +119,7 @@ export function ConfirmBooking() {
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('salon.confirmTitle')}>
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')}>
         <ErrorState
           message={salonReadMessage(salon.error ?? services.error)}
           onRetry={() => {
@@ -121,6 +131,8 @@ export function ConfirmBooking() {
     )
   }
 
+  const from = chosenPlace ?? here
+  const km = from && salon.data ? kmBetween(from, { lat: salon.data.latitude, lng: salon.data.longitude }) : null
   const barber = draft.barber ? barbers.data?.barbers.find((b) => b.id === draft.barber!.id) : undefined
   const chosen = (services.data ?? []).filter((s) => draft.serviceIds.includes(s.id))
   // A service the salon removed since it was picked: what is sent must be exactly what is shown
@@ -178,6 +190,7 @@ export function ConfirmBooking() {
       {
         onSuccess: (booking) => {
           setLeaving(true)
+          forgetCard()
           navigate(`/bookings/${booking.id}?new=1`, { replace: true })
           clear()
         },
@@ -246,7 +259,7 @@ export function ConfirmBooking() {
   return (
     <Page
       back={`/salons/${id}/book`}
-      title={t('salon.confirmTitle')}
+      title={t('book.confirmTitle')}
       help={salon.data ? { about: t('guide.aboutConfirm', { salon: salon.data.name }) } : undefined}
       footer={
         <>
@@ -254,7 +267,8 @@ export function ConfirmBooking() {
           {error && (
             <div role="alert" className="mb-2">
         <Banner tone="bad" live={false}>
-          {error.message}
+          {/* The way on is the link beside it: said once */}
+          {error.code === 'NETWORK' ? t('book.failed') : error.message}
           {/* Paused for missed bookings: one marked missed by mistake is put right by our support team */}
           {error.code === 'BOOKING_BLOCKED' && (
             <>
@@ -298,7 +312,7 @@ export function ConfirmBooking() {
           {RETRY.has(error.code) && (
             <>
               {' '}
-              <button type="button" className="underline" onClick={submit}>
+              <button type="button" className="-my-3 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" onClick={submit}>
                 {t('common.retry')}
               </button>
             </>
@@ -326,8 +340,15 @@ export function ConfirmBooking() {
             </>
           )}
         </Banner>
-              {/* Nothing a form can sort out now (offline, a short problem, today's limit): a person to call */}
-              {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && <CallUs className="mt-2" />}
+              {/* Still failing, or today's limit: a person to tell */}
+              {(RETRY.has(error.code) || error.code === 'TOO_MANY_CHANGES') && (
+                <div className="flex justify-center">
+                  <Link to={chatLink({ text: `${salon.data ? t('guide.aboutConfirm', { salon: salon.data.name }) : ''}\n`, from: 'confirm' })} className={`${TEXT_LINK} gap-2 text-sm`}>
+                    <LineIcon name="chat" size={18} />
+                    {t('page.tellUsChat')}
+                  </Link>
+                </div>
+              )}
             </div>
           )}
           {/* While the prices are read again after PRICE_CHANGED: busy (aria-disabled, still focusable, so the focus
@@ -349,13 +370,30 @@ export function ConfirmBooking() {
         </Banner>
       )}
       <Card className="flex flex-col gap-3">
-        <div>
-          <p className="text-lg font-semibold">{salon.data?.name}</p>
-          <p className="text-sm text-muted">
-            {salon.data?.area}, {salon.data?.city}
+        {salon.data && (
+          <div className="flex flex-col gap-1">
+            <p className="text-lg leading-snug font-semibold break-words">{salon.data.name}</p>
+            <p className="text-sm break-words text-muted">{[salon.data.addressLine, salon.data.area, `${salon.data.city} ${salon.data.pincode}`].filter(Boolean).join(', ')}</p>
+            {(salon.data.phone || (km !== null && km < FAR_KM)) && (
+              <p className="text-sm text-muted">
+                {salon.data.phone && <span className="whitespace-nowrap select-all">{phoneText(salon.data.phone)}</span>}
+                {km !== null && km < FAR_KM && (
+                  <span className="whitespace-nowrap">
+                    {salon.data.phone && ' · '}
+                    {t('salon.kmAway', { km: kmText(km) })}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
+        )}
+        {km !== null && km >= FAR_KM && (
+          <p className="flex items-center gap-2.5 rounded-xl border border-warn/45 px-3 py-2.5 font-semibold text-warn">
+            <LineIcon name="warn" />
+            {t('way.farAway', { km: Math.round(km) })}
           </p>
-        </div>
-        <p className="text-xl font-bold text-link">{dateTimeIst(draft.startAt)}</p>
+        )}
+        <p className="font-display text-xl font-bold">{dateTimeIst(draft.startAt)}</p>
         {draft.barber && (
           <div className="flex items-center gap-4 border-t border-line pt-3">
             <BarberPhoto name={draft.barber.name} url={barber?.photoUrl} className="h-[72px] w-[72px] shrink-0 rounded-2xl" />
