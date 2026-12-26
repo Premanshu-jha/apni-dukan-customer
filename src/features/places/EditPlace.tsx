@@ -15,6 +15,7 @@ import {
   type Precision,
   type SavedPlace,
 } from '../../api/places'
+import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Card, Chip, EmptyState, ErrorState, Field, Loading, Page } from '../../components/ui'
 import {
   ADDRESS_FIELDS,
@@ -554,8 +555,10 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
         {pin && (
           <>
             {/* Said before the map, every time: the pin is the thing to get right */}
-            <p className="flex items-start gap-2 rounded-xl bg-raised px-3 py-2 text-sm font-semibold">
-              <span aria-hidden>📍</span>
+            <p className="flex items-start gap-2.5 rounded-xl bg-raised px-3 py-2.5 text-[0.9375rem] leading-snug font-semibold">
+              <span className="shrink-0 text-link">
+                <LineIcon name="pin" />
+              </span>
               {t('places.dragPinExact')}
             </p>
             <MapBoundary onRetry={() => setPinMap(loadMap)}>

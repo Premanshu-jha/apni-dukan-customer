@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { SALONS_RADIUS_KM } from '../../api/salons'
+import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Loading } from '../../components/ui'
 import { platform } from '../../lib/device'
 import { isApp } from '../../lib/platform'
@@ -44,14 +44,13 @@ export function LocationGate({ children }: { children: (place: Place) => ReactNo
 
   return (
     <div className="flex flex-col items-center gap-5 py-10 text-center">
-      <span aria-hidden className="flex h-20 w-20 items-center justify-center rounded-full bg-brand/15 text-4xl">
-        ⌖
+      <span aria-hidden className="flex h-20 w-20 items-center justify-center rounded-full bg-brand/15 text-link">
+        <LineIcon name="target" size={40} />
       </span>
       <div className="flex flex-col gap-2">
         <p className="text-xl font-semibold">{t('places.findSalonsNearYou')}</p>
         <p className="max-w-xs text-muted">
-          {/* The same radius as the list and the backend (BookingService.RADIUS_METRES) */}
-          {t('places.locationWhy', { km: SALONS_RADIUS_KM })}{' '}
+          {t('places.locationWhy')}{' '}
           <Link to="/privacy" className="text-link underline">
             {t('places.locationWhyLink')}
           </Link>

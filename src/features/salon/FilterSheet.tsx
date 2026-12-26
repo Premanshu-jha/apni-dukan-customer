@@ -1,44 +1,44 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSalonCount } from '../../api/salons'
+import { useCityCount, type CityAsk } from '../../api/cityList'
+import { LineIcon } from '../../components/LineIcon'
+import { TEXT_LINK } from '../../components/look'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
-import { KINDS, LEVELS, NO_FILTERS, filtersOn, toggle, type Filters } from '../../lib/salonFilters'
+import { KINDS, NO_FILTERS, filtersOn, toggle, type Filters } from '../../lib/salonFilters'
 
 /** How long the choices wait for a pause before the number on the button is asked again. */
 const COUNT_PAUSE_MS = 350
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: string }) {
+function Chip({ on, onClick, children, describedBy }: { on: boolean; onClick: () => void; children: string; describedBy?: string }) {
   return (
     <button
       type="button"
       aria-pressed={on}
+      aria-describedby={describedBy}
       onClick={onClick}
       className={`min-h-12 rounded-xl border px-4 text-base transition ${on ? 'border-brand bg-brand-deep font-semibold text-brand-deep-ink' : 'border-line bg-surface text-ink hover:bg-raised'}`}
     >
-      {children}
+      <span className={`pillword ${on ? 'font-semibold' : ''}`}>{children}</span>
     </button>
   )
 }
 
 /**
- * Filter: the kind of salon and its level, more than one of each. The button says how many salons that gives before
- * anyone taps it, so nobody lands on an empty list by surprise; Clear all starts again. Nothing is applied until the
- * button is tapped.
+ * Filter: the kind of salon, more than one if they like, and "Women staff". The button says how many salons that gives in the
+ * open tab before anyone taps it, so nobody lands on an empty list by surprise; Clear all starts again. Nothing is applied
+ * until the button is tapped.
  */
 export function FilterSheet({
   open,
   filters,
-  lat,
-  lng,
-  q,
+  ask,
   onApply,
   onClose,
 }: {
   open: boolean
   filters: Filters
-  lat: number
-  lng: number
-  q: string
+  /** What the list shows now (the point, the words, the tab) */
+  ask: CityAsk
   onApply: (f: Filters) => void
   onClose: () => void
 }) {
@@ -59,10 +59,10 @@ export function FilterSheet({
     const id = window.setTimeout(() => setAsked(draft), COUNT_PAUSE_MS)
     return () => window.clearTimeout(id)
   }, [open, draft])
-  const count = useSalonCount(lat, lng, q, asked, open)
+  const count = useCityCount({ ...ask, filters: asked }, open)
   const settled = asked === draft || JSON.stringify(asked) === JSON.stringify(draft)
-  const known = Boolean(count.data && settled && !count.data.more && !count.isError)
-  const label = known && count.data ? t('look.show', { count: count.data.count }) : t('look.showSome')
+  const known = Boolean(count.data && settled && !count.isError)
+  const label = !known || !count.data ? t('look.showSome') : count.data.more ? t('look.showMany') : t('look.show', { count: count.data.count })
   const apply = useRef<HTMLButtonElement>(null)
 
   return (
@@ -79,14 +79,13 @@ export function FilterSheet({
           </div>
         </section>
         <section>
-          <p className="mb-2 text-sm font-medium text-muted">{t('look.level')}</p>
-          <div role="group" aria-label={t('look.level')} className="flex flex-wrap gap-2">
-            {LEVELS.map((l) => (
-              <Chip key={l.code} on={draft.levels.includes(l.code)} onClick={() => setDraft({ ...draft, levels: toggle(draft.levels, l.code) })}>
-                {t(`level.${l.key}`)}
-              </Chip>
-            ))}
-          </div>
+          <p className="mb-2 text-sm font-medium text-muted">{t('look.whoServes')}</p>
+          <Chip on={draft.women} describedBy="women-means" onClick={() => setDraft({ ...draft, women: !draft.women })}>
+            {t('look.womenStaff')}
+          </Chip>
+          <p id="women-means" className="mt-2 text-sm text-muted">
+            {t('look.womenStaffMeans')}
+          </p>
         </section>
         {/* The new number is read out when a choice changes it (the button's own words change silently) */}
         <p role="status" className="sr-only">
@@ -95,8 +94,9 @@ export function FilterSheet({
         <div className="flex flex-col gap-2">
           <Button ref={apply} onClick={() => onApply(draft)}>{label}</Button>
           {filtersOn(draft) > 0 && (
-            <Button
-              variant="secondary"
+            <button
+              type="button"
+              className={`${TEXT_LINK} self-center px-4`}
               onClick={() => {
                 setDraft(NO_FILTERS)
                 // Clear all goes away once nothing is on: the focus stays in the sheet, on its main button
@@ -104,7 +104,7 @@ export function FilterSheet({
               }}
             >
               {t('look.clear')}
-            </Button>
+            </button>
           )}
         </div>
       </div>
@@ -117,8 +117,8 @@ export function FilterChips({ filters, onChange }: { filters: Filters; onChange:
   const t = useT()
   const row = useRef<HTMLDivElement>(null)
   const on = [
-    ...KINDS.filter((k) => filters.kinds.includes(k.code)).map((k) => ({ code: k.code, words: `kind.${k.key}`, of: 'kinds' as const })),
-    ...LEVELS.filter((l) => filters.levels.includes(l.code)).map((l) => ({ code: l.code, words: `level.${l.key}`, of: 'levels' as const })),
+    ...KINDS.filter((k) => filters.kinds.includes(k.code)).map((k) => ({ code: k.code as string, words: `kind.${k.key}`, without: { ...filters, kinds: filters.kinds.filter((c) => c !== k.code) } })),
+    ...(filters.women ? [{ code: 'women', words: 'look.womenStaff', without: { ...filters, women: false } }] : []),
   ]
   if (on.length === 0) return null
   return (
@@ -130,7 +130,7 @@ export function FilterChips({ filters, onChange }: { filters: Filters; onChange:
           data-filter-chip
           aria-label={t('look.removeFilter', { name: t(f.words) })}
           onClick={() => {
-            onChange({ ...filters, [f.of]: filters[f.of].filter((c) => c !== f.code) })
+            onChange(f.without)
             // This chip goes away: the focus moves to the next one, or the Filter button when it was the last
             requestAnimationFrame(() => {
               const left = row.current?.querySelectorAll<HTMLElement>('[data-filter-chip]') ?? []
@@ -141,9 +141,7 @@ export function FilterChips({ filters, onChange }: { filters: Filters; onChange:
           className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-brand bg-brand-deep px-4 text-sm font-semibold text-brand-deep-ink"
         >
           {t(f.words)}
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={18} height={18} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <path d="M6 6l12 12M18 6 6 18" />
-          </svg>
+          <LineIcon name="x" size={18} />
         </button>
       ))}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { chosenOf, useAddressNear, usePlaces } from '../../api/places'
 import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from '../../store/location'
+import { LineIcon } from '../../components/LineIcon'
 import { Banner, Page } from '../../components/ui'
 import { useSession } from '../../store/session'
 import { LocationGate } from '../location/LocationGate'
@@ -10,11 +11,9 @@ import { VerifyEmailBanner } from '../auth/VerifyEmailBanner'
 import { BannerStack, IntoBannerSlot } from './BannerStack'
 import { type CategoryId, shownCategories } from './categories'
 import { greeting } from '../../lib/ist'
-import { YourBooking } from './YourBooking'
+import { BookAgainWhileBooked, YourBooking } from './YourBooking'
 import { HomeVisitTip, HowItWorks, SaveHomeOffer } from '../guide/HomeGuide'
-import { PlaceChips } from '../places/PlaceChips'
 import { useT } from '../../i18n'
-import { isApp } from '../../lib/platform'
 import { ROUGH_PIN_METRES } from '../../lib/addressPin'
 import { useSalonSearch } from '../../store/salonSearch'
 import { filtersOn } from '../../lib/salonFilters'
@@ -23,7 +22,7 @@ import { tidySearch } from '../../lib/salonSearch'
 /**
  * Home: a greeting by the time of day in India, the verify-your-email banner while the email is pending, the
  * customer's next booking with "Book again" (see YourBooking), the live categories (no tabs while only Salon is
- * open), then the salons near the customer. While they search, or have a chip or filter on, everything above the search
+ * open), where the list looks, then the salons of the city. While they search, or have a chip or filter on, everything above the search
  * steps aside, so the results come right under it.
  */
 export function Home() {
@@ -35,15 +34,15 @@ export function Home() {
   const hello = useGreeting()
   const first = name?.trim().split(/\s+/)[0]
   const searching = useSearching(tab === 'salon' && chosen !== null)
-  // Kept in the page, not taken out: what is open or dismissed in them stays as it was
-  const aside = searching ? 'hidden' : 'contents'
+  // Kept in the page while searching, not taken out: what is open or dismissed stays as it was. Right under the greeting it stands
+  // close to it; under a banner or their booking it starts the part below
+  const placeRow = searching ? 'hidden' : 'flex peer-[:empty]/booking:peer-[[hidden]]/banners:-mt-3 peer-[:not(:empty)]/booking:mt-1 peer-[:not(:empty)]/booking:border-t peer-[:not(:empty)]/booking:border-line peer-[:not(:empty)]/booking:pt-3'
 
   return (
     <Page>
       {/* Help, the bell and the language are in the top bar (AppHeader) */}
-      <div className={searching ? 'sr-only' : 'flex flex-col gap-1'}>
-        <h1 className="font-display text-xl font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
-        <p className="text-muted">{t('home.subtitle')}</p>
+      <div className={searching ? 'sr-only' : 'flex flex-col'}>
+        <h1 className="font-display text-xl leading-snug font-bold min-[400px]:text-2xl">{first ? t('home.greetingWithName', { greeting: hello, name: first }) : hello}</h1>
       </div>
       <BannerStack
         aside={searching}
@@ -56,7 +55,7 @@ export function Home() {
           { key: 'saveHome', slot: true },
         ]}
       >
-      <div className={aside}>
+      <div className={searching ? 'hidden' : 'peer/booking flex flex-col gap-3 empty:hidden'}>
         <YourBooking />
       </div>
       {/* Tabs only once a second category is open */}
@@ -80,22 +79,21 @@ export function Home() {
       </div>
       )}
       {/* Only Salon has screens yet; another category opened later brings its own here */}
-      {tab === 'salon' && (
-        <>
-          <PlaceChips />
-          <SwitchedNote />
-        </>
-      )}
+      {tab === 'salon' && <SwitchedNote />}
       {tab === 'salon' && chosen ? (
         <>
-          <PlaceBar chosen={chosen} />
-          <SalonList lat={chosen.lat} lng={chosen.lng} />
+          <div className={placeRow}>
+            <PlaceLine where={chosen.label === chosen.short ? chosen.label : `${chosen.label}, ${chosen.short}`} />
+          </div>
+          <SalonList lat={chosen.lat} lng={chosen.lng} under={<BookAgainWhileBooked />} />
         </>
       ) : tab === 'salon' ? (
         <LocationGate>
           {(place) => (
             <>
-              <LocationBar />
+              <div className={placeRow}>
+                <Here />
+              </div>
               {/* Only for a fix close enough to be "home" (the pin's own bar, not the list's) */}
               {/* Both go into the one banner above the salons (BannerStack) */}
               {place.accuracy <= ROUGH_PIN_METRES && (
@@ -110,7 +108,7 @@ export function Home() {
                   </Banner>
                 </IntoBannerSlot>
               )}
-              <SalonList lat={place.lat} lng={place.lng} />
+              <SalonList lat={place.lat} lng={place.lng} under={<BookAgainWhileBooked />} />
             </>
           )}
         </LocationGate>
@@ -188,17 +186,8 @@ function SwitchedNote() {
   )
 }
 
-/** GPS this close needs no "accurate to" on the bar. */
-const PRECISE_METRES = 100
-
 /** How long "Showing salons near …" stays. */
 const SWITCHED_NOTE_MS = 4000
-
-/** "Change" as a plain link: the address beside it keeps the room. */
-function ChangeLink() {
-  const t = useT()
-  return <span className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-link">{t('common.change')}</span>
-}
 
 /**
  * "Good morning" and so on, by the clock in India: worked out when Home opens and again whenever the app comes back
@@ -242,87 +231,28 @@ function useChosenPlace(): ChosenPlace | null {
   return gone ? null : (fresh ?? chosen)
 }
 
-/** Salons near a saved place, and the way to pick another (or the current location). One line. */
-function PlaceBar({ chosen }: { chosen: ChosenPlace }) {
+/**
+ * Where the list looks, one line: the pin, the place and "Change" (another place, or "Find me again"). A long place is cut with
+ * "…"; "Change" stays whole.
+ */
+function PlaceLine({ where }: { where: string }) {
   const t = useT()
-  // The place's name is bold inside the sentence: the sentence is one text, split where the name goes
-  const [nearBefore, nearAfter = ''] = t('home.nearPlace').split('{place}')
   return (
-    <Link
-      to="/places"
-      className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface px-3 py-1"
-      aria-label={t('home.placeBarLabel', { place: chosen.label, area: chosen.short })}
-    >
-      <span className="min-w-0 truncate text-sm">
-        <span aria-hidden>⌂ </span>{nearBefore}<span className="font-semibold">{chosen.label}</span>{nearAfter}
-        <span className="text-muted"> · {chosen.short}</span>
+    <Link to="/places" aria-label={`${where}. ${t('home.changePlaceLabel')}`} className="-mx-1 -mb-1.5 flex min-h-11 max-w-full items-center gap-2 self-start rounded-xl px-1">
+      <span className="text-link">
+        <LineIcon name="pin" size={20} />
       </span>
-      <ChangeLink />
+      <span className="min-w-0 truncate font-medium">{where}</span>
+      <span className="ml-1.5 shrink-0 font-semibold text-link">{t('common.change')}</span>
     </Link>
   )
 }
 
-function LocationBar() {
+/** The phone's own point, in words (only close enough to mean something: a laptop's guess isn't); else "Current location". */
+function Here() {
   const t = useT()
-  const { place, finding, error, locate, switchTo } = useLocationStore()
-  // Found again: said, also when it is the same place as before (nothing else on the screen changes then)
-  const findAgain = async () => {
-    await locate()
-    if (useLocationStore.getState().error === null) switchTo(null)
-  }
-  const [now] = useState(() => Date.now())
-  // Where that is, in words (only for a point close enough to mean something: a laptop's guess isn't)
+  const place = useLocationStore((s) => s.place)
+  const finding = useLocationStore((s) => s.finding)
   const near = useAddressNear(place?.lat ?? 0, place?.lng ?? 0, place !== null && place.accuracy <= ROUGH_METRES)
-  const [wholeAddress, setWholeAddress] = useState(false)
-  if (!place) return null
-  const minutes = Math.round((now - place.at) / 60_000)
-  // Accurate GPS (most phones outdoors) needs no number, a fresh fix no age
-  const details = [
-    place.accuracy > PRECISE_METRES &&
-      (place.accuracy < 1000 ? t('home.accuracyMetres', { metres: String(place.accuracy) }) : t('home.accuracyKm', { km: Math.round(place.accuracy / 1000) })),
-    minutes >= 30 && (minutes < 120 ? t('home.agoMinutes', { minutes }) : t('home.agoHours', { hours: Math.round(minutes / 60) })),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-  return (
-    <div className="flex flex-col gap-2">
-    {error && (
-      <Banner tone="warn">
-        {error === 'denied'
-          ? t(isApp() ? 'home.locationBlockedApp' : 'home.locationBlocked')
-          : t('home.locationNotUpdated')}
-      </Banner>
-    )}
-    {/* One line; with large text the address keeps some room and the buttons go under it */}
-    <div className="flex flex-wrap items-center justify-end gap-x-2 rounded-xl border border-line bg-surface px-3 py-1">
-      <span aria-hidden className="text-sm">⌖</span>
-      {/* One line: the address, or "Current location" while address search has none, cut short; a tap shows all of it,
-          with how good the fix is. Looking again is said here too, so nothing on the line moves */}
-      <button
-        type="button"
-        aria-expanded={wholeAddress}
-        onClick={() => setWholeAddress((w) => !w)}
-        className={`min-h-11 min-w-[5rem] flex-1 text-left text-sm ${wholeAddress ? 'break-words' : 'truncate'}`}
-      >
-        {finding ? (
-          t('home.updating')
-        ) : (
-          <>
-            {!(wholeAddress && !near.data) && <span className="sr-only">{t('home.nearCurrentLocation')}{near.data && ': '}</span>}
-            {near.data ?? (wholeAddress ? t('home.nearCurrentLocation') : <span aria-hidden>{t('home.chipCurrent')}</span>)}
-          </>
-        )}
-        {wholeAddress && details && <span className="block text-muted">{details}</span>}
-      </button>
-      <button type="button" onClick={() => void findAgain()} disabled={finding} className="min-h-11 shrink-0 text-sm font-semibold whitespace-nowrap text-link disabled:opacity-50">
-        {t('home.update')}
-      </button>
-      <span className="flex shrink-0 items-center">
-        <Link to="/places" aria-label={t('home.changePlaceLabel')}>
-          <ChangeLink />
-        </Link>
-      </span>
-    </div>
-    </div>
-  )
+  return <PlaceLine where={finding ? t('home.updating') : (near.data ?? t('home.chipCurrent'))} />
 }

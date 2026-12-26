@@ -11,9 +11,8 @@ export type GuideName =
   | 'howItWorks'
   | 'visitTip'
   | 'saveHome'
-  | 'hint.salon'
+  | 'hint.list'
   | 'hint.pickTime'
-  | 'hint.booking'
 
 const key = (userId: string, name: GuideName) => `ad.guide.${userId}.${name}`
 

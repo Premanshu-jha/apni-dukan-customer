@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from 'react'
 import { LineIcon } from '../../components/LineIcon'
-import { ServiceIcon } from '../../components/ServiceIcon'
+import { ServiceCircle } from '../../components/ServiceRow'
 import { SEARCH_CHIPS, SEARCH_MAX, SEARCH_MIN, chipOf, searchLength, tidySearch } from '../../lib/salonSearch'
 import { useT } from '../../i18n'
 
@@ -46,7 +46,7 @@ export function SalonSearchBox({
     <form
       role="search"
       aria-label={t('salon.searchLabel')}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-1"
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit()
@@ -82,10 +82,10 @@ export function SalonSearchBox({
           maxLength={SEARCH_MAX}
           aria-label={t('salon.searchLabel')}
           aria-describedby={tooShort ? 'salon-search-hint' : undefined}
-          placeholder={t('salon.searchPlaceholder')}
+          placeholder={t('list.searchHint')}
           value={text}
           onChange={(e) => onText(e.target.value)}
-          className="min-h-12 w-full rounded-xl border border-edge bg-surface pr-12 pl-10 text-base text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
+          className="min-h-12 w-full rounded-xl border border-edge bg-surface pr-12 pl-10 text-base placeholder-shown:pr-3 text-ink placeholder:text-muted/75 focus:border-brand focus:outline-none [&::-webkit-search-cancel-button]:appearance-none"
         />
         {text !== '' && (
           <button
@@ -126,19 +126,25 @@ export function SalonSearchBox({
           {t('salon.searchTypeMore')}
         </p>
       )}
-      <div role="group" aria-label={t('salon.searchChipsLabel')} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {SEARCH_CHIPS.map((c, i) => (
-          <button
-            key={c.q}
-            type="button"
-            aria-pressed={active === i}
-            onClick={() => (active === i ? onClear() : onText(labels[i], c.q))}
-            className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm transition ${active === i ? 'border-brand bg-brand-deep text-brand-deep-ink font-semibold' : 'border-line bg-surface text-muted hover:text-ink'}`}
-          >
-            <ServiceIcon icon={c.icon} size={18} />
-            {labels[i]}
-          </button>
-        ))}
+      {/* The services people look for most: cream circles with their names, one row that slides */}
+      <div role="group" aria-label={t('salon.searchChipsLabel')} className="-mx-4 flex gap-1 overflow-x-auto px-3 pt-1.5 pb-1 [scrollbar-width:none]">
+        {SEARCH_CHIPS.map((c, i) => {
+          const on = active === i
+          return (
+            <button
+              key={c.q}
+              type="button"
+              aria-pressed={on}
+              onClick={() => (on ? onClear() : onText(labels[i], c.q))}
+              className={`flex min-h-16 min-w-[4.25rem] shrink-0 flex-col items-center gap-1 px-1.5 text-[0.8125rem] leading-snug whitespace-nowrap ${on ? 'font-semibold text-link' : 'text-ink'}`}
+            >
+              <span className={`rounded-full ${on ? 'ring-[3px] ring-brand ring-offset-2 ring-offset-bg' : ''}`}>
+                <ServiceCircle icon={c.icon} />
+              </span>
+              <span className="pillword">{labels[i]}</span>
+            </button>
+          )
+        })}
       </div>
     </form>
   )

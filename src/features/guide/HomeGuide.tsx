@@ -122,7 +122,7 @@ export function HowItWorks() {
             <p className="text-sm text-muted">
               <RulesText />
             </p>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <Link to="/help" className="inline-flex min-h-11 items-center text-sm text-link underline">
                 {t('guide.moreAnswers')}
               </Link>
@@ -166,7 +166,7 @@ export function VisitTip() {
           </div>
         </div>
         <SalonMessageSwitches />
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <Link to="/profile#messages" className="inline-flex min-h-11 items-center text-sm text-link underline">
             {t('guide.visitTipProfile')}
           </Link>
