@@ -10,6 +10,8 @@ import { useSession } from '../../store/session'
 export type GuideName =
   | 'howItWorks'
   | 'visitTip'
+  /** "Only show the address": the sheet about Google doesn't open by itself again */
+  | 'addressOnly'
   | 'saveHome'
   | 'hint.list'
   | 'hint.pickTime'

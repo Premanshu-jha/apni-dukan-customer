@@ -80,7 +80,8 @@ function OrAnAddress() {
 }
 
 /** Shown when location is blocked (for this site, or for the Play Store app): the steps for this phone. */
-export function LocationGuide({ onRetry }: { onRetry: () => void }) {
+/** `short`: under a title that already says it is off, for a screen where salons near you aren't the point. */
+export function LocationGuide({ onRetry, short = false }: { onRetry: () => void; short?: boolean }) {
   const t = useT()
   const p = platform()
   // The Play Store app has no address bar: the permission is the app's own, in the phone's Settings
@@ -107,11 +108,13 @@ export function LocationGuide({ onRetry }: { onRetry: () => void }) {
             t('places.guideDesktop4'),
           ]
   return (
-    <div className="flex flex-col gap-5 py-6">
-      <div className="flex flex-col gap-2">
-        <p className="text-xl font-semibold">{t('places.locationOff')}</p>
-        <p className="text-muted">{t('places.locationOffHow')}</p>
-      </div>
+    <div className={`flex flex-col gap-5 ${short ? '' : 'py-6'}`}>
+      {!short && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xl font-semibold">{t('places.locationOff')}</p>
+          <p className="text-muted">{t('places.locationOffHow')}</p>
+        </div>
+      )}
       <ol className="flex flex-col gap-3">
         {steps.map((s, i) => (
           <li key={s} className="flex gap-3 rounded-xl border border-line bg-surface p-3">
