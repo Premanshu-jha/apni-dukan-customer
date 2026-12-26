@@ -316,6 +316,58 @@ export function Page({
   )
 }
 
+/** How long after a sheet opens a tap in it still belongs to the tap that opened it. */
+const OPENING_MS = 500
+
+/**
+ * The dark part around a sheet, with the sheet in it. A sheet opens right under the finger: the second half of a double tap (or an
+ * impatient tap while its question was on the way) would answer what nobody has read yet. So for the first half second no tap or
+ * click in it counts, a finger put down in that time neither; the sheet's edge lights up instead, so a tap is never lost without a
+ * sign. The keyboard and a screen reader (a click without a pointer: `detail` 0) count at once.
+ */
+function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const [opening, setOpening] = useState(true)
+  const [tooSoon, setTooSoon] = useState(false)
+  const early = useRef(true)
+  useEffect(() => {
+    // From when it is on the screen, not from when it was made (a slow phone)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setOpening(false), OPENING_MS)
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      clearTimeout(timer)
+    }
+  }, [])
+  useEffect(() => {
+    if (!tooSoon) return
+    const timer = setTimeout(() => setTooSoon(false), 700)
+    return () => clearTimeout(timer)
+  }, [tooSoon])
+  return (
+    <div
+      data-opening={opening || undefined}
+      data-too-soon={tooSoon || undefined}
+      className="group/scrim fixed inset-0 z-30 flex items-end justify-center bg-scrim/60"
+      onPointerDownCapture={() => {
+        early.current = opening
+      }}
+      onClickCapture={(e) => {
+        const held = e.detail > 0 && (opening || early.current)
+        early.current = false
+        if (!held) return
+        e.preventDefault()
+        e.stopPropagation()
+        setTooSoon(true)
+      }}
+      onClick={onClose}
+    >
+      {children}
+    </div>
+  )
+}
+
 /**
  * A panel that slides up over the screen, for confirmations and choices. The first focus goes to its title, so a screen
  * reader hears what it is and no choice looks chosen; on closing, back to what opened it.
@@ -369,20 +421,20 @@ export function Sheet({
   }, [open])
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-scrim/60" onClick={onClose}>
+    <Scrim onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] group-data-[too-soon]/scrim:outline-3 group-data-[too-soon]/scrim:-outline-offset-3 group-data-[too-soon]/scrim:outline-brand"
       >
         <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-edge" />
         <h2 ref={head} tabIndex={-1} className="mb-3 font-display text-lg font-semibold outline-none!">{title}</h2>
         {children}
       </div>
-    </div>
+    </Scrim>
   )
 }
 

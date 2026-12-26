@@ -7,6 +7,11 @@ import { MockApi } from './mockApi'
  * Content-Security-Policy blocked anything (`vite preview` sends the production headers, so the tests run under it).
  */
 export const test = base.extend<{ api: MockApi; cspClean: void; orangePlacement: void }>({
+  // A sheet takes no tap in its first half second (ui.tsx Scrim). A person hasn't found the button by then; Playwright has: it waits
+  page: async ({ page }, use) => {
+    await page.addLocatorHandler(page.locator('[data-opening]'), async () => {})
+    await use(page)
+  },
   api: async ({ context }, use) => {
     // The page's clock is the test's: 11 am India time on the fixed day (clock.ts)
     await context.addInitScript(pinClock, CLOCK_OFFSET_MS)

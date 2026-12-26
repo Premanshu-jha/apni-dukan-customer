@@ -979,6 +979,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **A sheet takes no tap in its first half second** (`Scrim` in `components/ui.tsx`, so every sheet, as in the salon app). It opens under the finger, and
+  the second half of a double tap on "Cancel booking" cancelled at once, also when that counts as late. A tap that comes too soon lights up the
+  sheet's edge. The keyboard and screen readers count at once. In the browser tests the hand waits for it (`page` in `e2e/helpers.ts`).
 - **Which person a profile is** (Sneha's L1 and L2; needs the backend's `person` and 409 `PERSON_CHANGED`, backend first): a salon can put somebody
   else on a profile, so the id alone is nobody. The app keeps the number beside the name they saw (`lib/askedFor.ts`) and sends it whenever it
   books, moves or keeps with a named person. Another person there by now: nothing is booked, "Lakshmi can't be booked here any more. Raju is
