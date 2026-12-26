@@ -73,6 +73,8 @@ export function ChatScreen() {
       about: validKey(params.get('from')),
     })
     setBookingId(params.get('booking'))
+    // Back pressed the moment the chat opened: the address is another screen's by now, and is left alone
+    if (window.location.pathname !== '/help/chat') return
     setParams({}, { replace: true, state: null })
   }, [params, setParams, change])
   const linked = useBooking(bookingId ?? '', bookingId !== null)
