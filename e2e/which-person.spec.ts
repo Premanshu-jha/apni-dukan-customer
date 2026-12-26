@@ -1,5 +1,5 @@
 import type { BrowserContext, Page } from '@playwright/test'
-import { addDays, istInstant, todayIst, type MockApi, type MockBarber } from './mockApi'
+import { API, addDays, istInstant, todayIst, type MockApi, type MockBarber } from './mockApi'
 import { expect, signedIn, test } from './helpers'
 
 /** Sneha's check of "Which person", 27 December 2026 (P1 to P5 and the breaks no test saw), and W1: `byName` and `unchanged`. */
@@ -113,6 +113,95 @@ test('W1: the server says that nothing changed: never "Moved", the booking is as
   await expect(said).toBeVisible()
   await expect(said).toBeFocused()
   await expect(page.getByText(/^Moved to /)).toHaveCount(0)
+})
+
+/** The answer of the next move is lost, and the booking can't be read any more; `again`: answers of moves come back. */
+async function bothLost(context: BrowserContext, api: MockApi) {
+  api.loseAnswers = /reschedule/
+  await context.route(/\/api\/v1\/bookings\/b1$/, (r) => r.abort())
+  return () => { api.loseAnswers = null }
+}
+const UNKNOWN = "No answer came back, so we don't know if it went through."
+
+for (const from of ['Move', 'the earlier time'])
+  test(`W1: ${from}: the first try moved it but its answer and the reading after it were lost; tapped again it says "Moved"`, async ({ page, context, api }) => {
+    await signedIn(context, api)
+    withLakshmi(api)
+    const go = page.getByRole('button', { name: /^Move to 11:30 AM/ })
+    if (from === 'Move') {
+      await page.goto('/bookings/b1/move')
+      await time(page, '11:30 AM').click()
+    } else await page.goto(`/bookings/b1?earlier=${at('11:30')}&with=r2&person=1`)
+    await expect(go).toBeVisible()
+    const again = await bothLost(context, api)
+    await go.click()
+    await expect(page.getByText(UNKNOWN)).toBeVisible()
+    expect(api.booking('b1')).toMatchObject({ startsAt: at('11:30') })
+    again()
+    await go.click()
+    await expect(page.getByText(/^Moved to .*11:30\sAM/)).toBeVisible()
+    await expect(page.getByText(/as it was/)).toHaveCount(0)
+    expect(sent(api)).toHaveLength(2)
+  })
+
+test('W1: the first try never arrived, and the booking was read after it: moved on another phone since, it is as it was', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  withLakshmi(api)
+  await page.goto('/bookings/b1/move')
+  await time(page, '6:30 PM').click()
+  const post = /\/reschedule$/
+  await context.route(post, (r) => r.abort('connectionreset'))
+  await page.getByRole('button', { name: 'Move to 6:30 PM' }).click()
+  await expect(page.getByText(UNKNOWN)).toBeVisible()
+  await page.waitForLoadState('networkidle')
+  await context.unroute(post)
+  Object.assign(api.booking('b1')!, { startsAt: at('18:30'), endsAt: at('19:00') })
+  await page.getByRole('button', { name: 'Move to 6:30 PM' }).click()
+  await expect(page.getByText(/^Your booking is as it was: .*6:30\sPM/).first()).toBeVisible()
+  await expect(page.getByText(/^Moved to /)).toHaveCount(0)
+})
+
+test('W1: the earlier time’s button, and it was moved there on another phone a moment ago: as it was', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  withLakshmi(api)
+  await page.goto(`/bookings/b1?earlier=${at('11:30')}&with=r2&person=1`)
+  const go = page.getByRole('button', { name: 'Move to 11:30 AM with Lakshmi' })
+  await expect(go).toBeVisible()
+  Object.assign(api.booking('b1')!, { startsAt: at('11:30'), endsAt: at('12:00') })
+  await go.click()
+  await expect(page.getByText(/^Your booking is as it was: .*11:30\sAM/).first()).toBeVisible()
+  await expect(page.getByText(/^Moved to /)).toHaveCount(0)
+})
+
+test('W1: "Another time with Lakshmi" is a tap on her name', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  withLakshmi(api)
+  api.reassign('b1', 'r1')
+  await page.goto('/bookings/b1')
+  await page.getByRole('button', { name: 'Another time with Lakshmi' }).click()
+  await expect(person(page, /Lakshmi/)).toHaveAttribute('aria-pressed', 'true')
+  await move(page, '6:30 PM')
+  await expect(page.getByText(/^Moved to /)).toBeVisible()
+  expect(sent(api)).toEqual([expect.objectContaining({ staffId: 'r2', person: 1, byName: true })])
+})
+
+test('the fake as the server: Raju on Lakshmi’s place, sent with his number but without a tap on his name, is no choice of hers', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  withLakshmi(api, false)
+  api.reassign('b1', 'r1')
+  api.newPerson('r2', 'Raju', false)
+  await page.goto('/')
+  await page.waitForLoadState('networkidle')
+  // The app's own sign-in
+  const signIn = api.calls.filter((c) => c.auth).at(-1)!.auth!
+  const post = (body: object) => page.evaluate(async ([url, auth, json]) => {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: auth }, body: json })
+    return r.status
+  }, [`${API}/api/v1/bookings/b1/reschedule`, signIn, JSON.stringify(body)] as const)
+  expect(await post({ startAt: at('18:30'), staffId: 'r2', person: 2 })).toBe(200)
+  expect(api.booking('b1')).toMatchObject({ requestedBarber: { name: 'Lakshmi' }, barberChanged: true })
+  expect(await post({ startAt: at('11:30'), staffId: 'r2', person: 2, byName: true })).toBe(200)
+  expect(api.booking('b1')).toMatchObject({ barber: { id: 'r2' }, requestedBarber: { name: 'Raju' }, barberChanged: false })
 })
 
 // ---------- P1: a corrected name keeps her tap ----------
@@ -339,21 +428,31 @@ test('break: Confirm waits for the reading of who a woman’s profile is now', a
   await expect(page.getByText("You're booked!")).toBeVisible()
 })
 
-test('break: a salon with one person, who is somebody else now: shown to choose, not chosen', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.barbers = [{ ...LAKSHMI }]
-  await pickATime(page)
-  await expect(person(page, /Lakshmi/)).toHaveAttribute('aria-pressed', 'true')
-  await time(page, '6:30 PM').click()
-  await page.getByRole('button', { name: /Continue with/ }).click()
-  await page.waitForLoadState('networkidle')
-  api.newPerson('r2', 'Raju', false)
-  await page.getByRole('button', { name: 'Book now' }).click()
-  await expect(person(page, /Raju/)).toHaveAttribute('aria-pressed', 'false')
-  await expect(time(page, '6:30 PM')).toHaveCount(0)
-  await person(page, /Raju/).click()
-  await expect(time(page, '6:30 PM')).toHaveAttribute('aria-pressed', 'true')
-})
+for (const woman of [true, false])
+  test(`break: a salon with one person (${woman ? 'a woman' : 'not told of as one'}), who is somebody else now: shown to choose, not chosen`, async ({ page, context, api }) => {
+    await signedIn(context, api)
+    api.barbers = [{ ...LAKSHMI, woman }]
+    if (woman) {
+      await pickATime(page)
+      await expect(person(page, /Lakshmi/)).toHaveAttribute('aria-pressed', 'true')
+    } else {
+      // Alone and no woman, she is chosen on the salon's page only
+      await page.goto('/salons/s1')
+      await page.getByRole('group', { name: 'Who works here' }).getByRole('button', { name: /Lakshmi/ }).click()
+      await page.getByRole('button', { name: 'Book with Lakshmi' }).click()
+      await page.getByRole('checkbox', { name: /Haircut/ }).check()
+      await page.getByRole('button', { name: 'Pick a time' }).click()
+    }
+    await time(page, '6:30 PM').click()
+    await page.getByRole('button', { name: /Continue with/ }).click()
+    await page.waitForLoadState('networkidle')
+    api.newPerson('r2', 'Raju', false)
+    await page.getByRole('button', { name: 'Book now' }).click()
+    await expect(person(page, /Raju/)).toHaveAttribute('aria-pressed', 'false')
+    await expect(time(page, '6:30 PM')).toHaveCount(0)
+    await person(page, /Raju/).click()
+    await expect(time(page, '6:30 PM')).toHaveAttribute('aria-pressed', 'true')
+  })
 
 test('break: the answer of a move was lost, and somebody else is on that place by now: never "Moved"', async ({ page, context, api }) => {
   await signedIn(context, api)

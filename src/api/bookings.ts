@@ -1,4 +1,5 @@
 import { personOf, samePerson } from '../lib/askedFor'
+import { useRef } from 'react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { cancelIsLate, countedLate } from '../features/bookings/lateCancel'
@@ -378,6 +379,8 @@ export function useMoveBooking() {
   const refresh = useRefreshAfterChange()
   const slotsGone = useRefreshSlotsOnTaken()
   const qc = useQueryClient()
+  // Moves from this screen of which nothing is known: the answer was lost, and the booking couldn't be read after it
+  const unknown = useRef<{ startAt: string; staffId?: string | null; person?: number; at: number }[]>([])
   return useMutation({
     /**
      * staffId: only with this barber, from now on the one asked for; null: the one it is with when free, else another. For somebody who
@@ -386,16 +389,35 @@ export function useMoveBooking() {
      * put there, and the same time with somebody it once gave the booking to counts as an old request sent again: nothing changes, and
      * the answer says so (`unchanged`)
      */
-    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; person?: number; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) =>
-      orFindOut(
+    mutationFn: (v: { id: string; salonId: string; startAt: string; staffId?: string | null; person?: number; anyone?: boolean; byName?: boolean; expectedPricePaise?: number }) => {
+      const after = { read: false }
+      return orFindOut(
         v.id,
         () =>
           api<Booking>('POST', `/api/v1/bookings/${v.id}/reschedule`, {
             // expectedPricePaise: the total shown for the new time; a different one now is 409 PRICE_CHANGED, nothing moved
             body: { startAt: v.startAt, ...(v.staffId ? { staffId: v.staffId, ...personOf({ id: v.staffId, person: v.person }) } : {}), ...(v.staffId && v.byName ? { byName: true } : {}), ...(v.anyone ? { anyone: true } : {}), ...(v.expectedPricePaise !== undefined ? { expectedPricePaise: v.expectedPricePaise } : {}) },
           }),
-        (now) => (movedThere(now, v.startAt, v.staffId, v.person) ? now : null),
-      ),
+        (now) => {
+          after.read = true
+          return movedThere(now, v.startAt, v.staffId, v.person) ? now : null
+        },
+      ).then(
+        (b) => {
+          // Nothing changed now, because the try before it had already moved it: that is "Moved". Unless the booking was read since that
+          // try and hadn't moved: then somebody else did it
+          const known = qc.getQueryState<Booking>(bookingKeys.one(v.id))
+          const before = unknown.current.some((x) => movedThere(b, x.startAt, x.staffId, x.person) && !(known?.data && known.dataUpdatedAt > x.at && !movedThere(known.data, x.startAt, x.staffId, x.person)))
+          unknown.current = []
+          return b.unchanged && before ? { ...b, unchanged: false } : b
+        },
+        (e: unknown) => {
+          if (after.read) unknown.current = []
+          else if (isApiError(e, 'NO_ANSWER')) unknown.current.push({ startAt: v.startAt, staffId: v.staffId, person: v.person, at: Date.now() })
+          throw e
+        },
+      )
+    },
     onSuccess: refresh,
     onError: (e, v) => {
       slotsGone(e, v.salonId)
