@@ -258,7 +258,7 @@ test('a full today opens Pick a time on the first day with free times, says so, 
 
 test('moving a booking whose services no barber does together leads back to the booking, not to changing services', async ({ page, context, api }) => {
   await signedIn(context, api)
-  api.bookings.push(api.makeBooking('b9', ['v1'], istInstant(addDays(todayIst(), 2), '12:00')))
+  api.bookings.push(api.makeBooking('b9', ['v1', 'v2'], istInstant(addDays(todayIst(), 2), '12:00')))
   api.noBarberForAll = true
   await page.goto('/bookings/b9/move')
   await expect(page.getByText(/Keep your booking as it is, or cancel it/)).toBeVisible()
