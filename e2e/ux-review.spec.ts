@@ -387,7 +387,10 @@ for (const lang of LANGS) {
       const pen = document.createElement('canvas').getContext('2d')!
       pen.font = `${seen.fontWeight} ${seen.fontSize} ${seen.fontFamily}`
       const box = getComputedStyle(el)
-      return pen.measureText(el.placeholder).width - (el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight))
+      // The room between the paddings, from the box itself: newer Chromium leaves a text field's paddings out of its clientWidth, so
+      // taking them off there took them off twice (red on a machine with a newer browser, green in CI)
+      const room = el.getBoundingClientRect().width - [box.borderLeftWidth, box.borderRightWidth, box.paddingLeft, box.paddingRight].reduce((sum, x) => sum + parseFloat(x), 0)
+      return pen.measureText(el.placeholder).width - room
     })
     expect(cut).toBeLessThanOrEqual(0)
     await page.goto('/salons/s1')
