@@ -66,6 +66,11 @@ export function dateTimeIst(instant: string): string {
   return day === null ? formatInTimeZone(new Date(instant), IST, 'EEE d MMM, h:mm a') : `${day}, ${timeIst(instant)}`
 }
 
+/** "Fri 7 Nov" for an instant, in India time. */
+export function dayIst(instant: string): string {
+  return local(new Date(instant), IST, DAY) ?? formatInTimeZone(new Date(instant), IST, 'EEE d MMM')
+}
+
 /** "Tuesday, 29 December" for a yyyy-MM-dd date, in the app's language. */
 export function longDay(date: string): string {
   const [y, m, d] = date.split('-').map(Number)
