@@ -60,7 +60,7 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
         <p className="min-w-0 flex-1 basis-40 text-sm leading-snug">
           {words} <PhoneText phone={phone} className="block text-lg" />
         </p>
-        <CopyButton text={phoneText(phone).replace(/ /g, '')}>{t('page.copyNumber')}</CopyButton>
+        <CopyButton small text={phoneText(phone).replace(/ /g, '')}>{t('page.copyNumber')}</CopyButton>
       </div>
     )
 
@@ -163,7 +163,7 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
                 {t('lost.moveLater')}
               </Link>
             )}
-            <p className="-mt-1 text-center text-sm leading-snug text-muted">{t(c.wontCount ? 'lost.wontCount' : 'lost.willCount')}</p>
+            <p className="-mt-1 text-center text-sm leading-snug text-balance text-muted">{t(c.wontCount ? 'lost.wontCount' : 'lost.willCount')}</p>
             {lost.problem && (
               <p role="alert" className="text-center text-sm font-semibold text-bad">
                 {lost.problem}

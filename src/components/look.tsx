@@ -123,13 +123,13 @@ export function useCopy(text: string): { copied: 'yes' | 'failed' | null; copy: 
   return { copied, copy }
 }
 
-/** "Copy address" and the like: "Copied" for a moment, read out. */
-export function CopyButton({ text, children, wide = false }: { text: string; children: ReactNode; wide?: boolean }) {
+/** "Copy address" and the like: "Copied" for a moment, read out. `small`: only its words, to stand beside what it copies. */
+export function CopyButton({ text, children, wide = false, small = false }: { text: string; children: ReactNode; wide?: boolean; small?: boolean }) {
   const t = useT()
   const { copied, copy } = useCopy(text)
   return (
-    <Button variant="secondary" onClick={copy} className={`px-2! text-sm! font-semibold ${wide ? 'w-full' : 'grow basis-[8.75rem]'}`}>
-      <LineIcon name={copied === 'yes' ? 'check' : 'copy'} size={20} />
+    <Button variant="secondary" onClick={copy} className={`text-sm! font-semibold ${small ? 'px-3.5!' : wide ? 'w-full px-2!' : 'grow basis-[8.75rem] px-2!'}`}>
+      {!small && <LineIcon name={copied === 'yes' ? 'check' : 'copy'} size={20} />}
       <span aria-live="polite">{copied === 'yes' ? t('bookings.copied') : copied === 'failed' ? t('bookings.copyFailed') : children}</span>
     </Button>
   )

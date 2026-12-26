@@ -110,7 +110,7 @@ function fake() {
       this.img.alt = ''
       this.img.dataset.marker = o.title ?? 'me'
       this.img.draggable = false
-      this.img.style.cssText = `position:absolute;max-width:none;width:${o.icon.scaledSize.width}px;height:${o.icon.scaledSize.height}px;z-index:${o.zIndex ?? 1};${o.draggable ? '' : 'pointer-events:none'}`
+      this.img.style.cssText = `position:absolute;max-width:none;width:${o.icon.scaledSize.width}px;height:${o.icon.scaledSize.height}px;z-index:${100 + (o.zIndex ?? 1)};${o.draggable ? '' : 'pointer-events:none'}`
       this.map!.el.append(this.img)
       this.map!.layers.add(this)
       this.draw()

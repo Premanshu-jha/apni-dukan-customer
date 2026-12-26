@@ -164,9 +164,9 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
       {onMap && (
         <div className="flex flex-col gap-2">
           {/* The map's card: Google's time and distance stand in it with its name, which is never translated or broken */}
-          <div className="-mx-4 flex flex-col bg-surface">
+          <div className="-mx-4 flex flex-col">
             {view === 'way' && w.way && (
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 py-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 px-4 pb-2">
                 <Far text={t(w.way.mode === 'WALK' ? 'way.byWalk' : 'way.byTwoWheeler', { distance: MARK, minutes: Math.max(1, Math.round(w.way.seconds / 60)) })} metres={w.way.metres} />
                 <span translate="no" lang="en" className="font-sans text-sm whitespace-nowrap text-white">
                   Google Maps
@@ -181,7 +181,7 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
               </div>
             )}
           </div>
-          {view === 'way' && (
+          {view !== 'loading' && (
             <div className="flex items-start gap-2.5 text-sm leading-snug">
               <span className="mt-0.5 shrink-0 text-warn">
                 <LineIcon name="warn" size={20} />
@@ -189,8 +189,8 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
               <div className="flex min-w-0 flex-col gap-0.5">
                 <p className="font-semibold">{t('way.riding')}</p>
                 {/* Google asks for a warning with every walking and two-wheeler way, besides its own */}
-                <p>{t('way.beta')}</p>
-                {w.way?.warnings.map((words) => (
+                {view === 'way' && <p>{t('way.beta')}</p>}
+                {view === 'way' && w.way?.warnings.map((words) => (
                   <p key={words} className="break-words text-muted">
                     {words}
                   </p>

@@ -23,7 +23,7 @@ export function Landmark({ children }: { children: string }) {
       <span className="shrink-0 text-link">
         <LineIcon name="pin" size={18} />
       </span>
-      <span className="min-w-0 break-words">{children}</span>
+      <span className="min-w-0 text-balance break-words">{children}</span>
     </p>
   )
 }
