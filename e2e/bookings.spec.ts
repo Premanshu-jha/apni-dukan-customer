@@ -130,9 +130,9 @@ test('a salon not taking online bookings (its subscription unpaid) says so and o
   await page.goto('/salons/s1')
   await expect(page.getByText(/This salon isn't taking online bookings right now\. You can still visit it, or pick another salon nearby/)).toBeVisible()
   await page.getByLabel(/Haircut/).check()
-  // The reason sits next to the button it disables
+  // The reason stands where the button would be: no grey button
   await expect(page.getByText('Not taking online bookings right now')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Pick a time' })).toHaveCount(0)
   await page.getByRole('link', { name: 'pick another salon nearby' }).click()
   await expect(page).toHaveURL(/\/$/)
   // Nothing about payments: customers pay Clozest nothing

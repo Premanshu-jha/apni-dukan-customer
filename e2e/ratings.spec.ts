@@ -1,34 +1,28 @@
 import { expect, signedIn, test } from './helpers'
 
-test('the salon cards show the rating, the services with prices, whether it is open and whether it is licensed', async ({ page, context, api }) => {
+test('the salon cards show the rating (New under 5), the distance, the area, the kind and the prices', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/')
-  const first = page.getByRole('link', { name: /Shine Unisex Salon/ })
-  await expect(first).toContainText('★ 4.6 (12)')
-  await expect(first.getByText(/★ 4\.6/)).toHaveClass(/text-accent/)   // stars are orange, not the warning yellow
-  await expect(first).toContainText('Kondapur, Shop 12, Kondapur Main Road')   // the area first: it is never cut
-  await expect(first).toContainText('Haircut ₹200 · Beard trim ₹100 · Hair colour from ₹800 · +2 more')
-  await expect(first).toContainText('Open · till midnight')
-  await expect(first).not.toContainText('Licensed')   // the badge is gone (the server says registered false)
-  const second = page.getByRole('link', { name: /Royal Cuts/ })
-  await expect(second).toContainText('New · 2 ratings')
-  await expect(second).toContainText('Closed today')
-  await expect(second).not.toContainText('Licensed')   // no checked trade licence: no badge
-  await expect(second).not.toContainText('Unregistered')
+  const card = (id: string) => page.locator(`#salon-list a[data-salon="${id}"]`)
+  await expect(card('s1')).toContainText('4.6(12)')
+  await expect(card('s1').getByText('4.6')).toHaveClass(/text-accent/)   // stars are orange, not the warning yellow
+  await expect(card('s1')).toContainText(/km · Kondapur/)
+  await expect(card('s1')).toContainText('Haircut ₹200 · Beard trim ₹100')
+  await expect(card('s1')).not.toContainText(/more|Licensed/)
+  await expect(card('s2')).toContainText('New · 2 ratings')
+  await expect(card('s2')).toContainText('Closed today')
+  await expect(card('s2')).not.toContainText(/Licensed|Unregistered/)
 })
 
-test('the salon page has no Licensed badge', async ({ page, context, api }) => {
+test('the salon page shows the rating and what customers said; no Licensed badge', async ({ page, context, api }) => {
   await signedIn(context, api)
-  await page.goto('/salons/s1')
-  await expect(page.getByText('★ 4.6 (12)')).toBeVisible()
+  api.salons[0].priceGroup = 'MID'
+  await page.goto('/salons/s1')   // by its link: the price group comes with the salon
+  await expect(page.getByRole('button', { name: '₹₹ Mid-range' })).toBeVisible()
+  await expect(page.getByText('(12)')).toBeVisible()
+  await expect(page.getByText('Clean (9)')).toBeVisible()
+  await expect(page.getByText('On time (4)')).toBeVisible()
   await expect(page.getByText('Licensed', { exact: true })).toHaveCount(0)
-})
-
-test('the salon page shows the rating, what customers liked and the holidays', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  await page.goto('/salons/s1')
-  await expect(page.getByText('★ 4.6 (12)')).toBeVisible()
-  await expect(page.getByText('Clean (9), On time (4)')).toBeVisible()
 })
 
 test('a done visit is rated from the message, then changed; the comment goes to the salon only', async ({ page, context, api }) => {
@@ -36,7 +30,7 @@ test('a done visit is rated from the message, then changed; the comment goes to 
   const b = api.completedVisit()
   await page.goto('/bookings')
   await page.getByRole('button', { name: 'Past' }).click()
-  await expect(page.getByText('★ Rate your visit')).toBeVisible()
+  await expect(page.getByText('Rate your visit')).toBeVisible()
 
   // "How was your visit?" opens the booking with the stars focused
   await page.goto(`/bookings/${b.id}?rate=1`)

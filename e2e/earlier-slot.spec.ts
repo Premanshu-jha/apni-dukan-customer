@@ -179,7 +179,8 @@ test('the picked time taken by someone else while on screen is cleared, with the
   api.gone.add(istInstant(tomorrow, '13:00'))
   await page.clock.runFor(31_000)
   await expect(page.getByText("That time isn't free any more")).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
+  await expect(page.getByText('Choose a time.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Continue with/ })).toHaveCount(0)
   // Picking another time, then another day, doesn't bring the note back
   await page.getByRole('button', { name: /^11:30 AM to / }).click()
   await expect(page.getByText("That time isn't free any more")).toHaveCount(0)

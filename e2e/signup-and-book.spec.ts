@@ -37,8 +37,7 @@ test('a new customer signs up (phone, then name), browses, and is asked for the 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeVisible()
   await expect(page.getByText('🔒 Verify your email to secure your account')).toBeVisible()
-  // The same radius as the list and the backend (2 km), not the old "5 km"
-  await expect(page.getByText('Clozest needs your location to show salons within 2 km.')).toBeVisible()
+  await expect(page.getByText('Clozest needs your location to show the salons nearest you.')).toBeVisible()
   await page.getByRole('button', { name: 'Allow location' }).click()
   // Browsing needs no email
   await page.getByText('Shine Unisex Salon').click()

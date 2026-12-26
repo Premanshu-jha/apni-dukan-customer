@@ -27,23 +27,18 @@ test('the heart on a salon page: saved, Undo, and saved again from Home', async 
   await expect(row.getByRole('link', { name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
-test("on the salon's own link: Save beside Book, never by itself", async ({ page, context, api }) => {
+test("Save on a salon's page is one of the three buttons: nothing is saved by itself, and picking services doesn't move it", async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await expect(page.getByText('Save it, and it stays at the top of your Home.')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save this salon' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'Book', exact: true }).click()
-  await expect(page.getByRole('alert').filter({ hasText: 'Tick a service first.' })).toBeVisible()
+  const save = page.getByRole('button', { name: 'Save this salon' })
+  await expect(save).toBeVisible()
   expect(calls(api, 'PUT', /saved-salons/)).toHaveLength(0)
-
   await page.getByLabel(/Haircut/).check()
   await expect(page.getByRole('button', { name: 'Pick a time' })).toBeEnabled()
-  await expect(page.getByRole('button', { name: 'Save this salon' })).toBeVisible()
-  await page.getByLabel(/Haircut/).uncheck()
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(save).toBeVisible()
+  await save.click()
   await expect(page.getByText("Saved. It's on your Home now.")).toBeVisible()
   await expect(page.getByRole('button', { name: /^Saved\./ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
 })
 
 test('a save that fails: the heart goes back, it says so, and Try again works', async ({ page, context, api }) => {
@@ -63,7 +58,7 @@ test('100 saved already: said in the words of the limit, with nothing to try aga
   await signedIn(context, api)
   api.saving.failNext = { status: 409, code: 'TOO_MANY_SAVED', details: { max: 100 } }
   await page.goto('/salons/s1')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save this salon' }).click()
   await expect(page.getByText('You can save up to 100 salons. Take one off, then save this one.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0)
 })

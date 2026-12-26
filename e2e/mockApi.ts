@@ -1,6 +1,6 @@
 import './clock'   // the fixed clock first, before anything here reads the time
 import { ChatMock, type ChatReply } from './chatMock'
-import { FeaturedMock } from './featuredMock'
+import { CityListMock } from './cityListMock'
 import { CardsMock } from './cardsMock'
 import { SavedMock } from './savedMock'
 import { TicketFilesMock, type ShownFile } from './ticketFiles'
@@ -218,7 +218,7 @@ function card(over: Record<string, unknown>) {
 }
 
 /**
- * The backend's salon search (GET /salons?q=, SalonSearch and ShopDirectoryService), for the fake list: q trimmed
+ * The backend's salon search (q of GET /salons/list, SalonSearch and ShopDirectoryService), for the fake list: q trimmed
  * with runs of spaces made one, 2 to 60 characters (else 400 VALIDATION_FAILED on q), blank for all. A salon
  * matches when its name, or one of its services a working barber does (`searchServices`; else the card's
  * topServices), contains the text in any case, or shows a picture the text starts a word of, or (the text letters and
@@ -254,13 +254,19 @@ export function similarity(a: string, b: string): number {
   return all === 0 ? 0 : [...x].filter((g) => y.has(g)).length / all
 }
 
+/** SalonSearch.icons: the pictures these words name. */
+export function searchIcons(q: string): string[] {
+  const text = q.toLowerCase()
+  return Object.entries(SEARCH_ICON_WORDS)
+    .filter(([, words]) => words.some((w) => w.startsWith(text) || w.includes(` ${text}`) || w.includes(`-${text}`)))
+    .map(([icon]) => icon)
+}
+
 /** Whether a salon card matches q as the backend reads it (q already checked: 2 to 60 characters, tidied). */
 export function salonMatches(salon: Record<string, any>, q: string): boolean {
   const text = q.toLowerCase()
   const typos = [...q].length >= 4 && /^[\p{L}\p{M} ]+$/u.test(q)
-  const icons = Object.entries(SEARCH_ICON_WORDS)
-    .filter(([, words]) => words.some((w) => w.startsWith(text) || w.includes(` ${text}`) || w.includes(`-${text}`)))
-    .map(([icon]) => icon)
+  const icons = searchIcons(q)
   const like = (name: string) => name.toLowerCase().includes(text)
   // Word by word (one common word shared is never enough: "haircut" doesn't find "Raju Hair Salon")
   const near = (name: string) => {
@@ -477,8 +483,7 @@ export class MockApi {
   extraTimes: { date: string; time: string }[] = []
   /** Start times (ISO) no longer offered. */
   gone = new Set<string>()
-  /** Approved salons within 2 km, nearest first (BookingService.salonsNear). */
-  /** GET /salons: SalonSummary records (the card fields optional here: a test's own list may leave them out). */
+  /** Every live salon, for the city's list (cityListMock.ts) and the saved ones: what a test's own list leaves out is empty. */
   salons: Array<Record<string, any>> = [
     card({
       id: 's1', name: SALON.name, area: SALON.area, city: SALON.city, distanceKm: 0.8, photoUrl: null, distanceMetres: 812.4,
@@ -490,12 +495,8 @@ export class MockApi {
     }),
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
-  /**
-   * The customer's city for a name search (GET /salons/city: `{name}`, null when none is known), and the salons of it
-   * beyond 2 km, found by their NAME only: after the near ones, each with `farInCity` (BookingService.salonsNear).
-   */
-  cityName: string | null = null
-  farSalons: Array<Record<string, any>> = []
+  /** GET /salons/list and its count: the city, the limits, what fails */
+  city = new CityListMock(() => this.salons, salonMatches, (q) => searchIcons(q).length > 0)
   /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
   googleOn = true
   googleNonce: string | null = null
@@ -507,27 +508,8 @@ export class MockApi {
   googlePhoneCodeRequired = false
   googleTaken: string[] = []
   googleClientId = 'e2e-client.apps.googleusercontent.com'
-  /** How many times GET /salons/city and /salons/count were asked. */
-  cityAsked = 0
-  countAsked: string[] = []
   /** s1's closed days (holidays) in its booking window, yyyy-MM-dd */
   closedDates: string[] = []
-  /**
-   * The salons a list or a count gives: the near ones (name or service matches q), then, for a name only, the rest of
-   * the city, nearest first; the kinds and levels asked for (a salon without one is left out while a filter is on).
-   * A string: the filter value the backend refuses.
-   */
-  listFor(q: string, url: URL): Array<Record<string, any>> | string {
-    const kinds = url.searchParams.getAll('category')
-    const levels = url.searchParams.getAll('level')
-    if (kinds.some((k) => !['MENS_SALON', 'BEAUTY_PARLOUR', 'UNISEX_SALON', 'SPA_WELLNESS', 'OTHER'].includes(k))) return 'unknown category'
-    if (levels.some((l) => !['NEIGHBOURHOOD', 'PREMIUM', 'CITY_BRAND', 'BIG_BRAND'].includes(l))) return 'unknown level'
-    const near: Array<Record<string, any>> = q === '' ? this.salons : this.salons.filter((s) => salonMatches(s, q))
-    const far: Array<Record<string, any>> = q === '' || !this.cityName ? [] : this.farSalons.filter((s) => s.name.toLowerCase().includes(q.toLowerCase())).map((s) => ({ ...s, farInCity: this.cityName }))
-    return [...near, ...far]
-      .filter((s) => (kinds.length === 0 || kinds.includes(s.category)) && (levels.length === 0 || levels.includes(s.level)))
-      .sort((a, b) => a.distanceMetres - b.distanceMetres)
-  }
   /** BookingService.salon: its subscription lapsed (no new online bookings; POST /bookings answers SALON_NOT_BOOKABLE). */
   notTakingBookings = false
   /** The salon this customer works in (owner, helper or barber), if any: its visits can't be rated (OWN_SALON). */
@@ -576,8 +558,6 @@ export class MockApi {
   visitedS1 = false
   /** Salon cards sent to this customer (cardsMock.ts) */
   cards = new CardsMock()
-  /** Ads of salons nearby (featuredMock.ts) */
-  featured = new FeaturedMock()
   mutedS1 = false
   /** A visit to s1 the salon typed in as a walk-in, never booked in the app (so no offer switch). */
   walkInS1 = false
@@ -625,8 +605,6 @@ export class MockApi {
   profileIncompleteOnce = false
   /** Move targets (ISO) that answer SLOT_TAKEN once. */
   moveTakenOnce = new Set<string>()
-  /** How many next-page requests fail (the earlier pages must stay on screen). */
-  failSalonPages = 0
   /** The salon's name on its page (a long one, to check the title bar on a small phone). */
   salonName = SALON.name
   /** The salon's photo link (none by default: the scissors placeholder) */
@@ -638,21 +616,6 @@ export class MockApi {
   salonCategory: string | null = 'UNISEX_SALON'
   salonLevel: string | null = 'NEIGHBOURHOOD'
   salonBrand: { name: string; branchName: string | null; branches: number } | null = null
-  /** Each q the salon list was asked with, in order (tidied, as the backend reads it). */
-  salonSearches: string[] = []
-  /** How many searches (requests with a q) fail with a 500. */
-  failSalonSearches = 0
-  /**
-   * Searches (GET /salons with q, every page) one person may make in a minute; past it, 429 TOO_MANY_REQUESTS with
-   * Retry-After until the minute is over, the same error as the salon pages' limit. Without q: no limit.
-   */
-  searchesPerMinute = 30
-  /** The searches counted in the current minute (when each was made). */
-  searchTimes: number[] = []
-  /** The next this many searches answer 429 at once, with this Retry-After (a test needn't wait a whole minute). */
-  limitSearches = { times: 0, retryAfter: 2 }
-  /** Searches answered 429 (the limit), in order. */
-  limitedSearches: string[] = []
   /** Royal Cuts (s2) left the app: its page answers 404. */
   s2Gone = false
   /** The salon was suspended: its pages answer 404 SALON_NOT_FOUND. */
@@ -1188,71 +1151,8 @@ export class MockApi {
     if (p === '/auth/logout-all') return this.failLogoutAll ? fail(503, 'SERVICE_BUSY', "We're having a short problem. Try again in a few seconds.") : ok(204)
     if (p === '/push/public-key') return ok(200, { publicKey: null })
 
-    if (p === '/salons') {
-      // With ads on, the list answers a moment after them (an ad that comes later than the list waits for next time)
-      if (this.featured.ads.length) await new Promise((done) => setTimeout(done, 150))
-      const lat = Number(url.searchParams.get('lat'))
-      if (lat < 6 || lat > 37.6) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { lat: 'the point must be in India' })
-      // Keyset pages of 30 after (distance, id), as the backend does
-      const afterDistance = url.searchParams.get('afterDistance')
-      const afterId = url.searchParams.get('afterId')
-      if ((afterDistance === null) !== (afterId === null)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { afterId: 'send afterDistance and afterId together' })
-      if (afterDistance !== null && !Number.isFinite(Number(afterDistance))) return fail(400, 'BAD_REQUEST', 'The request is not valid')
-      if (afterId !== null && this.failSalonPages > 0) {
-        this.failSalonPages -= 1
-        return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
-      }
-      // BookingController/SalonSearch: q trimmed, 2 to 60 characters, blank for all; then the same pages of the matches
-      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
-      if (q !== '' && ([...q].length < 2 || [...q].length > 60)) {
-        return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { q: [...q].length < 2 ? 'type at least 2 letters' : 'at most 60 letters' })
-      }
-      // SalonSearch's per-person limit, counted on every request with q (before the search runs)
-      if (q !== '') {
-        const now = Date.now()
-        this.searchTimes = this.searchTimes.filter((t) => now - t < 60_000)
-        const forced = this.limitSearches.times > 0
-        if (forced || this.searchTimes.length >= this.searchesPerMinute) {
-          if (forced) this.limitSearches.times -= 1
-          const wait = forced ? this.limitSearches.retryAfter : Math.max(1, Math.ceil((this.searchTimes[0] + 60_000 - now) / 1000))
-          this.limitedSearches.push(q)
-          return ok(
-            429,
-            { code: 'TOO_MANY_REQUESTS', message: 'Too many searches at once. Wait a few seconds and try again.', details: {} },
-            { 'Retry-After': String(wait) },
-          )
-        }
-        this.searchTimes.push(now)
-      }
-      if (q !== '') this.salonSearches.push(q)
-      if (q !== '' && this.failSalonSearches > 0) {
-        this.failSalonSearches -= 1
-        return fail(500, 'INTERNAL_ERROR', 'Something went wrong on our side.')
-      }
-      const found = this.listFor(q, url)
-      if (typeof found === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: found })
-      const rest = afterId === null ? found : found.filter((s) =>
-        s.distanceMetres > Number(afterDistance) || (s.distanceMetres === Number(afterDistance) && s.id > afterId))
-      // searchServices is the fake's own (the backend's services table), never part of a card
-      return ok(200, rest.slice(0, 30).map(({ searchServices: _services, ...c }) => c))
-    }
-    // GET /salons/count (BookingController.count): the same salons as the list, up to 500; counted with the salon reads
-    if (p === '/salons/count' && method === 'GET') {
-      const q = (url.searchParams.get('q') ?? '').trim().replace(/\s+/g, ' ')
-      const now = Date.now()
-      this.salonReads = this.salonReads.filter((t) => now - t < 60_000)
-      if (this.salonReads.length >= this.readsPerMinute) return ok(429, { code: 'TOO_MANY_REQUESTS', message: 'Too many salon pages at once. Wait a few seconds and try again.', details: {} }, { 'Retry-After': '5' })
-      this.salonReads.push(now)
-      this.countAsked.push(url.search)
-      const list = this.listFor(q, url)
-      if (typeof list === 'string') return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { filter: list })
-      return ok(200, { count: Math.min(500, list.length), more: list.length > 500 })
-    }
-    // GET /salons/city (BookingController.city): the name of the city a name is searched in from this point, or null
-    if (p === '/salons/city' && method === 'GET') {
-      this.cityAsked++
-      return ok(200, { name: this.cityName })
-    }
+    const city = this.city.handle(method, p, url)
+    if (city) return ok(city.status, city.json, city.headers)
     // GET /salons/by-code/{code} (api.md §9): 1 to 12 digits and at least 1001, else 400 VALIDATION_FAILED, refused
     // before it counts as a salon read
     const byCode = method === 'GET' ? p.match(/^\/salons\/by-code\/([^/]*)$/) : null
@@ -1297,7 +1197,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...(this.salonPhone ? { phone: this.salonPhone } : {}), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1644,9 +1544,6 @@ export class MockApi {
       if (walkIn && (this.worksAt === walkIn.salonId || (!walkIn.rating && this.ratedSalonsRecently.has(walkIn.salonId as string)))) return ok(200, { ...b, rateUntil: null })
       return ok(200, b)
     }
-
-    const featured = this.featured.handle(method, p, url, body)
-    if (featured) return ok(featured.status, featured.json)
 
     const card = this.cards.handle(method, p, body)
     if (card) return ok(card.status, card.json)

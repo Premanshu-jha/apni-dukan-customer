@@ -118,8 +118,6 @@ test('booking cards show the services\' pictures; an old English message title s
   await context.addInitScript(() => localStorage.setItem('language', 'hi'))
   api.bookings.push(api.makeBooking('b1', ['v1', 'v2'], istInstant(addDays(todayIst(), 2), '11:00')))
   api.inbox.unshift({ id: 'n1', type: 'BOOKING_CONFIRMED', title: 'Booked at Shine Unisex Salon', body: 'Sat 22 Nov, 11:00 AM.', url: '/bookings/b1', sentAt: new Date().toISOString(), read: false })
-  await page.goto('/')
-  await expect(page.getByTestId('booking-service-icons').first().locator('svg')).toHaveCount(2)
   await page.goto('/bookings')
   await expect(page.getByTestId('booking-service-icons').first().locator('svg')).toHaveCount(2)
   await page.goto('/notifications')

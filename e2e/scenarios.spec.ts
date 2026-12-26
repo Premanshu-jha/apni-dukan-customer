@@ -3,12 +3,6 @@ import { expect, signedIn, test, languageKept } from './helpers'
 
 /** Less common situations from docs/scenarios.md, each checked end to end. */
 
-const many = (n: number) => Array.from({ length: n }, (_, i) => ({
-  id: `x${String(i).padStart(2, '0')}`, name: `Salon ${i + 1}`, area: 'Sector 18', city: 'Noida',
-  distanceKm: Math.round((50 + i * 40) / 100) / 10, photoUrl: null, distanceMetres: 50 + i * 40,
-}))
-
-
 test('booking refused because the profile is incomplete: finish the step, land back on Confirm, book', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.profileIncompleteOnce = true
@@ -54,7 +48,7 @@ test('no salons nearby: the empty state with a way to tell us', async ({ page, c
   api.salons = []
   await page.goto('/')
   await expect(page.getByText('No salons near you yet')).toBeVisible()
-  await page.getByRole('link', { name: 'Let us know' }).click()
+  await page.getByRole('link', { name: 'Ask us to add a salon' }).click()
   const words = page.getByRole('textbox', { name: 'Type a message' })
   await expect(words).toHaveValue(/^Please add salons near me\nMy area: \nLocation: 28\.\d{4}, 77\.\d{4}$/)
   await words.fill('Please add salons near me\nMy area: Sector 62, Noida\nLocation: 28.627, 77.372')
@@ -96,44 +90,6 @@ test('signing out in one tab signs out the other tab too', async ({ context, api
   await expect(a).toHaveURL(/\/signin$/)
   await expect(b).toHaveURL(/\/signin$/)
   expect(api.user.name).toBe(MockApi.completeUser().name)
-})
-
-test('a dense area: 30 salons a page, nearest first, then "Show more salons" loads the rest', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.salons = many(45)
-  await page.goto('/')
-  await expect(page.getByText('Salons within 2 km, nearest first')).toBeVisible()
-  await expect(page.getByRole('link', { name: /Salon \d+/ })).toHaveCount(30)
-  await page.getByRole('button', { name: 'Show more salons' }).click()
-  await expect(page.getByRole('link', { name: /Salon \d+/ })).toHaveCount(45)
-  await expect(page.getByText('45 salons within 2 km, nearest first')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Show more salons' })).toBeHidden()
-  // The second page asked from where the first ended
-  const second = api.calls.find((c) => c.path.startsWith('/api/v1/salons?') && c.path.includes('afterId=x29'))
-  expect(second?.path).toContain('afterDistance=1210')
-})
-
-test('"Show more salons" failing keeps the salons already shown and says so; tapping again works', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.salons = many(40)
-  api.failSalonPages = 3   // the first try and both automatic retries
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: /Salon \d+/ })).toHaveCount(30)
-  await page.getByRole('button', { name: 'Show more salons' }).click()
-  await expect(page.getByRole('alert')).toContainText("Couldn't load more salons")
-  await expect(page.getByRole('link', { name: /Salon \d+/ })).toHaveCount(30)   // still there
-  await page.getByRole('button', { name: 'Show more salons' }).click()
-  await expect(page.getByRole('link', { name: /Salon \d+/ })).toHaveCount(40)
-  await expect(page.getByRole('link', { name: 'Salon 31' })).toBeFocused()   // keyboard users land on the new ones
-})
-
-test('exactly 30 salons: one more (empty) page, then the count and no button', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.salons = many(30)
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Show more salons' }).click()
-  await expect(page.getByText('30 salons within 2 km, nearest first')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Show more salons' })).toBeHidden()
 })
 
 test('more than 99 unread messages say "99+" (the backend counts up to 100)', async ({ page, context, api }) => {

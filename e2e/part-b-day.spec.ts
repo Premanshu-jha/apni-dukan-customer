@@ -31,7 +31,7 @@ test('nothing free on the day: said, with the first free time one tap away', asy
   await expect(page.getByText(new RegExp(`^No free times left for .+ on ${long(day)}$`))).toBeVisible()
   await expect(page.getByText(/^The first free time is (today|tomorrow), at /)).toBeVisible()
   await page.getByRole('button', { name: /^See (today|tomorrow)'s free times$/ }).click()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeVisible()
+  await expect(page.getByText('Choose a time.', { exact: true })).toBeVisible()
 })
 
 test('a day that is over opens on today, and says so', async ({ page, context, api }) => {

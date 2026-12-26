@@ -342,7 +342,7 @@ test('Ananya 13: the salon page names an earned reward before any service is pic
   await expect(page.getByText('You have 50% off your next visit here', { exact: true })).toBeVisible()
   api.loyaltyReward = null
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' }).first()).toBeVisible()
   await expect(page.getByText(/off your next visit here/)).toHaveCount(0)
 })
 

@@ -107,7 +107,7 @@ test('the policy changes while the app is open: agreeing once is enough', async 
   await expect(page.getByLabel(/Haircut/)).toBeVisible()
   api.agreedVersion = api.policyVersion
   api.policyVersion = '2030-01-05'
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save this salon' }).click()
   await expect(page).toHaveURL(/\/welcome\/agree$/)
   await page.getByRole('checkbox', { name: /I am 18 or older/ }).check()
   await page.getByRole('button', { name: 'Agree and continue' }).click()

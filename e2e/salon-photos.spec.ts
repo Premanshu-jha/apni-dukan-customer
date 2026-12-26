@@ -1,6 +1,6 @@
 import { expect, signedIn, test } from './helpers'
 
-/** Round 2026-12: the photos on a salon's page, its level and kind beside the rating, its brand. */
+/** Round 2026-12: the photos on a salon's page, its kind beside the rating, its brand. */
 
 const pic = (n: number) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect width="400" height="300" fill="hsl(${n * 50},40%,40%)"/></svg>`)}`
 
@@ -11,11 +11,11 @@ test('the page shows the front and inside photos; a tap opens one large; Back cl
   api.salonLevel = 'PREMIUM'
   api.salonCategory = 'BEAUTY_PARLOUR'
   await page.goto('/salons/s1')
-  await expect(page.getByText('Premium')).toBeVisible()
+  await expect(page.getByText('Premium')).toHaveCount(0)   // the field team's level isn't shown any more
   await expect(page.getByText('Beauty')).toBeVisible()
   await expect(page.getByText('1 / 4')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Photo 3 of 4', exact: true })).toBeVisible()   // a small photo
-  await page.getByRole('button', { name: 'Photo 3 of 4', exact: true }).click()
+  // Swiped to the third: the counter follows, and that one opens large
+  await page.getByRole('button', { name: /^Photo 3 of 4\. See all 4 photos$/ }).scrollIntoViewIfNeeded()
   await expect(page.getByText('3 / 4')).toBeVisible()
   await page.getByRole('button', { name: /^Photo 3 of 4\. See all 4 photos$/ }).click()
   const big = page.getByRole('dialog')
@@ -63,5 +63,5 @@ test('the brand and its branches show under the rating', async ({ page, context,
   api.salonBrand = { name: 'Naturals', branchName: 'Kondapur', branches: 12 }
   await page.goto('/salons/s1')
   await expect(page.getByText('Naturals · Kondapur · 12 branches')).toBeVisible()
-  await expect(page.getByText('City Brand')).toBeVisible()
+  await expect(page.getByText('City Brand')).toHaveCount(0)
 })

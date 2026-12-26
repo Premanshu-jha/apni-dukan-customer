@@ -20,7 +20,7 @@ async function emailPending(context: BrowserContext, api: MockApi) {
 test('with the email verified there is no banner and no detour', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/')
-  await expect(page.getByText('What do you need today?')).toBeVisible()
+  await expect(page.getByRole('searchbox')).toBeVisible()
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
   await page.goto('/help')
   await expect(page.getByRole('heading', { name: 'Help' })).toBeVisible()
@@ -45,7 +45,7 @@ test('the banner opens the email screen; Back leaves it for later; verifying say
   await expect(page.getByRole('region', { name: 'Email not verified' })).toBeHidden()
 })
 
-test('the email pending: writing to support needs nothing, with Call and WhatsApp one tap away', async ({ page, context, api }) => {
+test('the email pending: writing to support needs nothing, with nothing asked first', async ({ page, context, api }) => {
   await emailPending(context, api)
   await page.goto('/profile')
   await expect(page.getByText('Not verified yet')).toBeVisible()
@@ -60,9 +60,6 @@ test('the email pending: writing to support needs nothing, with Call and WhatsAp
   await expect(page.getByText(/· Sent$/)).toBeVisible()
   expect(api.chat.lines).toHaveLength(1)
   expect(api.calls.some((c) => c.path.includes('/verify-email'))).toBe(false)
-  await page.goto('/help')
-  await expect(page.getByRole('link', { name: 'Call us' }).first()).toHaveAttribute('href', 'tel:+916301647629')
-  await expect(page.getByRole('link', { name: 'WhatsApp us' }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/916301647629\?text=/)
 })
 
 test('changing the name and booking wait for the email; saving a place and Need help do not', async ({ page, context, api }) => {
@@ -85,7 +82,7 @@ test('changing the name and booking wait for the email; saving a place and Need 
   await expect(box(page)).toBeVisible()
   // Browsing doesn't
   await page.goto('/salons/s1')
-  await expect(page.getByText('Shine Unisex Salon')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   await page.goto('/bookings')
   await expect(page).toHaveURL(/\/bookings$/)
 })
@@ -121,7 +118,7 @@ test('a booking has a help link with its number filled in', async ({ page, conte
   await signedIn(context, api)
   api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(addDays(todayIst(), 1), '10:00')))
   await page.goto('/bookings/b1')
-  await page.getByRole('link', { name: 'Need help with this booking?' }).click()
+  await page.getByRole('link', { name: 'Tell us in a chat' }).click()
   await expect(page).toHaveURL(/\/help\/chat/)
   // The visit is already picked: nothing to explain
   await expect(page.getByText('Your chat is about')).toBeVisible()

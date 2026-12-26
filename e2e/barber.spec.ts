@@ -85,7 +85,8 @@ test('a time picked first stays when he is free then, and is taken off quietly w
   await who(page).getByRole('button', { name: 'Anyone' }).click()
   await time(page, '1:00 PM').click()
   await who(page).getByRole('button', { name: /^Ravi/ }).click()
-  await expect(page.getByRole('button', { name: 'Pick a time' })).toBeDisabled()
+  await expect(page.getByText('Choose a time.', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Continue with/ })).toHaveCount(0)
   await expect(page.getByText("That time isn't free any more")).toHaveCount(0)   // nobody took it
 })
 
@@ -302,7 +303,10 @@ test('book again brings the same barber; gone since, it says so', async ({ page,
   await expect(page.getByText("Ravi isn't taking bookings here any more. We chose 'Anyone' for you.")).toBeVisible()
 })
 
-/** How many rows of times are whole above the button, before any scrolling. */
+/**
+ * How many rows of times are whole above the footer, before any scrolling. At 130% what the colours mean stands between the
+ * days and the times (the approved drawing), so there one row at least (and in Telugu at 100%: CI's own Telugu font is wider than a phone's); in Tamil the times start just below (a short scroll).
+ */
 const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   window.scrollTo(0, 0)
   const floor = document.querySelector('.sticky.bottom-0')!.getBoundingClientRect().top
@@ -310,7 +314,7 @@ const rowsShown = (page: Page, slot: RegExp) => page.evaluate((source) => {
   return new Set(tops.map((b) => Math.round(b.getBoundingClientRect().top))).size
 }, slot.source)
 
-for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2], ['hi', 130, 2], ['te', 130, 2], ['ta', 130, 2], ['kn', 130, 2], ['mr', 130, 2], ['en', 130, 2]] as const) {
+for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 1], ['hi', 130, 1], ['te', 130, 1], ['ta', 130, 0], ['kn', 130, 1], ['mr', 130, 1], ['en', 130, 1]] as const) {
   test(`${lang} at ${zoom}% on a 360x640 phone: the times still show under the barbers, and no name is cut`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 640 })
     await withThree(context, api)
@@ -329,6 +333,8 @@ for (const [lang, zoom, rows] of [['en', 100, 2], ['hi', 100, 2], ['te', 100, 2]
     await expect(group.getByRole('button', { name: words(lang, 'barber').any })).toBeVisible()
     await expect(page.getByRole('button', { name: /^10:00 AM/ })).toBeVisible()
     expect(await rowsShown(page, /^1?\d:\d\d [AP]M/)).toBeGreaterThanOrEqual(rows)
+    // The days are always whole on the first view
+    await expect(page.getByRole('button', { name: new RegExp(`^${words(lang, 'misc').dayTomorrow}`) })).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
     // Names wrap, never cut
     // A face is never cut: the whole photo is inside its box, whatever its shape

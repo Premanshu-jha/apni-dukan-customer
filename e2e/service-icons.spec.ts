@@ -185,6 +185,8 @@ test('10 services picked: the rest are quiet and can\'t be ticked until one is t
   try {
     await signedIn(context, api)
     await page.goto('/salons/s1')
+    // A long list starts with its first services
+    await page.getByRole('button', { name: /^See all \d+ services/ }).click()
     for (const m of many) await page.getByRole('checkbox', { name: m.name }).check()
     await page.getByRole('checkbox', { name: 'Haircut' }).check()
     const rest = page.locator('label', { hasText: 'Hair colour' })

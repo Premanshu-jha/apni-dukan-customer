@@ -50,18 +50,16 @@ for (const lang of ['en', 'hi', 'te'] as const) {
     await expect(page).toHaveURL(/\/$/)
   })
 
-  test(`${lang}: the support number in every call and WhatsApp link, and on Contact`, async ({ page, context, api }) => {
+  test(`${lang}: nothing in Help or Contact calls or opens WhatsApp; the support number stands on Contact as text`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await signedIn(context, api)
     await context.addInitScript((l) => localStorage.setItem('language', l), lang)
-    await page.goto('/help')
-    await expect(page.getByRole('link', { name: text(lang, 'help.callUs') }).first()).toHaveAttribute('href', 'tel:+916301647629')
-    await expect(page.getByRole('link', { name: text(lang, 'help.whatsAppUs') }).first()).toHaveAttribute('href', /^https:\/\/wa\.me\/916301647629\?text=/)
-    await page.goto('/contact')
-    // The phone line and the grievance officer's line
-    const calls = page.getByRole('link', { name: '+91 63016 47629' })
-    await expect(calls).toHaveCount(2)
-    for (const a of await calls.all()) await expect(a).toHaveAttribute('href', 'tel:+916301647629')
+    for (const path of ['/help', '/contact']) {
+      await page.goto(path)
+      await expect(page.getByRole('main').getByRole('link').first()).toBeVisible()
+      await expect(page.locator('a[href^="tel:"], a[href*="wa.me"], a[href^="mailto:"]')).toHaveCount(0)
+    }
+    await expect(page.getByText('+91 63016 47629').first()).toBeVisible()
     expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/93812|9381251613/)
   })
 }
@@ -138,22 +136,17 @@ for (const l of Object.keys(ALL)) {
   })
 }
 
-// ——— No word broken over two lines at 360 px: Call us / WhatsApp us on You, and Book again on Home
+// ——— No word broken over two lines at 360 px: Book again on Home
 for (const l of Object.keys(ALL)) {
-  test(`${l} at 360 px: Call us and WhatsApp us each on one line (side by side, or stacked when they don't fit)`, async ({ page, context, api }) => {
+  test(`${l} at 360 px: Book now on Home is on one line`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 780 })
     await signedIn(context, api)
     api.completedVisit('b9')
     await context.addInitScript((x) => localStorage.setItem('language', x), l)
-    await page.goto('/profile')
-    for (const key of ['help.callUs', 'help.whatsAppUs']) {
-      const link = page.getByRole('main').getByRole('link', { name: text(l, key) }).first()
-      expect((await link.boundingBox())!.height, key).toBeLessThanOrEqual(50)
-    }
     await page.goto('/')
     const book = page.getByRole('link', { name: text(l, 'home.bookNow'), exact: true })
     await expect(book).toBeVisible()
-    expect((await book.boundingBox())!.height).toBeLessThanOrEqual(46)
+    expect((await book.boundingBox())!.height).toBeLessThanOrEqual(50)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
   })
 }

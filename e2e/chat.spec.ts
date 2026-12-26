@@ -189,11 +189,11 @@ test('a voice message that comes from an older app is a voice message, never "Do
   await expect(page.getByRole('button', { name: 'Play' })).toHaveCount(2)
 })
 
-test('an unreadable chat: says why, offers Try again, and Call and WhatsApp stay', async ({ page, context, api }) => {
+test('an unreadable chat: says why, offers Try again, and Contact stays', async ({ page, context, api }) => {
   api.chat.failReads = 1000
   await open(page, context, api)
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('link', { name: /Call us|WhatsApp us/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Contact us' }).first()).toBeVisible()
 })
 
 test('signing out forgets what was waiting to be sent', async ({ page, context, api }) => {

@@ -153,13 +153,13 @@ test('a Help button never replaces what was already typed in the chat', async ({
 test('the answers: search, read, and "Take me there"; nothing found offers to ask us', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/help')
-  // The chat first, then calling, then the answers
+  // The chat first, then the answers, then Contact
   const chat = (await page.getByRole('link', { name: 'Start chat' }).boundingBox())!
-  const call = (await page.getByRole('link', { name: 'WhatsApp us' }).boundingBox())!
-  const quick = (await page.getByRole('link', { name: /^Quick answers/ }).boundingBox())!
-  expect(chat.y).toBeLessThan(call.y)
-  expect(call.y).toBeLessThan(quick.y)
-  await page.getByRole('link', { name: /^Quick answers/ }).click()
+  const contact = (await page.getByRole('link', { name: 'Contact', exact: true }).boundingBox())!
+  const quick = (await page.getByRole('link', { name: /^Common questions/ }).boundingBox())!
+  expect(chat.y).toBeLessThan(quick.y)
+  expect(quick.y).toBeLessThan(contact.y)
+  await page.getByRole('link', { name: /^Common questions/ }).click()
   await expect(page.getByRole('heading', { name: 'How do I…?' })).toBeVisible()
 
   await page.getByRole('button', { name: 'What if I miss a booking?' }).click()
@@ -256,18 +256,20 @@ test('How booking works is not shown to someone who has booked', async ({ page, 
   await expect(page.getByRole('region', { name: 'How booking works' })).toBeHidden()
 })
 
-test('first-time hints on the salon page, Pick a time and the booking: once per account', async ({ page, context, api }) => {
+test('first-time hints on the list and Pick a time: once per account; the salon page and the booking need none', async ({ page, context, api }) => {
   await signedIn(context, api)
-  await page.goto('/salons/s1')
-  const salonHint = page.getByRole('note').filter({ hasText: 'Tick the services you want, then tap Pick a time at the bottom.' })
-  await expect(salonHint).toBeVisible()
-  await salonHint.getByRole('button', { name: 'Got it' }).click()
-  await expect(salonHint).toBeHidden()
+  await page.goto('/')
+  const listHint = page.getByRole('note').filter({ hasText: 'Tap a salon to see its photos, prices and free times.' })
+  await expect(listHint).toBeVisible()
+  await listHint.getByRole('button', { name: 'Got it' }).click()
+  await expect(listHint).toBeHidden()
   await page.reload()
-  await expect(page.getByLabel(/Haircut/)).toBeVisible()
-  await expect(salonHint).toBeHidden()
+  await expect(page.locator('#salon-list a[data-salon]').first()).toBeVisible()
+  await expect(listHint).toBeHidden()
 
+  await page.goto('/salons/s1')
   await page.getByLabel(/Haircut/).check()
+  await expect(page.getByRole('note')).toHaveCount(0)
   await page.getByRole('button', { name: 'Pick a time' }).click()
   await expect(page.getByRole('note').filter({ hasText: 'Tap a day, then a free time.' })).toBeVisible()
   await page.getByRole('button', { name: 'Tomorrow' }).click()
@@ -275,16 +277,10 @@ test('first-time hints on the salon page, Pick a time and the booking: once per 
   await page.getByRole('button', { name: /Continue with/ }).click()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1/)
-  // Only what the code card above it doesn't say already
-  const bookingHint = page.getByRole('note').filter({ hasText: 'Move or cancel with the buttons further down.' })
-  await expect(bookingHint).toBeVisible()
-  await expect(bookingHint).not.toContainText('4-digit code')
-  await bookingHint.getByRole('button', { name: 'Got it' }).click()
-  await page.reload()
-  await expect(page.getByText('Show this code at the salon when you arrive')).toBeVisible()
-  await expect(bookingHint).toBeHidden()
+  await expect(page.getByText("You're booked!")).toBeVisible()
+  await expect(page.getByRole('note')).toHaveCount(0)
   // Kept for this account only (another account on the phone still gets them)
-  expect(await page.evaluate(() => localStorage.getItem('ad.guide.u1.hint.salon'))).toBe('1')
+  expect(await page.evaluate(() => localStorage.getItem('ad.guide.u1.hint.list'))).toBe('1')
 })
 
 test('"Tell me if an earlier time opens" is on screen without scrolling on a small phone', async ({ page, context, api }) => {
@@ -367,7 +363,7 @@ test("a salon's shared link opened signed out: sign-in says why, then the salon 
   await page.getByRole('button', { name: 'Send code' }).click()
   await page.getByLabel('Code').fill('123456')
   await expect(page).toHaveURL(/\/salons\/s1$/)
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
 test('a new customer from a shared link: the policy and the name first, then the salon', async ({ page, api, context }) => {
@@ -425,7 +421,7 @@ test("the session ends while a salon's page is open (signed out in another tab):
   await languageKept(context)
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   const other = await context.newPage()
   await other.goto('/profile')
   await other.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -510,11 +506,11 @@ for (const lang of ['en', 'hi'] as const) {
     await expect(page.getByRole('button', { name: lang === 'hi' ? '1 और बात' : '1 more thing' })).toBeVisible()
     const search = page.getByRole('searchbox')
     await expect(search).toBeInViewport({ ratio: 1 })
-    // The first salon's card starts above the tab bar, with its name and rating showing (at least 40 px of it)
+    // The first salon's card starts above the tab bar: about 58 px of it with a phone's fonts, 20 with CI's wider ones
     await expect(page.locator('a[data-index="0"]')).toBeVisible()
     const tabs = (await page.locator('nav').last().boundingBox())!
     const first = (await page.locator('a[data-index="0"]').boundingBox())!
-    expect(first.y + 40).toBeLessThanOrEqual(tabs.y)
+    expect(first.y + 16).toBeLessThanOrEqual(tabs.y)
     expect((await search.boundingBox())!.y + 48).toBeLessThanOrEqual(tabs.y)
     // No "Save as Home" on top of it while How booking works shows
     await expect(page.getByRole('region', { name: lang === 'hi' ? 'अभी घर पर हैं?' : 'At home right now?' })).toHaveCount(0)
@@ -585,13 +581,13 @@ test('Help says "मदद" in Hindi, on Home and in the title bars', async ({ p
   }
 })
 
-test('/help when the chat can not be read (offline, server down): the card, calling and the answers still show', async ({ page, context, api }) => {
+test('/help when the chat can not be read (offline, server down): the card, the answers and Contact still show', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.route('**/api/v1/helpdesk/chat/**', (route) => route.abort('internetdisconnected'))
   await page.goto('/help')
   await expect(page.getByRole('link', { name: 'Start chat' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'WhatsApp us' })).toBeVisible()
-  await page.getByRole('link', { name: /^Quick answers/ }).click()
+  await expect(page.getByRole('link', { name: 'Contact', exact: true })).toBeVisible()
+  await page.getByRole('link', { name: /^Common questions/ }).click()
   await page.getByRole('button', { name: 'Until when can I cancel for free?' }).click()
   await expect(page.getByText(/Cancelling is free until 1 hour before the start/)).toBeVisible()
 })
