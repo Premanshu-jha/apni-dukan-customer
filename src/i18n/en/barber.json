@@ -37,5 +37,7 @@
   "earlierWith": "An earlier time with {name}: {when}",
   "moveToWith": "Move to {time} with {name}",
   "earlierChooseFirst": "An earlier time opened. First choose below who serves you.",
-  "notToldWoman": "The salon hasn't told us that {name} is a woman."
+  "notToldWoman": "The salon hasn't told us that {name} is a woman.",
+  "personChanged": "{name} can't be booked here any more. {now} is there now.",
+  "choseInstead": "We chose {name} for you. You can choose somebody else."
 }

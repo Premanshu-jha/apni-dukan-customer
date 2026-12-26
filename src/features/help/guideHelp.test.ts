@@ -21,6 +21,9 @@ describe('the how-to answers', () => {
   it('the answers say the backend rules', () => {
     expect(t('howto.freeCancelA')).toContain('1 hour')
     expect(t('howto.freeCancelA')).toContain('10 minutes')
+    expect(t('howto.freeCancelA')).not.toContain('always')
+    expect(t('howto.freeCancelA')).toContain(t('lost.button'))
+    expect(t('howto.chatLateA')).toContain('if the salon has given its number')
     expect(t('howto.missedA')).toContain('3 within 60 days stop online booking for 30 days')
     expect(t('howto.bookingA')).toContain('2 upcoming bookings')
     expect(t('howto.missedCountA')).toContain('3 in all within 60 days stop online booking for 30 days')
