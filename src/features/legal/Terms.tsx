@@ -67,8 +67,9 @@ export function Terms() {
           <li>You sign in with your own mobile number, and keep your phone and codes safe.</li>
           <li>The details you give must be true. You must be 18 or over.</li>
           <li>
-            You can delete your account from the app under You. If a booking is about to start, or online booking is
-            paused for you, you can do it after that.
+            You can delete your account from the app under You. If a booking starts within the hour or is going on, or
+            online booking is paused for you, you can do it after that. If you own a salon on Clozest, close it or
+            hand it over first.
           </li>
         </ul>
       </Section>
@@ -78,7 +79,10 @@ export function Terms() {
           <li>Booking is free. You pay the salon at the salon.</li>
           <li>Give the salon your start code when you arrive.</li>
           <li>Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show.</li>
-          <li>Too many late cancels or missed bookings can stop you booking for a while.</li>
+          <li>
+            Cancelling is free until 1 hour before the start, and in the first 10 minutes after you book. After that
+            it counts as a late cancel. Too many late cancels or missed bookings can stop you booking for a while.
+          </li>
           <li>
             If you can&apos;t find the salon, tap &quot;I can&apos;t find the salon&quot; on your booking: from 30
             minutes before your time until 10 minutes after it. If the salon hasn&apos;t answered after 3 minutes, a

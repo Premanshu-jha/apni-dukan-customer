@@ -64,7 +64,7 @@ describe('AgreeStep', () => {
     vi.spyOn(authApi, 'agree').mockResolvedValue({ ...user, name: 'Riya', consentNeeded: false })
     open({ ...user, name: 'Riya' })
     expect(screen.getByRole('heading', { name: 'Our privacy policy changed' })).toBeInTheDocument()
-    expect(screen.getByText(/It changed on 3 December 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/It changed on 3 December 2026, and so did the Terms\. Please read both/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
     expect(await screen.findByText('home screen')).toBeInTheDocument()
@@ -132,6 +132,8 @@ describe('AgreeStep', () => {
     expect(points).toHaveLength(3)
     expect(points[0]).toMatch(/We never sell them\. The salons you book see your name and number\.$/)
     expect(points[1]).toBe('Google shows the maps and finds addresses. For that it gets your location, but not your name or number. Before the first Directions we ask you again.')
+    // Not "at any time": the server refuses close to a booking, and while booking is paused
+    expect(points[2]).toMatch(/^You can delete your account from You\. /)
     expect(points.join(' ')).not.toMatch(/\bads?\b/i)
   })
 

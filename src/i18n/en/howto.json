@@ -45,7 +45,7 @@
   "noSalonsA": "We're adding salons area by area. Check near a saved place (like Work), or tell us your area and we'll come to you sooner.",
   "verifyEmail": "Verify my email",
   "smsCodeQ": "The SMS code doesn't come. What can I do?",
-  "smsCodeA": "Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Open Contact: you don't need to sign in.",
+  "smsCodeA": "Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Open Contact.",
   "emailCodeQ": "The email code doesn't come. What can I do?",
   "emailCodeA": "Look in Spam and Promotions too. Tap Send again after 30 seconds, or Change the email if it was typed wrong. Still nothing? Write to us in the chat.",
   "whyEmailQ": "Why do I need to verify an email?",

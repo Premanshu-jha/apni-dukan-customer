@@ -77,13 +77,13 @@ test('no loop: Help on the email screen opens Help, whose chat needs no email; "
   await expect(box(page)).toHaveValue('The page said: offline')
 })
 
-test('the answers cover what stops people: the SMS code (Contact: no sign-in needed), email, salon problems', async ({ page, context, api }) => {
+test('the answers cover what stops people: the SMS code (Contact), email, salon problems', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/help/answers')
   await page.getByRole('searchbox', { name: 'Search the answers' }).fill('OTP')
   await expect(page.getByRole('button', { name: "The SMS code doesn't come. What can I do?" })).toHaveAttribute('aria-expanded', 'true')
   const answer = page.locator('li').filter({ hasText: "The SMS code doesn't come" })
-  await expect(answer.getByText(/Open Contact: you don't need to sign in\.$/)).toBeVisible()
+  await expect(answer.getByText(/Open Contact\.$/)).toBeVisible()
   await expect(answer.getByRole('button', { name: /Take me there/ })).toBeVisible()
   await answer.getByRole('button', { name: /Take me there/ }).click()
   await expect(page).toHaveURL(/\/contact$/)

@@ -80,7 +80,9 @@ describe('public pages', () => {
       expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank')
     }
     expect(text).toContain('from 30 minutes before your time until 10 minutes after it')
-    expect(text).not.toMatch(/Featured nearby|\bads?\b/i)
+    expect(text).toContain('Cancelling is free until 1 hour before the start, and in the first 10 minutes after you book.')
+    expect(text).toContain('If you own a salon on Clozest, close it or hand it over first.')
+    expect(text).not.toMatch(/any time|Featured nearby|\bads?\b/i)
   })
 
   it('Contact: signed out, how to reach us without an account; signed in, the chat; no email replies, no My requests', () => {
@@ -263,6 +265,9 @@ describe('public pages', () => {
     expect(text).toMatch(/only for people aged 18 or over/)
     expect(text).toMatch(/Data Protection Board of India as soon as we can/)
     expect(text).toMatch(/You → Delete my account/)
+    expect(text).toContain('While your account is open, unless this page names a shorter time.')
+    expect(text).toContain('Sometimes you have to wait until a booking, or a pause in your online booking, is over.')
+    expect(text).not.toMatch(/at any time/)
     expect(text).toContain('Clozest Network Private Limited is the data fiduciary')
   })
 
