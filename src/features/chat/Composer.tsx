@@ -107,9 +107,12 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
       waiting.push({ ...f.file, key })
     }
     const now = useChatDraft.getState().draft
-    queueMessage({ text: withWords ? now.text.trim() : '', topic: now.topic, visit: now.visit, about: now.about, files: waiting })
+    // "Tell me when one opens" is in the words: a photo or a voice message sent before them leaves it with them
+    const ask = now.tellMe && { lat: now.tellMe.lat, lng: now.tellMe.lng }
+    const about = ask && !withWords ? null : now.about
+    queueMessage({ text: withWords ? now.text.trim() : '', topic: now.topic, visit: now.visit, about, tellMe: withWords ? ask : null, files: waiting })
     if (withWords) clear()
-    else change({ topic: null, visit: null, about: null })
+    else change({ topic: null, visit: null, about: ask ? now.about : null })
     onSent()
   }
 

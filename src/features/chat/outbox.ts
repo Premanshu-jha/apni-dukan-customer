@@ -7,6 +7,8 @@ import { storage } from '../../lib/storage'
 import { useSession } from '../../store/session'
 import { dropAllBlobs, dropBlob, readBlob } from './blobs'
 import type { PickedVisit } from './draft'
+import { markAsked, type Spot } from './tellMe'
+import { serverDate } from '../../lib/serverClock'
 
 export type FileKind = 'photo' | 'video' | 'voice' | 'pdf' | 'file'
 
@@ -37,6 +39,8 @@ export interface WaitingMessage {
   topic: ChatTopic | null
   visit: PickedVisit | null
   about: string | null
+  /** It asks to be told when a salon opens near here (./tellMe) */
+  tellMe?: Spot | null
   files: WaitingFile[]
   at: string
   status: 'waiting' | 'sending' | 'failed'
@@ -100,8 +104,8 @@ export function forgetOutbox() {
   void dropAllBlobs()
 }
 
-export function queueMessage(m: Pick<WaitingMessage, 'text' | 'topic' | 'visit' | 'about' | 'files'>) {
-  save([...useOutbox.getState().list, { ...m, id: crypto.randomUUID(), at: new Date().toISOString(), status: 'waiting' }])
+export function queueMessage(m: Pick<WaitingMessage, 'text' | 'topic' | 'visit' | 'about' | 'files' | 'tellMe'>) {
+  save([...useOutbox.getState().list, { ...m, id: crypto.randomUUID(), at: serverDate().toISOString(), status: 'waiting' }])
   void sendWaiting()
 }
 
@@ -174,6 +178,7 @@ async function sendOne(id: string): Promise<void> {
       if (!still()) return
       client!.setQueryData<Chat>(chatKeys.messages(owner!), (chat) => withPage(chat, { messages: [sent.message], request: sent.request }))
       m.files.forEach((f) => void dropBlob(f.key))
+      if (m.tellMe) markAsked(owner!, m.tellMe, sent.message.seq)
       save(useOutbox.getState().list.filter((x) => x.id !== id))
       // "Opened again", "New question" and "Seen" come with what is read next
       void client!.invalidateQueries({ queryKey: chatKeys.all })

@@ -17,6 +17,7 @@ import { Message, Mine, Ours, topicText, useOffline, useWaiting, Waiting } from 
 import { Composer } from './Composer'
 import { pickedVisit, useChatDraft } from './draft'
 import { openOutbox } from './outbox'
+import { askIn, isAsk, readSpot } from './tellMe'
 import { teamIsIn, timeline, waitsForFirstAnswer, type Item } from './timeline'
 import { useHasVisits, VisitPicker } from './VisitPicker'
 
@@ -35,7 +36,8 @@ const toBottom = () => window.scrollTo(0, document.documentElement.scrollHeight)
 
 /**
  * /help/chat: the one conversation with Clozest support. Links open it ready: `topic` and `booking` pick what it is
- * about, `text` starts the words (never over what they typed), `from` is the screen it was opened from.
+ * about, `text` starts the words (never over what they typed), `from` is the screen it was opened from, `tell` the place where they want
+ * to be told when a salon opens (its words go under what they typed).
  */
 export function ChatScreen() {
   const t = useT()
@@ -67,11 +69,16 @@ export function ChatScreen() {
     const topic = params.get('topic')
     const text = params.get('text')
     const now = useChatDraft.getState().draft
-    change({
-      ...(isTopic(topic) ? { topic, visit: null } : {}),
-      ...(text && !now.text.trim() ? { text } : {}),
-      about: validKey(params.get('from')),
-    })
+    const tell = readSpot(params.get('tell'))
+    if (tell && text) change(askIn(now, tell, text))
+    else {
+      change({
+        ...(isTopic(topic) ? { topic, visit: null } : {}),
+        ...(text && !now.text.trim() ? { text } : {}),
+        // A request still in the box stays known as one, wherever the chat is opened from
+        about: now.tellMe ? now.about : validKey(params.get('from')),
+      })
+    }
     setBookingId(params.get('booking'))
     // Back pressed the moment the chat opened: the address is another screen's by now, and is left alone
     if (window.location.pathname !== '/help/chat') return
@@ -178,8 +185,11 @@ export function ChatScreen() {
   const request = chat.data?.request ?? null
   const startsNew = loaded && (request === null || (request.status === 'RESOLVED' && !request.writingReopens))
   const empty = loaded && chat.data!.messages.length === 0 && waiting.length === 0
-  const showChoices = startsNew && waiting.length === 0 && draft.topic === null
+  const showChoices = startsNew && waiting.length === 0 && draft.topic === null && !draft.tellMe
   const thanked = chat.data !== undefined && waiting.length === 0 && waitsForFirstAnswer(chat.data)
+  // Her newest message asks to be told when a salon opens: what we do about it stands under it, on a request already answered too
+  const last = chat.data?.messages.at(-1)
+  const promised = waiting.length === 0 && last?.fromSupport === false && isAsk(user.id, last.seq)
 
   return (
     <div className="flex flex-1 flex-col">
@@ -232,18 +242,19 @@ export function ChatScreen() {
             <Waiting key={m.id} m={m} onDropped={() => box.current?.focus()} />
           ))}
         </div>
-        {thanked && (
+        {(thanked || promised) && (
           <div className="flex flex-col gap-3">
             <p className="mx-auto flex max-w-[92%] items-start gap-2 text-sm text-muted">
               <span className="mt-0.5">
                 <LineIcon name="clock" size={18} />
               </span>
-              <span className="min-w-0">{t(teamIsIn() ? 'chat.gotIt' : 'chat.gotItNight')}</span>
+              <span className="min-w-0">{t(promised ? 'chat.tellMe' : teamIsIn() ? 'chat.gotIt' : 'chat.gotItNight')}</span>
             </p>
             <RemindersLine text={t('chat.notifyOff')} />
           </div>
         )}
         {showChoices && <Choices name={user.name?.trim().split(/\s+/)[0] ?? ''} large={empty} tight={tight} onChoose={choose} />}
+        {draft.tellMe && <Ours name={null}>{t('chat.tellMe')}</Ours>}
         {/* What was tapped, and what helps us help: it goes with the next message */}
         {draft.topic && (
           <>

@@ -169,14 +169,23 @@ test('few salons: how many there are, no tabs; one is "1 salon"; none in the cit
   await expect(page.getByRole('heading', { name: '1 salon on Clozest in Karimnagar so far' })).toBeVisible()
   api.salons = town(12, () => ({ elsewhere: true, distanceKm: 128.4, distanceMetres: 128_400 }))
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'No salon in Karimnagar yet. The nearest ones:' })).toBeVisible()
-  // The way to ask for one stands right under the sentence, before the cards
-  const ask = await page.getByRole('link', { name: 'Ask us to add a salon' }).boundingBox()
+  await expect(page.getByRole('heading', { name: 'No salon in Karimnagar yet. The nearest one is about 128 km away.' })).toBeVisible()
+  // The way to be told stands right under the sentence, before the cards
+  const ask = await page.getByRole('link', { name: 'Tell me when one opens' }).boundingBox()
   expect(ask!.y).toBeLessThan((await cards(page).first().boundingBox())!.y)
   await expect(cards(page).first()).toContainText('128.4 km')
   api.city.name = null
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'The nearest salon is about 128 km away.' })).toBeVisible()
+  // Near all the same (just over the border, or no city known): as before
+  api.salons = town(12, () => ({ elsewhere: true, distanceKm: 3.1, distanceMetres: 3_100 }))
+  await page.reload()
   await expect(page.getByRole('heading', { name: 'The nearest salons:' })).toBeVisible()
+  api.city.name = 'Karimnagar'
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'No salon in Karimnagar yet. The nearest ones:' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Ask us to add a salon' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Tell me when one opens' })).toHaveCount(0)
 })
 
 test('few salons and some just outside the city: the sentence counts both, and agrees with the cards', async ({ page, context, api }) => {

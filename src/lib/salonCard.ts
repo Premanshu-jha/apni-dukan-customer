@@ -99,3 +99,15 @@ export function licenceDay(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
+
+/** From this far the nearest salon is said to be far, and she can ask to be told of a nearer one. */
+const FAR_METRES = 5_000
+
+/**
+ * How far the nearest salon is, in whole km, when that is far; null when it isn't, or can't be said: `accuracy` is how many metres off
+ * the point she is looking from may be.
+ */
+export function farAway(nearestMetres: number, accuracy: number): number | null {
+  if (nearestMetres - accuracy <= FAR_METRES || accuracy > nearestMetres / 4) return null
+  return Math.round(nearestMetres / 1000)
+}

@@ -45,5 +45,12 @@
   "findMe": "Find my location again",
   "outside": {"one": "and {count} just outside it.", "other": "and {count} just outside it."},
   "outsideMore": "and more just outside it.",
-  "seeManyInAll": "See 100+ in All"
+  "seeManyInAll": "See 100+ in All",
+  "nearestFar": "The nearest salon is about {km} km away.",
+  "nearestFarCity": "The nearest salon in {city} is about {km} km away.",
+  "noneInCityFar": "No salon in {city} yet. The nearest one is about {km} km away.",
+  "tellMe": "Tell me when one opens",
+  "tellText": "Please tell me when a salon opens near me.",
+  "tellAsked": "You've asked us. We'll write to you in the chat when a salon opens near you.",
+  "tellWaiting": "Your message to us hasn't gone yet. Open the chat."
 }

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { ChatTopic } from '../../api/chat'
 import type { Booking } from '../../api/types'
 import { storage } from '../../lib/storage'
+import type { Spot } from './tellMe'
 
 /** What the app knows of a picked visit, to show it above the words and in the message while it waits. */
 export interface PickedVisit {
@@ -18,6 +19,8 @@ export interface ChatDraft {
   visit: PickedVisit | null
   /** The screen Help was opened from (a key), sent once with the next message */
   about: string | null
+  /** The words hold "Tell me when one opens" for this place (./tellMe), as the app wrote them */
+  tellMe: (Spot & { words: string }) | null
 }
 
 export const pickedVisit = (b: Booking): PickedVisit => ({
@@ -28,7 +31,7 @@ export const pickedVisit = (b: Booking): PickedVisit => ({
   photoUrl: b.salonPhotoUrl ?? null,
 })
 
-const EMPTY: ChatDraft = { text: '', topic: null, visit: null, about: null }
+const EMPTY: ChatDraft = { text: '', topic: null, visit: null, about: null, tellMe: null }
 export const draftKey = (userId: string) => `ad.chatDraft.${userId}`
 
 /**
@@ -77,6 +80,8 @@ export const useChatDraft = create<DraftState>((set, get) => ({
   change: (patch) => {
     const { userId } = get()
     const draft = { ...get().draft, ...patch }
+    // Everything deleted: whatever is typed next isn't that request any more
+    if (draft.tellMe && draft.text.trim() === '') Object.assign(draft, { tellMe: null, about: null })
     set({ draft })
     if (!userId) return
     if (draft.text || draft.topic || draft.visit) storage.setJson(draftKey(userId), draft)
@@ -93,7 +98,7 @@ export function forgetChatDrafts() {
   useChatDraft.setState({ userId: null, draft: EMPTY })
   try {
     Object.keys(window.localStorage)
-      .filter((k) => ['ad.chatDraft.', 'ad.chatVoice.', 'ad.chatOut.', 'ad.helpDraft.', 'ad.helpNext.', 'ad.requestDraft.', 'ad.helpSeen.'].some((p) => k.startsWith(p)))
+      .filter((k) => ['ad.chatDraft.', 'ad.chatVoice.', 'ad.chatOut.', 'ad.helpDraft.', 'ad.helpNext.', 'ad.requestDraft.', 'ad.helpSeen.', 'ad.tellMe.'].some((p) => k.startsWith(p)))
       .forEach((k) => window.localStorage.removeItem(k))
   } catch {
     /* storage blocked: nothing was kept */

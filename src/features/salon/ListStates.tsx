@@ -7,14 +7,78 @@ import { LineIcon } from '../../components/LineIcon'
 import { Note } from '../../components/look'
 import { Button, EmptyState, ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
+import { useSession } from '../../store/session'
+import { useOutbox } from '../chat/outbox'
+import { hasAsked, sameArea, spotText, TELL_ME } from '../chat/tellMe'
 import { timeIst } from '../../lib/ist'
 import { filterWords, groupWords } from '../../lib/salonFilters'
 import { chatLink } from '../help/helpLink'
 
 /** What the city's list says around its cards: whose salons they are, none found, not read, and "Ask us to add a salon". */
 
-/** The one line above the first card: whose salons these are, or where the search opened (`moved`). */
-export function TopLine({ page, group, plain, moved, ask, outside }: { /** How many of these are just outside the city; null: more than are read yet */ outside: number | null; page: SalonListPage; group: PriceGroup | null; /** No words and no filters */ plain: boolean; moved: boolean; ask: CityAsk }) {
+/**
+ * What stands above the first card: whose salons these are, or where the search opened (`moved`); and when the nearest one is far
+ * (`farKm`), that, with a way to be told of a nearer one.
+ */
+export function TopLine(props: Parameters<typeof WhoseSalons>[0] & { farKm: number | null }) {
+  const t = useT()
+  const { page, ask, farKm } = props
+  if (farKm === null) return <WhoseSalons {...props} />
+  const distance = { km: farKm, city: page.city ?? '' }
+  if (page.scope !== 'CITY') {
+    return (
+      <>
+        <h2 className="text-base leading-snug font-semibold">{t(page.scope === 'NEAREST_NO_SALON_IN_CITY' ? 'list.noneInCityFar' : 'list.nearestFar', distance)}</h2>
+        <TellMe ask={ask} />
+      </>
+    )
+  }
+  return (
+    <>
+      <WhoseSalons {...props} />
+      {/* The city is named: just over its border one may be nearer, and isn't in this list */}
+      <p className="-mt-1.5 leading-snug">{t(page.city ? 'list.nearestFarCity' : 'list.nearestFar', distance)}</p>
+      <TellMe ask={ask} />
+    </>
+  )
+}
+
+/**
+ * "Tell me when one opens": the chat with the request written, for her to look at and send. Once our server has it, it says so (and
+ * opens the chat, where the answer comes); while it still waits on this phone, that. For the area, not the exact place.
+ */
+function TellMe({ ask, first = false }: { ask: CityAsk; /** The one thing to do on the screen */ first?: boolean }) {
+  const t = useT()
+  const userId = useSession((s) => s.user?.id)
+  // Sent, or dropped, while this is on the screen: looked at again
+  const waiting = useOutbox((s) => s.list.some((m) => m.tellMe && sameArea(m.tellMe, ask)))
+  const spot = { lat: ask.lat, lng: ask.lng }
+  if (waiting || hasAsked(userId, spot)) {
+    return (
+      <Link to="/help/chat" className="flex min-h-12 w-full items-center gap-3 rounded-xl border border-line bg-surface px-4 py-2 leading-snug">
+        <span className={`shrink-0 ${waiting ? 'text-warn' : 'text-good'}`}>
+          <LineIcon name={waiting ? 'clock' : 'check'} size={20} />
+        </span>
+        <span className="min-w-0 flex-1">{t(waiting ? 'list.tellWaiting' : 'list.tellAsked')}</span>
+        <span aria-hidden className="text-xl text-link">
+          ›
+        </span>
+      </Link>
+    )
+  }
+  const text = `${t('list.tellText')}\n${t('salon.addSalonsHelpText', { lat: ask.lat.toFixed(3), lng: ask.lng.toFixed(3) })}`
+  return (
+    <Link
+      to={chatLink({ text, from: TELL_ME, tell: spotText(spot) })}
+      className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-center font-semibold ${first ? 'bg-action text-action-ink active:bg-action-deep' : 'border border-brand bg-surface text-link active:bg-raised'}`}
+    >
+      <LineIcon name="bell" size={20} />
+      {t('list.tellMe')}
+    </Link>
+  )
+}
+
+function WhoseSalons({ page, group, plain, moved, ask, outside }: { /** How many of these are just outside the city; null: more than are read yet */ outside: number | null; page: SalonListPage; group: PriceGroup | null; /** No words and no filters */ plain: boolean; moved: boolean; ask: CityAsk }) {
   const t = useT()
   const heading = 'text-base leading-snug font-semibold'
   const small = 'text-sm text-muted'
@@ -122,8 +186,7 @@ export function NoneFound({ page, ask, shown, onAll, onClearSearch, onClearFilte
   // Not one salon anywhere
   return (
     <None title={t('salon.noSalonsTitle')} body={t('salon.noSalonsBody')}>
-      <AnotherPlace />
-      <AskAdd ask={ask} />
+      <TellMe ask={ask} first />
     </None>
   )
 }
@@ -197,7 +260,7 @@ export function FirstFailed({ error, searching, onRetry, onClearSearch }: { erro
   return <ErrorState message={messageOf(error)} onRetry={onRetry} />
 }
 
-/** No salons at all (or a point outside India, usually a wrong GPS fix): look near Home, Work or an address instead. */
+/** A point outside India (usually a wrong GPS fix): look near Home, Work or an address instead. */
 function AnotherPlace() {
   const t = useT()
   return (

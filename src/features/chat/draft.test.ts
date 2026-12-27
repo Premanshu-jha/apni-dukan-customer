@@ -2,7 +2,7 @@ import { draftKey, forgetChatDrafts, useChatDraft } from './draft'
 
 beforeEach(() => {
   window.localStorage.clear()
-  useChatDraft.setState({ userId: null, draft: { text: '', topic: null, visit: null, about: null } })
+  useChatDraft.setState({ userId: null, draft: { text: '', topic: null, visit: null, about: null, tellMe: null } })
 })
 
 describe('what was typed in the chat', () => {
