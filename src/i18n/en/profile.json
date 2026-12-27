@@ -67,6 +67,7 @@
   "useDifferentNumber": "Use a different number",
   "deleteTitle": "Delete account",
   "deleteWarning": "This can't be undone. Your upcoming bookings are cancelled, your name, phone and email are removed, and you are signed out everywhere. Salons keep a record of past visits without your details.",
+  "deletePauseStays": "Online booking stays paused for this number until {day}, also with a new account. We keep the pause as a code, not as your number, and delete it then. Is the pause a mistake? Write to us before you delete.",
   "sendDeleteCode": "Send code to +91 {phone}",
   "keepAccount": "Keep my account",
   "pushDenied": "Notifications are blocked for this site. Allow them in your browser settings, then try again.",

@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
@@ -6,16 +6,28 @@ import { messageOf } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
 import { Banner, Button, Page } from '../../components/ui'
 import { formatPhone } from '../../lib/phone'
+import { wholeDate } from '../../lib/salonCard'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { useSession } from '../../store/session'
 import { useT } from '../../i18n'
 import { signOutHere } from './signOut'
 
+/** The code waits at most this long for whether the number is paused, when that couldn't be read. */
+const ASKED_AGAIN_MS = 3000
+
+/**
+ * Deleting the account: a code to their own number, then the end. A pause of online booking for missed bookings stays on the number, and
+ * only our team can look into a mistake while there is an account: so that is said first.
+ */
 export function DeleteAccount() {
   const t = useT()
   const qc = useQueryClient()
   const navigate = useNavigate()
   const phone = useSession((s) => s.user?.phone)
+  const userId = useSession((s) => s.user?.id)
+  // Asked each time the screen opens, never kept. Not read: asked again before the code goes out
+  const before = useQuery({ queryKey: ['before-delete', userId], queryFn: ({ signal }) => authApi.beforeDelete(signal), staleTime: 0, gcTime: 0, retry: false })
+  const pausedUntil = before.data?.bookingPausedUntilDay
   const [sent, setSent] = useState(false)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -27,6 +39,8 @@ export function DeleteAccount() {
     setBusy(true)
     setError(null)
     try {
+      // (An answer that doesn't come stops nobody from deleting)
+      if (!before.data) await Promise.race([before.refetch(), new Promise((r) => setTimeout(r, ASKED_AGAIN_MS))])
       await listenForSmsCode()
       await authApi.sendDeleteCode()
       setSent(true)
@@ -56,6 +70,7 @@ export function DeleteAccount() {
       <Banner tone="warn">
         {t('profile.deleteWarning')}
       </Banner>
+      {pausedUntil && <Banner tone="warn">{t('profile.deletePauseStays', { day: wholeDate(pausedUntil) })}</Banner>}
       {!sent ? (
         <Button variant="danger" busy={busy} onClick={send}>
           {t('profile.sendDeleteCode', { phone: formatPhone(phone) })}
