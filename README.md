@@ -1046,7 +1046,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **The policy words: DRAFT, Premanshu has not approved them** (27 December 2026; commits of their own, titled "DRAFT"). Pooja's final English, C1 to C40,
   in `privacy`, `auth`, `places`, `legal`, `howto`, `report`, `way` (six languages) and `Terms.tsx` (English): what Google gets, "I can't find the salon",
   "Did you pay more?", photo reports, days of use, price groups, how salons are listed, when an account can't be deleted yet, late cancels. Lines about ads and OpenStreetMap are out (`collectAds`, `adsLine`,
-  `shareOsm`, `agreeAds`). Dated 27 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
+  `shareOsm`, `agreeAds`). Dated 28 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
 - **A loyalty reward is for a booking in the app:** "your next booking here" and "a later booking" (`salon.myReward`, `salon.rewardKept`). The salon's counter
   looks only under the number it types and doesn't find a reward earned in the app.
 - **The agree screen's title** stands whole under the bar when the bar cuts it.

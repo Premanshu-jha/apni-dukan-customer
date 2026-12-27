@@ -846,7 +846,7 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 | P.15b | Privacy policy | The policy pages and the booking screen at 360 px in en/te/hi, with 130% text | — | Nothing past the edge; screenshots in test-results/policy | — | e2e: policy-pages | OK-tested |
 | P.15c | Privacy policy | The policy date is 17 December 2026 (`policiesUpdated`; backend `app.policy.customer-version` the same day) | `consentNeeded` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-11 | Asked again: "It changed on 17 December 2026" | backend date (Arjun) | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested (app) |
 | P.15c2 | Privacy policy | The policy date changes to 25 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-17 | Asked again once: "It changed on 25 December 2026"; policy pages "Last updated: 25 December 2026" | the backend's default is the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test, client.test | OK-tested |
-| P.15c3 | Privacy policy | **DRAFT until Premanshu's yes.** The policy date changes to 27 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to an older one | Asked again once: "It changed on 27 December 2026"; policy pages "Last updated: 27 December 2026". Every place the date stands: "The date of the policy words", below | the server's variable must be the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested on the fake |
+| P.15c3 | Privacy policy | **DRAFT until Premanshu's yes.** The policy date changes to 28 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to an older one | Asked again once: "It changed on 28 December 2026"; policy pages "Last updated: 28 December 2026". Every place the date stands: "The date of the policy words", below | the server's variable must be the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested on the fake |
 | P.16 | Contact | The address | — | "G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India" | — | unit:legal.test "Contact gives…" | OK-tested |
 | P.17 | Policies | Date | — | "Last updated: 9 December 2026" on Terms and Privacy; the same date the backend asks consent to | — | unit:legal.test "the policies show when…" | OK-tested |
 | P.18 | Many at once | Many people agreeing at the same moment, or one person tapping twice | One row per person, side and version (primary key; ON CONFLICT DO NOTHING), the user's row locked | One request per tap (the button is busy while sending) | PrivacyIntegrationTest (agreeing again) | — | OK-tested (backend) |
@@ -1713,10 +1713,10 @@ If they go live on another night, all of these change together, never to a day s
 |---|---|
 | `src/lib/business.ts` | `policiesUpdated`, and the example in its comment |
 | `e2e/mockApi.ts` | `POLICY_VERSION` |
-| `src/features/legal/legal.test.tsx` | "Last updated: 27 December 2026" |
-| `src/features/auth/AgreeStep.test.tsx` | `2026-12-27`, five times (any later version would do) |
-| `e2e/consent.spec.ts` | "It changed on 27 December 2026" and `2026-12-27`, four times |
-| `e2e/signup-and-book.spec.ts` | `2026-12-27`, once |
+| `src/features/legal/legal.test.tsx` | "Last updated: 28 December 2026" |
+| `src/features/auth/AgreeStep.test.tsx` | `2026-12-28`, five times (any later version would do) |
+| `e2e/consent.spec.ts` | "It changed on 28 December 2026" and `2026-12-28`, four times |
+| `e2e/signup-and-book.spec.ts` | `2026-12-28`, once |
 | `docs/scenarios.md` | P.15c3 and this table |
 | `README.md` | the entry "The policy words" |
 | Server (Railway) | `POLICY_CUSTOMER_VERSION`: exactly this date, or people agree to one date and read another |
@@ -1726,7 +1726,7 @@ In one go, the six files of code and tests (tried on 27 December with another da
 
 ```bash
 D=2026-12-31; L="31 December 2026"
-grep -rlE '2026-12-27|27 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts | xargs sed -i "s/2026-12-27/$D/g; s/27 December 2026/$L/g"
+grep -rlE '2026-12-28|28 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts | xargs sed -i "s/2026-12-28/$D/g; s/28 December 2026/$L/g"
 ```
 
 Then this list and the README by hand; elsewhere the same date means other things (`e2e/barber.spec.ts`, headings of this list).
