@@ -7,7 +7,7 @@ import type { Booking } from '../../api/types'
 import { Note, TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
-import { shortDate } from '../../lib/salonCard'
+import { wholeDate } from '../../lib/salonCard'
 import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../lib/ist'
 import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
@@ -425,7 +425,7 @@ export function BookingDetail() {
           )}
           {/* Loyalty has ended at the salon and the reward hasn't: it comes back, until its last day */}
           {rewardLine && b.rewardLastDay && b.rewardEnds && Date.parse(b.rewardEnds) > serverNow() && (
-            <p className="text-muted">{t('bookings.cancelRewardUntil', { percent: rewardLine.loyaltyPercent ?? '', day: shortDate(b.rewardLastDay) })}</p>
+            <p className="text-muted">{t('bookings.cancelRewardUntil', { percent: rewardLine.loyaltyPercent ?? '', day: wholeDate(b.rewardLastDay) })}</p>
           )}
           {cancel.isError && <Banner tone="bad">{messageOf(cancel.error)}</Banner>}
           <Button

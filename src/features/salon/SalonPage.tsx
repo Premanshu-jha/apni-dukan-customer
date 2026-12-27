@@ -10,7 +10,7 @@ import { CopyBoth, Note, PhoneText } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
 import { goodOn } from '../../lib/loyaltyDay'
-import { offerWhen, shortDate, weekdayOf } from '../../lib/salonCard'
+import { offerWhen, wholeDate, weekdayOf } from '../../lib/salonCard'
 import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
@@ -429,7 +429,7 @@ export function SalonPage() {
           has ended here, unless it can't be booked with by then */}
       {s.myReward && goodOn(rewardDay, today) && !rewardStuck && (
         <p className="text-sm font-semibold text-accent">
-          {rewardDay ? t('salon.myRewardUntil', { percent: s.myReward.percent, day: shortDate(rewardDay) }) : t('salon.myReward', { percent: s.myReward.percent })}
+          {rewardDay ? t('salon.myRewardUntil', { percent: s.myReward.percent, day: wholeDate(rewardDay) }) : t('salon.myReward', { percent: s.myReward.percent })}
         </p>
       )}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}

@@ -88,6 +88,9 @@ export function shortDate(date: string): string {
   return t('misc.shortDate', { day: String(d), month: t(MONTHS[m - 1]) })
 }
 
+/** The same inside a sentence: never broken after its number. */
+export const wholeDate = (date: string): string => shortDate(date).replaceAll(' ', '\u00a0')
+
 /** "29 Dec, 10:00 AM to 12:00 PM", "12 Nov – 14 Nov"; the hours only when set. */
 export function offerWhen(o: { startsOn: string; endsOn: string; from?: string | null; until?: string | null }): string {
   const days = o.startsOn === o.endsOn ? shortDate(o.startsOn) : `${shortDate(o.startsOn)} – ${shortDate(o.endsOn)}`

@@ -8,7 +8,7 @@ import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { endedLine } from '../../lib/loyaltyDay'
-import { shortDate } from '../../lib/salonCard'
+import { wholeDate } from '../../lib/salonCard'
 import { clock12, dayLabel, endTimeIst, longDay, nextDates, todayIst } from '../../lib/ist'
 import { slotPriceOf, type CancelTerms, type SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
@@ -263,7 +263,7 @@ export function SlotGrid({
       {/* It has ended: said where the count stood, naming nobody */}
       {ended && (
         <p className="text-sm text-muted">
-          {ended.kind === 'visits' ? t('salon.loyaltyEnded', { salon: salonName }) : t('salon.rewardEnded', { percent: ended.percent, salon: salonName, day: shortDate(ended.day) })}
+          {ended.kind === 'visits' ? t('salon.loyaltyEnded', { salon: salonName }) : t('salon.rewardEnded', { percent: ended.percent, salon: salonName, day: wholeDate(ended.day) })}
         </p>
       )}
       {/* One short line naming the reward, only when it lowers the price at a time shown */}

@@ -23,7 +23,7 @@ import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { phoneText, TEXT_LINK } from '../../components/look'
 import { goodOn } from '../../lib/loyaltyDay'
-import { kmBetween, kmText, shortDate } from '../../lib/salonCard'
+import { kmBetween, kmText, wholeDate } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
 import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
@@ -515,7 +515,7 @@ export function ConfirmBooking() {
               </p>
             ))
           ))}
-        {rewardKept && <p className="text-sm text-muted">{rewardDay ? t('salon.rewardKeptUntil', { percent: rewardPercent ?? '', day: shortDate(rewardDay) }) : t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
+        {rewardKept && <p className="text-sm text-muted">{rewardDay ? t('salon.rewardKeptUntil', { percent: rewardPercent ?? '', day: wholeDate(rewardDay) }) : t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&
         (Date.parse(terms.lateCancelFrom) <= now ? (

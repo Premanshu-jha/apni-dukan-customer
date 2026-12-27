@@ -76,6 +76,12 @@ test('at the times: visits don’t count any more; or the reward that ended, wit
   api.loyaltyEnded = { rewardPercent: 50, rewardLastDay: null }
   await toTimes(page)
   await expect(page.getByText(/reward at Shine|has ended/)).toHaveCount(0)
+  // Moving a booking: the server says null, whatever ended
+  api.loyaltyEnded = { rewardPercent: null, rewardLastDay: null }
+  api.bookings.push(api.makeBooking('b1', ['v1'], istInstant(tomorrow(), '17:00')))
+  await page.goto('/bookings/b1/move')
+  await expect(page.getByRole('button', { name: /^5:15 PM/ })).toBeVisible()
+  await expect(page.getByText(/has ended/)).toHaveCount(0)
 })
 
 test('the cancel question: a reward still good comes back until its last day; over, it doesn’t', async ({ page, context, api }) => {
