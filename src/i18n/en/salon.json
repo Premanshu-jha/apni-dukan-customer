@@ -79,7 +79,7 @@
   "afternoon": "Afternoon",
   "evening": "Evening",
   "rewardLine": "Your loyalty reward: {percent}% off",
-  "rewardKept": "Your loyalty reward ({percent}% off) stays for a later booking: it doesn't lower the price at this time.",
+  "rewardKept": "Your loyalty reward ({percent}% off) stays for a later booking: it doesn't lower the price at the time you picked.",
   "rewardPricesNote": "Usual prices above; your reward is in the total.",
   "rewardPriceSr": "{price} with your reward, instead of {was}",
   "slotEnds": "to {time}",

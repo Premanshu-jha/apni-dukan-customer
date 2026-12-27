@@ -87,7 +87,7 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   await page.getByRole('button', { name: /^1:00 PM to / }).click()
   await page.getByRole('button', { name: 'Continue with 1:00 PM' }).click()
   await expect(page.getByText("The salon's offer price at this time.")).toBeVisible()
-  await expect(page.getByText("Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at this time.")).toBeVisible()
+  await expect(page.getByText("Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at the time you picked.")).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1/)
   expect(api.bookings[0].totalPricePaise).toBe(8000)
