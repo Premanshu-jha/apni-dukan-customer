@@ -548,7 +548,7 @@ export class MockApi {
   loyaltyLastDay: string | null = null
   /** What this customer lost when loyalty ended (`loyaltyEnded`): never while they have a reward, or for a booking being moved */
   loyaltyEnded: { rewardPercent: number | null; rewardLastDay: string | null } | null = null
-  /** The backend before feat/loyalty-switch-2026-12 (live on 27 December 2026): no lastDay, loyaltyEnded or rewardLastDay */
+  /** The backend before feat/loyalty-switch-2026-12 (live on 27 Dec): no lastDay, loyaltyEnded or rewardLastDay */
   beforeLoyaltySwitch = false
   /** The new server leaves the whole reward out where it can't be used (paused past its last day, no bookings taken); here it comes all
    *  the same, so that the app's own check is tested too */
