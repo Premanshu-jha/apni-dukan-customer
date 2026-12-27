@@ -1668,3 +1668,21 @@ WS is `e2e/which-person.spec.ts`.
 | WP18 | Pick a time, Move | A long word under "Anyone" (Tamil), 100% and 130% | — | "May be a man or a woman" whole in six languages at 360 px | WS "P4: … whole" (12) | OK-tested |
 | WP19 | Move, Earlier time | The move worked, but its answer and the reading after it were both lost; she taps again | `unchanged: true` | "Moved to …". Read since, and it hadn't moved: "as it was" | WS "W1: … the first try…" (3) | OK-tested on the fake |
 | WP20 | Every sheet | A double tap on what opens it: "Cancel booking", "Sign out on all devices" | POST …/cancel, /auth/logout-all | Nothing in the sheet or beside it is answered for half a second; its edge lights up; then the first tap counts. Keyboard and screen reader at once | sheet-opening (cancel in en, te, ta at 100% and 130%, the button at six heights) | OK-tested; not on a real phone, TalkBack not |
+| WP21 | Saved address | "Delete this place" tapped twice | DELETE /me/places/{id} | The question stays and lights up, nothing is deleted; then one tap deletes. The half second doesn't get longer unnoticed | sheet-opening "a saved address"; unit Sheet | OK-tested; not on a real phone |
+
+## Customers see his new number — 2026-12-27 (backend 6f2e24eb, `customersSeePhone`; goes live first)
+
+SN is `e2e/number-seen.spec.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| SN1 | Change number | His salon shows the number he signs in with | GET /auth/me `customersSeePhone` true | "Customers will see your new number.", and where to show another one, before "Send codes". Not said a second time after it | SN "customers see it" | OK-tested on the fake |
+| SN2 | Change number | Everybody else | false; missing on an older server | Nothing | SN "everybody else" | OK-tested on the fake; missing: by reading |
+| SN3 | Change number | The answer is slow | /auth/me waits | "Send codes" waits with it, at most 4 seconds | SN "on its way" | OK-tested on the fake |
+| SN4 | Change number | The answer fails or never comes | no signal, 5xx | "For salon owners: if your salon's page shows…"; the change goes on; right after it, the sheet of SN5 when it is so | SN "the answer fails", "never comes" | OK-tested on the fake |
+| SN5 | Lost phone | His salon shows the number he signs in with | POST /auth/recover/complete `customersSeePhone` true | A sheet over the next screen with the number, that customers see it, and where to show another one. It stays (a tap beside it, Escape, loading again) until "Got it", then never again | SN "said once" | OK-tested on the fake |
+| SN6 | Lost phone | Before the codes are right | — | Nothing: it would tell a stranger whose number it is | SN "said once" | OK-tested on the fake |
+| SN7 | Lost phone | The new policy to agree to, or a name, comes first | `consentNeeded` | The sheet comes after it | SN "the new policy" | OK-tested on the fake |
+| SN8 | Lost phone | The number he has already; or customers see another one | false | Nothing | SN "the number he has already", "no customer sees" | OK-tested on the fake |
+| SN9 | Both | Six languages, 360 px, 130% text | — | Whole, the button in sight | SN per language | OK-tested |
+| SN10 | Lost phone | The last answer is lost on the way; he signs in with the new number | sign-in says null | Nothing in this app: the email says it, and the salon app's list of messages | read | GAP, rare |

@@ -979,6 +979,13 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **Customers see his new number: never found out by accident** (`lib/numberSeen.ts`, `features/profile/NumberSeen.tsx`; needs `customersSeePhone`, backend
+  `6f2e24eb`). An owner whose salon shows the number he signs in with is told on "Change number" before the codes, and where to show another one. The app
+  asks `GET /auth/me` then (a sign-in and a refresh say null) and sends no code before the answer, for at most 4 seconds; not read, it says what is so for
+  sure ("if your salon's page shows…"), the change goes on, and he is told right after it. After "lost phone" a sheet says it, from that answer itself, and
+  stays, also when the app is closed, until "Got it": every push to him goes nowhere at that moment. Before the codes nothing is said there.
+- **Deleting a saved address** takes no tap in its first half second either (`FirstHalfSecond`, which every sheet uses too). A unit test fails when that
+  half second gets longer.
 - **A sheet takes no tap in its first half second** (`Scrim` in `components/ui.tsx`, so every sheet, as in the salon app). It opens under the finger, and
   the second half of a double tap on "Cancel booking" cancelled at once, also when that counts as late. A tap that comes too soon lights up the
   sheet's edge. The keyboard and screen readers count at once. In the browser tests the hand waits for it (`page` in `e2e/helpers.ts`).
