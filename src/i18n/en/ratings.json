@@ -33,5 +33,6 @@
   "paidAdded": "I added a service",
   "paidWho": "Only Clozest sees this. If several people say so, we ask the salon, without names.",
   "paidTellMore": "Want to tell us more?",
-  "tapStar": "Tap a star"
+  "tapStar": "Tap a star",
+  "shareSalon": "Know somebody who'd like {salon}?"
 }

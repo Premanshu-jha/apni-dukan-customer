@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRateVisit } from '../../api/bookings'
+import { useSalon } from '../../api/salons'
 import { fieldError, isApiError, messageOf } from '../../api/errors'
 import type { Booking, PaidMore, RatingTag } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
@@ -8,10 +9,12 @@ import { TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
+import { useShareSalon } from '../salon/useShareSalon'
 import { dateTimeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
 import { isWalkInVisit } from '../bookings/walkIn'
 import { canRate, MAX_COMMENT, TAGS, tagText } from '../../lib/ratings'
+import { serverNow } from '../../lib/serverClock'
 
 /** The key of the word for each number of stars (translated where shown). */
 const WORDS = ['', 'ratings.wordPoor', 'ratings.wordNotGreat', 'ratings.wordOkay', 'ratings.wordGood', 'ratings.wordExcellent']
@@ -22,6 +25,34 @@ const PAID: Array<{ answer: PaidMore; words: string }> = [
   { answer: 'YES', words: 'ratings.paidYes' },
   { answer: 'ADDED_SERVICE', words: 'ratings.paidAdded' },
 ]
+
+/**
+ * Right after a rating, whatever the stars: the salon for a friend, in one tap. Only while the salon can be opened: a link to one that
+ * has left Clozest helps nobody.
+ */
+function ShareAfterVisit({ salonId }: { salonId: string }) {
+  const salon = useSalon(salonId)
+  return salon.data && !isApiError(salon.error, 'SALON_NOT_FOUND') ? <ShareRow salon={salon.data} /> : null
+}
+
+function ShareRow({ salon }: { salon: { id: string; name: string } }) {
+  const t = useT()
+  const { shared, share } = useShareSalon(salon)
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3">
+      <p className="min-w-0 flex-1 basis-40 leading-snug break-words">{t('ratings.shareSalon', { salon: salon.name })}</p>
+      <Button variant="secondary" className="ml-auto" onClick={share}>
+        <LineIcon name={shared === 'copied' ? 'check' : 'share'} size={20} />
+        <span aria-live="polite">{shared === 'copied' ? t('bookings.copied') : t('page.share')}</span>
+      </Button>
+      {shared === 'failed' && (
+        <p role="alert" className="w-full text-sm text-bad">
+          {t('page.shareFailed')}
+        </p>
+      )}
+    </div>
+  )
+}
 
 /** What they had given so far. */
 interface Unsent {
@@ -63,7 +94,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
     card.current?.focus({ preventScroll: true })
     card.current?.scrollIntoView?.({ block: 'center' })
   }, [saved, editing])
-  const [now] = useState(Date.now)
+  const [now] = useState(serverNow)
   const open = canRate(booking.rateUntil, now) && !isApiError(rate.error, 'RATING_CLOSED')
   const commentError = fieldError(rate.error, 'comment')
 
@@ -111,6 +142,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             </Link>
           </p>
         )}
+        {saved && <ShareAfterVisit salonId={booking.salonId} />}
 
         {open && (
           <Button variant="secondary" onClick={() => setEditing(true)}>
