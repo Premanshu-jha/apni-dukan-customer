@@ -36,8 +36,12 @@ test('Change number, everybody else: nothing is said', async ({ page, context, a
   await signedIn(context, api)
   await page.goto('/profile/phone')
   await expect.poll(() => api.calls.filter((c) => c.method === 'GET' && ME.test(c.path)).length).toBeGreaterThan(0)
-  await change(page, '9700000003')
+  // Looked for while the screen is open and has its answer: "Send codes" no longer waits
+  await page.getByLabel('New mobile number').fill('9700000003')
+  await expect(page.getByRole('button', { name: 'Send codes' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Send codes' })).not.toHaveAttribute('aria-busy', 'true')
   await expect(page.getByText(/customers will see/i)).toHaveCount(0)
+  await change(page, '9700000003')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
@@ -67,7 +71,7 @@ for (const how of ['fails', 'never comes'] as const)
     api.customersSeePhone = true
     await context.route(ME, (r) => (r.request().method() !== 'GET' ? r.fallback() : how === 'fails' ? r.abort() : undefined))
     await page.goto('/profile/phone')
-    await expect(page.getByText(MAYBE)).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(MAYBE)).toBeVisible({ timeout: 7_000 })
     await expect(page.getByText(WHERE)).toBeVisible()
     await expect(page.getByText(SEEN)).toHaveCount(0)
     await change(page, '9700000003')
@@ -105,6 +109,90 @@ test('Lost phone: said once, and it stays until he has read it (a tap beside it,
   await expect(told).toHaveCount(0)
   await page.reload()
   await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(told).toHaveCount(0)
+})
+
+test("Lost phone, not read yet: never shown to the next person on this phone; he still gets it when he is back", async ({ page, context, api }) => {
+  await languageKept(context)
+  const owner = MockApi.completeUser()
+  api.user = owner
+  api.customersSeePhone = true
+  await lostPhone(page, '9700000009')
+  const told = page.getByRole('dialog', { name: TITLE })
+  await expect(told).toBeVisible()
+  const hisNow = api.user
+  const signInAs = async (user: typeof owner, sees: boolean) => {
+    api.user = user
+    api.customersSeePhone = sees
+    await page.evaluate(() => localStorage.removeItem('ad.session'))
+    await page.goto('/signin')
+    await page.getByLabel(/mobile number/i).fill(user.phone)
+    await page.getByRole('button', { name: 'Send code' }).click()
+    await page.locator('input[autocomplete="one-time-code"]').fill('123456')
+    await expect(page.getByRole('navigation').first()).toBeVisible()
+  }
+  // An owner too, whose own number customers see: the sheet would show it to him as "changed"
+  const asked = api.calls.length
+  await signInAs({ ...MockApi.completeUser(), id: 'somebody-else', name: 'Asha', phone: '9811111111' }, true)
+  await page.reload()
+  await expect(page.getByRole('navigation').first()).toBeVisible()
+  // Longer than the sheet ever waits for its answer
+  await page.waitForTimeout(4_500)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect(api.calls.length).toBeGreaterThan(asked)
+  await signInAs(hisNow, true)
+  await expect(told).toContainText('+91 97000 00009')
+})
+
+test('Lost phone, not read yet, and he has chosen another number since: gone when he comes back to the app, or opens it again', async ({ page, context, api }) => {
+  await languageKept(context)
+  api.user = MockApi.completeUser()
+  api.customersSeePhone = true
+  await lostPhone(page, '9700000009')
+  const told = page.getByRole('dialog', { name: TITLE })
+  await expect(told).toBeVisible()
+  const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  const asked = () => api.calls.filter((c) => c.method === 'GET' && ME.test(c.path)).length
+  // Customers still see it: it stays
+  const before = asked()
+  await back()
+  await expect.poll(asked).toBeGreaterThan(before)
+  await expect(told).toBeVisible()
+  // Can't be read: it stays, on the screen and after opening the app again
+  const lost = (r: import('@playwright/test').Route) => (r.request().method() === 'GET' ? r.abort() : r.fallback())
+  await context.route(ME, lost)
+  await back()
+  await page.reload()
+  await expect(told).toBeVisible({ timeout: 7_000 })
+  await context.unroute(ME, lost)
+  api.customersSeePhone = false
+  await back()
+  await expect(told).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('navigation').first()).toBeVisible()
+  await expect(told).toHaveCount(0)
+})
+
+test('Lost phone, he closed the app without "Got it" and chose another number: opened again, it is never shown', async ({ page, context, api }) => {
+  await languageKept(context)
+  api.user = MockApi.completeUser()
+  api.customersSeePhone = true
+  await lostPhone(page, '9700000009')
+  const told = page.getByRole('dialog', { name: TITLE })
+  await expect(told).toBeVisible()
+  api.customersSeePhone = false
+  let answer = () => {}
+  const waits = new Promise<void>((done) => { answer = done })
+  await context.route(ME, async (r) => {
+    if (r.request().method() === 'GET') await waits
+    await r.fallback()
+  })
+  await page.reload()
+  await expect(page.getByRole('navigation').first()).toBeVisible()
+  // Not said before the answer is there
+  await expect(told).toHaveCount(0)
+  answer()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('ad.numberSeen'))).toBeNull()
   await expect(told).toHaveCount(0)
 })
 
