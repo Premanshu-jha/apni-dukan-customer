@@ -103,3 +103,37 @@ test('the keyboard and a screen reader (a click without a pointer) count at once
   expect(inTime).toEqual({ closed: true, opening: true })
   await expect.poll(() => api.bookings[0].status).toBe('CANCELLED_BY_CUSTOMER')
 })
+
+test('a saved address, "Delete this place" tapped twice: the question stays and lights up, nothing is deleted; then one tap deletes', async ({ page, context, api }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  await signedIn(context, api)
+  await languageKept(context)
+  api.places = [{ id: 'p1', kind: 'HOME', name: null, addressLine: 'Flat 4B', area: 'Kondapur', city: 'Hyderabad', pincode: '500084', latitude: 17.4651, longitude: 78.3644, createdAt: new Date().toISOString() }]
+  await page.goto('/places/p1')
+  const ask = page.getByRole('button', { name: words('en', 'places.deletePlace') })
+  const yes = page.getByRole('button', { name: words('en', 'places.yesDelete') })
+  // In the middle of the screen, once the map is there and nothing moves any more
+  await expect(page.getByText("Stand-in, not Google's map")).toBeVisible()
+  await expect.poll(() => ask.evaluate((el) => {
+    document.querySelector('main')!.style.paddingBottom = '100vh'
+    const off = el.getBoundingClientRect().top - 300
+    window.scrollBy(0, off)
+    return Math.abs(off)
+  })).toBeLessThan(2)
+  const middle = (b: { x: number; y: number; width: number; height: number } | null) => ({ x: b!.x + b!.width / 2, y: b!.y + b!.height / 2 })
+  const a = middle(await ask.boundingBox())
+  // Where the answer will stand: looked at once, then asked again
+  await page.touchscreen.tap(a.x, a.y)
+  const b = middle(await yes.boundingBox())
+  await page.getByRole('button', { name: words('en', 'places.keepIt') }).click()
+  await page.touchscreen.tap(a.x, a.y)
+  await page.touchscreen.tap(b.x, b.y)
+  // Read in the page: the tests' own patience (helpers.ts) would wait until the sign is over
+  expect(await page.evaluate(() => { const lit = document.querySelector('[data-too-soon] > *'); return lit && getComputedStyle(lit).outlineStyle })).toBe('solid')
+  await expect(yes).toBeVisible()
+  const deletes = () => api.calls.filter((c) => c.method === 'DELETE' && c.path.includes('/places/')).length
+  expect(deletes()).toBe(0)
+  await expect(page.locator('[data-opening]')).toHaveCount(0)
+  await page.touchscreen.tap(b.x, b.y)
+  await expect.poll(deletes).toBe(1)
+})

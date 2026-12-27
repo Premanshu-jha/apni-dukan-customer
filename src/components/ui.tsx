@@ -316,16 +316,16 @@ export function Page({
   )
 }
 
-/** How long after a sheet opens a tap in it still belongs to the tap that opened it. */
+/** How long after a sheet (or a question) opens a tap in it still belongs to the tap that opened it. */
 const OPENING_MS = 500
 
 /**
- * The dark part around a sheet, with the sheet in it. A sheet opens right under the finger: the second half of a double tap (or an
- * impatient tap while its question was on the way) would answer what nobody has read yet. So for the first half second no tap or
- * click in it counts, a finger put down in that time neither; the sheet's edge lights up instead, so a tap is never lost without a
- * sign. The keyboard and a screen reader (a click without a pointer: `detail` 0) count at once.
+ * What comes up right under the finger: a sheet, or a question in the place of the button that asked it. The second half of a double
+ * tap (or an impatient tap while its question was on the way) would answer what nobody has read yet. So for the first half second no
+ * tap or click in it counts, a finger put down in that time neither; its edge lights up instead (`group-data-[too-soon]/scrim`), so a
+ * tap is never lost without a sign. The keyboard and a screen reader (a click without a pointer: `detail` 0) count at once.
  */
-function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+export function FirstHalfSecond({ className = '', onClick, children }: { className?: string; onClick?: () => void; children: ReactNode }) {
   const [opening, setOpening] = useState(true)
   const [tooSoon, setTooSoon] = useState(false)
   const early = useRef(true)
@@ -349,7 +349,7 @@ function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode
     <div
       data-opening={opening || undefined}
       data-too-soon={tooSoon || undefined}
-      className="group/scrim fixed inset-0 z-30 flex items-end justify-center bg-scrim/60"
+      className={`group/scrim ${className}`}
       onPointerDownCapture={() => {
         early.current = opening
       }}
@@ -361,10 +361,19 @@ function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode
         e.stopPropagation()
         setTooSoon(true)
       }}
-      onClick={onClose}
+      onClick={onClick}
     >
       {children}
     </div>
+  )
+}
+
+/** The dark part around a sheet, with the sheet in it. */
+function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <FirstHalfSecond className="fixed inset-0 z-30 flex items-end justify-center bg-scrim/60" onClick={onClose}>
+      {children}
+    </FirstHalfSecond>
   )
 }
 

@@ -17,7 +17,7 @@ import {
 } from '../../api/places'
 import { LineIcon } from '../../components/LineIcon'
 import { PinMap } from '../../components/PinMap'
-import { Banner, Button, Card, Chip, EmptyState, ErrorState, Field, Loading, Page } from '../../components/ui'
+import { Banner, Button, Card, Chip, EmptyState, ErrorState, Field, FirstHalfSecond, Loading, Page } from '../../components/ui'
 import {
   ADDRESS_FIELDS,
   addressProblems,
@@ -598,17 +598,19 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
       </Button>
       {existing &&
         (askDelete ? (
-          <Card className="flex flex-col gap-2">
-            <p className="text-sm">{t('places.deleteConfirm', { place: placeLabel(existing) })}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="danger" busy={busy} onClick={remove}>
-                {t('places.yesDelete')}
-              </Button>
-              <Button variant="secondary" disabled={busy} onClick={() => setAskDelete(false)}>
-                {t('places.keepIt')}
-              </Button>
-            </div>
-          </Card>
+          <FirstHalfSecond>
+            <Card className="flex flex-col gap-2 group-data-[too-soon]/scrim:outline-3 group-data-[too-soon]/scrim:-outline-offset-3 group-data-[too-soon]/scrim:outline-brand">
+              <p className="text-sm">{t('places.deleteConfirm', { place: placeLabel(existing) })}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button variant="danger" busy={busy} onClick={remove}>
+                  {t('places.yesDelete')}
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={() => setAskDelete(false)}>
+                  {t('places.keepIt')}
+                </Button>
+              </div>
+            </Card>
+          </FirstHalfSecond>
         ) : (
           <Button variant="ghost" className="text-bad" disabled={busy} onClick={() => setAskDelete(true)}>
             {t('places.deletePlace')}
