@@ -1,3 +1,4 @@
+import { serverNow } from '../lib/serverClock'
 import { followOtherTabs, useSession } from '../store/session'
 import { api, refreshSession, replacingSession } from './client'
 import { ApiError } from './errors'
@@ -51,6 +52,25 @@ describe('api client', () => {
     await api('GET', '/a')
     await api('POST', '/b', { body: {}, auth: false })
     expect(seen).toEqual(['customer-web', 'customer-web'])
+  })
+
+  it('a slow answer is never taken for a wrong clock (30 seconds, the token made at their start)', async () => {
+    vi.useFakeTimers()
+    try {
+      const start = Date.parse('2026-12-23T11:00:00+05:30')
+      vi.setSystemTime(start)
+      const accessToken = `x.${btoa(JSON.stringify({ iat: start / 1000 })).replace(/=+$/, '')}.x`
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+        await new Promise((r) => setTimeout(r, 30_000))
+        return json(200, { ...tokens(2), accessToken })
+      })
+      const done = refreshSession()
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await done).toBe(true)
+      expect(serverNow()).toBe(start + 30_000)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('signs out when the refresh token is refused', async () => {

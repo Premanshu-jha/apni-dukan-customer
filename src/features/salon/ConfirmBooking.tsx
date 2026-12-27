@@ -28,7 +28,7 @@ import { useLocation as useLocationStore } from '../../store/location'
 import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
 import { forgetCard } from './place'
-import { serverNow } from '../../lib/serverClock'
+import { useNow } from '../../lib/useNow'
 
 /** From this far the distance stands out before they book. */
 const FAR_KM = 5
@@ -88,11 +88,7 @@ export function ConfirmBooking() {
   // Set when leaving this screen, so changing the draft on the way out doesn't bounce it back to the salon.
   const [leaving, setLeaving] = useState(false)
   // The late-cancel warning depends on the clock: look again every 15 seconds while the screen is open
-  const [now, setNow] = useState(() => serverNow())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(serverNow()), 15_000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
   // The free times of the services actually sent, read again here (from the cache when fresh): the price at the
   // picked time as it is now, so an offer ended or published meanwhile, or a service gone, shows its real price
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
@@ -198,7 +194,7 @@ export function ConfirmBooking() {
   const pricesUnknown = offer && !reward && offerLines.length === 0
   const terms = termsFor(draft.startAt, draft.terms)
   // Within the hour the general rules (move it, free until 1 hour before) aren't true for this booking: only its own are said
-  const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
+  const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes)
   // A booking within the hour can't be moved, so no earlier time could be offered (the backend leaves it off too)
   const canAlert = isAtLeastMinutesAway(draft.startAt, LATE_CANCEL_MIN)
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)

@@ -2,7 +2,7 @@ import { formatInTimeZone } from 'date-fns-tz'
 import { lostView } from '../features/bookings/lost'
 import { cancelIsLate } from '../features/bookings/lateCancel'
 import { minutesUntil, todayIst } from './ist'
-import { onServerClock, readServerClock, serverNow } from './serverClock'
+import { clockMoved, latestNow, onServerClock, readServerClock, serverNow } from './serverClock'
 
 const MIN = 60_000
 /** The server's time: Wednesday 23 December 2026, 11:00 in India. */
@@ -42,6 +42,39 @@ describe('the time by the server', () => {
     phone(20 * MIN)
     phone(0)
     expect(serverNow()).toBe(SERVER)
+  })
+
+  // (Fake timers: advanceTimersByTime moves both of the phone's clocks, setSystemTime only the one that can be set)
+  describe('changed while the app is open (Sneha, F3)', () => {
+    it('20 minutes fast, then put right: at once the right time, also without internet', () => {
+      phone(20 * MIN)
+      vi.advanceTimersByTime(2 * MIN)
+      expect(clockMoved()).toBe(false)
+      vi.setSystemTime(SERVER + 2 * MIN)
+      expect(clockMoved()).toBe(true)
+      expect(Math.abs(serverNow() - (SERVER + 2 * MIN))).toBeLessThan(1500)
+      // A visit at 11:50, free to cancel until 10:50: never called free
+      expect(cancelIsLate({ startsAt: new Date(SERVER + 50 * MIN).toISOString(), lateCancelFrom: new Date(SERVER - 10 * MIN).toISOString() })).toBe(true)
+      readServerClock(token((SERVER + 2 * MIN) / 1000), Date.now(), Date.now())
+      expect(clockMoved()).toBe(false)
+      expect(serverNow()).toBe(SERVER + 2 * MIN)
+    })
+
+    it('20 minutes fast, asleep for 3 hours and put right meanwhile: late rather than wrongly free, until the token comes', () => {
+      phone(20 * MIN)
+      const now = SERVER + 180 * MIN
+      vi.setSystemTime(now)
+      expect(clockMoved()).toBe(true)
+      expect(latestNow()).toBe(now)
+      expect(cancelIsLate({ startsAt: new Date(now + 50 * MIN).toISOString(), lateCancelFrom: new Date(now - 10 * MIN).toISOString() })).toBe(true)
+    })
+
+    it('a few seconds, as phones correct themselves all day: nothing', () => {
+      phone(0)
+      vi.setSystemTime(SERVER - 30_000)
+      expect(clockMoved()).toBe(false)
+      expect(serverNow()).toBe(SERVER - 30_000)
+    })
   })
 
   it('an answer without a token, or one that can’t be read, changes nothing', () => {
