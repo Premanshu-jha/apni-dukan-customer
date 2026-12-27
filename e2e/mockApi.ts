@@ -513,7 +513,7 @@ export class MockApi {
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
   /** GET /salons/list and its count: the city, the limits, what fails */
-  city = new CityListMock(() => this.salons, salonMatches, (q) => searchIcons(q).length > 0)
+  city = new CityListMock(() => this.salons.map((s) => (s.id === 's1' ? { ...s, pausedUntil: this.salonPausedUntil, notTakingBookings: this.notTakingBookings } : s)), salonMatches, (q) => searchIcons(q).length > 0)
   /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
   googleOn = true
   googleNonce: string | null = null
@@ -550,6 +550,8 @@ export class MockApi {
   loyaltyEnded: { rewardPercent: number | null; rewardLastDay: string | null } | null = null
   /** The backend before feat/loyalty-switch-2026-12 (live on 27 December 2026): no lastDay, loyaltyEnded or rewardLastDay */
   beforeLoyaltySwitch = false
+  /** The new server leaves the whole reward out where it can't be used (paused past its last day, no bookings taken); here it comes all
+   *  the same, so that the app's own check is tested too */
   private rewardShown(percent: number | null) {
     return percent === null ? null : { percent, ...(this.loyaltyLastDay && !this.beforeLoyaltySwitch ? { lastDay: this.loyaltyLastDay } : {}) }
   }
@@ -629,6 +631,8 @@ export class MockApi {
   reused = 0
   /** Online booking paused for strikes until this instant (POST /bookings: 403 BOOKING_BLOCKED with details.until). */
   blockedUntil: string | null = null
+  /** The account was deleted */
+  deleted = false
   /** The next booking is refused with PROFILE_INCOMPLETE (the saved profile in the app was out of date). */
   profileIncompleteOnce = false
   /** Move targets (ISO) that answer SLOT_TAKEN once. */
@@ -1169,6 +1173,20 @@ export class MockApi {
       }
       this.agreedVersion = this.policyVersion
       return ok(200, this.looked())
+    }
+    // Deleting the account (AuthController): what to know before, the code, the end. A pause for missed bookings stays on the number
+    // (`blockedUntil`, also for the next account with it): it no longer stops the deletion
+    if (p === '/auth/me/delete' && method === 'GET') {
+      const until = this.blockedUntil && Date.parse(this.blockedUntil) > Date.now() ? this.blockedUntil : null
+      return ok(200, { bookingPausedUntil: until, bookingPausedUntilDay: until ? new Date(Date.parse(until) - 1 + 5.5 * 3_600_000).toISOString().slice(0, 10) : null })
+    }
+    if (p === '/auth/me/delete-code' && method === 'POST') return ok(202)
+    if (p === '/auth/me/delete' && method === 'POST') {
+      if (body?.code !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right. 4 tries left.')
+      this.accessValid.clear()
+      this.refreshTokens.clear()
+      this.deleted = true
+      return ok(204)
     }
     if (p === '/auth/me' && method === 'GET') return ok(200, this.looked())
     // AuthController.updateMe: name and language both optional, at least one sent ({} → 400 on `name`). The name's

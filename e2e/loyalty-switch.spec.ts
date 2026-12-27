@@ -44,6 +44,13 @@ test('a salon that takes no bookings by the last day: the reward isn’t promise
   await page.goto('/salons/s1')
   await expect(page.getByText(/isn't taking bookings until/).first()).toBeVisible()
   await expect(page.getByText(/You have 50% off/)).toHaveCount(0)
+  // Takes no bookings at all, for who knows how long
+  api.salonPausedUntil = null
+  api.notTakingBookings = true
+  await page.reload()
+  await expect(page.getByText('Not taking online bookings right now')).toBeVisible()
+  await expect(page.getByText(/You have 50% off/)).toHaveCount(0)
+  api.notTakingBookings = false
   // Open again before it: said
   api.salonPausedUntil = istInstant(tomorrow(), '10:00')
   await page.reload()
@@ -58,8 +65,13 @@ test('Confirm: where the reward lowers nothing, until when it can still be used'
   await toTimes(page)
   await page.getByRole('button', { name: /^1:00 PM to / }).click()
   await page.getByRole('button', { name: 'Continue with 1:00 PM' }).click()
-  await expect(page.getByText("Your loyalty reward (50% off) doesn't lower the price at this time. You can still use it: book by 26 Jan.", { exact: true })).toBeVisible()
+  await expect(page.getByText("Your loyalty reward (50% off) doesn't lower the price at the time you picked. You can still use it: book by 26 Jan.", { exact: true })).toBeVisible()
   await expect(page.getByText(/stays for a later booking/)).toHaveCount(0)
+  // The screen left open past the last day: nothing is offered that has ended
+  api.loyaltyLastDay = addDays(todayIst(), -1)
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Book/ })).toBeVisible()
+  await expect(page.getByText(/loyalty reward/)).toHaveCount(0)
 })
 
 test('at the times: visits don’t count any more; or the reward that ended, with its day; nothing while a booking is moved', async ({ page, context, api }) => {

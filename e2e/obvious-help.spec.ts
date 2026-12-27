@@ -224,7 +224,7 @@ test('no salon anywhere: "Tell me when one opens" is the first thing offered', a
   await signedIn(context, api)
   api.salons = []
   await page.goto('/')
-  await page.getByRole('link', { name: 'Tell me when one opens' }).click()
+  await page.getByRole('link', { name: 'Tell me when one opens near me' }).click()
   await expect(page).toHaveURL(/\/help\/chat$/)
 })
 
