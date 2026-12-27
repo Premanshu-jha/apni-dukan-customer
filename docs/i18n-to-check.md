@@ -766,3 +766,26 @@ Written by Kavya (AI).
 - ta: உங்கள் சலூனின் பக்கம் காட்டுவது நீங்கள் லாகின் செய்யும் நம்பர், அதனால் அதுவும் மாறிவிட்டது.
 - kn: ನಿಮ್ಮ ಸಲೂನ್‌ನ ಪೇಜ್‌ನಲ್ಲಿರುವುದು ನೀವು ಲಾಗಿನ್ ಆಗುವ ನಂಬರ್, ಆದ್ದರಿಂದ ಅದೂ ಬದಲಾಗಿದೆ.
 - mr: तुमच्या सलूनच्या पेजवर तुम्ही साइन इन करता तोच नंबर आहे, त्यामुळे तोही बदलला.
+
+## A loyalty reward is for a booking in the app (27 December 2026): drafts, not read by Lakshmi yet
+
+"your next visit here" was not true for everybody: a reward earned in the app sits on the account, and the salon's counter looks only under the
+number it types (backend 6f2e24eb, `Loyalty.online` and `Loyalty.walkIn`). Only the word for the visit changed. `salon.rewardTerms`, the rule itself, is untouched.
+
+### salon.myReward
+
+- en: You have {percent}% off your next booking here
+- hi: यहाँ आपकी अगली बुकिंग पर आपको {percent}% छूट है
+- te: ఇక్కడ మీ తర్వాతి బుకింగ్‌కు మీకు {percent}% డిస్కౌంట్ ఉంది
+- ta: இங்கே உங்கள் அடுத்த புக்கிங்குக்கு உங்களுக்கு {percent}% தள்ளுபடி உள்ளது
+- kn: ಇಲ್ಲಿ ನಿಮ್ಮ ಮುಂದಿನ ಬುಕಿಂಗ್‌ಗೆ ನಿಮಗೆ {percent}% ಕಡಿಮೆ ಇದೆ
+- mr: इथे तुमच्या पुढच्या बुकिंगला तुम्हाला {percent}% सूट आहे
+
+### salon.rewardKept
+
+- en: Your loyalty reward ({percent}% off) stays for a later booking: it doesn't lower the price at this time.
+- hi: आपका लॉयल्टी इनाम ({percent}% छूट) बाद की किसी बुकिंग के लिए रहेगा: इस समय यह दाम कम नहीं करता।
+- te: మీ లాయల్టీ రివార్డ్ ({percent}% డిస్కౌంట్) తర్వాత ఇంకో బుకింగ్‌కు ఉంటుంది: ఈ టైమ్‌లో అది ధరను తగ్గించదు.
+- ta: உங்கள் லாயல்டி ரிவார்டு ({percent}% தள்ளுபடி) பின்னர் வேறொரு புக்கிங்குக்கு இருக்கும்: இந்த நேரத்தில் அது விலையைக் குறைக்காது.
+- kn: ನಿಮ್ಮ ಲಾಯಲ್ಟಿ ರಿವಾರ್ಡ್ ({percent}% ಕಡಿಮೆ) ನಂತರದ ಯಾವುದಾದರೂ ಬುಕಿಂಗ್‌ಗೆ ಉಳಿಯುತ್ತದೆ: ಈ ಸಮಯದಲ್ಲಿ ಅದು ಬೆಲೆ ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ.
+- mr: तुमचं लॉयल्टी बक्षीस ({percent}% सूट) नंतरच्या एखाद्या बुकिंगसाठी राहील: या वेळेला ते किंमत कमी करत नाही.

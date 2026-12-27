@@ -177,7 +177,7 @@ export function ConfirmBooking() {
   const rewardPercent = slotPrice?.rewardPercent ?? null
   const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
   const reward = rewardTotal !== null
-  // Earned, but it lowers nothing at this time: it stays for a later visit (said, so it isn't thought lost)
+  // Earned, but it lowers nothing at this time: it stays for a later booking (said, so it isn't thought lost)
   const rewardKept = rewardPercent !== null && !reward
   const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
   // Crossed out: only the backend's 30-day total, never the list price; with a reward and no offer at this time, the

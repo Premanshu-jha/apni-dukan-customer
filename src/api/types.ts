@@ -357,7 +357,7 @@ export interface Slot {
   /**
    * With the customer's loyalty reward (`Slots.reward`): what the booking will cost at this start, priced exactly as
    * POST /bookings prices it (each service the lower of its offer price and the reward's price). Null when there's no
-   * reward, when it lowers nothing at this start (the reward is then kept for a later visit), or while moving a
+   * reward, when it lowers nothing at this start (the reward is then kept for a later booking), or while moving a
    * booking. Shown as it is: the app works nothing out from it.
    */
   rewardTotalPaise?: number | null

@@ -1331,7 +1331,7 @@ an unfilled placeholder or a "Before" that isn't the live text).
   is lower shows no reward price. While moving a booking both are null and nothing shows.
 - **Confirm charges what it shows:** with the reward, the time's price struck and `rewardTotalPaise` as the total,
   with the reward's line and "Usual prices above; your reward is in the total."; at a time where it lowers nothing,
-  "Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time."
+  "Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at this time."
 - **Never booked at a price they didn't see:** Book sends the total Confirm shows as `expectedPricePaise` (backend N3,
   feat/grow-pro cb4de1d). If the price changed meanwhile (an offer started or ended, the reward was used elsewhere)
   the answer is 409 `PRICE_CHANGED` and nothing is booked. Confirm says "The price changed just now. It is now ₹150.
@@ -1344,7 +1344,7 @@ an unfilled placeholder or a "Before" that isn't the live text).
   it: in Telugu with text at 130% it went past the chip.
 - New texts `salon.rewardLine`, `salon.rewardKept`, `salon.rewardPricesNote`, `salon.rewardPriceSr`,
   `bookings.rewardPrice` in all 6 languages; hi/te/kn/mr/ta from the partner app's reviewed loyalty words, checked
-  by Lakshmi (language reviewer; `rewardKept` says "a later visit", b05e4ab). `e2e/mockApi.ts` prices the free times and bookings with a reward as the
+  by Lakshmi (language reviewer; `rewardKept` said "a later visit", b05e4ab; "a later booking" since 27 December). `e2e/mockApi.ts` prices the free times and bookings with a reward as the
   backend does (`loyaltyReward`). Scenarios L1–L15.
 
 ### Unreleased — the SMS code fills itself (Android)

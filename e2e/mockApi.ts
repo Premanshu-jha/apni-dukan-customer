@@ -2029,7 +2029,7 @@ export class MockApi {
       earlierAlert: false as boolean,
       rating: null as Record<string, unknown> | null,
       rateUntil: null as string | null,
-      /** The answer of a new booking only: an earned reward that lowered nothing stays for a later visit. */
+      /** The answer of a new booking only: an earned reward that lowered nothing stays for a later booking. */
       loyaltyKept: false,
       // BookingView's barber (round 2026-12): the one it is with (the backend picks the least busy), nobody asked for
       barber: (this.barbers[0] ? { id: this.barbers[0].id, name: this.barbers[0].name, photoUrl: this.barbers[0].photoUrl } : null) as { id: string; name: string; photoUrl: string | null } | null,

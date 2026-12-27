@@ -87,7 +87,7 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   await page.getByRole('button', { name: /^1:00 PM to / }).click()
   await page.getByRole('button', { name: 'Continue with 1:00 PM' }).click()
   await expect(page.getByText("The salon's offer price at this time.")).toBeVisible()
-  await expect(page.getByText("Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time.")).toBeVisible()
+  await expect(page.getByText("Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at this time.")).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1/)
   expect(api.bookings[0].totalPricePaise).toBe(8000)
@@ -360,11 +360,11 @@ test('Ananya 13: the salon page names an earned reward before any service is pic
   await signedIn(context, api)
   api.loyaltyReward = 50
   await page.goto('/salons/s1')
-  await expect(page.getByText('You have 50% off your next visit here', { exact: true })).toBeVisible()
+  await expect(page.getByText('You have 50% off your next booking here', { exact: true })).toBeVisible()
   api.loyaltyReward = null
   await page.reload()
   await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' }).first()).toBeVisible()
-  await expect(page.getByText(/off your next visit here/)).toHaveCount(0)
+  await expect(page.getByText(/off your next booking here/)).toHaveCount(0)
 })
 
 test('the count says since when it counts (countedSince); without it, the count alone', async ({ page, context, api }) => {
