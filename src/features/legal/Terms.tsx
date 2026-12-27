@@ -67,9 +67,9 @@ export function Terms() {
           <li>You sign in with your own mobile number, and keep your phone and codes safe.</li>
           <li>The details you give must be true. You must be 18 or over.</li>
           <li>
-            You can delete your account from the app under You. If a booking starts within the hour or is going on, or
-            online booking is paused for you, you can do it after that. If you own a salon on Clozest, close it or
-            hand it over first.
+            You can delete your account from the app under You. If a booking starts within the hour or is going on, you
+            can do it after that. If online booking is paused for you, the pause stays on your number until it ends, also
+            with a new account. If you own a salon on Clozest, close it or hand it over first.
           </li>
         </ul>
       </Section>
