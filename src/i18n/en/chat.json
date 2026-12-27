@@ -78,5 +78,6 @@
   "notifyOff": "Notifications are off, so our reply won't ring this phone.",
   "voiceDeleted": "Voice message deleted",
   "undo": "Undo",
-  "tellMe": "We'll write to you here when a salon opens near you."
+  "tellMe": "We'll write to you here when a salon opens near you.",
+  "hasPlace": "Your message has your location, to about 100 m."
 }

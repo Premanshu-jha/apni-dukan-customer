@@ -61,6 +61,9 @@ describe('waiting for the first answer', () => {
   it('their message is the last word on an open request nobody answered', () => {
     expect(waitsForFirstAnswer(chat([msg(1, false, '2026-12-10T05:00:00Z')], [], { request: request('OPEN') }))).toBe(true)
   })
+  it('not on another request than theirs ("Tell me when one opens" has its own)', () => {
+    expect(waitsForFirstAnswer(chat([msg(1, false, '2026-12-10T05:00:00Z')], [], { request: { ...request('OPEN'), number: 'CLZ-1002' } }))).toBe(false)
+  })
   it('not once we answered, nor when the last word is ours', () => {
     expect(waitsForFirstAnswer(chat([msg(1, false, '2026-12-10T05:00:00Z'), msg(2, true, '2026-12-10T05:05:00Z'), msg(3, false, '2026-12-10T05:06:00Z')], [], { request: request('OPEN') }))).toBe(false)
     expect(waitsForFirstAnswer(chat([msg(1, true, '2026-12-10T05:00:00Z')], [], { request: request('WAITING') }))).toBe(false)

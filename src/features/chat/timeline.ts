@@ -38,7 +38,7 @@ export function timeline(chat: Chat, readSeq: number | null): Item[] {
   }
   const solvedNow = [...chat.events].filter((e) => e.type === 'SOLVED').sort((a, b) => b.id - a.id)[0]
   const line = (e: ChatEvent): Item =>
-    e.type === 'SOLVED' ? { kind: 'solved', event: e, now: e === solvedNow && below.includes(e) && request?.writingReopens === true }
+    e.type === 'SOLVED' ? { kind: 'solved', event: e, now: e === solvedNow && below.includes(e) && request?.writingReopens === true && request.number === e.number }
       : e.type === 'REOPENED' ? { kind: 'reopened', event: e }
         : { kind: 'question', number: e.number }
   let date = ''
@@ -68,7 +68,7 @@ export function timeline(chat: Chat, readSeq: number | null): Item[] {
 /** Their message is the last word on a request nobody has answered yet: "We've got your message". */
 export function waitsForFirstAnswer(chat: Chat): boolean {
   const m = chat.messages.at(-1)
-  if (!m || m.fromSupport || chat.request?.status !== 'OPEN') return false
+  if (!m || m.fromSupport || chat.request?.status !== 'OPEN' || chat.request.number !== m.requestNumber) return false
   return !chat.messages.some((x) => x.fromSupport && x.requestNumber === m.requestNumber)
 }
 

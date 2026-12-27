@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import type { ChatTopic } from '../../api/chat'
 import type { Booking } from '../../api/types'
 import { storage } from '../../lib/storage'
-import type { Spot } from './tellMe'
+import type { WaitingMessage } from './outbox'
+import { asks, type Spot } from './tellMe'
 
 /** What the app knows of a picked visit, to show it above the words and in the message while it waits. */
 export interface PickedVisit {
@@ -89,6 +90,19 @@ export const useChatDraft = create<DraftState>((set, get) => ({
   },
   clear: () => get().change(EMPTY),
 }))
+
+/**
+ * What of the draft goes with a message. `withWords` false: a voice message, sent before the words in the box, which stay. The request to
+ * be told goes only with its own words; untouched and alone they need no answer from our team (`readyWords`).
+ */
+export function outgoing(draft: ChatDraft, withWords: boolean, files: number): Pick<WaitingMessage, 'text' | 'topic' | 'visit' | 'about' | 'tellMe' | 'readyWords'> {
+  const { topic, visit } = draft
+  const text = draft.text.trim()
+  const ask = asks(draft) ? draft.tellMe : null
+  const about = draft.tellMe && !(ask && withWords) ? null : draft.about
+  if (!withWords) return { text: '', topic, visit, about, tellMe: null, readyWords: false }
+  return { text, topic, visit, about, tellMe: ask && { lat: ask.lat, lng: ask.lng }, readyWords: ask !== null && files === 0 && text === ask.words.trim() }
+}
 
 /** A recording not sent yet: its length and name (its sound is in ./blobs under `voice:<user>`). */
 export const voiceKey = (userId: string) => `ad.chatVoice.${userId}`

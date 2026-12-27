@@ -12,6 +12,7 @@ import { useOutbox } from '../chat/outbox'
 import { hasAsked, sameArea, spotText, TELL_ME } from '../chat/tellMe'
 import { timeIst } from '../../lib/ist'
 import { filterWords, groupWords } from '../../lib/salonFilters'
+import { useHomeLeads } from '../home/YourBooking'
 import { chatLink } from '../help/helpLink'
 
 /** What the city's list says around its cards: whose salons they are, none found, not read, and "Ask us to add a salon". */
@@ -48,9 +49,12 @@ export function TopLine(props: Parameters<typeof WhoseSalons>[0] & { farKm: numb
  * "Tell me when one opens": the chat with the request written, for her to look at and send. Once our server has it, it says so (and
  * opens the chat, where the answer comes); while it still waits on this phone, that. For the area, not the exact place.
  */
-function TellMe({ ask, first = false }: { ask: CityAsk; /** The one thing to do on the screen */ first?: boolean }) {
+function TellMe({ ask, first = false }: { ask: CityAsk; /** The one thing to do in the list */ first?: boolean }) {
   const t = useT()
   const userId = useSession((s) => s.user?.id)
+  // One orange button on a screen: the way to a booking, or "Book now", stands above it for somebody who has booked
+  const quiet = useHomeLeads()
+  const main = first && !quiet
   // Sent, or dropped, while this is on the screen: looked at again
   const waiting = useOutbox((s) => s.list.some((m) => m.tellMe && sameArea(m.tellMe, ask)))
   const spot = { lat: ask.lat, lng: ask.lng }
@@ -67,11 +71,13 @@ function TellMe({ ask, first = false }: { ask: CityAsk; /** The one thing to do 
       </Link>
     )
   }
-  const text = `${t('list.tellText')}\n${t('salon.addSalonsHelpText', { lat: ask.lat.toFixed(3), lng: ask.lng.toFixed(3) })}`
+  // The place alone: "My area:", which stands above it in "Ask us to add a salon", went out empty
+  const place = t('salon.addSalonsHelpText', { lat: ask.lat.toFixed(3), lng: ask.lng.toFixed(3) }).split('\n').at(-1)!
+  const text = `${t('list.tellText')}\n${place}`
   return (
     <Link
       to={chatLink({ text, from: TELL_ME, tell: spotText(spot) })}
-      className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-center font-semibold ${first ? 'bg-action text-action-ink active:bg-action-deep' : 'border border-brand bg-surface text-link active:bg-raised'}`}
+      className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-center font-semibold ${main ? 'bg-action text-action-ink active:bg-action-deep' : 'border border-brand bg-surface text-link active:bg-raised'}`}
     >
       <LineIcon name="bell" size={20} />
       {t('list.tellMe')}

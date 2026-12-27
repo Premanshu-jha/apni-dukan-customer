@@ -17,7 +17,7 @@ import { Message, Mine, Ours, topicText, useOffline, useWaiting, Waiting } from 
 import { Composer } from './Composer'
 import { pickedVisit, useChatDraft } from './draft'
 import { openOutbox } from './outbox'
-import { askIn, isAsk, readSpot } from './tellMe'
+import { askIn, asks, forgetOver, isAsk, isOver, readSpot } from './tellMe'
 import { teamIsIn, timeline, waitsForFirstAnswer, type Item } from './timeline'
 import { useHasVisits, VisitPicker } from './VisitPicker'
 
@@ -76,7 +76,7 @@ export function ChatScreen() {
         ...(isTopic(topic) ? { topic, visit: null } : {}),
         ...(text && !now.text.trim() ? { text } : {}),
         // A request still in the box stays known as one, wherever the chat is opened from
-        about: now.tellMe ? now.about : validKey(params.get('from')),
+        ...(asks(now) ? { about: now.about } : { about: validKey(params.get('from')), tellMe: null }),
       })
     }
     setBookingId(params.get('booking'))
@@ -185,11 +185,17 @@ export function ChatScreen() {
   const request = chat.data?.request ?? null
   const startsNew = loaded && (request === null || (request.status === 'RESOLVED' && !request.writingReopens))
   const empty = loaded && chat.data!.messages.length === 0 && waiting.length === 0
-  const showChoices = startsNew && waiting.length === 0 && draft.topic === null && !draft.tellMe
   const thanked = chat.data !== undefined && waiting.length === 0 && waitsForFirstAnswer(chat.data)
-  // Her newest message asks to be told when a salon opens: what we do about it stands under it, on a request already answered too
+  // Her newest message asks to be told when a salon opens (sent from this phone, or its words say so): what we do about it stands under
+  // it, and not "What can we help you with?", until that request is over
   const last = chat.data?.messages.at(-1)
-  const promised = waiting.length === 0 && last?.fromSupport === false && isAsk(user.id, last.seq)
+  const promised = waiting.length === 0 && last?.fromSupport === false && !isOver(chat.data!.events, last.requestNumber)
+    && (isAsk(user.id, last.seq) || last.body.startsWith(t('list.tellText')))
+  const asking = asks(draft)
+  const showChoices = startsNew && waiting.length === 0 && draft.topic === null && !asking && !promised
+  useEffect(() => {
+    if (chat.data) forgetOver(user.id, chat.data.events)
+  }, [chat.data, user.id])
 
   return (
     <div className="flex flex-1 flex-col">
@@ -254,7 +260,7 @@ export function ChatScreen() {
           </div>
         )}
         {showChoices && <Choices name={user.name?.trim().split(/\s+/)[0] ?? ''} large={empty} tight={tight} onChoose={choose} />}
-        {draft.tellMe && <Ours name={null}>{t('chat.tellMe')}</Ours>}
+        {asking && <Ours name={null}>{t('chat.tellMe')}</Ours>}
         {/* What was tapped, and what helps us help: it goes with the next message */}
         {draft.topic && (
           <>

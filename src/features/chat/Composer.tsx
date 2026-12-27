@@ -11,10 +11,11 @@ import { cleanedLength } from '../help/text'
 import { AddSheet, prepare, Preview, type Ready, type Refused } from './AddFile'
 import { dropBlob, keepBlob, readBlob } from './blobs'
 import { useBlobUrl } from './Bubbles'
-import { useChatDraft, voiceKey, type PickedVisit } from './draft'
+import { outgoing, useChatDraft, voiceKey, type PickedVisit } from './draft'
 import { GrowingBox } from './GrowingBox'
 import { queueMessage, type WaitingFile } from './outbox'
 import { BARS, canRecord, clockOf, useRecorder, voiceName } from './recorder'
+import { asks, holdsPlace } from './tellMe'
 import { SalonThumb } from './VisitPicker'
 import { LiveWave, VoicePlayer } from './Voice'
 
@@ -107,12 +108,9 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
       waiting.push({ ...f.file, key })
     }
     const now = useChatDraft.getState().draft
-    // "Tell me when one opens" is in the words: a photo or a voice message sent before them leaves it with them
-    const ask = now.tellMe && { lat: now.tellMe.lat, lng: now.tellMe.lng }
-    const about = ask && !withWords ? null : now.about
-    queueMessage({ text: withWords ? now.text.trim() : '', topic: now.topic, visit: now.visit, about, tellMe: withWords ? ask : null, files: waiting })
+    queueMessage({ ...outgoing(now, withWords, waiting.length), files: waiting })
     if (withWords) clear()
-    else change({ topic: null, visit: null, about: ask ? now.about : null })
+    else change({ topic: null, visit: null, about: asks(now) ? now.about : null })
     onSent()
   }
 
@@ -247,6 +245,13 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
         </div>
       )}
       {draft.visit && <About visit={draft.visit} onChange={onChangeVisit} />}
+      {/* The box shows about five lines: the place may stand below them, and nobody sends it without knowing */}
+      {holdsPlace(words) && (
+        <p id="chat-place" className="flex items-start gap-2 px-3 pb-2 text-sm leading-snug text-muted">
+          <LineIcon name="pin" size={18} />
+          <span className="min-w-0">{t('chat.hasPlace')}</span>
+        </p>
+      )}
       {tooLong && (
         <p role="alert" className="px-3 pb-2 text-sm text-bad">
           {t('help.tooLong', { max: String(WORDS_MAX), length: String(length) })}
@@ -262,6 +267,7 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
           placeholder={t('chat.ph')}
           value={words}
           aria-invalid={tooLong || undefined}
+          aria-describedby={holdsPlace(words) ? 'chat-place' : undefined}
           onChange={(e) => change({ text: e.target.value })}
           className={tooLong ? 'border-bad' : 'border-edge'}
         />

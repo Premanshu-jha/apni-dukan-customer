@@ -49,7 +49,7 @@
   "nearestFar": "The nearest salon you can book right now is about {km} km away.",
   "nearestFarCity": "The nearest salon in {city} that you can book right now is about {km} km away.",
   "noneInCityFar": "There's no salon in {city} you can book right now. The nearest one you can book is about {km} km away.",
-  "tellMe": "Tell me when one opens",
+  "tellMe": "Tell me when one opens near me",
   "tellText": "Please tell me when a salon opens near me.",
   "tellAsked": "You've asked us. We'll write to you in the chat when a salon opens near you.",
   "tellWaiting": "Your message to us hasn't gone yet. Open the chat."
