@@ -61,12 +61,12 @@ From her fourth read (27 December 2026: every text changed since her third):
 
 ## places.locationWhy (lost "within 2 km")
 
-- en: Clozest needs your location to show the salons nearest you. We use it only to find salons and addresses near you, and never sell it. See the
-- hi: आपके सबसे पास के सैलून दिखाने के लिए Clozest को आपकी लोकेशन चाहिए। हम इसे सिर्फ़ आपके पास के सैलून और पते ढूँढने के लिए इस्तेमाल करते हैं, और इसे कभी बेचते नहीं।
-- te: మీకు దగ్గర్లోని సెలూన్‌లు చూపించడానికి Clozestకి మీ లొకేషన్ కావాలి. దీన్ని మీ దగ్గరి సెలూన్‌లు, చిరునామాలు వెతకడానికి మాత్రమే వాడతాము, ఎప్పుడూ అమ్మము.
-- ta: உங்கள் அருகில் உள்ள சலூன்களைக் காட்ட Clozest-க்கு உங்கள் லொகேஷன் தேவை. உங்கள் அருகிலுள்ள சலூன்களையும் முகவரிகளையும் கண்டுபிடிக்க மட்டுமே இதைப் பயன்படுத்துகிறோம்; ஒருபோதும் விற்பதில்லை.
-- kn: ನಿಮ್ಮ ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಲು Clozest ಗೆ ನಿಮ್ಮ ಲೊಕೇಶನ್ ಬೇಕು. ಇದನ್ನು ನಿಮ್ಮ ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳು ಮತ್ತು ವಿಳಾಸಗಳನ್ನು ಹುಡುಕಲು ಮಾತ್ರ ಬಳಸುತ್ತೇವೆ, ಎಂದಿಗೂ ಮಾರುವುದಿಲ್ಲ.
-- mr: तुमच्या जवळची सलून दाखवण्यासाठी Clozest ला तुमचे लोकेशन लागते. आम्ही ते फक्त तुमच्या जवळची सलून आणि पत्ते शोधण्यासाठी वापरतो, आणि कधीही विकत नाही.
+- en: Clozest needs your location to show the salons nearest you. We use it to find salons and addresses near you and to show you the way, and never sell it. See the
+- hi: आपके सबसे पास के सैलून दिखाने के लिए Clozest को आपकी लोकेशन चाहिए। हम इसे आपके पास के सैलून और पते ढूँढने और आपको रास्ता दिखाने के लिए इस्तेमाल करते हैं, और इसे कभी बेचते नहीं।
+- te: మీకు దగ్గర్లోని సెలూన్‌లు చూపించడానికి Clozestకి మీ లొకేషన్ కావాలి. దీన్ని మీ దగ్గరి సెలూన్‌లు, చిరునామాలు వెతకడానికి, మీకు దారి చూపించడానికి వాడతాము, ఎప్పుడూ అమ్మము.
+- ta: உங்கள் அருகில் உள்ள சலூன்களைக் காட்ட Clozest-க்கு உங்கள் லொகேஷன் தேவை. உங்கள் அருகிலுள்ள சலூன்களையும் முகவரிகளையும் கண்டுபிடிக்கவும், உங்களுக்கு வழி காட்டவும் இதைப் பயன்படுத்துகிறோம்; ஒருபோதும் விற்பதில்லை.
+- kn: ನಿಮ್ಮ ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳನ್ನು ತೋರಿಸಲು Clozest ಗೆ ನಿಮ್ಮ ಲೊಕೇಶನ್ ಬೇಕು. ಇದನ್ನು ನಿಮ್ಮ ಹತ್ತಿರದ ಸಲೂನ್‌ಗಳು ಮತ್ತು ವಿಳಾಸಗಳನ್ನು ಹುಡುಕಲು ಮತ್ತು ನಿಮಗೆ ದಾರಿ ತೋರಿಸಲು ಬಳಸುತ್ತೇವೆ, ಎಂದಿಗೂ ಮಾರುವುದಿಲ್ಲ.
+- mr: तुमच्या जवळची सलून दाखवण्यासाठी Clozest ला तुमचे लोकेशन लागते. आम्ही ते तुमच्या जवळची सलून आणि पत्ते शोधण्यासाठी आणि तुम्हाला रस्ता दाखवण्यासाठी वापरतो, आणि कधीही विकत नाही.
 
 ## legal.aboutFind (lost "within 2 km")
 
@@ -79,12 +79,12 @@ From her fourth read (27 December 2026: every text changed since her third):
 
 ## howto.smsCodeA (no more "call or WhatsApp us")
 
-- en: Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Write to us in the chat.
-- hi: कोड आने में एक मिनट लग सकता है। नंबर और फ़ोन का सिग्नल देखें, फिर 30 सेकंड बाद "नया कोड भेजें" दबाएँ। फिर भी नहीं आया? हमें चैट में लिखें।
-- te: కోడ్ రావడానికి ఒక నిమిషం పట్టవచ్చు. నంబర్, ఫోన్ సిగ్నల్ చూసి, 30 సెకన్ల తర్వాత "కొత్త కోడ్ పంపండి" నొక్కండి. ఇంకా రాలేదా? చాట్‌లో మాకు రాయండి.
-- ta: கோட் வர ஒரு நிமிடம் ஆகலாம். நம்பரையும் போன் சிக்னலையும் பாருங்கள், பிறகு 30 வினாடிகள் கழித்து "புதிய கோட் அனுப்புங்கள்" தட்டுங்கள். இன்னும் வரவில்லையா? சாட்டில் எங்களுக்கு எழுதுங்கள்.
-- kn: ಕೋಡ್ ಬರಲು ಒಂದು ನಿಮಿಷ ಆಗಬಹುದು. ನಂಬರ್ ಮತ್ತು ಫೋನ್ ಸಿಗ್ನಲ್ ನೋಡಿ, ನಂತರ 30 ಸೆಕೆಂಡ್ ಬಳಿಕ "ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಿ" ಒತ್ತಿ. ಇನ್ನೂ ಬರಲಿಲ್ಲವೇ? ಚಾಟ್‌ನಲ್ಲಿ ನಮಗೆ ಬರೆಯಿರಿ.
-- mr: कोड यायला एक मिनिट लागू शकतो. नंबर आणि फोनचा सिग्नल तपासा, मग 30 सेकंदांनी "नवीन कोड पाठवा" टॅप करा. तरीही नाही? आम्हाला चॅटमध्ये लिहा.
+- en: Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Open Contact: you don't need to sign in.
+- hi: कोड आने में एक मिनट लग सकता है। नंबर और फ़ोन का सिग्नल देखें, फिर 30 सेकंड बाद "नया कोड भेजें" दबाएँ। फिर भी नहीं आया? “संपर्क” खोलें: साइन इन करने की ज़रूरत नहीं।
+- te: కోడ్ రావడానికి ఒక నిమిషం పట్టవచ్చు. నంబర్, ఫోన్ సిగ్నల్ చూసి, 30 సెకన్ల తర్వాత "కొత్త కోడ్ పంపండి" నొక్కండి. ఇంకా రాలేదా? “కాంటాక్ట్” తెరవండి: లాగిన్ అవ్వనక్కర్లేదు.
+- ta: கோட் வர ஒரு நிமிடம் ஆகலாம். நம்பரையும் போன் சிக்னலையும் பாருங்கள், பிறகு 30 வினாடிகள் கழித்து "புதிய கோட் அனுப்புங்கள்" தட்டுங்கள். இன்னும் வரவில்லையா? “தொடர்புக்கு” என்பதைத் திறங்கள்: லாகின் செய்யத் தேவையில்லை.
+- kn: ಕೋಡ್ ಬರಲು ಒಂದು ನಿಮಿಷ ಆಗಬಹುದು. ನಂಬರ್ ಮತ್ತು ಫೋನ್ ಸಿಗ್ನಲ್ ನೋಡಿ, ನಂತರ 30 ಸೆಕೆಂಡ್ ಬಳಿಕ "ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಿ" ಒತ್ತಿ. ಇನ್ನೂ ಬರಲಿಲ್ಲವೇ? “ಸಂಪರ್ಕಿಸಿ” ತೆರೆಯಿರಿ: ಲಾಗಿನ್ ಆಗಬೇಕಾಗಿಲ್ಲ.
+- mr: कोड यायला एक मिनिट लागू शकतो. नंबर आणि फोनचा सिग्नल तपासा, मग 30 सेकंदांनी "नवीन कोड पाठवा" टॅप करा. तरीही नाही? “संपर्क” उघडा: साइन इन करण्याची गरज नाही.
 
 ## howto.emailCodeA (no more "call or WhatsApp us")
 
@@ -269,7 +269,7 @@ From her fourth read (27 December 2026: every text changed since her third):
 ## Her words, used as she wrote them, with one thing to look at
 
 - `page.knownFor` and `page.goodToKnow` in Tamil are the shorter ones from her partner notes (பெயர் பெற்றவை, தெரிந்துகொள்ள), as she asked.
-- `barber.noWoman` and `report.nudityOrFake` in English are her "better" lines. Pooja still says whether "fake" covers a real photo changed by computer.
+- `barber.noWoman` and `report.nudityOrFake` in English are her "better" lines. Pooja's words for it are in since 27 December (policy words, below).
 
 # Directions and "I can't find the salon" (26 Dec 2026, Kavya): not checked by a native speaker
 
@@ -305,12 +305,12 @@ Pooja also looks at `way.beta` (Google asks for a warning, without giving its wo
 
 ## way.switchHint
 
-- en: When you open Directions, your location and the salon's go to Google. Off: you see only the address.
-- hi: रास्ता खोलने पर आपकी और सैलून की लोकेशन Google को जाती है। बंद करने पर सिर्फ़ पता दिखता है।
-- te: దారి తెరిచినప్పుడు మీ లొకేషన్, సెలూన్ లొకేషన్ Google కి వెళ్తాయి. ఆఫ్ చేస్తే అడ్రస్ మాత్రమే కనిపిస్తుంది.
-- ta: வழியைத் திறக்கும்போது உங்கள் லொகேஷனும் சலூன் லொகேஷனும் Google-க்குச் செல்லும். ஆஃப் செய்தால் முகவரி மட்டும் தெரியும்.
-- kn: ದಾರಿ ತೆರೆದಾಗ ನಿಮ್ಮ ಮತ್ತು ಸಲೂನ್‌ನ ಲೊಕೇಶನ್ Google ಗೆ ಹೋಗುತ್ತದೆ. ಆಫ್ ಮಾಡಿದರೆ ವಿಳಾಸ ಮಾತ್ರ ಕಾಣುತ್ತದೆ.
-- mr: रस्ता उघडल्यावर तुमचे आणि सलूनचे लोकेशन Google कडे जाते. बंद केल्यास फक्त पत्ता दिसतो.
+- en: When you open Directions, your location and the salon's go to Google. Off: Directions shows only the address. Finding addresses still uses Google.
+- hi: रास्ता खोलने पर आपकी और सैलून की लोकेशन Google को जाती है। बंद करने पर: “रास्ता” में सिर्फ़ पता दिखता है। पते खोजने के लिए Google तब भी इस्तेमाल होता है।
+- te: దారి తెరిచినప్పుడు మీ లొకేషన్, సెలూన్ లొకేషన్ Google కి వెళ్తాయి. ఆఫ్ చేస్తే: “దారి”లో అడ్రస్ మాత్రమే కనిపిస్తుంది. చిరునామాలు వెతకడానికి Google ని ఇంకా వాడతాము.
+- ta: வழியைத் திறக்கும்போது உங்கள் லொகேஷனும் சலூன் லொகேஷனும் Google-க்குச் செல்லும். ஆஃப் செய்தால்: “வழி” என்பதில் முகவரி மட்டும் தெரியும். முகவரிகளைக் கண்டுபிடிக்க Google தொடர்ந்து பயன்படுத்தப்படும்.
+- kn: ದಾರಿ ತೆರೆದಾಗ ನಿಮ್ಮ ಮತ್ತು ಸಲೂನ್‌ನ ಲೊಕೇಶನ್ Google ಗೆ ಹೋಗುತ್ತದೆ. ಆಫ್ ಮಾಡಿದರೆ: “ದಾರಿ”ಯಲ್ಲಿ ವಿಳಾಸ ಮಾತ್ರ ಕಾಣುತ್ತದೆ. ವಿಳಾಸ ಹುಡುಕಲು Google ಅನ್ನು ಇನ್ನೂ ಬಳಸುತ್ತೇವೆ.
+- mr: रस्ता उघडल्यावर तुमचे आणि सलूनचे लोकेशन Google कडे जाते. बंद असल्यास: “रस्ता” मध्ये फक्त पत्ता दिसतो. पत्ते शोधण्यासाठी Google तरीही वापरला जातो.
 
 ## lost.tooEarly
 
@@ -789,3 +789,11 @@ number it types (backend 6f2e24eb, `Loyalty.online` and `Loyalty.walkIn`). Only 
 - ta: உங்கள் லாயல்டி ரிவார்டு ({percent}% தள்ளுபடி) பின்னர் வேறொரு புக்கிங்குக்கு இருக்கும்: இந்த நேரத்தில் அது விலையைக் குறைக்காது.
 - kn: ನಿಮ್ಮ ಲಾಯಲ್ಟಿ ರಿವಾರ್ಡ್ ({percent}% ಕಡಿಮೆ) ನಂತರದ ಯಾವುದಾದರೂ ಬುಕಿಂಗ್‌ಗೆ ಉಳಿಯುತ್ತದೆ: ಈ ಸಮಯದಲ್ಲಿ ಅದು ಬೆಲೆ ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ.
 - mr: तुमचं लॉयल्टी बक्षीस ({percent}% सूट) नंतरच्या एखाद्या बुकिंगसाठी राहील: या वेळेला ते किंमत कमी करत नाही.
+
+## The policy words (27 December 2026): DRAFT, Premanshu has not said yes; read by Lakshmi (AI), by no native speaker yet
+
+The English is Pooja's (legal; AI), put in by script; the values are in the files, too long to repeat here. Keys (`Terms.tsx` is English only):
+`privacy.collectLocation`, `privacy.collectLost`, `privacy.collectPaidMore`, `privacy.collectPhotoReports`, `privacy.collectDays`, `privacy.collectBookings`, `privacy.collectCards`, `privacy.salonLine`, `privacy.noSell`, `privacy.shareIntro`, `privacy.shareGoogle`, `privacy.shareGoogleMaps`, `privacy.shareAi`, `privacy.keepDelete`, `privacy.rights3`, `auth.agreePoint1`, `auth.agreePoint2`, `places.locationWhy`, `legal.contactGrievanceTitle`, `legal.contactGrievanceTimes`, `howto.smsCodeA`, `report.nudityOrFake`, `way.switchHint`.
+
+To hear first (Lakshmi's list): `auth.agreePoint2`; `privacy.keepDelete`, "a nude picture without that person's yes" (te ఒప్పుకోకుండా, ta சம்மதமின்றி, kn ಒಪ್ಪಿಗೆ ಇಲ್ಲದೆ, hi हाँ के बिना,
+mr होकाराशिवाय); `legal.contactGrievanceTitle`, "nodal person"; `report.nudityOrFake`, said to a woman; `privacy.rights3` in te, ta and kn, "it stays off" is "it stays removed".

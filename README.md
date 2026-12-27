@@ -979,6 +979,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
+- **The policy words: DRAFT, Premanshu has not approved them** (27 December 2026; commits of their own, titled "DRAFT"). Pooja's final English, C1 to C34,
+  in `privacy`, `auth`, `places`, `legal`, `howto`, `report`, `way` (six languages) and `Terms.tsx` (English): what Google gets, "I can't find the salon",
+  "Did you pay more?", photo reports, days of use, price groups, how salons are listed. Lines about ads and OpenStreetMap are out (`collectAds`, `adsLine`,
+  `shareOsm`, `agreeAds`). Dated 27 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
+- **A loyalty reward is for a booking in the app:** "your next booking here" and "a later booking" (`salon.myReward`, `salon.rewardKept`). The salon's counter
+  looks only under the number it types and doesn't find a reward earned in the app.
+- **The agree screen's title** stands whole under the bar when the bar cuts it.
+- **The unread "Customers see your new number"** is asked again (`GET /auth/me`) before it is shown when the app is opened, and when he comes back to the
+  app: gone when he has chosen another number since; not read, it stays (`useStillSeen` in `lib/numberSeen.ts`).
 - **Customers see his new number: never found out by accident** (`lib/numberSeen.ts`, `features/profile/NumberSeen.tsx`; needs `customersSeePhone`, backend
   `6f2e24eb`). An owner whose salon shows the number he signs in with is told on "Change number" before the codes, and where to show another one. The app
   asks `GET /auth/me` then (a sign-in and a refresh say null) and sends no code before the answer, for at most 4 seconds; not read, it says what is so for

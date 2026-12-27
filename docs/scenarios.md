@@ -846,6 +846,7 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 | P.15b | Privacy policy | The policy pages and the booking screen at 360 px in en/te/hi, with 130% text | — | Nothing past the edge; screenshots in test-results/policy | — | e2e: policy-pages | OK-tested |
 | P.15c | Privacy policy | The policy date is 17 December 2026 (`policiesUpdated`; backend `app.policy.customer-version` the same day) | `consentNeeded` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-11 | Asked again: "It changed on 17 December 2026" | backend date (Arjun) | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested (app) |
 | P.15c2 | Privacy policy | The policy date changes to 25 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-17 | Asked again once: "It changed on 25 December 2026"; policy pages "Last updated: 25 December 2026" | the backend's default is the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test, client.test | OK-tested |
+| P.15c3 | Privacy policy | **DRAFT until Premanshu's yes.** The policy date changes to 27 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to an older one | Asked again once: "It changed on 27 December 2026"; policy pages "Last updated: 27 December 2026". Every place the date stands: "The date of the policy words", below | the server's variable must be the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested on the fake |
 | P.16 | Contact | The address | — | "G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India" | — | unit:legal.test "Contact gives…" | OK-tested |
 | P.17 | Policies | Date | — | "Last updated: 9 December 2026" on Terms and Privacy; the same date the backend asks consent to | — | unit:legal.test "the policies show when…" | OK-tested |
 | P.18 | Many at once | Many people agreeing at the same moment, or one person tapping twice | One row per person, side and version (primary key; ON CONFLICT DO NOTHING), the user's row locked | One request per tap (the button is busy while sending) | PrivacyIntegrationTest (agreeing again) | — | OK-tested (backend) |
@@ -1678,11 +1679,48 @@ SN is `e2e/number-seen.spec.ts`.
 |---|---|---|---|---|---|---|
 | SN1 | Change number | His salon shows the number he signs in with | GET /auth/me `customersSeePhone` true | "Customers will see your new number.", and where to show another one, before "Send codes". Not said a second time after it | SN "customers see it" | OK-tested on the fake |
 | SN2 | Change number | Everybody else | false; missing on an older server | Nothing | SN "everybody else" | OK-tested on the fake; missing: by reading |
-| SN3 | Change number | The answer is slow | /auth/me waits | "Send codes" waits with it, at most 4 seconds | SN "on its way" | OK-tested on the fake |
+| SN3 | Change number | The answer is slow | /auth/me waits | "Send codes" waits with it, at most 4 seconds | SN "on its way"; unit numberSeen.test "4 seconds, no longer" | OK-tested on the fake |
 | SN4 | Change number | The answer fails or never comes | no signal, 5xx | "For salon owners: if your salon's page shows…"; the change goes on; right after it, the sheet of SN5 when it is so | SN "the answer fails", "never comes" | OK-tested on the fake |
-| SN5 | Lost phone | His salon shows the number he signs in with | POST /auth/recover/complete `customersSeePhone` true | A sheet over the next screen with the number, that customers see it, and where to show another one. It stays (a tap beside it, Escape, loading again) until "Got it", then never again | SN "said once" | OK-tested on the fake |
+| SN5 | Lost phone | His salon shows the number he signs in with | POST /auth/recover/complete `customersSeePhone` true | A sheet over the next screen with the number, that customers see it, and where to show another one. It stays (a tap beside it, Escape, loading again) until "Got it", or until customers no longer see it (SN11) | SN "said once" | OK-tested on the fake |
 | SN6 | Lost phone | Before the codes are right | — | Nothing: it would tell a stranger whose number it is | SN "said once" | OK-tested on the fake |
 | SN7 | Lost phone | The new policy to agree to, or a name, comes first | `consentNeeded` | The sheet comes after it | SN "the new policy" | OK-tested on the fake |
 | SN8 | Lost phone | The number he has already; or customers see another one | false | Nothing | SN "the number he has already", "no customer sees" | OK-tested on the fake |
 | SN9 | Both | Six languages, 360 px, 130% text | — | Whole, the button in sight | SN per language | OK-tested |
+| SN11 | Lost phone | Not read yet, and he has chosen another number for customers since | GET /auth/me `customersSeePhone` false, asked when the app is opened with it and when he comes back to the app | Opened again: never shown. Open on the screen: it goes when he comes back. Can't be read, or an older server: it stays (shown after 4 seconds at the latest) | SN "chosen another number since", "he closed the app" | OK-tested on the fake |
+| SN12 | Lost phone | Not read yet, and somebody else signs in on this phone | — | Never shown to the next person, also not to another owner; the first one gets it when he is back | SN "never shown to the next person" | OK-tested on the fake |
 | SN10 | Lost phone | The last answer is lost on the way; he signs in with the new number | sign-in says null | Nothing in this app: the email says it, and the salon app's list of messages | read | GAP, rare |
+
+## The policy words — 2026-12-27: DRAFT, Premanshu has not approved them
+
+Pooja's final English (C1 to C34) in this app, by script; hi, te, ta, kn and mr by Lakshmi. Nothing of it goes live without his yes.
+Rows above that quote older policy words (P.14, P.17, R23, R25, TX1) say what was so then.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| PW1 | Agree | Before you start, or "Our privacy policy changed" | `consentNeeded` | Three points: number, name and bookings, and that salons see name and number; Google's maps and addresses, and that Directions asks again; deleting. Nothing of ads. A title too long for the bar stands whole under it | unit AgreeStep "says three things"; e2e consent | OK-tested |
+| PW2 | Privacy | What we collect | — | In this order: account, location, bookings, "I can't find the salon" (90 days), "Did you pay more?" (90), what was told about a photo (180 days after the decision), birthday, cards, days of use (35), technical | unit legal.test, six languages | OK-tested |
+| PW3 | Privacy | Who gets it | — | Google for addresses, then Google Maps, with how to take the yes back; no OpenStreetMap, no ads | unit legal.test | OK-tested |
+| PW4 | Terms | How salons are listed, price groups, maps, "I can't find the salon", deleting the account | — | English only. Google's two links open beside the app: the tick on the agree screen isn't lost | unit legal.test "Terms: how salons are listed" | OK-tested |
+| PW5 | Contact | Complaints | — | "Grievance officer and nodal person"; number and copy within 24 hours, by email the copy later | unit legal.test; e2e public-pages | OK-tested; needs people |
+| PW6 | Both | 360 px, 100% and 130%, en, te, ta | — | Agree, privacy, Terms, Contact, the location question, the report reasons, the switch under You, Help: nothing past the edge | looked at, 27 December | OK, by eye |
+| PW7 | Privacy, agree | "Delete your account at any time" while a booking starts within the hour, is in progress, or booking is paused for them | 409 `BOOKING_SOON`, `BOOKING_BLOCKED` | The agree screen (`agreePoint3`) and `privacy.rights1` say "at any time"; Terms now name the two exceptions | read | Question for Pooja |
+
+### The date of the policy words
+
+If they go live on another night, all of these change together, never to a day still to come:
+
+| Where | What |
+|---|---|
+| `src/lib/business.ts` | `policiesUpdated`, and the example in its comment |
+| `e2e/mockApi.ts` | `POLICY_VERSION` |
+| `src/features/legal/legal.test.tsx` | "Last updated: 27 December 2026" |
+| `src/features/auth/AgreeStep.test.tsx` | `2026-12-27`, five times (any later version would do) |
+| `e2e/consent.spec.ts` | "It changed on 27 December 2026" and `2026-12-27`, four times |
+| `e2e/signup-and-book.spec.ts` | `2026-12-27`, once |
+| `docs/scenarios.md` | P.15c3 and this table |
+| `README.md` | the entry "The policy words" |
+| Server (Railway) | `POLICY_CUSTOMER_VERSION`: exactly this date, or people agree to one date and read another |
+| Salon app, websites | their own `policiesUpdated`; `scripts/policy_date.mjs` |
+
+In one go: `grep -rlE '2026-12-27|27 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts`
+names the six files of code and tests; elsewhere the same date means other things (`e2e/barber.spec.ts`, headings of this list).
