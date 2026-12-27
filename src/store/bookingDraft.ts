@@ -60,6 +60,8 @@ export interface SlotPrice {
   rewardTotalPaise?: number | null
   /** The reward's percent (the free times' `reward`), when the customer has one here. */
   rewardPercent?: number | null
+  /** The reward's last day, when it has one that is known */
+  rewardLastDay?: string
   /** This time's offer lines, when an offer prices it (a draft saved before has none). */
   lines?: OfferPrice[]
   /** The total to cross out here; missing when nothing is really cheaper. */
@@ -82,6 +84,7 @@ export function slotPriceOf(slots: Slots, s: Slot): SlotPrice | null {
     listPricePaise: s.listPricePaise ?? null,
     rewardTotalPaise: rewardPercent === null ? null : (s.rewardTotalPaise ?? null),
     rewardPercent,
+    ...(slots.reward?.lastDay ? { rewardLastDay: slots.reward.lastDay } : {}),
     ...(lines?.length ? { lines } : {}),
     ...(rewarded ? { rewardLines: (slots.rewardPrices ?? []).filter((r) => rewarded.includes(r.serviceId)) } : {}),
     ...(typeof s.lowestTotalPaise === 'number' ? { lowestTotalPaise: s.lowestTotalPaise } : {}),

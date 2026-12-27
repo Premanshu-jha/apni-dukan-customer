@@ -986,7 +986,7 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
-### Unreleased — the next round, 27 December 2026 (needs no new server)
+### Unreleased — the next round, 27 December 2026 (loyalty needs `feat/loyalty-switch-2026-12`, which goes live first; the rest needs no new server)
 
 - **The nearest salon is far** (over 5 km): "The nearest salon in Hyderabad is about 24 km away." above the cards, with **"Tell me when
   one opens"** right there; a city without a salon says it in its own line; with no bookable salon anywhere it is the one thing to do, and
@@ -1005,6 +1005,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **"Know somebody who'd like {salon}?"** with Share under the thanks for a rating, whatever the stars, once, and only while the salon is
   on Clozest. The same link and words as on the salon's page (`useShareSalon`).
 - **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
+- **Loyalty ended at a salon** (its owner switched it off, or the plan ended: never said which; server `feat/loyalty-switch-2026-12`, api
+  in Arjun's contract). An earned reward then has a last day: "You have 50% off here. Book in the app by 26 Jan." on the salon page, "You
+  can still use it: book by {day}" at Confirm where it lowers nothing, "you can use your 50% reward again until {day}" in the cancel
+  question. At the times, for as long as the server says (90 days): "Loyalty at {salon} has ended…", or the reward that ended with its
+  day. The rule says what happens then (Pooja). The day is the server's `lastDay` / `rewardLastDay`, never worked out from `rewardEnds`
+  (the midnight after it); **missing or null, no day is said anywhere** and today's words stay, so the app works with the server of
+  27 December too (`src/lib/loyaltyDay.ts`). Past, or when the salon takes no bookings by then: the salon page doesn't promise it. The
+  message `BOOKING_LOYALTY_ENDS` has a % sign in the list and opens the salon. Nobody is asked to agree again: `policiesUpdated` stays.
 - **Continue with Google:** the Android build takes the GitHub variable `VITE_GOOGLE_CLIENT_ID`; without it nothing changes. See
   "Switching it on".
 

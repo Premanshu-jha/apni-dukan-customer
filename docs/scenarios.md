@@ -1747,3 +1747,23 @@ names the six files of code and tests; elsewhere the same date means other thing
 | NR14 | Visit | A rating sent, 1 to 5 stars; opened again; the salon gone; no share menu; the menu fails | GET salons/{id} | "Know somebody who'd like {salon}?" with Share, once; not again later; nothing; "Copied"; "Couldn't share. Try again." | "sharing after a rating" (2, 5 stars, gone, copied); failing by reading | OK-tested |
 | NR15 | Home, visit | After a finished visit | salon-preferences read only when opened | One line; opens the switches; "Got it" on it puts it away, on Home and on the visit | e2e guide "after a finished visit, once" | OK-tested |
 | NR16 | Email step | The Google variable: not set; right; not a client id | — | No button, as before; the button when the server is on too; the build stops | unit googleClientId.test, e2e google | OK-tested; Google itself on a phone not yet |
+
+## Loyalty ended at a salon — 2026-12-27 (server `feat/loyalty-switch-2026-12`, a13e2c4f; goes live first)
+
+Tests: e2e `loyalty-switch.spec.ts`; the days, unit `loyaltyDay.test.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| LS1 | Salon page | An earned reward with a last day | `myReward.lastDay` | "You have {percent}% off here. Book in the app by {day}.", all of that day | "the salon page says the reward…" | OK-tested |
+| LS2 | Salon page | The page was open past midnight and the day is over | the same, older | No line | the same | OK-tested |
+| LS3 | Salon page | The salon is paused past the last day, or takes no bookings | `pausedUntil`, `notTakingBookings` | No line: she couldn't book by then | "a salon that takes no bookings…" | OK-tested (paused); off by reading |
+| LS4 | Confirm | The reward lowers nothing at this time | `reward.lastDay`, `rewardTotalPaise` null | "…doesn't lower the price at this time. You can still use it: book by {day}." | "Confirm: where the reward…" | OK-tested |
+| LS5 | Times | Visits counted, no reward | `loyaltyEnded` both null | "Loyalty at {salon} has ended. Visits don't count any more, also ones already booked." No count, no rule | "at the times…" | OK-tested |
+| LS6 | Times | Her reward ended unused | `loyaltyEnded` with percent and day | "Your {percent}% reward at {salon} ended on {day}." | the same | OK-tested |
+| LS7 | Times | A percent without a day, or a day not over yet | `rewardLastDay` null | Nothing | the same; unit | OK-tested |
+| LS8 | Cancel | The booking's reward is still good; over | `rewardLastDay`, `rewardEnds` | "…use your {percent}% reward again until {day}."; "…doesn't come back: it has ended." | "the cancel question…" | OK-tested |
+| LS9 | All | No last day: loyalty is on, or the server doesn't say it | left out, null | Today's words, no day | "no last day…" | OK-tested |
+| LS10 | All | The server of 27 December (none of the new fields) | missing | The same | "today's live server…" | OK-tested |
+| LS11 | Messages | `BOOKING_LOYALTY_ENDS` | url `/salons/{id}` | % sign; opens the salon; an English title gets the app's own in another language | "the message…", unit titleOf.test | OK-tested; as a push by reading |
+| LS12 | Rule | "How it works" | — | New visits don't count after the end, nor those in between; 30 more days while the salon takes bookings | e2e loyalty-reward "the loyalty terms open…" | OK-tested |
+| LS13 | Salon page | She can't book online herself (3 missed) past the last day | — | The line is still there: the salon page doesn't know it | by reading | INCONVENIENCE: open, rare |

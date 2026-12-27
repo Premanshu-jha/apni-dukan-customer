@@ -33,5 +33,6 @@
   "typeBOOKING_BIRTHDAY": "जन्मदिन मुबारक!",
   "typeCANT_FIND_ANSWERED": "सैलून ने जवाब दिया",
   "typeCANT_FIND_NO_ANSWER": "सैलून ने अभी तक जवाब नहीं दिया।",
-  "typeCANT_FIND_NOT_COUNTED": "छूटी हुई नहीं गिनी गई"
+  "typeCANT_FIND_NOT_COUNTED": "छूटी हुई नहीं गिनी गई",
+  "typeBOOKING_LOYALTY_ENDS": "आपके इनाम का आख़िरी दिन"
 }

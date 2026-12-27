@@ -544,6 +544,15 @@ export class MockApi {
   loyaltyReward: number | null = null
   /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
   loyaltyRule: { every: number; percent: number; count: number; countedSince?: string | null } | null = null
+  /** Loyalty has ended at s1: the earned reward's last India day (`lastDay`, left out while there is none) */
+  loyaltyLastDay: string | null = null
+  /** What this customer lost when loyalty ended (`loyaltyEnded`): never while they have a reward, or for a booking being moved */
+  loyaltyEnded: { rewardPercent: number | null; rewardLastDay: string | null } | null = null
+  /** The backend before feat/loyalty-switch-2026-12 (live on 27 December 2026): no lastDay, loyaltyEnded or rewardLastDay */
+  beforeLoyaltySwitch = false
+  private rewardShown(percent: number | null) {
+    return percent === null ? null : { percent, ...(this.loyaltyLastDay && !this.beforeLoyaltySwitch ? { lastDay: this.loyaltyLastDay } : {}) }
+  }
   /** An older backend: GET availability without the loyalty field at all */
   loyaltyFieldMissing = false
   /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
@@ -1401,7 +1410,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, ...this.profile(), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...this.profile(), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth ? this.rewardShown(this.loyaltyReward) : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1519,7 +1528,8 @@ export class MockApi {
         return { date: d, level }
       })
       return ok(200, {
-        ...(this.beforePartA ? {} : { offerPrices: this.offerRows(ids, date), rewardPrices: [...rewardPrices.values()] }), date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
+        ...(this.beforePartA ? {} : { offerPrices: this.offerRows(ids, date), rewardPrices: [...rewardPrices.values()] }), date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: starts.length > 0 ? this.rewardShown(reward) : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }),
+        ...(this.beforeLoyaltySwitch ? {} : { loyaltyEnded: moving || reward !== null || this.loyaltyRule ? null : this.loyaltyEnded }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -2009,6 +2019,7 @@ export class MockApi {
     const offerPriced = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
     const rewarded = reward === null ? null : withRewardLines(offerPriced, reward)
     const lines = rewarded ? rewarded.lines : offerPriced
+    const heldBy = lines.some((l) => l.pricedAs === 'LOYALTY')
     const start = new Date(startAt).getTime()
     const minutes = lines.reduce((t, l) => t + l.durationMinutes, 0)
     const movable = start - Date.now() >= 3600_000
@@ -2028,7 +2039,9 @@ export class MockApi {
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       heldUntil: new Date(start + 10 * 60_000).toISOString(),
       // BookingView.rewardEnds (backend 97b396d): when the reward this booking holds stops being valid (tests set it)
-      rewardEnds: null as string | null,
+      // Loyalty.heldEnds: with a last day, the India midnight after it, and that day beside it
+      rewardEnds: (heldBy && this.loyaltyLastDay ? istInstant(addDays(this.loyaltyLastDay, 1), '00:00') : null) as string | null,
+      ...((this.beforeLoyaltySwitch ? {} : { rewardLastDay: heldBy ? this.loyaltyLastDay : null }) as { rewardLastDay?: string | null }),
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,

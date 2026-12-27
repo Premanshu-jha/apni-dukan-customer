@@ -25,6 +25,7 @@ const icons: Record<string, string> = {
   BOOKING_CANCELLED_BY_SALON: '!',
   BOOKING_NO_SHOW: '!',
   BOOKING_YOUR_BARBER_CHANGED: '!',
+  BOOKING_LOYALTY_ENDS: '%',
   CUSTOMERHELP_REPLIED: '✉',
 }
 

@@ -9,7 +9,8 @@ import { LineIcon } from '../../components/LineIcon'
 import { CopyBoth, Note, PhoneText } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
-import { offerWhen, weekdayOf } from '../../lib/salonCard'
+import { goodOn } from '../../lib/loyaltyDay'
+import { offerWhen, shortDate, weekdayOf } from '../../lib/salonCard'
 import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
@@ -35,7 +36,7 @@ import { cameThroughSignIn } from '../auth/flow'
 import { useAtBookingLimit, useServicesLastHere } from '../../api/bookings'
 import { TwoAlready } from './TwoAlready'
 import { daysShown } from '../../api/salons'
-import { todayIst, addDays } from '../../lib/ist'
+import { todayIst, addDays, dateOfIst } from '../../lib/ist'
 import { dayParam, type LinkDayState } from '../../lib/linkDay'
 import { useCard } from '../../api/cards'
 import { CardViewer } from '../cards/CardViewer'
@@ -315,6 +316,8 @@ export function SalonPage() {
   const blocked = off || paused
   const address = [s.addressLine, s.area, `${s.city} ${s.pincode}`].filter(Boolean).join(', ')
   const today = todayIst(new Date(now))
+  const rewardDay = s.myReward?.lastDay
+  const rewardStuck = Boolean(rewardDay) && (off || (paused && dateOfIst(s.pausedUntil!) > rewardDay!))
   const names = new Map(services.data.map((x) => [x.id, serviceName(x.name)]))
   // An older backend's offers carry no prices: nothing is said about them (never a "% off" the app can't stand behind)
   // "Offers" lists only the services really cheaper; the rest of each offer's prices stand under "Different price"
@@ -422,8 +425,13 @@ export function SalonPage() {
 
       {s.goodToKnow?.includes('WOMEN_STAFF') && <WomenStaff salon={s.name} />}
 
-      {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward) */}
-      {s.myReward && <p className="text-sm font-semibold text-accent">{t('salon.myReward', { percent: s.myReward.percent })}</p>}
+      {/* Their earned reward here, before any service is picked (Ananya 13; backend 97b396d's myReward); with its last day once loyalty
+          has ended here, unless it can't be booked with by then */}
+      {s.myReward && goodOn(rewardDay, today) && !rewardStuck && (
+        <p className="text-sm font-semibold text-accent">
+          {rewardDay ? t('salon.myRewardUntil', { percent: s.myReward.percent, day: shortDate(rewardDay) }) : t('salon.myReward', { percent: s.myReward.percent })}
+        </p>
+      )}
       {linkedOffer && !(s.offers ?? []).some((o) => o.id === linkedOffer) && <Banner tone="info">{t('salon.offerEnded')}</Banner>}
       {offers.length > 0 && (
         <section aria-label={t(cheaper.length > 0 ? 'salon.offers' : 'salon.differentPrice')} className="flex flex-col gap-2">

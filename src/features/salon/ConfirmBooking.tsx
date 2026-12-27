@@ -5,7 +5,7 @@ import { useBook } from '../../api/bookings'
 import { isApiError, messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api/salons'
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
-import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
+import { dateTimeIst, isAtLeastMinutesAway, timeIst, todayIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { backWith, useOpensAtTop } from '../../lib/nav'
 import { slotPriceOf, useDraft } from '../../store/bookingDraft'
@@ -22,7 +22,8 @@ import { BOOKING_RULES } from '../guide/rules'
 import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { phoneText, TEXT_LINK } from '../../components/look'
-import { kmBetween, kmText } from '../../lib/salonCard'
+import { goodOn } from '../../lib/loyaltyDay'
+import { kmBetween, kmText, shortDate } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
 import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
@@ -179,7 +180,9 @@ export function ConfirmBooking() {
   const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
   const reward = rewardTotal !== null
   // Earned, but it lowers nothing at this time: it stays for a later booking (said, so it isn't thought lost)
-  const rewardKept = rewardPercent !== null && !reward
+  // Loyalty has ended at the salon: it stays only until its last day
+  const rewardDay = slotPrice?.rewardLastDay
+  const rewardKept = rewardPercent !== null && !reward && goodOn(rewardDay, todayIst(new Date(now)))
   const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
   // Crossed out: only the backend's 30-day total, never the list price; with a reward and no offer at this time, the
   // time's price (with an offer that price is the offer's own, which nobody was asked to pay)
@@ -512,7 +515,7 @@ export function ConfirmBooking() {
               </p>
             ))
           ))}
-        {rewardKept && <p className="text-sm text-muted">{t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
+        {rewardKept && <p className="text-sm text-muted">{rewardDay ? t('salon.rewardKeptUntil', { percent: rewardPercent ?? '', day: shortDate(rewardDay) }) : t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&
         (Date.parse(terms.lateCancelFrom) <= now ? (

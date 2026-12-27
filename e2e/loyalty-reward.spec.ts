@@ -298,7 +298,7 @@ test('the loyalty terms open the first time the count shows for a salon, and sta
   await toTimes(page)
   await expect(page.getByText('2 of 6 visits', { exact: true })).toBeVisible()
   // Pooja's round 8b: the offer sentence too (a condition that uses up the reward)
-  const terms = "Loyalty at Shine Unisex Salon: every 6th visit 50% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end."
+  const terms = "Loyalty at Shine Unisex Salon: every 6th visit 50% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If this reward ends at the salon, new visits don't count. If it starts again later, the visits in between still don't count. A reward you've earned can be used for 30 more days, as long as the salon takes bookings, then it ends. If the salon closes on Clozest, its rewards end."
   await expect(page.getByText(terms, { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'How it works' })).toHaveAttribute('aria-expanded', 'true')
   // The next time: closed, and one tap opens it again

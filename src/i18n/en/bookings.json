@@ -103,5 +103,6 @@
   "notFoundHere": "We can't show this here. It isn't on this phone number, or it is gone. If a message sent you here, sign in with the phone number you gave the salon.",
   "heldOver": "The salon kept this until {time}.",
   "missedTakenBack": "The salon took back the missed mark. It doesn't count against you.",
-  "cameLate": "You came late and the salon added you as a walk-in. This doesn't count as a missed booking."
+  "cameLate": "You came late and the salon added you as a walk-in. This doesn't count as a missed booking.",
+  "cancelRewardUntil": "If you cancel, you can use your {percent}% reward again until {day}."
 }
