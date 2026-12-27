@@ -248,7 +248,9 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
       {/* The box shows about five lines: the place may stand below them, and nobody sends it without knowing */}
       {holdsPlace(words) && (
         <p id="chat-place" className="flex items-start gap-2 px-3 pb-2 text-sm leading-snug text-muted">
-          <LineIcon name="pin" size={18} />
+          <span className="mt-0.5 shrink-0">
+            <LineIcon name="pin" size={18} />
+          </span>
           <span className="min-w-0">{t('chat.hasPlace')}</span>
         </p>
       )}
