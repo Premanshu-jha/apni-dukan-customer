@@ -1,7 +1,7 @@
 {
   "findingYou": "Finding where you are…",
   "findSalonsNearYou": "Find salons near you",
-  "locationWhy": "Clozest needs your location to show the salons nearest you. We use it only to find salons and addresses near you, and never sell it. See the",
+  "locationWhy": "Clozest needs your location to show the salons nearest you. We use it to find salons and addresses near you and to show you the way, and never sell it. See the",
   "locationWhyLink": "privacy policy",
   "locationWhyAfter": ".",
   "gateTimeout": "That took too long. Move near a window or turn on GPS, then try again.",

@@ -225,7 +225,7 @@ test('"Not the salon’s work": our team looks, the photo stays; told again: alr
   await send("This isn't the salon's work")
   await expect(page.getByText("You already told us. We're looking at it.")).toBeVisible()
   await again()
-  await send('It shows nudity, or the photo is fake')
+  await send('It shows nudity, or a face or body faked by computer')
   await expect(page.getByText("Thank you. We've hidden this photo.", { exact: false })).toBeVisible()
 })
 

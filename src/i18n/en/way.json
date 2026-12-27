@@ -33,5 +33,5 @@
   "beta": "This way may miss footpaths or two-wheeler lanes. Check the road as you go.",
   "mapAria": "Map of the way to {salon}",
   "switch": "Show the way on Google's map",
-  "switchHint": "When you open Directions, your location and the salon's go to Google. Off: you see only the address."
+  "switchHint": "When you open Directions, your location and the salon's go to Google. Off: Directions shows only the address. Finding addresses still uses Google."
 }

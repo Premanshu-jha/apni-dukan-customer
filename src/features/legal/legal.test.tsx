@@ -94,7 +94,7 @@ describe('public pages', () => {
     // The company runs Clozest; the grievance officer is a named person (IT Rules), with his role
     expect(screen.getByText(BUSINESS.operator)).toBeInTheDocument()
     expect(document.body.textContent).toContain('write to Premanshu Jha, Director, at')
-    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, give you its number, and resolve it within 7 days.')
+    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, with its number and a copy of what you told us, and resolve it within 7 days.')
     // The company's CIN and registered office, besides the contact address
     expect(screen.getByText('Contact address')).toBeInTheDocument()
     expect(screen.getByText('U62099TS2026PTC226997')).toBeInTheDocument()
@@ -234,8 +234,10 @@ describe('public pages', () => {
   it('the privacy policy names every service that gets personal data, the one-year locked copy, 18+ and breaches', () => {
     at('/privacy', <Privacy />)
     const text = document.body.textContent ?? ''
-    // OpenStreetMap draws the map pictures: the map area looked at goes to it
-    expect(text).toContain('OpenStreetMap, for map pictures: the map area you look at')
+    // Google draws the maps, finds addresses and shows the way; no other map, and no ads, are left
+    expect(text).toContain('Google Maps, for maps and the way to a salon.')
+    expect(text).toContain('You can take back your yes in You: Directions then shows only the address.')
+    expect(text).not.toMatch(/OpenStreetMap|\bads?\b/i)
     for (const name of ['MSG91', 'Resend', 'Railway', 'Neon', 'Redis Cloud', 'Cloudflare R2', 'Google', 'Firebase']) {
       expect(text).toContain(name)
     }
@@ -306,12 +308,18 @@ describe('public pages', () => {
         await setLanguage(lang)
       })
       at('/privacy', <Privacy />)
-      // In the list of who gets data, after OpenStreetMap and the AI check
+      // In the list of who gets data, after Google Maps and the AI check
       const item = screen.getByText(privacy.shareWhatsApp)
       expect(item.tagName).toBe('LI')
       expect(item.previousElementSibling).toHaveTextContent(privacy.shareAi)
-      expect(item.previousElementSibling?.previousElementSibling).toHaveTextContent(privacy.shareOsm)
-      expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
+      expect(item.previousElementSibling?.previousElementSibling).toHaveTextContent(privacy.shareGoogleMaps.replace('{tab}', words(lang, 'app').tabProfile))
+      // What is collected, in Pooja's order (27 Dec): the four new lines, none of them on ads
+      const collected = Array.from(screen.getByText(privacy.collectBookings).parentElement!.children).map((li) => li.textContent)
+      expect(collected).toEqual(['collectAccount', 'collectLocation', 'collectBookings', 'collectLost', 'collectPaidMore', 'collectPhotoReports',
+        'collectBirthday', 'collectCards', 'collectDays', 'collectTechnical'].map((k) => privacy[k]))
+      for (const [k, days] of [['collectLost', 90], ['collectPaidMore', 90], ['collectPhotoReports', 180], ['collectDays', 35]] as const)
+        expect(privacy[k]).toContain(String(days))
+      for (const gone of ['collectAds', 'adsLine', 'shareOsm']) expect(privacy).not.toHaveProperty(gone)
       const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
       // The chat's files go 6 months after the request, and emails and WhatsApp chats with us have their own 12 months
       // (round 2026-12, Pooja 1.7-1.9): the two paragraphs follow the deletion one

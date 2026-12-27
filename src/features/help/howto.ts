@@ -25,7 +25,7 @@ export interface HowTo {
 
 export const HOWTOS: readonly HowTo[] = [
   // What stops people first: a code that doesn't come, the email, a salon that let them down
-  { id: 'smsCode', to: 'write', searchWords: true },
+  { id: 'smsCode', to: '/contact', searchWords: true },
   { id: 'emailCode', to: '/verify-email', buttonKey: 'howto.verifyEmail' },
   { id: 'whyEmail', to: '/verify-email', buttonKey: 'howto.verifyEmail' },
   { id: 'salonProblem', to: 'write' },

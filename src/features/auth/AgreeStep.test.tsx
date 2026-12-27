@@ -126,6 +126,15 @@ describe('AgreeStep', () => {
     expect(useSession.getState().status).toBe('signedOut')
   })
 
+  it('says three things, in order, and nothing of ads', () => {
+    open()
+    const points = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(points).toHaveLength(3)
+    expect(points[0]).toMatch(/We never sell them\. The salons you book see your name and number\.$/)
+    expect(points[1]).toBe('Google shows the maps and finds addresses. For that it gets your location, but not your name or number. Before the first Directions we ask you again.')
+    expect(points.join(' ')).not.toMatch(/\bads?\b/i)
+  })
+
   it('in Hindi, the words are Hindi and the profile tab is named as the app names it', async () => {
     const read = (area: string) =>
       JSON.parse(readFileSync(join(process.cwd(), `src/i18n/hi/${area}.json`), 'utf8')) as Record<string, string>
