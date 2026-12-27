@@ -1,8 +1,9 @@
+import { round3 } from '../lib/addressPin'
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
 import { isApiError } from './errors'
 import { salonKeys } from './salons'
-import type { SalonDetails, SalonSummary } from './types'
+import type { ListedSalon, SalonDetails } from './types'
 
 /** Saving a salon, and stopping one salon's messages (backend part B). Older backends have none of these calls. */
 
@@ -14,10 +15,10 @@ export interface SavedSalon {
   savedAt: string
   state: SavedState
   pausedUntil: string | null
-  /** Use this one, not salon.distanceKm (0 when no point was sent). */
+  /** Use this one, not card.distanceKm (0 when no point was sent). */
   distanceKm: number | null
-  /** The card as in the salon list; null once it left Clozest. */
-  salon: SalonSummary | null
+  /** The very card of the city's list; null once it left Clozest. */
+  card: ListedSalon | null
   /** Taken off on this phone: the row keeps its place, hidden, so that Undo puts it back where it was. */
   off?: boolean
 }
@@ -54,7 +55,6 @@ export interface Point {
 
 const SAVED = 'saved-salons'
 const STOPPED = 'stopped-salons'
-const round6 = (n: number) => Math.round(n * 1e6) / 1e6
 
 /** Changes to one salon go one after another, so an Undo never overtakes what it undoes. */
 const turns = new Map<string, Promise<unknown>>()
@@ -66,7 +66,7 @@ function inTurn<T>(key: string, call: () => Promise<T>): Promise<T> {
 
 function readSaved(point: Point | null, after: SavedSalon | null): Promise<SavedPage> {
   const query = [
-    point ? `lat=${round6(point.lat)}&lng=${round6(point.lng)}` : '',
+    point ? `lat=${round3(point.lat)}&lng=${round3(point.lng)}` : '',
     after ? `afterAt=${encodeURIComponent(after.savedAt)}&afterId=${encodeURIComponent(after.id)}` : '',
   ].filter(Boolean).join('&')
   return api<Omit<SavedPage, 'readAt'>>('GET', `/api/v1/me/saved-salons${query ? `?${query}` : ''}`)
@@ -84,14 +84,14 @@ function readSaved(point: Point | null, after: SavedSalon | null): Promise<Saved
  */
 export function useSavedSalons({ point = null, screen = false }: { point?: Point | null; screen?: boolean } = {}) {
   return useInfiniteQuery({
-    queryKey: [SAVED, screen ? 'list' : 'home', point ? `${round6(point.lat)},${round6(point.lng)}` : ''],
+    queryKey: [SAVED, screen ? 'list' : 'home', point ? `${round3(point.lat)},${round3(point.lng)}` : ''],
     initialPageParam: null as SavedSalon | null,
     queryFn: ({ pageParam }) => readSaved(point, pageParam),
     getNextPageParam: (last: SavedPage) => (last.more ? last.salons[last.salons.length - 1] : undefined),
     staleTime: 60_000,
     refetchOnMount: screen ? 'always' : true,
     refetchOnWindowFocus: !screen,
-    refetchOnReconnect: !screen,
+    refetchOnReconnect: (q) => !screen || q.state.data === undefined,
   })
 }
 
@@ -132,25 +132,30 @@ function patchSalon(qc: QueryClient, id: string, change: Partial<SalonDetails>) 
   if (now) qc.setQueryData(salonKeys.one(id), { ...now, ...change })
 }
 
+/** The last change asked for, by salon: the answer of one before it (taken off, then Undo at once) changes nothing on the screen. */
+const lastAsked = new Map<string, number>()
+
 /** Save a salon or take it off (PUT/DELETE, safe to repeat). Shows at once; a failure puts it back. */
 export function useSaveSalon() {
   const qc = useQueryClient()
   return useMutation({
-    // Offline it fails at once and says so, rather than waiting unseen and saving later
-    networkMode: 'always',
     mutationFn: ({ id, saved }: { id: string; saved: boolean }) =>
       inTurn(`save:${id}`, () => api<{ saved: boolean; total: number }>(saved ? 'PUT' : 'DELETE', `/api/v1/me/saved-salons/${id}`)),
     onMutate: async ({ id, saved }) => {
+      const turn = (lastAsked.get(id) ?? 0) + 1
+      lastAsked.set(id, turn)
       await qc.cancelQueries({ queryKey: salonKeys.one(id), exact: true })
       patchSalon(qc, id, { saved })
       patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: !saved })
+      return turn
     },
-    onError: (_e, { id, saved }) => {
+    onError: (_e, { id, saved }, turn) => {
+      if (lastAsked.get(id) !== turn) return
       patchSalon(qc, id, { saved: !saved })
       patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: saved })
     },
-    onSuccess: (answer, { id }) => {
-      patchPages<SavedSalon, SavedPage>(qc, SAVED, id, { off: !answer.saved }, answer.total)
+    onSuccess: (answer, { id }, turn) => {
+      patchPages<SavedSalon, SavedPage>(qc, SAVED, id, lastAsked.get(id) === turn ? { off: !answer.saved } : {}, answer.total)
     },
     // Read again when next looked at, not now (the Saved list keeps its rows where they are)
     onSettled: (_a, _e, { id }) => {
@@ -164,7 +169,6 @@ export function useSaveSalon() {
 export function useSalonMessages() {
   const qc = useQueryClient()
   return useMutation({
-    networkMode: 'always',
     mutationFn: ({ id, on }: { id: string; on: boolean }) =>
       inTurn(`messages:${id}`, () => api<{ on: boolean; offerMessages: boolean | null }>('PUT', `/api/v1/salons/${id}/messages`, { body: { on } })),
     onSuccess: (answer, { id }) => {

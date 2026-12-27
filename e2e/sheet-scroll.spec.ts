@@ -9,7 +9,6 @@ for (const lang of ['en', 'te'] as const) {
   test(`${lang}: the Filter sheet's top is visible at 360x560 with text at 130%, and its last button can be scrolled to`, async ({ page, context, api }) => {
     await page.setViewportSize({ width: 360, height: 560 })
     await signedIn(context, api)
-    api.cityName = 'Hyderabad'
     await context.addInitScript((l) => {
       localStorage.setItem('language', l)
       document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '130%' })

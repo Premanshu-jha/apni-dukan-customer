@@ -10,10 +10,11 @@ import { useSession } from '../../store/session'
 export type GuideName =
   | 'howItWorks'
   | 'visitTip'
+  /** "Only show the address": the sheet about Google doesn't open by itself again */
+  | 'addressOnly'
   | 'saveHome'
-  | 'hint.salon'
+  | 'hint.list'
   | 'hint.pickTime'
-  | 'hint.booking'
 
 const key = (userId: string, name: GuideName) => `ad.guide.${userId}.${name}`
 

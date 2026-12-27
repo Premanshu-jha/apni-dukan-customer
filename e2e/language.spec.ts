@@ -30,7 +30,7 @@ test('pick Hindi on sign-in, see Home in Hindi (saved on the account), then chan
   await signInFromScreen(page, 'hi')
 
   await expect(page.getByRole('link', { name: text('hi', 'app.tabHome') })).toBeVisible()
-  await expect(page.getByText(text('hi', 'home.subtitle'))).toBeVisible()
+  await expect(page.getByText(text('hi', 'places.locationWhy'))).toBeVisible()
   // Saved on the account once, the language only (the name and the rest stay)
   await expect.poll(() => languagePatches(api).map((c) => c.body)).toEqual([{ language: 'hi' }])
   expect(api.user.language).toBe('hi')

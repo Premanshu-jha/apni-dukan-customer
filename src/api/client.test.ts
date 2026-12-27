@@ -118,6 +118,18 @@ describe('api client', () => {
     expect(fetch).toHaveBeenCalledTimes(1)
   })
 
+  it('says "nothing was sent" only of a change made while the phone was offline, before and after', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get')
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    online.mockReturnValue(false)
+    await expect(api('POST', '/x')).rejects.toMatchObject({ code: 'NETWORK', nothingSent: true })
+    await expect(api('GET', '/x')).rejects.toMatchObject({ code: 'NETWORK', nothingSent: false })
+    // Gone while it was on its way: it may have arrived
+    online.mockReturnValueOnce(true).mockReturnValue(false)
+    await expect(api('POST', '/x')).rejects.toMatchObject({ code: 'NETWORK', nothingSent: false })
+    online.mockRestore()
+  })
+
   it('turns a failed connection into a NETWORK error', async () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     await expect(api('GET', '/x')).rejects.toMatchObject({ code: 'NETWORK', status: 0 })

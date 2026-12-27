@@ -1,33 +1,27 @@
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useChatState } from '../../api/chat'
 import { LineIcon } from '../../components/LineIcon'
+import { TEXT_LINK } from '../../components/look'
 import { Page } from '../../components/ui'
-import { useT } from '../../i18n'
-import { whatsAppLink } from '../../lib/business'
-import { SUPPORT_EMAIL } from '../../lib/config'
-import { isApp } from '../../lib/platform'
+import { useT, wholeTimes } from '../../i18n'
 import { useSession } from '../../store/session'
-import { CallButton } from '../chat/CallButton'
 import { SupportFace } from '../chat/ChatScreen'
 import { chatLink } from './helpLink'
 import { HowToList } from './HowToList'
 
 /**
  * /help, where every Help button leads: the chat with Clozest support is the one big choice (with our new reply, when
- * there is one), then calling, WhatsApp and email, and the short answers. What the link knew of the screen it was
+ * there is one), then the short answers, and a small Contact (our number and email, as text). What the link knew of the screen it was
  * tapped on (`text`, `from`, a visit) goes along into the chat.
  */
 export function Help() {
   const t = useT()
-  const navigate = useNavigate()
   const [params] = useSearchParams()
   const user = useSession((s) => s.user)!
   const state = useChatState(user.id).data
-  const about = params.get('about')
   const toChat = chatLink({ text: params.get('text'), topic: params.get('topic'), booking: params.get('booking'), from: params.get('from') })
   const reply = state && state.unread > 0 ? state.lastReply : null
   const started = Boolean(state?.request || state?.lastReply)
-  const tile = 'flex min-h-20 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl border border-line bg-surface px-1 py-2 text-center text-sm leading-tight hover:bg-raised'
   return (
     <Page title={t('help.needHelpTitle')} back="/">
       <section className={`overflow-hidden rounded-3xl border bg-surface ${reply ? 'border-l-4 border-accent/45 border-l-accent' : 'border-brand/45'}`}>
@@ -42,7 +36,7 @@ export function Help() {
                 </span>
                 <span className="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold text-accent ring-1 ring-accent/55">{t('chat.newReply')}</span>
               </div>
-              <p className="line-clamp-3 text-base leading-relaxed [overflow-wrap:anywhere]">{reply.preview || t('chat.fileOnly')}</p>
+              <p className="line-clamp-3 text-base leading-relaxed [overflow-wrap:anywhere]">{reply.preview ? wholeTimes(reply.preview) : t('chat.fileOnly')}</p>
             </>
           ) : (
             <>
@@ -66,47 +60,23 @@ export function Help() {
         </div>
       </section>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-muted">{t('chat.otherWays')}</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <CallButton className={tile} onSpeak={() => navigate('/help/chat', { state: { speak: true } })}>
-            <span className="text-link">
-              <LineIcon name="phone" size={24} />
-            </span>
-            <span className="max-w-full [overflow-wrap:anywhere]">{t('help.callUs')}</span>
-          </CallButton>
-          <a
-            href={whatsAppLink(about ? t('help.whatsAppTextAbout', { about: about.slice(0, 100) }) : t('help.whatsAppText'))}
-            {...(isApp() ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
-            className={tile}
-          >
-            <span className="text-link">
-              <LineIcon name="whatsapp" size={24} />
-            </span>
-            <span className="max-w-full [overflow-wrap:anywhere]">{t('help.whatsAppUs')}</span>
-          </a>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className={tile}>
-            <span className="text-link">
-              <LineIcon name="mail" size={24} />
-            </span>
-            <span className="max-w-full [overflow-wrap:anywhere]">{t('chat.email')}</span>
-          </a>
-        </div>
-        <p className="text-sm text-muted">{t('help.callHours')}</p>
-      </section>
-
       <Link to="/help/answers" className="flex min-h-16 items-center gap-4 rounded-2xl border border-line bg-surface px-4 py-3 hover:bg-raised">
         <span className="text-link">
           <LineIcon name="help" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col break-words">
-          <span className="font-semibold">{t('chat.quick')}</span>
+          <span className="font-semibold">{t('help.common')}</span>
           <span className="text-sm text-muted">{t('chat.quickSub')}</span>
         </span>
         <span aria-hidden className="text-xl text-muted">
           ›
         </span>
       </Link>
+      <div className="flex justify-center">
+        <Link to="/contact" className={`${TEXT_LINK} text-sm`}>
+          {t('page.contact')}
+        </Link>
+      </div>
     </Page>
   )
 }
@@ -116,7 +86,7 @@ export function Answers() {
   const t = useT()
   const navigate = useNavigate()
   return (
-    <Page title={t('chat.quick')} back="/help">
+    <Page title={t('help.common')} back="/help">
       <HowToList onWrite={(link) => navigate(link)} />
     </Page>
   )

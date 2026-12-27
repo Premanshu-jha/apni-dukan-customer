@@ -22,12 +22,15 @@ export function Hint({ name, children }: { name: GuideName; children: ReactNode 
   const [shown, dismiss] = useOnce(name)
   if (!shown) return null
   return (
-    <div role="note" className="flex items-center gap-3 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
-      <span className="text-link">
-        <TipIcon />
+    <div role="note" className="flex flex-wrap items-center gap-x-3 rounded-xl border border-brand/40 bg-brand/10 px-3 py-2 text-sm">
+      {/* With large text "Got it" goes under the words, so they keep the whole row */}
+      <span className="flex min-w-0 flex-[1_1_12.5rem] items-center gap-3">
+        <span className="text-link">
+          <TipIcon />
+        </span>
+        <p className="min-w-0 flex-1">{children}</p>
       </span>
-      <p className="min-w-0 flex-1">{children}</p>
-      <button type="button" onClick={dismiss} className="min-h-11 shrink-0 rounded-lg px-2 font-semibold text-link hover:bg-raised">
+      <button type="button" onClick={dismiss} className="ml-auto min-h-12 shrink-0 rounded-lg px-2 font-semibold text-link hover:bg-raised">
         {t('guide.gotIt')}
       </button>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { isApiError, messageOf } from '../../api/errors'
@@ -30,13 +30,19 @@ export function PhoneStep() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
+  // Tapped without a whole number: said until it is one
+  const [asked, setAsked] = useState(false)
+  const field = useRef<HTMLInputElement>(null)
+
   const normalized = normalizePhone(phone)
   const needsCaptcha = Boolean(TURNSTILE_SITE_KEY)
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!normalized) {
-      setError(t('auth.phoneInvalid'))
+      // Said under the field, where the focus goes: the button is never a grey one that doesn't say why
+      setAsked(true)
+      field.current?.focus()
       return
     }
     setBusy(true)
@@ -80,6 +86,7 @@ export function PhoneStep() {
       <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
         <Field
           id="phone"
+          ref={field}
           label={t('auth.phoneLabel')}
           type="tel"
           inputMode="tel"
@@ -88,10 +95,11 @@ export function PhoneStep() {
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           hint={t('auth.phoneHint')}
+          error={asked && !normalized ? t('auth.phoneInvalid') : undefined}
         />
         <Turnstile onToken={setCaptcha} resetKey={resetKey} />
         {error && <Banner tone="bad">{error}</Banner>}
-        <Button type="submit" busy={busy} disabled={!normalized || (needsCaptcha && !captcha)}>
+        <Button type="submit" busy={busy} disabled={normalized !== null && needsCaptcha && !captcha}>
           {t('auth.sendCode')}
         </Button>
       </form>

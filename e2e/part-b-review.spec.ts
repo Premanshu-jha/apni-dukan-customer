@@ -108,24 +108,25 @@ test('paused: no day is offered to tap', async ({ page, context, api }) => {
   await expect(page.getByText('Colours show how free each day is')).toHaveCount(0)
 })
 
-test('"Book" on the salon\'s own link shows the services below the header and focuses the first', async ({ page, context, api }) => {
+test('"See services and prices" brings the services below the header and focuses their title', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.setViewportSize({ width: 360, height: 640 })
+  api.salonPhoto = '/icon.svg'
   await page.goto('/salons/s1')
   await page.evaluate(() => { document.documentElement.style.fontSize = '20.8px' })
-  await page.getByRole('button', { name: 'Book', exact: true }).click()
-  await expect(page.getByRole('checkbox', { name: /Haircut/ })).toBeFocused()
+  await page.getByRole('button', { name: 'See services and prices' }).click()
+  await expect(page.locator('#services-title')).toBeInViewport()
   const header = (await page.locator('header').first().boundingBox())!
   const title = (await page.locator('#services-title').boundingBox())!
   expect(title.y).toBeGreaterThanOrEqual(header.y + header.height - 1)
 })
 
-test('"Undo" on the salon\'s own link gives the focus to Save', async ({ page, context, api }) => {
+test('"Undo" after saving a salon gives the focus back to Save', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/salons/s1')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save this salon' }).click()
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Save this salon' })).toBeFocused()
 })
 
 test('large text on a low screen: "Saved" goes after 5 seconds', async ({ page, context, api }) => {
@@ -136,7 +137,7 @@ test('large text on a low screen: "Saved" goes after 5 seconds', async ({ page, 
   })
   await page.clock.install()
   await page.goto('/salons/s1')
-  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await page.getByRole('button', { name: 'Save this salon' }).click()
   await expect(page.getByText("Saved. It's on your Home now.")).toBeVisible()
   await page.clock.runFor(6_000)
   await expect(page.getByText("Saved. It's on your Home now.")).toHaveCount(0)

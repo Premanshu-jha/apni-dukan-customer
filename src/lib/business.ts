@@ -36,23 +36,12 @@ export const BUSINESS = {
   /** The partner app, for salon owners (their sign-up, the subscription and its policies) */
   partnerSite: 'https://partner.clozest.in',
   /**
-   * When the policies last changed (shown as a date in the reader's language; English: "25 December 2026"). The
+   * When the policies last changed (shown as a date in the reader's language; English: "27 December 2026"). The
    * backend's app.policy.customer-version is the same date: changing the privacy policy changes both, and everyone is
    * asked to agree again.
    */
-  policiesUpdated: '2026-12-25',
+  policiesUpdated: '2026-12-27',
 } as const
 
 /** "Clozest is operated by Clozest Network Private Limited." — the line every public page carries. */
 export const OPERATED_BY = `${BUSINESS.brand} is operated by ${BUSINESS.operator}.`
-
-/** The support number as a phone link ("tel:+916301647629"): works on any screen, inside the router or not. */
-export const CALL_LINK = `tel:${BUSINESS.phone.replace(/[^\d+]/g, '')}`
-
-/**
- * A WhatsApp chat with support, with the first words already typed ("Hi Clozest, I need help with: My booking"), so
- * someone who can't find the words only has to tap Send. Opens WhatsApp on a phone (the app, or WhatsApp Web).
- */
-export function whatsAppLink(text: string): string {
-  return `https://wa.me/${BUSINESS.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`
-}

@@ -10,10 +10,10 @@ import { useT } from '../../i18n'
 import { dateOfIst, dayLabel, fullDate } from '../../lib/ist'
 import { useTightScreen } from '../../lib/textSize'
 import { useSession } from '../../store/session'
+import { ContactUs } from '../help/ContactUs'
 import { validKey } from '../help/screenKey'
 import { RemindersLine } from '../profile/Notifications'
 import { Message, Mine, Ours, topicText, useOffline, useWaiting, Waiting } from './Bubbles'
-import { CallButton } from './CallButton'
 import { Composer } from './Composer'
 import { pickedVisit, useChatDraft } from './draft'
 import { openOutbox } from './outbox'
@@ -52,7 +52,6 @@ export function ChatScreen() {
   const [choosing, setChoosing] = useState(false)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const title = useRef<HTMLHeadingElement>(null)
-  const [speakNow] = useState(() => (location.state as { speak?: boolean } | null)?.speak === true)
 
   useEffect(() => {
     open(user.id)
@@ -74,6 +73,8 @@ export function ChatScreen() {
       about: validKey(params.get('from')),
     })
     setBookingId(params.get('booking'))
+    // Back pressed the moment the chat opened: the address is another screen's by now, and is left alone
+    if (window.location.pathname !== '/help/chat') return
     setParams({}, { replace: true, state: null })
   }, [params, setParams, change])
   const linked = useBooking(bookingId ?? '', bookingId !== null)
@@ -182,15 +183,15 @@ export function ChatScreen() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="sticky top-0 z-10 flex min-h-16 items-center gap-2 bg-surface px-1 py-1 shadow-bar">
+      <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 py-1 shadow-bar">
         <button
           type="button"
           aria-label={t('common.back')}
           // Opened by a notification there is nothing behind it: to Help then
           onClick={() => (location.key === 'default' ? navigate('/help', { replace: true }) : navigate(-1))}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-xl hover:bg-raised"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full hover:bg-raised"
         >
-          ←
+          <LineIcon name="back" size={24} />
         </button>
         <SupportFace />
         <div className="min-w-0 flex-1">
@@ -199,10 +200,6 @@ export function ChatScreen() {
           </h1>
           {!tight && <p className="pb-0.5 text-xs leading-snug text-muted">{t('chat.hours')}</p>}
         </div>
-        <CallButton onSpeak={() => navigate('/help/chat', { replace: true, state: { speak: true } })} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-link hover:bg-raised">
-          <LineIcon name="phone" />
-          <span className="sr-only">{t('help.callUs')}</span>
-        </CallButton>
       </header>
       {offline && (
         <div role="status" className="flex items-start gap-2 bg-warn/15 px-4 py-2.5 text-sm text-warn">
@@ -224,7 +221,7 @@ export function ChatScreen() {
           </div>
         )}
         {!loaded && !offline && chat.isPending && <Loading />}
-        {!loaded && chat.isError && <ErrorState message={messageOf(chat.error)} onRetry={() => void chat.refetch()} />}
+        {!loaded && chat.isError && <ErrorState message={messageOf(chat.error)} onRetry={() => void chat.refetch()} action={<ContactUs />} />}
         {loaded && chat.isError && !offline && !isApiError(chat.error, 'TOO_MANY_REQUESTS') && <Banner tone="warn">{t('help.couldntRefresh', { reason: messageOf(chat.error) })}</Banner>}
 
         <div role="log" aria-label={t('chat.title')} className="flex flex-col gap-3 empty:hidden">
@@ -259,7 +256,7 @@ export function ChatScreen() {
                       // This line goes away and the choices come back: the focus goes to their greeting
                       requestAnimationFrame(() => (document.getElementById('chat-hello') ?? box.current)?.focus())
                     }}
-                    className="min-h-11 px-2 text-sm font-semibold text-link"
+                    className="min-h-12 px-2 text-sm font-semibold text-link"
                   >
                     {t('chat.change')}
                   </button>
@@ -280,13 +277,13 @@ export function ChatScreen() {
               toBottom()
               setBelow(false)
             }}
-            className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full border border-brand bg-raised px-4 text-sm font-semibold text-link shadow-bar"
+            className="pointer-events-auto flex min-h-12 items-center gap-2 rounded-full border border-brand bg-raised px-4 text-sm font-semibold text-link shadow-bar"
           >
             {t('chat.newReply')} ↓
           </button>
         </div>
       )}
-      <Composer key={speakNow ? 'speak' : 'write'} userId={user.id} box={box} speakNow={speakNow} onChangeVisit={() => setChoosing(true)} onSent={() => { stick.current = true; requestAnimationFrame(toBottom) }} />
+      <Composer userId={user.id} box={box} onChangeVisit={() => setChoosing(true)} onSent={() => { stick.current = true; requestAnimationFrame(toBottom) }} />
       <VisitPicker
         open={choosing}
         onPick={(b) => {

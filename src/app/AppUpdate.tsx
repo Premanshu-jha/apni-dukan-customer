@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { CallUs } from '../features/help/CallUs'
+import { ContactLines } from '../features/help/ContactUs'
 import { useT } from '../i18n'
 import {
   check,
@@ -65,7 +65,7 @@ function UpdateRequired() {
         {checking ? t('app.updateRequiredChecking') : t('app.updateRequiredCheck')}
       </button>
       <p className="mt-4 text-sm text-muted">{t('app.updateStuck')}</p>
-      <CallUs about={t('app.updateRequiredTitle')} />
+      <ContactLines />
     </main>
   )
 }
@@ -88,12 +88,12 @@ function FixReadyBanner() {
       <div role="status" className="mx-auto flex max-w-lg flex-wrap items-center justify-between gap-2 px-4 py-2">
         <p className="min-w-0 flex-1 text-sm">{t('app.fixReady')}</p>
         <div className="flex shrink-0 gap-2">
-          <button type="button" className="min-h-10 rounded-xl px-3 text-sm text-muted" onClick={() => laterForFix()}>
+          <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-muted" onClick={() => laterForFix()}>
             {t('app.playUpdateLater')}
           </button>
           <button
             type="button"
-            className="min-h-10 rounded-xl bg-action active:bg-action-deep px-4 font-semibold text-action-ink disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line"
+            className="min-h-12 rounded-xl bg-action active:bg-action-deep px-4 font-semibold text-action-ink disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line"
             disabled={restarting}
             onClick={() => {
               setRestarting(true)
@@ -125,13 +125,13 @@ function PlayUpdateBanner() {
               : t('app.playUpdateAvailable')}
         </p>
         <div className="flex shrink-0 gap-2">
-          <button type="button" className="min-h-10 rounded-xl px-3 text-sm text-muted" onClick={() => laterForPlay()}>
+          <button type="button" className="min-h-12 rounded-xl px-3 text-sm text-muted" onClick={() => laterForPlay()}>
             {t('app.playUpdateLater')}
           </button>
           {play === 'available' && (
             <button
               type="button"
-              className="min-h-10 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
+              className="min-h-12 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
               onClick={() => void startPlayUpdate()}
             >
               {t('app.playUpdateButton')}
@@ -140,7 +140,7 @@ function PlayUpdateBanner() {
           {play === 'ready' && (
             <button
               type="button"
-              className="min-h-10 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
+              className="min-h-12 rounded-xl bg-action active:bg-action-deep disabled:opacity-100 disabled:bg-raised disabled:text-muted disabled:border disabled:border-line px-4 font-semibold text-action-ink"
               onClick={() => void finishPlayUpdate()}
             >
               {t('app.playUpdateRestart')}

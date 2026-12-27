@@ -13,7 +13,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Google Play's install referrer (src/lib/fromSalon.ts readInstallReferrer, once per install): a walk-in who tapped
  * their salon's link (clozest.in/?from=1042) and installed from the website's Download brings that salon's code, so
- * the app can open the salon after sign-up. {@code read} answers {@code {code, clickedAt, final}}: the digits only
+ * the app can open the salon after sign-up. {@code read} answers {@code {code, clickedAt, final}}: the salon's code only
  * (ReferrerCode; never the referrer), when the link was clicked (ms; the install's start when Play gives no click
  * time; 0 when neither), and {@code final} false when Play's service couldn't be reached this time (the page asks
  * again at the next start). Needs no permission the person sees (the library's own install-referrer binding).
@@ -40,9 +40,9 @@ public class InstallReferrerPlugin extends Plugin {
                             ReferrerDetails d = client.getInstallReferrer();
                             long clicked = d.getReferrerClickTimestampSeconds();
                             long begun = d.getInstallBeginTimestampSeconds();
-                            String digits = ReferrerCode.codeFrom(d.getInstallReferrer());
-                            if (digits != null) {
-                                out.put("code", digits);
+                            String salon = ReferrerCode.codeFrom(d.getInstallReferrer());
+                            if (salon != null) {
+                                out.put("code", salon);
                             }
                             String day = ReferrerCode.dayFrom(d.getInstallReferrer());
                             if (day != null) {

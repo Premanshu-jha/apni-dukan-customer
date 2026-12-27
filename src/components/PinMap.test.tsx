@@ -1,81 +1,71 @@
-import { act, render } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-/** A stand-in for Leaflet that records where the map was centred and at which zoom. */
-const leaflet = vi.hoisted(() => {
-  const state = {
-    setView: [] as { at: [number, number]; zoom?: number }[],
-    markerAt: { lat: 0, lng: 0 },
-    handlers: {} as Record<string, () => void>,
-  }
-  const map = {
-    setView: (at: [number, number], zoom?: number) => {
-      state.setView.push({ at, zoom })
-      return map
-    },
-    on: () => map,
-    remove: () => {},
-  }
-  const marker = {
-    addTo: () => marker,
-    on: (event: string, fn: () => void) => {
-      state.handlers[event] = fn
-      return marker
-    },
-    getElement: () => null,
-    getLatLng: () => state.markerAt,
-    setLatLng: ([lat, lng]: [number, number]) => {
-      state.markerAt = { lat, lng }
-      return marker
-    },
-  }
-  const L = {
-    divIcon: () => ({}),
-    map: () => map,
-    tileLayer: () => ({ addTo: () => {} }),
-    marker: ([lat, lng]: [number, number]) => {
-      state.markerAt = { lat, lng }
-      return marker
-    },
-  }
-  return { state, L }
-})
-
-vi.mock('leaflet', () => ({ default: leaflet.L }))
-vi.mock('leaflet/dist/leaflet.css', () => ({}))
-
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { zoomFor } from '../lib/addressPin'
+import type { GoogleMaps, MapsEvent, Point } from '../lib/googleMap'
 import { PinMap } from './PinMap'
 
-describe('PinMap zoom', () => {
-  beforeEach(() => {
-    leaflet.state.setView = []
-    leaflet.state.handlers = {}
+/** A stand-in that records where the map was centred, at which zoom, and where the pin is. */
+function fakeMaps() {
+  const state = { made: 0, centre: null as Point | null, zoom: 0, pin: null as Point | null, on: {} as Record<string, (e: MapsEvent) => void> }
+  const on = (event: string, fn: (e: MapsEvent) => void) => {
+    state.on[event] = fn
+    return { remove() {} }
+  }
+  const maps = {
+    Map: class {
+      constructor(_el: HTMLElement, o: Record<string, unknown>) {
+        state.made++
+        state.centre = o.center as Point
+        state.zoom = o.zoom as number
+      }
+      setCenter(p: Point) { state.centre = p }
+      panTo(p: Point) { state.centre = p }
+      getZoom() { return state.zoom }
+      setZoom(z: number) { state.zoom = z }
+      getBounds() { return undefined }
+      addListener = on
+    },
+    Marker: class {
+      constructor(o: Record<string, unknown>) { state.pin = o.position as Point }
+      setPosition(p: Point) { state.pin = p }
+      setMap() {}
+      addListener = on
+    },
+    Size: class {},
+    Point: class {},
+  } as unknown as GoogleMaps
+  return { state, maps }
+}
+const event = (p: Point): MapsEvent => ({ latLng: { lat: () => p.lat, lng: () => p.lng } })
+
+describe('PinMap', () => {
+  it('zooms by precision each time the pin is placed, and keeps the customer’s zoom when they move it', () => {
+    const { state, maps } = fakeMaps()
+    const onMove = vi.fn()
+    const at = (lat: number, lng: number, zoom: number, placement: number) => <PinMap maps={maps} lat={lat} lng={lng} zoom={zoom} placement={placement} onMove={onMove} />
+    const view = render(at(28.627, 77.372, 18, 1))
+    expect(state).toMatchObject({ centre: { lat: 28.627, lng: 77.372 }, zoom: 18 })
+    view.rerender(at(28.6215, 77.3652, zoomFor('AREA'), 2))
+    expect(state).toMatchObject({ centre: { lat: 28.6215, lng: 77.3652 }, pin: { lat: 28.6215, lng: 77.3652 }, zoom: 15 })
+    // Placed again at the same point (a new search, a street this time): zoomed to 17
+    view.rerender(at(28.6215, 77.3652, zoomFor('STREET'), 3))
+    expect(state.zoom).toBe(17)
+    // They zoom in and drag it: the screen follows with the same placement, and the map stays as it is
+    state.zoom = 19
+    act(() => state.on.dragend(event({ lat: 28.6301, lng: 77.3702 })))
+    expect(onMove).toHaveBeenLastCalledWith(28.6301, 77.3702)
+    view.rerender(at(28.6301, 77.3702, 17, 3))
+    expect(state).toMatchObject({ centre: { lat: 28.6215, lng: 77.3652 }, zoom: 19, made: 1 })
   })
 
-  it('zooms by precision each time the pin is placed, and keeps the customer’s zoom when they move it', () => {
-    let moved: [number, number] | null = null
-    const onMove = (lat: number, lng: number) => {
-      moved = [lat, lng]
-    }
-    // Placed by GPS: 18
-    const view = render(<PinMap lat={28.627} lng={77.372} zoom={18} placement={1} onMove={onMove} />)
-    expect(leaflet.state.setView.at(-1)).toEqual({ at: [28.627, 77.372], zoom: 18 })
-
-    // Placed by the address search, only the area known: 15
-    view.rerender(<PinMap lat={28.6215} lng={77.3652} zoom={zoomFor('AREA')} placement={2} onMove={onMove} />)
-    expect(leaflet.state.setView.at(-1)).toEqual({ at: [28.6215, 77.3652], zoom: 15 })
-
-    // Placed again at the same point (a new search, a street this time): re-centred and zoomed to 17
-    view.rerender(<PinMap lat={28.6215} lng={77.3652} zoom={zoomFor('STREET')} placement={3} onMove={onMove} />)
-    expect(leaflet.state.setView.at(-1)).toEqual({ at: [28.6215, 77.3652], zoom: 17 })
-
-    // The customer drags it: the screen follows with the same placement, and the map isn't re-zoomed
-    const before = leaflet.state.setView.length
-    leaflet.state.markerAt = { lat: 28.6301, lng: 77.3702 }
-    act(() => leaflet.state.handlers.dragend())
-    expect(moved).toEqual([28.6301, 77.3702])
-    view.rerender(<PinMap lat={28.6301} lng={77.3702} zoom={17} placement={3} onMove={onMove} />)
-    expect(leaflet.state.setView).toHaveLength(before)
+  it('a tap and the arrow keys move the pin; the keys are said', async () => {
+    const { state, maps } = fakeMaps()
+    const onMove = vi.fn()
+    render(<PinMap maps={maps} lat={17.44} lng={78.35} onMove={onMove} />)
+    act(() => state.on.click(event({ lat: 17.45, lng: 78.36 })))
+    expect(state.pin).toEqual({ lat: 17.45, lng: 78.36 })
+    fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowUp' })
+    expect(state.pin!.lat).toBeGreaterThan(17.45)
+    expect(onMove).toHaveBeenLastCalledWith(state.pin!.lat, 78.36)
+    expect(await screen.findByText('Pin moved north.')).toBeInTheDocument()
   })
 })

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { AppHeader } from '../components/AppHeader'
 import { ErrorBoundary } from '../components/ErrorBoundary'
 import { LineIcon, type LineIconName } from '../components/LineIcon'
 import { InTabShell } from '../components/tabShell'
 import { useT } from '../i18n'
+import { noteScreen } from '../lib/nav'
 
 /** Each tab's label is the key of its words (translated when drawn, so it follows the language). */
 const tabs: { to: string; label: string; icon: LineIconName; end: boolean }[] = [
@@ -65,6 +66,7 @@ export function Bare() {
 /** The screen of the route, inside its own error boundary: a new address starts it afresh. */
 function Screen() {
   const { pathname, state } = useLocation()
+  useLayoutEffect(() => noteScreen(pathname), [pathname, state])
   // Just verified the email on the way here (a booking, Need help, Home): say it worked, on whatever screen this is
   const verified = (state as { emailVerified?: boolean } | null)?.emailVerified === true
   // Checked with Google: "Email checked: asha@…" in place of "Email verified"

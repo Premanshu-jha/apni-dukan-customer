@@ -64,7 +64,7 @@ describe('AgreeStep', () => {
     vi.spyOn(authApi, 'agree').mockResolvedValue({ ...user, name: 'Riya', consentNeeded: false })
     open({ ...user, name: 'Riya' })
     expect(screen.getByRole('heading', { name: 'Our privacy policy changed' })).toBeInTheDocument()
-    expect(screen.getByText(/It changed on 3 December 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/It changed on 3 December 2026, and so did the Terms\. Please read both/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
     expect(await screen.findByText('home screen')).toBeInTheDocument()
@@ -72,9 +72,9 @@ describe('AgreeStep', () => {
 
   it('409 POLICY_CHANGED: reads the new version, clears the tick and asks again', async () => {
     const agree = vi.spyOn(authApi, 'agree')
-      .mockRejectedValueOnce(new ApiError(409, { code: 'POLICY_CHANGED', message: 'The privacy policy changed.', details: { version: '2026-12-25' } }))
+      .mockRejectedValueOnce(new ApiError(409, { code: 'POLICY_CHANGED', message: 'The privacy policy changed.', details: { version: '2026-12-27' } }))
       .mockResolvedValueOnce({ ...user, consentNeeded: false })
-    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, policyVersion: '2026-12-25' })
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, policyVersion: '2026-12-27' })
     open()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
@@ -82,7 +82,7 @@ describe('AgreeStep', () => {
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Agree and continue' }))
-    expect(agree).toHaveBeenLastCalledWith('2026-12-25')
+    expect(agree).toHaveBeenLastCalledWith('2026-12-27')
     expect(await screen.findByText('name screen')).toBeInTheDocument()
   })
 
@@ -99,12 +99,12 @@ describe('AgreeStep', () => {
     open()
     await userEvent.click(screen.getByRole('checkbox'))
     cleanup()
-    open({ ...user, policyVersion: '2026-12-25' })
+    open({ ...user, policyVersion: '2026-12-27' })
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     await userEvent.click(screen.getByRole('checkbox'))
     cleanup()
     useSession.setState({ status: 'signedOut', user: null })
-    open({ ...user, policyVersion: '2026-12-25' })
+    open({ ...user, policyVersion: '2026-12-27' })
     expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 
@@ -124,6 +124,17 @@ describe('AgreeStep', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Not now: sign out' }))
     expect(await screen.findByText('sign-in screen')).toBeInTheDocument()
     expect(useSession.getState().status).toBe('signedOut')
+  })
+
+  it('says three things, in order, and nothing of ads', () => {
+    open()
+    const points = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(points).toHaveLength(3)
+    expect(points[0]).toMatch(/We never sell them\. The salons you book see your name and number\.$/)
+    expect(points[1]).toBe('Google shows the maps and finds addresses. For that it gets your location, but not your name or number. Before the first Directions we ask you again.')
+    // Not "at any time": the server refuses close to a booking, and while booking is paused
+    expect(points[2]).toMatch(/^You can delete your account from You\. /)
+    expect(points.join(' ')).not.toMatch(/\bads?\b/i)
   })
 
   it('in Hindi, the words are Hindi and the profile tab is named as the app names it', async () => {

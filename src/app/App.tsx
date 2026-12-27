@@ -28,13 +28,13 @@ import { StoppedSalons } from '../features/saved/StoppedSalons'
 import { BookTime } from '../features/salon/BookTime'
 import { ConfirmBooking } from '../features/salon/ConfirmBooking'
 import { SalonPage } from '../features/salon/SalonPage'
+import { BookingWay, SalonWay } from '../features/way/WayPage'
 import { EmptyState, Page } from '../components/ui'
 import { useT } from '../i18n'
 import { LanguageFirst, LanguageFirstGate } from '../i18n/LanguageFirst'
 import { returningToSalon } from '../features/auth/flow'
 import { EmailVerifiedOnly, FinishingProfile, SignedIn, SignedOutOnly } from './guards'
 import { Bare, Shell } from './Shell'
-import { FeaturedPage } from '../features/featured/FeaturedPage'
 
 /* The salon cards' test page, only in development and test builds (cards/TestPage.tsx) */
 const CardsTest = import.meta.env.DEV || import.meta.env.MODE === 'e2e' ? lazy(() => import('../cards/TestPage')) : null
@@ -91,6 +91,7 @@ export function App() {
           {/* Deleting the account never asks for an email first: nobody should have to give one to leave */}
           <Route path="/profile/delete" element={<DeleteAccount />} />
           <Route path="/salons/:id" element={<SalonPage />} />
+          <Route path="/salons/:id/way" element={<SalonWay />} />
           {/* Changing the number never waits for an email: it can come before one is verified (the second code then
               goes to the number they have now) */}
           <Route path="/profile/phone" element={<ChangePhone />} />
@@ -110,12 +111,12 @@ export function App() {
           <Route path="/help/answers" element={<Answers />} />
           <Route path="/help/chat" element={<ChatScreen />} />
           <Route path="/bookings/:id" element={<BookingDetail />} />
+          <Route path="/bookings/:id/way" element={<BookingWay />} />
           <Route path="/bookings/:id/move" element={<MoveBooking />} />
           <Route path="/notifications" element={<Inbox />} />
           <Route path="/profile/email" element={<ChangeEmail />} />
           <Route path="/places" element={<ChoosePlace />} />
           <Route path="/saved" element={<SavedSalons />} />
-          <Route path="/featured" element={<FeaturedPage />} />
           <Route path="/stopped-salons" element={<StoppedSalons />} />
         </Route>
       </Route>
@@ -128,7 +129,7 @@ export function App() {
               <EmptyState
                 title={t('app.notFoundTitle')}
                 action={
-                  <Link to="/" className="text-link underline">
+                  <Link to="/" className="inline-flex min-h-12 items-center text-link underline">
                     {t('app.notFoundLink')}
                   </Link>
                 }

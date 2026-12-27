@@ -26,6 +26,17 @@ public class ReferrerCodeTest {
     }
 
     @Test
+    public void aLinkCodeComesAsTheNumberDoes() {
+        assertEquals("87v5vig", ReferrerCode.codeFrom("from=87v5vig"));
+        assertEquals("87v5vig", ReferrerCode.codeFrom("utm_source=clozest&from=87v5vig&day=2026-12-29"));
+        assertNull(ReferrerCode.codeFrom("from=87v5vi"));
+        assertNull(ReferrerCode.codeFrom("from=87v5vigg"));
+        assertNull(ReferrerCode.codeFrom("from=87V5VIG"));
+        assertNull(ReferrerCode.codeFrom("from=87v5vil"));
+        assertNull(ReferrerCode.codeFrom("from=87v5vi%"));
+    }
+
+    @Test
     public void anythingElseGivesNothing() {
         assertNull(ReferrerCode.codeFrom(null));
         assertNull(ReferrerCode.codeFrom(""));

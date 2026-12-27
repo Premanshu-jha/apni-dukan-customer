@@ -116,9 +116,9 @@ export function forgetFromSalon() {
 }
 
 /**
- * The salon's digits (and day) InstallReferrerPlugin found in the install referrer (never the referrer itself), with when the person
- * clicked the link (ms, 0 when Google gave none). `final`: Google answered (with or without a code); false when its
- * service couldn't be reached this time (asked again at the next start).
+ * The salon's code (its number, or its link code) and day InstallReferrerPlugin found in the install referrer (never the
+ * referrer itself), with when the person clicked the link (ms, 0 when Google gave none). `final`: Google answered (with
+ * or without a code); false when its service couldn't be reached this time (asked again at the next start).
  */
 interface ReferrerAnswer {
   code?: unknown

@@ -73,6 +73,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* A heading is given the focus when its screen opens, to be read out: nothing to tap, so no ring */
+h1:focus-visible {
+  outline: none;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
@@ -114,5 +119,50 @@ body {
     .tick:checked::before {
       content: none;
     }
+  }
+}
+
+/* Sunlight: everything that can be tapped has the 3:1 edge; a box that is only a box keeps `line`. */
+:is(button, a, label, summary).border-line:not(:disabled) {
+  border-color: var(--color-edge);
+}
+
+/* A title in the top bar is one line, cut with "…"; the full name stands below it. It stops growing at 5.2% of the width, so
+   "Booking K7M2QX" stays whole at large text. The line height keeps Telugu's low marks. */
+.bar-title {
+  overflow: hidden;
+  font-size: min(1.125rem, 5.2vw);
+  line-height: 1.7;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Telugu and Hindi: nothing under 13 px; chips, pills and tabs 15 px medium; free space above a footer. */
+:is(:lang(te), :lang(hi)) .text-xs {
+  font-size: 0.8125rem;
+}
+:is(:lang(te), :lang(hi)) .pillword {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+:is(:lang(te), :lang(hi)) .pillword.font-semibold {
+  font-weight: 600;
+}
+:is(:lang(te), :lang(hi)) main {
+  padding-bottom: 1rem;
+}
+
+/* An answer that takes the place of another fades in where the old one stood */
+.fade-in {
+  animation: fade-in 150ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-in {
+    animation: none;
   }
 }

@@ -1,17 +1,15 @@
 import { ApiError } from '../api/errors'
 
-export type Seen = 'SHOWN' | 'OPENED' | 'LINK' | 'CALL'
+export type Seen = 'SHOWN' | 'OPENED'
 
 /** Gathered for this long and sent together. */
 const WAIT_MS = 3000
 const MAX = 50
 
 /**
- * Counts what was seen and sends it in batches (salon cards in messages, and ads, each with its own call). Once for
- * each card and thing while the app is open; with `period` (ads: the day in India), once in each, as an app can stay
- * open for days and the server gives the ads in turn by what was seen.
+ * Counts what was seen and sends it in batches (salon cards in messages). Once for each card and thing while the app is open.
  */
-export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promise<unknown>, period: () => string = () => '') {
+export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promise<unknown>) {
   const told = new Set<string>()
   let waiting: { id: string; what: Seen }[] = []
   let timer: number | undefined
@@ -43,13 +41,11 @@ export function seenCounter(post: (batch: { id: string; what: Seen }[]) => Promi
 
   return {
     seen(id: string, what: Seen) {
-      const key = `${id}|${what}|${period()}`
+      const key = `${id}|${what}`
       if (told.has(key)) return
       told.add(key)
       waiting.push({ id, what })
-      // A tap on the link or Call leaves the app, and Android may end it while it is away: sent at once
-      if (what === 'LINK' || what === 'CALL') void send()
-      else later()
+      later()
     },
     /** For tests: as if the app had just been opened. */
     forget() {

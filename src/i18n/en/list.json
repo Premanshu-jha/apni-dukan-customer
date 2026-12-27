@@ -1,0 +1,49 @@
+{
+  "tabsLabel": "Salons by price",
+  "tabAll": "All",
+  "tabPocket": "₹ Pocket-friendly",
+  "tabMid": "₹₹ Mid-range",
+  "tabHigher": "₹₹₹ Higher-priced",
+  "order": "Nearest first. No salon can pay to move up.",
+  "notQuality": "Shows usual prices, not quality.",
+  "brand": {
+    "one": "{brand} · {count} branch",
+    "other": "{brand} · {count} branches"
+  },
+  "foundIn": "Found in {group}",
+  "filtersOff": "Filters are off while you search by name.",
+  "soFar": {
+    "one": "{count} salon on Clozest in {city} so far",
+    "other": "All {count} salons on Clozest in {city} so far"
+  },
+  "askAdd": "Ask us to add a salon",
+  "noneInCity": "No salon in {city} yet. The nearest ones:",
+  "cityUnknown": "The nearest salons:",
+  "noService": "No salon in {city} offers ‘{q}’ yet.",
+  "clearSearch": "Clear search",
+  "end": "That's every salon on Clozest in {city}.",
+  "moreFailed": "Couldn't load more.",
+  "offline": "You're offline. This is from {time} and may be out of date.",
+  "stale": "This list is from {time}.",
+  "refresh": "Refresh",
+  "hint": "Tap a salon to see its photos, prices and free times.",
+  "noneInTab": "No salons here with: {filters}.",
+  "seeInAll": {
+    "one": "See {count} in All",
+    "other": "See {count} in All"
+  },
+  "clearFilters": "Clear filters",
+  "noneTold": "No salon in {city} has told us this yet.",
+  "loading": "Looking for salons…",
+  "searchHint": "Salon or service",
+  "km": "{km} km",
+  "closedOpens": "Closed · Opens {time}",
+  "offerToday": "{service} {price} today, {from} to {to}",
+  "offerTodayAll": "{service} {price} today",
+  "noMatch": "No salon on Clozest matches ‘{q}’ yet.",
+  "foundInAll": "Showing all price groups",
+  "findMe": "Find my location again",
+  "outside": {"one": "and {count} just outside it.", "other": "and {count} just outside it."},
+  "outsideMore": "and more just outside it.",
+  "seeManyInAll": "See 100+ in All"
+}

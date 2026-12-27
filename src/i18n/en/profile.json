@@ -12,7 +12,6 @@
   "birthdayLabel": "Birthday (month and day, optional)",
   "birthdayLine": "Salons you visited in the last 12 months can wish you in the app on the day. Only the owners of salons you booked in the app see it. Remove it any time.",
   "needHelp": "Need help?",
-  "orEmail": "Or email",
   "savedAddresses": "Saved addresses",
   "savedAddressesBody": "Home, Work and other places, to find salons near them.",
   "manageAddresses": "Manage addresses",
@@ -87,8 +86,12 @@
   "comeBackRemindersHint": "A message when it's time for your next haircut or other service",
   "salonOffers": "Offers from salons I've visited",
   "salonOffersHint": "A message when a salon you've been to has a discount",
-  "howToAnswers": "Quick answers: how booking, cancelling and the rest work",
   "pushNoToken": "This phone couldn't connect for notifications. Try again later; your bookings and messages still show in the app.",
   "openSettings": "Open settings",
-  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
+  "phoneChangeTooSoon": "For your safety, you can change your number after {time}.",
+  "newNumberSeen": "Customers will see your new number.",
+  "newNumberMaybe": "For salon owners: if your salon's page shows the number you sign in with, customers will see the new one.",
+  "numberElsewhere": "To show another one: in the Clozest Partner app, Salon → Number to call.",
+  "numberSeenTitle": "Customers see your new number",
+  "numberSeenBody": "The number on your salon's page is the one you sign in with, so it changed too."
 }

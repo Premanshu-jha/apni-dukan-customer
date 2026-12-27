@@ -15,7 +15,7 @@ const texts = (e: unknown): string[] => (typeof e === 'string' ? [e] : Object.va
 
 /**
  * Texts that are rightly the same as English in every language: an example email, the company number's name (CIN),
- * file sizes (KB, MB) and AM/PM after a time, and the map's legal attribution. Anything else the same as English is an
+ * file sizes (KB, MB) and AM/PM after a time. Anything else the same as English is an
  * English text left untranslated (Deepak's review).
  */
 const SAME_AS_ENGLISH = new Set([
@@ -23,8 +23,9 @@ const SAME_AS_ENGLISH = new Set([
   'legal.contactCin', // "CIN"
   'help.sizeKb', 'help.sizeMb', // file sizes
   'misc.clockAm', 'misc.clockPm', // AM and PM after a time
-  'ui.mapAttribution', // © OpenStreetMap contributors: the licence's own words
-  'look.km', // "{km} km": the unit is written so in every language of the design
+  'way.km', 'way.metres', // "{km} km", "{metres} m"
+  'list.km', // "{km} km": the unit is written so in every language
+  'page.ac', // "AC": written so in every language (Lakshmi's words)
 ])
 
 /**
@@ -149,5 +150,18 @@ describe('languages', () => {
     expect(t('nothing.here')).toBe('nothing.here')
     expect(document.documentElement.lang).toBe('hi')
     resetLanguageForTests()
+  })
+})
+
+describe('a time is one piece', () => {
+  it('has no place to break, in the app’s words, in a filled blank and in words from the server; other words are left alone', async () => {
+    const { plainSpaces, t, wholeTimes } = await import('./index')
+    expect(wholeTimes('Opens 6:00 PM, closes 10 PM')).toBe('Opens 6:00\u00a0PM, closes 10\u00a0PM')
+    expect(wholeTimes('మా టీమ్ ఉదయం 10 నుంచి సాయంత్రం 7 వరకు')).toBe('మా టీమ్ ఉదయం\u00a010 నుంచి సాయంత్రం\u00a07 వరకు')
+    expect(wholeTimes('10 AMul, 2 pm, सुबह जल्दी')).toBe('10 AMul, 2 pm, सुबह जल्दी')
+    expect(t('chat.hours')).toContain('10\u00a0AM–7\u00a0PM')
+    expect(t('bookings.moveTo', { time: '6:30 PM' })).toContain('6:30\u00a0PM')
+    expect(t('server.no such key', undefined, 'Try after 9:00 AM')).toBe('Try after 9:00\u00a0AM')
+    expect(plainSpaces(t('bookings.moveTo', { time: '6:30 PM' }))).not.toContain('\u00a0')
   })
 })

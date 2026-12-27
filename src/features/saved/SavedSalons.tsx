@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { messageOf } from '../../api/errors'
+import { startingPoint } from '../salon/place'
 import { useSaveSalon, useSavedSalons, type SavedSalon } from '../../api/saved'
+import { EmptyScreen } from '../../components/EmptyScreen'
 import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
 import { dateTimeIst } from '../../lib/ist'
+import { useOld } from '../../lib/useOld'
+import { useOnline } from '../../lib/useOnline'
 import { uniqueById } from '../../api/pages'
-import { openText, ratingText } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
-import { BusyLabel } from '../salon/busy'
-import { LevelAndKind, SalonPhoto } from '../salon/SalonList'
+import { ReadAtNote } from '../salon/ListStates'
+import { SalonCard } from '../salon/SalonCard'
 import { Heart } from './Heart'
 import { useSaveFailure } from './saving'
 import { Toast } from './Toast'
@@ -22,7 +24,9 @@ export function SavedSalons() {
   const t = useT()
   const chosen = useLocationStore((s) => s.chosen)
   const here = useLocationStore((s) => s.place)
-  const saved = useSavedSalons({ point: chosen ?? here, screen: true })
+  // From the same point as the city's list: the same distances, and a few steps don't read it again
+  const at = chosen ?? here
+  const saved = useSavedSalons({ point: at && startingPoint(at), screen: true })
   const save = useSaveSalon()
   const failure = useSaveFailure()
   const [note, setNote] = useState<Note | null>(null)
@@ -44,6 +48,9 @@ export function SavedSalons() {
   const shown = all.filter((x) => !x.off)
   const total = saved.data?.pages[0]?.total ?? 0
   const readAt = saved.data?.pages[0]?.readAt ?? saved.dataUpdatedAt
+  const online = useOnline()
+  // As on Home: left open for a while, the list says from when it is
+  const old = useOld(saved.data ? readAt : null)
 
   useEffect(() => {
     if (!back.current) return
@@ -68,23 +75,17 @@ export function SavedSalons() {
   return (
     <Page back="/" title={t('saved.title')}>
       {saved.isPending ? (
-        saved.fetchStatus === 'paused' ? <ErrorState message={t('error.NETWORK')} onRetry={() => saved.refetch()} /> : <Loading />
+        <Loading />
       ) : saved.isError && !saved.data ? (
         <ErrorState message={messageOf(saved.error)} onRetry={() => saved.refetch()} />
       ) : shown.length === 0 && total === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <span aria-hidden className="flex h-24 w-24 items-center justify-center rounded-full bg-raised text-link">
-            <Heart size={46} />
-          </span>
-          <h2 className="font-display text-xl font-semibold text-balance">{t('saved.emptyTitle')}</h2>
-          <p className="text-balance text-muted">{t('saved.emptyBody')}</p>
-          <Link to="/" className="flex min-h-12 w-full items-center justify-center rounded-xl bg-action px-5 font-semibold text-action-ink active:bg-action-deep">
-            {t('saved.seeNearby')}
-          </Link>
-        </div>
+        <EmptyScreen picture={<Heart size={46} />} title={t('saved.emptyTitle')} body={t('saved.emptyBody')} to="/" action={t('saved.seeNearby')} />
       ) : (
         <>
-          {saved.isRefetchError && <p role="alert" className="text-sm text-bad">{messageOf(saved.error)}</p>}
+          {shown.length > 0 && (
+            <ReadAtNote readAt={readAt} online={online} old={old && !saved.isFetching} onRefresh={() => void saved.refetch()} />
+          )}
+          {online && saved.isRefetchError && <p role="alert" className="text-sm text-bad">{messageOf(saved.error)}</p>}
           <ul ref={list} className="flex flex-col gap-3">
             {shown.map((x) => (
               <SavedCard key={x.id} row={x} readAt={readAt} onTakeOff={() => change(x, false)} />
@@ -106,7 +107,7 @@ export function SavedSalons() {
 
 function SavedCard({ row, readAt, onTakeOff }: { row: SavedSalon; readAt: number; onTakeOff: () => void }) {
   const t = useT()
-  const s = row.salon
+  const s = row.card
   if (!s || row.state === 'NOT_ON_CLOZEST') {
     return (
       <li className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3">
@@ -123,33 +124,22 @@ function SavedCard({ row, readAt, onTakeOff }: { row: SavedSalon; readAt: number
       </li>
     )
   }
-  const open = row.state === 'BOOKABLE' ? openText(s, new Date(readAt + 5.5 * 3600_000).toISOString().slice(11, 16)) : null
+  // One that takes no bookings now says so in place of its next free time; its page still opens
+  const noBooking =
+    row.state === 'PAUSED' && row.pausedUntil ? t('salon.pausedUntil', { time: dateTimeIst(row.pausedUntil) }) : row.state === 'BOOKABLE' ? null : t('salon.notTakingOnline')
   return (
-    <li className="flex gap-1 rounded-2xl border border-line bg-surface p-3">
-      <Link to={`/salons/${row.id}`} className="flex min-w-0 flex-1 gap-3">
-        <SalonPhoto url={s.photoUrl} name={row.name} />
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="font-semibold break-words">{row.name}</span>
-          <span className="truncate text-sm text-muted">{s.addressLine ? `${s.addressLine}, ` : ''}{s.area}</span>
-          {row.state === 'PAUSED' && row.pausedUntil && <span className="text-sm text-warn">{t('salon.pausedUntil', { time: dateTimeIst(row.pausedUntil) })}</span>}
-          {row.state === 'NOT_TAKING_BOOKINGS' && <span className="text-sm text-warn">{t('salon.notTakingOnline')}</span>}
-          {row.state === 'BOOKABLE' && s.load && <BusyLabel load={s.load} now={new Date(readAt)} />}
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            {s.rating && <span className={`text-sm ${s.rating.average !== null ? 'font-semibold text-accent' : 'text-muted'}`}>{ratingText(s.rating)}</span>}
-            <LevelAndKind level={s.level} category={s.category} inline />
-          </span>
-          {(row.distanceKm !== null || open) && (
-            <span className="text-sm">
-              {row.distanceKm !== null && <span className="text-link">{t('salon.kmAway', { km: row.distanceKm.toFixed(1) })}</span>}
-              {row.distanceKm !== null && open && ' · '}
-              {open && <span className={s.openNow ? 'text-good' : 'text-muted'}>{open}</span>}
-            </span>
-          )}
-        </span>
-      </Link>
-      <button type="button" data-heart={row.id} aria-pressed="true" aria-label={t('saved.saveNamed', { name: row.name })} onClick={onTakeOff} className="-m-1 flex h-12 w-12 shrink-0 items-center justify-center self-start text-link">
-        <Heart on size={24} />
-      </button>
+    <li>
+      <SalonCard
+        salon={s}
+        readAt={readAt}
+        km={row.distanceKm}
+        noBooking={noBooking}
+        onPhoto={
+          <button type="button" data-heart={row.id} aria-pressed="true" aria-label={t('saved.saveNamed', { name: row.name })} onClick={onTakeOff} className="flex h-12 w-12 items-center justify-center rounded-full bg-scrim/85 text-link">
+            <Heart on size={24} />
+          </button>
+        }
+      />
     </li>
   )
 }

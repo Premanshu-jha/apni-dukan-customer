@@ -104,18 +104,17 @@ describe('the android job (.github/workflows/ci.yml)', () => {
     )
     // Nothing else in the job reads the variables directly; the key only where the build's own rule allows it
     expect(steps.filter((s) => s.includes('vars.VITE_KIRANA_ENABLED'))).toHaveLength(1)
-    const withKey = steps.filter((s) => s.includes('vars.CAPGO_PUBLIC_KEY'))
-    expect(withKey).toHaveLength(2)
-    expect(withKey[1]).toMatch(/^name: Send the screens/)
+    expect(steps.filter((s) => s.includes('vars.CAPGO_PUBLIC_KEY'))).toHaveLength(1)
   })
 
   it('never signs, bundles or sends a kirana test build', () => {
     const guard = "steps.kirana.outputs.test_build != 'true'"
     expect(step('The upload key')).toContain(`if: ${guard}`)
     expect(step('Build the signed Play Store bundle')).toMatch(new RegExp(`if: ${escape(guard)} && hashFiles`))
-    expect(step('Send the screens')).toContain(
-      `if: github.event_name == 'push' && github.ref == 'refs/heads/main' && ${guard}`,
-    )
+    expect(step('Pack the screens')).toContain(`if: ${guard}\n`)
+    expect(step('Keep the screens')).toContain(`if: ${guard}\n`)
+    // The job that sends them (releaseGate.test.ts) goes by the same answer
+    expect(head).toContain('test_build: ${{ steps.kirana.outputs.test_build }}')
   })
 
   it('signs every test APK with main\'s debug key (from the cache), before building it', () => {

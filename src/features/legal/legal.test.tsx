@@ -68,26 +68,50 @@ describe('public pages', () => {
     expect(document.body.textContent).not.toMatch(/parent or guardian/)
   })
 
-  it('Contact says where to write and that we reply in the chat: no email replies, no My requests (round 2026-12, Pooja M3)', () => {
-    at('/contact', <Contact />)
-    const help = screen.getByText(/^Signed in\? Use/).closest('p')!
-    expect(help.textContent).toBe("Signed in? Use You → Write to support and tap the visit it's about. We reply in the chat.")
-    expect(help.querySelectorAll('strong')).toHaveLength(1)
-    expect(document.body.textContent).not.toMatch(/My requests|We reply by email/)
+  it('Terms: how salons are listed, price groups, Google Maps with its two links, "I can\'t find the salon"; no ads', () => {
+    at('/terms', <Terms />)
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('How salons are listed. Only distance decides the order: nearest first, from the place you choose.')
+    expect(text).toContain('Price groups. "Pocket-friendly", "Mid-range" and "Higher-priced" come from')
+    expect(text).toContain("When you use the map, Google's terms for Maps and Google's privacy policy apply too, as they stand at the time.")
+    // Beside the app, so the tick on the agree screen isn't lost
+    for (const [name, href] of [["Google's terms for Maps", 'https://maps.google.com/help/terms_maps/'], ["Google's privacy policy", 'https://policies.google.com/privacy']]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+      expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank')
+    }
+    expect(text).toContain('from 30 minutes before your time until 10 minutes after it')
+    expect(text).toContain('Cancelling is free until 1 hour before the start, and in the first 10 minutes after you book.')
+    expect(text).toContain('If you own a salon on Clozest, close it or hand it over first.')
+    expect(text).not.toMatch(/any time|Featured nearby|\bads?\b/i)
   })
 
-  it('Contact gives an email, a phone to tap and the address', () => {
+  it('Contact: signed out, how to reach us without an account; signed in, the chat; no email replies, no My requests', () => {
     at('/contact', <Contact />)
-    expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
-    // Twice: the phone line and the grievance officer's line
-    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
-    expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
+    expect(screen.getByText("Can't sign in? Write or call us with your mobile number, and we'll help.")).toBeInTheDocument()
+    expect(document.body.textContent).not.toMatch(/My requests|We reply by email|Signed in\?/)
+    cleanup()
+    useSession.setState({ status: 'signedIn' })
+    at('/contact', <Contact />)
+    expect(screen.getByRole('link', { name: 'Tell us in a chat' })).toHaveAttribute('href', '/help/chat')
+    expect(document.body.textContent).not.toMatch(/Can't sign in/)
+    useSession.setState({ status: 'signedOut' })
+  })
+
+  it('Contact gives the email, the phone with its hours and the address as plain text with Copy: nothing calls or opens another app', () => {
+    at('/contact', <Contact />)
+    expect(document.querySelector('a[href^="tel:"], a[href^="mailto:"], a[href*="wa.me"]')).toBeNull()
+    // Twice: the line with Copy and the grievance officer's line
+    expect(screen.getAllByText(BUSINESS.phone)).toHaveLength(2)
+    expect(screen.getAllByText(BUSINESS.email)).toHaveLength(2)
+    expect(screen.getByText('10 AM to 7 PM')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Copy: Customer care' })).toBeInTheDocument()
+    expect(screen.getByText(BUSINESS.address)).toBeInTheDocument()
     // The full contact address, with its PIN code: Razorpay's website check wants a full address
     expect(BUSINESS.address).toMatch(/G-10, A Block, G\.K\. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087/)
     // The company runs Clozest; the grievance officer is a named person (IT Rules), with his role
-    expect(screen.getByText(new RegExp(`^${BUSINESS.operator} \\(Clozest\\)`))).toBeInTheDocument()
+    expect(screen.getByText(BUSINESS.operator)).toBeInTheDocument()
     expect(document.body.textContent).toContain('write to Premanshu Jha, Director, at')
-    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, give you its number, and resolve it within 7 days.')
+    expect(document.body.textContent).toContain('We acknowledge a complaint within 24 hours, with its number and a copy of what you told us, and resolve it within 7 days.')
     // The company's CIN and registered office, besides the contact address
     expect(screen.getByText('Contact address')).toBeInTheDocument()
     expect(screen.getByText('U62099TS2026PTC226997')).toBeInTheDocument()
@@ -108,9 +132,9 @@ describe('public pages', () => {
     expect(screen.queryByRole('link', { name: /Sign in or sign up|Find a salon/ })).toBeNull()
   })
 
-  it('About says the real search radius', () => {
+  it('About says what the list really shows: the city, nearest first', () => {
     at('/about', <About />)
-    expect(screen.getByText(/Find salons within 2 km of you/)).toBeInTheDocument()
+    expect(screen.getByText(/Find the salons of your city, nearest first/)).toBeInTheDocument()
   })
 
   it('no customer page talks about paying Clozest: no price, no subscription, no refunds', () => {
@@ -126,16 +150,15 @@ describe('public pages', () => {
     }
   })
 
-  it('the grievance officer can be written to or called: the support number, as a phone link', () => {
+  it('the grievance officer can be written to or called: our email and number, as text', () => {
     at('/contact', <Contact />)
     const officer = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').includes(`write to ${BUSINESS.grievanceOfficer}, Director`))
     expect(officer).toHaveTextContent(`at ${BUSINESS.email} or call ${BUSINESS.phone}.`)
-    expect(officer.querySelector('a[href^="tel:"]')).toHaveAttribute('href', 'tel:+916301647629')
   })
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 25 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 27 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
@@ -174,12 +197,11 @@ describe('public pages', () => {
     })
     at('/contact', <Contact />)
     expect(screen.getByRole('heading', { level: 1, name: te.contactTitle })).toBeInTheDocument()
-    expect(screen.getByText(te.contactPhone)).toBeInTheDocument()
-    // Twice: the phone line and the grievance officer's line
-    expect(screen.getAllByRole('link', { name: BUSINESS.phone }).map((a) => a.getAttribute('href'))).toEqual(['tel:+916301647629', 'tel:+916301647629'])
-    expect(screen.getAllByRole('link', { name: BUSINESS.email })[0]).toHaveAttribute('href', `mailto:${BUSINESS.email}`)
-    expect(screen.getByText(new RegExp(BUSINESS.address))).toBeInTheDocument()
-    expect(screen.getByText(`${words('te', 'app').tabProfile} → ${words('te', 'help').writeToSupport}`)).toBeInTheDocument()
+    expect(screen.getByText(te.contactCare)).toBeInTheDocument()
+    expect(screen.getByText(te.contactNoSignIn)).toBeInTheDocument()
+    expect(screen.getAllByText(BUSINESS.phone)).toHaveLength(2)
+    expect(screen.getAllByText(BUSINESS.email)).toHaveLength(2)
+    expect(screen.getByText(BUSINESS.address)).toBeInTheDocument()
     expect(document.body.textContent).toContain('డైరెక్టర్ Premanshu Jha గారికి')
     expect(document.body.textContent).not.toMatch(/Write or call|Grievance officer|Signed in\?/)
   })
@@ -229,8 +251,10 @@ describe('public pages', () => {
   it('the privacy policy names every service that gets personal data, the one-year locked copy, 18+ and breaches', () => {
     at('/privacy', <Privacy />)
     const text = document.body.textContent ?? ''
-    // OpenStreetMap draws the map pictures: the map area looked at goes to it
-    expect(text).toContain('OpenStreetMap, for map pictures: the map area you look at')
+    // Google draws the maps, finds addresses and shows the way; no other map, and no ads, are left
+    expect(text).toContain('Google Maps, for maps and the way to a salon.')
+    expect(text).toContain('You can take back your yes in You: Directions then shows only the address.')
+    expect(text).not.toMatch(/OpenStreetMap|\bads?\b/i)
     for (const name of ['MSG91', 'Resend', 'Railway', 'Neon', 'Redis Cloud', 'Cloudflare R2', 'Google', 'Firebase']) {
       expect(text).toContain(name)
     }
@@ -241,6 +265,9 @@ describe('public pages', () => {
     expect(text).toMatch(/only for people aged 18 or over/)
     expect(text).toMatch(/Data Protection Board of India as soon as we can/)
     expect(text).toMatch(/You → Delete my account/)
+    expect(text).toContain('While your account is open, unless this page names a shorter time.')
+    expect(text).toContain('Sometimes you have to wait until a booking, or a pause in your online booking, is over.')
+    expect(text).not.toMatch(/at any time/)
     expect(text).toContain('Clozest Network Private Limited is the data fiduciary')
   })
 
@@ -265,7 +292,7 @@ describe('public pages', () => {
       let text = document.body.textContent ?? ''
       expect(text).toContain(fill(contact.contactGrievanceMiddle, { officer: BUSINESS.grievanceOfficer }))
       expect(text).toContain(contact.contactGrievanceTimes)
-      expect(text).toContain(`${BUSINESS.operator} (${BUSINESS.brand}), ${BUSINESS.address}`)
+      expect(text).toContain(BUSINESS.address)
       expect(text).toContain(OPERATED_BY)
       expect(screen.getByText(contact.contactRegisteredOffice)).toBeInTheDocument()
       expect(text).toContain(BUSINESS.cin)
@@ -301,12 +328,18 @@ describe('public pages', () => {
         await setLanguage(lang)
       })
       at('/privacy', <Privacy />)
-      // In the list of who gets data, after OpenStreetMap and the AI check
+      // In the list of who gets data, after Google Maps and the AI check
       const item = screen.getByText(privacy.shareWhatsApp)
       expect(item.tagName).toBe('LI')
       expect(item.previousElementSibling).toHaveTextContent(privacy.shareAi)
-      expect(item.previousElementSibling?.previousElementSibling).toHaveTextContent(privacy.shareOsm)
-      expect(screen.getByText(privacy.collectBookings)).toBeInTheDocument()
+      expect(item.previousElementSibling?.previousElementSibling).toHaveTextContent(privacy.shareGoogleMaps.replace('{tab}', words(lang, 'app').tabProfile))
+      // What is collected, in Pooja's order (27 Dec): the four new lines, none of them on ads
+      const collected = Array.from(screen.getByText(privacy.collectBookings).parentElement!.children).map((li) => li.textContent)
+      expect(collected).toEqual(['collectAccount', 'collectLocation', 'collectBookings', 'collectLost', 'collectPaidMore', 'collectPhotoReports',
+        'collectBirthday', 'collectCards', 'collectDays', 'collectTechnical'].map((k) => privacy[k]))
+      for (const [k, days] of [['collectLost', 90], ['collectPaidMore', 90], ['collectPhotoReports', 180], ['collectDays', 35]] as const)
+        expect(privacy[k]).toContain(String(days))
+      for (const gone of ['collectAds', 'adsLine', 'shareOsm']) expect(privacy).not.toHaveProperty(gone)
       const keep = screen.getByText((_, el) => el?.tagName === 'P' && (el.textContent ?? '').startsWith(privacy.keepDelete.split('{tab}')[0]))
       // The chat's files go 6 months after the request, and emails and WhatsApp chats with us have their own 12 months
       // (round 2026-12, Pooja 1.7-1.9): the two paragraphs follow the deletion one

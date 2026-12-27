@@ -8,7 +8,7 @@ export function TwoAlready() {
   return (
     <Banner tone="warn">
       {t('error.TOO_MANY_BOOKINGS')}{' '}
-      <Link to="/bookings" className="inline-flex min-h-11 items-center font-semibold underline">
+      <Link to="/bookings" className="-mb-2 flex min-h-12 items-center font-semibold underline">
         {t('salon.seeMyBookings')}
       </Link>
     </Banner>

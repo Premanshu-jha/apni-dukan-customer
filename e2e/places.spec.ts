@@ -6,15 +6,14 @@ const uid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0'
 const saved = (id: string, kind: string, name: string | null, lat: number, lng: number, addressLine = flat.addressLine) => ({
   id, kind, name, ...flat, addressLine, latitude: lat, longitude: lng, updatedAt: '2026-11-01T10:00:00Z', createdAt: `2026-11-01T10:00:0${id.length}Z`,
 })
-const salonsAt = (api: { calls: { path: string }[] }) => api.calls.filter((c) => c.path.startsWith('/api/v1/salons?')).map((c) => new URL(`http://x${c.path}`).searchParams.get('lat'))
+const salonsAt = (api: { calls: { path: string }[] }) => api.calls.filter((c) => c.path.startsWith('/api/v1/salons/list?')).map((c) => new URL(`http://x${c.path}`).searchParams.get('lat'))
 
 test('location off: the customer types an address, finds it on the map, saves it as Home and sees salons near it', async ({ page, context, api }) => {
   await signedIn(context, api, { location: false })
   await context.clearPermissions()
   await page.goto('/')
   await page.getByRole('link', { name: 'Or enter an address' }).click()
-  await expect(page.getByText('No saved places yet')).toBeVisible()
-  await page.getByRole('link', { name: 'Add an address' }).click()
+  await page.getByRole('link', { name: 'Add place' }).click()
 
   // The first place is Home; Find on map asks for the fields first
   await expect(page.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-pressed', 'true')
@@ -34,11 +33,11 @@ test('location off: the customer types an address, finds it on the map, saves it
   await page.getByRole('button', { name: 'Save address' }).click()
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('link', { name: /Salons near Home, Flat 4B, Lake View Apartments, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home, Flat 4B, Lake View Apartments, Kondapur/ })).toBeVisible()
   const sent = api.calls.find((c) => c.method === 'POST' && c.path === '/api/v1/me/places')!.body as Record<string, number | string>
   expect(sent).toMatchObject({ kind: 'HOME', ...flat })
   expect(sent.longitude as number).toBeLessThan(78.3644)
-  await expect.poll(() => salonsAt(api).at(-1)).toBe(String(sent.latitude))
+  await expect.poll(() => salonsAt(api).at(-1)).toBe(String(Math.round((sent.latitude as number) * 1000) / 1000))
 })
 
 test('use current location fills only the empty fields; an Other needs a name; Home is taken already', async ({ page, context, api }) => {
@@ -65,7 +64,7 @@ test('use current location fills only the empty fields; an Other needs a name; H
   expect(api.calls.some((c) => c.method === 'POST' && c.path === '/api/v1/me/places')).toBe(false)
   await page.getByLabel('Name').fill('Gym')
   await page.getByRole('button', { name: 'Save address' }).click()
-  await expect(page.getByRole('link', { name: /Salons near Gym, Gym 2, Road 5, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Gym, Gym 2, Road 5, Kondapur/ })).toBeVisible()
   expect(api.places.find((p) => p.kind === 'OTHER')).toMatchObject({ name: 'Gym', latitude: 17.4402, longitude: 78.3489 })
 })
 
@@ -73,27 +72,27 @@ test('the picker: a saved place or the current location; a place deleted on anot
   await signedIn(context, api)
   api.places = [saved(uid(1), 'HOME', null, 17.4651, 78.3644), saved(uid(2), 'WORK', null, 17.45, 78.38, 'Cyber Towers')]
   await page.goto('/')
-  await expect(page.getByText('Near your current location')).toBeVisible()
-  await page.getByRole('link', { name: 'Change where to find salons' }).click()
+  await page.getByRole('link', { name: /Change where to find salons/ }).click()
   await expect(page.getByRole('button', { name: /Current location/ })).toHaveAttribute('aria-current', 'true')
   await page.getByRole('button', { name: /^Work/ }).click()
-  await expect(page.getByRole('link', { name: /Salons near Work, Cyber Towers, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Work, Cyber Towers, Kondapur/ })).toBeVisible()
   await expect.poll(() => salonsAt(api).at(-1)).toBe('17.45')
 
-  await page.getByRole('link', { name: /Salons near Work/ }).click()
+  await page.getByRole('link', { name: /^Work/ }).click()
   await expect(page.getByRole('button', { name: /^Work/ })).toHaveAttribute('aria-current', 'true')
   await page.getByRole('button', { name: /Current location/ }).click()
   // Back on Home: said once that the salons changed, and the bar is the current location's again
   await expect(page.getByRole('status').filter({ hasText: 'Showing salons near your current location' })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Change where to find salons' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Change where to find salons/ })).toBeVisible()
 
   // Home picked, then deleted on another phone: back to the current location
   await page.goto('/places')
   await page.getByRole('button', { name: /^Home/ }).click()
-  await expect(page.getByRole('link', { name: /Salons near Home/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home,/ })).toBeVisible()
   api.places = api.places.filter((p) => p.id !== uid(1))
   await page.reload()
-  await expect(page.getByText('Near your current location')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home,/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Change where to find salons/ })).toBeVisible()
 })
 
 test('changing a picked place moves its salons; deleting it asks once more and goes back to the current location', async ({ page, context, api }) => {
@@ -113,7 +112,7 @@ test('changing a picked place moves its salons; deleting it asks once more and g
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page).toHaveURL(/\/places$/)
   await page.goto('/')
-  await expect(page.getByRole('link', { name: /Salons near Home, Flat 7C, Lake View Apartments, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home, Flat 7C, Lake View Apartments, Kondapur/ })).toBeVisible()
   await expect.poll(() => salonsAt(api).at(-1)).toBe('17.47')
 
   await page.goto(`/places/${uid(1)}`)
@@ -122,9 +121,10 @@ test('changing a picked place moves its salons; deleting it asks once more and g
   expect(api.places).toHaveLength(1)
   await page.getByRole('button', { name: 'Delete this place' }).click()
   await page.getByRole('button', { name: 'Yes, delete' }).click()
-  await expect(page.getByText('No saved places yet')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add place' })).toBeVisible()
+  await expect(page.locator('main li')).toHaveCount(1)   // only the current location
   await page.goto('/')
-  await expect(page.getByText('Near your current location')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^(?!Home).*Change where to find salons/ })).toBeVisible()
 })
 
 test('address search: not found, turned off (the button goes), 10 places at most; signing out forgets the picked place', async ({ page, context, api }) => {
@@ -148,7 +148,7 @@ test('address search: not found, turned off (the button goes), 10 places at most
   await expect(page.getByText("You've saved 10 places, the most there can be. Change or delete one to add another.")).toBeVisible()
   await expect(page.getByRole('link', { name: 'Add an address' })).toHaveCount(0)
   await page.getByRole('button', { name: /^Place 3/ }).click()
-  await expect(page.getByRole('link', { name: /Salons near Place 3/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Place 3/ })).toBeVisible()
 
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Sign out', exact: true }).click()
@@ -171,7 +171,7 @@ test('the pin: moved from the GPS point (said how far), by the keyboard too; poo
   await expect(page.getByText(/Moved \d+ m from the GPS point\./)).toBeVisible()
   // With the pin focused, the arrow keys move it (east)
   const before = (await page.getByText(/Moved \d+ m/).textContent())!
-  await page.locator('.leaflet-marker-icon').focus()
+  await page.getByRole('application', { name: /drag the pin/ }).focus()
   await page.keyboard.press('Shift+ArrowRight')
   await expect(page.getByText(/Moved \d+ m from the GPS point\./)).not.toHaveText(before)
   await expect(page.locator('[aria-live="polite"].sr-only')).toHaveText('Pin moved east.')
@@ -212,7 +212,7 @@ test('an address edited after Find on map says to search again; Home taken: Save
 
   api.geocodeError = { status: 429, code: 'TRY_LATER', retryAfter: 80_000 }
   await page.getByRole('button', { name: 'Find on map' }).click()
-  await expect(page.getByText(/^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2} [AP]M, or use your current location\.$/)).toBeVisible()
+  await expect(page.getByText(/^You've used your searches for new addresses for now\. Try again after (tomorrow, )?\d{1,2}:\d{2}\s[AP]M, or use your current location\.$/)).toBeVisible()
 })
 
 test('a lost answer on Save: the second tap finds it saved, no copy; a reload keeps what was typed', async ({ page, context, api }) => {
@@ -232,7 +232,7 @@ test('a lost answer on Save: the second tap finds it saved, no copy; a reload ke
 
   api.loseNextAdd = true
   await page.getByRole('button', { name: 'Save address' }).click()
-  await expect(page.getByRole('link', { name: /Salons near Gym, Gym 2, Road 5, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Gym, Gym 2, Road 5, Kondapur/ })).toBeVisible()
   expect(api.places).toHaveLength(1)
   // Saved: a new form starts empty
   await page.goto('/places/new')
@@ -251,7 +251,7 @@ test('a place deleted on another phone while being changed: the form stays and i
   await expect(page.getByText('This place was deleted on another phone.')).toBeVisible()
   await expect(page.getByLabel('House or flat number, building, street')).toHaveValue('Flat 8D')
   await page.getByRole('button', { name: 'Save it as a new place' }).click()
-  await expect(page.getByRole('link', { name: /Salons near Home, Flat 8D/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home, Flat 8D/ })).toBeVisible()
   expect(api.places).toHaveLength(1)
 })
 
@@ -262,7 +262,7 @@ test('changed on another phone: Home shows its new words and pin; /places/new wi
   await page.getByRole('button', { name: /^Home/ }).click()
   api.places[0] = { ...api.places[0], addressLine: 'Villa 3', latitude: 17.5 }
   await page.reload()
-  await expect(page.getByRole('link', { name: /Salons near Home, Villa 3, Kondapur/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home, Villa 3, Kondapur/ })).toBeVisible()
   await expect.poll(() => salonsAt(api).at(-1)).toBe('17.5')
 
   api.places = Array.from({ length: 10 }, (_, i) => saved(uid(10 + i), 'OTHER', `Place ${i}`, 17.4, 78.36))
@@ -276,7 +276,7 @@ test('a session the backend ends (expired, signed out everywhere) forgets the pi
   api.places = [saved(uid(1), 'HOME', null, 17.4651, 78.3644)]
   await page.goto('/places')
   await page.getByRole('button', { name: /^Home/ }).click()
-  await expect(page.getByRole('link', { name: /Salons near Home/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Home,/ })).toBeVisible()
   // Signed out everywhere from another phone: this phone's refresh token no longer works
   for (const t of api.refreshTokens.keys()) api.refreshTokens.set(t, 'gone' as never)
   await page.reload()
@@ -293,7 +293,7 @@ test("back goes where the customer came from: Profile's addresses back to Profil
   await expect(page).toHaveURL(/\/profile$/)
 
   await page.goto('/')
-  await page.getByRole('link', { name: 'Change where to find salons' }).click()
+  await page.getByRole('link', { name: /Change where to find salons/ }).click()
   await page.getByRole('link', { name: 'Change Home' }).click()
   await page.getByRole('button', { name: 'Save changes' }).click()
   await expect(page).toHaveURL(/\/places$/)
@@ -307,7 +307,6 @@ test("back goes where the customer came from: Profile's addresses back to Profil
 test('the current location shows its address, asked for once and kept; not for a rough guess, nor when search is off', async ({ page, context, api }) => {
   await signedIn(context, api)
   await page.goto('/')
-  await expect(page.getByText('Near your current location')).toBeVisible()
   await expect(page.getByText('Lake View Apartments, Kondapur')).toBeVisible()
   const asked = () => api.calls.filter((c) => c.path === '/api/v1/me/places/reverse-geocode')
   expect(asked()).toHaveLength(1)
@@ -332,7 +331,7 @@ test('the current location shows its address, asked for once and kept; not for a
   await expect.poll(() => asked().length).toBe(3)
   await at(28.68, 77.43)
   await page.reload()
-  await expect(page.getByText('Near your current location')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Current location. Change where to find salons' })).toBeVisible()
   await expect(page.getByText('Lake View Apartments')).toHaveCount(0)
   expect(asked()).toHaveLength(3)
 
@@ -342,7 +341,7 @@ test('the current location shows its address, asked for once and kept; not for a
     localStorage.removeItem('ad.locationAddress')
   })
   await page.reload()
-  await expect(page.getByText('Near your current location')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Current location. Change where to find salons' })).toBeVisible()
   expect(asked()).toHaveLength(3)
 
   // Search turned off on the backend: the bar shows without it, no error
@@ -352,7 +351,7 @@ test('the current location shows its address, asked for once and kept; not for a
     localStorage.removeItem('ad.locationAddress')   // a new day's lookups
   })
   await page.reload()
-  await expect(page.getByText('Near your current location')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Current location. Change where to find salons' })).toBeVisible()
   await expect(page.getByText('Lake View Apartments')).toHaveCount(0)
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
@@ -362,8 +361,8 @@ test('arrow keys far from the middle: the map follows, so the pin stays in sight
   await context.setGeolocation({ latitude: 17.4402, longitude: 78.3489, accuracy: 12 })
   await page.goto('/places/new')
   await page.getByRole('button', { name: 'Use current location' }).click()
-  const pin = page.locator('.leaflet-marker-icon')
-  await pin.focus()
+  const pin = page.locator('[data-marker="Your place"]')
+  await page.getByRole('application', { name: /drag the pin/ }).focus()
   await page.keyboard.press('Shift+ArrowDown', { delay: 20 })
   for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowDown')
   await expect(pin).toBeInViewport()
@@ -372,44 +371,29 @@ test('arrow keys far from the middle: the map follows, so the pin stays in sight
   expect(at.y + at.height / 2).toBeLessThan(box.y + box.height)
 })
 
-test('the place chips on Home: one tap switches, the picked one is marked, the salons follow and it is said', async ({ page, context, api }) => {
+test('a place picked in Change: the line says it, the salons follow, it is said once, and it stays after a reload', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.places = [saved(uid(1), 'HOME', null, 17.4651, 78.3644), saved(uid(2), 'WORK', null, 17.45, 78.38, 'Cyber Towers')]
+  await page.setViewportSize({ width: 360, height: 640 })
   await page.goto('/')
-  const chips = page.getByRole('group', { name: 'Find salons near' })
-  await expect(chips.getByRole('button', { name: 'Current location' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(chips.getByRole('link', { name: 'Add place' })).toBeVisible()
-
-  await chips.getByRole('button', { name: 'Work' }).click()
-  await expect(chips.getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(chips.getByRole('button', { name: 'Current location' })).toHaveAttribute('aria-pressed', 'false')
+  await page.getByRole('link', { name: /Change where to find salons/ }).click()
+  await page.getByRole('button', { name: /^Work/ }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Showing salons near Work' })).toBeVisible()
-  await expect(page.getByRole('link', { name: /Salons near Work, Cyber Towers, Kondapur/ })).toBeVisible()
+  const line = page.getByRole('link', { name: /^Work, Cyber Towers, Kondapur/ })
+  await expect(line).toContainText('Change')
   await expect.poll(() => salonsAt(api).at(-1)).toBe('17.45')
   // The note goes by itself; the choice stays after a reload
   await expect(page.getByRole('status').filter({ hasText: 'Showing salons near Work' })).toBeHidden({ timeout: 8000 })
   await page.reload()
-  await expect(page.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-pressed', 'true')
-
-  await chips.getByRole('button', { name: 'Home' }).click()
-  await expect.poll(() => salonsAt(api).at(-1)).toBe('17.4651')
-  await chips.getByRole('button', { name: 'Current location' }).click()
-  await expect(page.getByRole('link', { name: 'Change where to find salons' })).toBeVisible()
+  await expect(line).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
-test('no chips before a place is saved; with no Home, the add chip says Add Home and opens a new Home', async ({ page, context, api }) => {
+test('a first Home from Change: saved, picked and said on Home; with ten saved there is no "Add place"', async ({ page, context, api }) => {
   await signedIn(context, api)
-  await page.goto('/')
-  await expect(page.getByText('Shine Unisex Salon').first()).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Find salons near' })).toBeHidden()
-
-  api.places = [saved(uid(2), 'WORK', null, 17.45, 78.38, 'Cyber Towers')]
-  await page.reload()
-  const chips = page.getByRole('group', { name: 'Find salons near' })
-  await chips.getByRole('link', { name: 'Add Home' }).click()
-  await expect(page).toHaveURL(/\/places\/new$/)
+  await page.goto('/places')
+  await page.getByRole('link', { name: 'Add place' }).click()
   await expect(page.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-pressed', 'true')
-  // Saving a new place picks it and says so on Home
   await page.getByLabel('House or flat number, building, street').fill(flat.addressLine)
   await page.getByLabel('Area').fill(flat.area)
   await page.getByLabel('City').fill(flat.city)
@@ -417,23 +401,9 @@ test('no chips before a place is saved; with no Home, the add chip says Add Home
   await page.getByRole('button', { name: 'Use current location' }).click()
   await page.getByRole('button', { name: 'Save address' }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Showing salons near Home' })).toBeVisible()
-  await expect(page.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Home' })).toHaveAttribute('aria-pressed', 'true')
-  // Ten saved: no add chip
+  await expect(page.getByRole('link', { name: /^Home, Flat 4B/ })).toBeVisible()
   api.places = Array.from({ length: 10 }, (_, i) => saved(uid(i + 1), i === 0 ? 'HOME' : 'OTHER', i === 0 ? null : `Place ${i}`, 17.45, 78.38))
-  await page.reload()
-  await expect(page.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Place 9' })).toBeAttached()
-  await expect(page.getByRole('group', { name: 'Find salons near' }).getByRole('link')).toHaveCount(0)
-})
-
-test('the bar\'s Change is a plain link on both bars, and a chip row fits a 360 px phone without hiding the salons', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.completedVisit('b9')
-  api.places = [saved(uid(1), 'HOME', null, 17.4651, 78.3644), saved(uid(2), 'WORK', null, 17.45, 78.38, 'Cyber Towers')]
-  await page.setViewportSize({ width: 360, height: 640 })
-  await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Change where to find salons' })).toContainText('Change')
-  await page.getByRole('group', { name: 'Find salons near' }).getByRole('button', { name: 'Home' }).click()
-  await expect(page.getByRole('link', { name: /Salons near Home/ })).toContainText('Change')
-  // No sideways scroll of the page: the chips scroll inside their own row
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+  await page.goto('/places')
+  await expect(page.getByRole('button', { name: /^Place 9/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Add place' })).toHaveCount(0)
 })

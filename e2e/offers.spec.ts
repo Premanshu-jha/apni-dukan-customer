@@ -17,11 +17,10 @@ test("a salon's offer: the badge, the page, Pick a time, Confirm and the booking
   api.lowest = { v1: { paise: 18000 } }
   api.salons[0].offer = card(15000, true)
   await page.goto('/')
-  const salon = page.getByRole('link', { name: /Shine Unisex Salon/ })
-  await expect(salon.getByText(/^Haircut ₹150 on \d+ \w{3}, 1:00 PM to 4:00 PM$/)).toBeVisible()
-  // The usual haircut price is left off that card
-  await expect(salon).not.toContainText('Haircut ₹200')
-  await expect(salon).toContainText('Beard trim ₹100')
+  const salon = page.locator('#salon-list a[data-salon="s1"]')
+  // Tomorrow's offer isn't on the card: the card says only what can be had today (city-list.spec shows today's)
+  await expect(salon).toContainText('Haircut ₹200 · Beard trim ₹100')
+  await expect(salon).not.toContainText('₹150')
 
   await salon.click()
   const offers = page.getByRole('region', { name: 'Offers' })
@@ -59,7 +58,7 @@ test('a price that is not below the last 30 days: no badge, nothing crossed out,
   api.lowest = { v1: { paise: 15000 } }
   api.salons[0].offer = card(15000, false)
   await page.goto('/')
-  await expect(page.getByRole('link', { name: /Shine Unisex Salon/ })).not.toContainText('₹150')
+  await expect(page.locator('#salon-list a[data-salon="s1"]')).not.toContainText('₹150')
   await page.goto('/salons/s1')
   await expect(page.getByRole('region', { name: 'Different price at some times' })).toContainText('Haircut ₹150')
   await expect(page.getByRole('heading', { name: 'Offers' })).toHaveCount(0)
@@ -101,7 +100,7 @@ test('a backend from before part A: the prices alone, nothing crossed out and no
   api.offers = [{ id: 'of1', percentOff: 25, allServices: true, serviceIds: [], startsOn: tomorrow(), endsOn: tomorrow(), from: null, until: null }]
   api.salons[0].offer = { percentOff: 25, startsOn: tomorrow(), endsOn: tomorrow() }
   await page.goto('/')
-  await expect(page.getByRole('link', { name: /Shine Unisex Salon/ })).not.toContainText('% off')
+  await expect(page.locator('#salon-list a[data-salon="s1"]')).not.toContainText('% off')
   await page.goto('/salons/s1')
   await expect(page.getByLabel(/Haircut/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Offers' })).toHaveCount(0)
@@ -121,8 +120,8 @@ test("the salon page ends with how to complain, how salons are ordered and the b
   await signedIn(context, api)
   await page.goto('/salons/s1')
   const about = page.getByRole('region', { name: 'Questions or a complaint about this salon?' })
-  await expect(about.getByRole('link', { name: '+91 63016 47629' })).toHaveAttribute('href', 'tel:+916301647629')
-  await expect(about.getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:/)
+  await expect(about.getByRole('link', { name: 'Tell us in a chat' })).toHaveAttribute('href', /^\/help\/chat\?topic=SALON_PROBLEM/)
+  await expect(about.getByRole('link', { name: 'Contact', exact: true })).toHaveAttribute('href', '/contact')
   await expect(about).toContainText('Clozest lists salons nearest first. No salon can pay to move up the list.')
   await expect(about).toContainText("Business registration: the salon hasn't told us yet")
 })

@@ -1,0 +1,6 @@
+{
+  "chooseTime": "Choose a time.",
+  "confirmTitle": "Confirm booking",
+  "offline": "You're offline. Nothing was booked.",
+  "noAnswer": "No answer came back, so we don't know if you're booked. Trying again can't book you twice."
+}

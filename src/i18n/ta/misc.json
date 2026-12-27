@@ -25,7 +25,6 @@
   },
   "servicesMore": "+{count} மேலும்",
   "openTill": "திறந்துள்ளது · {time} வரை",
-  "opensAt": "{time}-க்குத் திறக்கும்",
   "closedNow": "இப்போது மூடியுள்ளது",
   "closedToday": "இன்று மூடியுள்ளது",
   "monthJan": "ஜன",
@@ -102,6 +101,5 @@
   "monthShortOct": "அக்",
   "monthShortNov": "நவ",
   "monthShortDec": "டிச",
-  "badge": "{service} {price} · {when}",
   "dayTimes": "{date}, {from} முதல் {to} வரை"
 }

@@ -206,7 +206,7 @@ function BirthdayInner() {
           <p className="[overflow-wrap:anywhere]">{current ? shown(current) : t('profile.birthdayNone')}</p>
         </div>
         <div className="flex shrink-0 gap-1">
-          <button ref={rowButton} type="button" className="inline-flex min-h-12 items-center px-2 text-link" onClick={() => open(current)}>
+          <button ref={rowButton} type="button" className="inline-flex min-h-12 min-w-12 items-center justify-end pl-2 text-link" onClick={() => open(current)}>
             {current ? t('common.change') : t('common.add')}
           </button>
           {current && (

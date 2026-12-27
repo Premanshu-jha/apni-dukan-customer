@@ -271,5 +271,9 @@
   "this person doesn't do all of the chosen services": "இவர் தேர்ந்தெடுத்த எல்லா சர்வீஸ்களையும் செய்வதில்லை",
   "use closed days (/salon/closures) to close the whole salon": "முழு சலூனையும் மூட, மூடும் நாட்களை (/salon/closures) பயன்படுத்துங்கள்",
   "was just deleted; upload the photo again": "இப்போதுதான் நீக்கப்பட்டது; ஃபோட்டோவை மீண்டும் அப்லோட் செய்யுங்கள்",
-  "Visits can be rated for 14 days. This one can't be rated any more.": "வருகைக்கு 14 நாட்கள் வரை ரேட்டிங் கொடுக்கலாம். இதற்கு இனி ரேட்டிங் கொடுக்க முடியாது."
+  "Visits can be rated for 14 days. This one can't be rated any more.": "வருகைக்கு 14 நாட்கள் வரை ரேட்டிங் கொடுக்கலாம். இதற்கு இனி ரேட்டிங் கொடுக்க முடியாது.",
+  "Too many salons at once. Wait a few seconds and try again.": "ஒரே நேரத்தில் பல சலூன்கள். சில விநாடிகள் காத்திருந்து மீண்டும் முயலுங்கள்.",
+  "You've looked at a lot of salons today. Try again tomorrow, or search for one by name.": "இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். நாளை மீண்டும் முயலுங்கள், அல்லது பெயரால் தேடுங்கள்.",
+  "You've looked at a lot of salons today. Book with 'Anyone', or try again tomorrow.": "இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். 'யாரும் சரி' என்பதைத் தேர்ந்தெடுத்து புக் செய்யுங்கள், அல்லது நாளை மீண்டும் முயலுங்கள்.",
+  "You've looked at a lot of salons today. Try again tomorrow.": "இன்று நிறைய சலூன்களைப் பார்த்துவிட்டீர்கள். நாளை மீண்டும் முயலுங்கள்."
 }

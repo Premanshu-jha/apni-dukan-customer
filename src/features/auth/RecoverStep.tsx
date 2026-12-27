@@ -9,7 +9,8 @@ import { Banner, Button, Field, Page } from '../../components/ui'
 import { formatPhone, looksLikeEmail, normalizePhone } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
 import { keepShownLanguage, useT } from '../../i18n'
-import { CallUs } from '../help/CallUs'
+import { ContactUs } from '../help/ContactUs'
+import { useNumberSeen } from '../../lib/numberSeen'
 import { useSession } from '../../store/session'
 import { nextAfterSignIn } from './flow'
 
@@ -63,6 +64,8 @@ export function RecoverStep() {
       // Signing in with the language on screen keeps it (as on the phone-number screen)
       keepShownLanguage()
       signIn(tokens)
+      // Not before the codes: he isn't signed in then, and it would tell a stranger whose number it is
+      if (tokens.user.customersSeePhone) useNumberSeen.getState().tell(tokens.user.id)
       navigate(nextAfterSignIn(tokens.user), { replace: true })
     } catch (err) {
       setError(messageOf(err))
@@ -72,7 +75,7 @@ export function RecoverStep() {
   }
 
   return (
-    <Page title={t('auth.recoverTitle')} back="/signin">
+    <Page title={t('auth.recoverTitle')} back="/signin" backFixed>
       {!started ? (
         <form onSubmit={start} className="flex flex-col gap-4" noValidate>
           <p className="text-muted">
@@ -125,7 +128,7 @@ export function RecoverStep() {
           <p className="text-sm text-muted">{t('auth.recoverNoEmailCode')}</p>
         </div>
       )}
-      <CallUs about={t('auth.recoverTitle')} />
+      <ContactUs />
     </Page>
   )
 }

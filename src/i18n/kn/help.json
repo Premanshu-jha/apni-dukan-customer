@@ -20,11 +20,7 @@
   "couldntRefresh": "ರಿಫ್ರೆಶ್ ಆಗಲಿಲ್ಲ: {reason} ನಮ್ಮ ಬಳಿ ಇದ್ದದ್ದು ಇಷ್ಟು.",
   "writeToSupport": "ಸಪೋರ್ಟ್‌ಗೆ ಬರೆಯಿರಿ",
   "writeToUs": "ನಮಗೆ ಬರೆಯಿರಿ",
-  "callUs": "ನಮಗೆ ಕರೆ ಮಾಡಿ",
-  "whatsAppUs": "WhatsApp ಮಾಡಿ",
-  "whatsAppText": "ನಮಸ್ಕಾರ Clozest, ನನಗೆ ಸಹಾಯ ಬೇಕು.",
-  "whatsAppTextAbout": "ನಮಸ್ಕಾರ Clozest, ನನಗೆ ಇದರಲ್ಲಿ ಸಹಾಯ ಬೇಕು: {about}",
-  "callHours": "ಕರೆ: ಬೆಳಿಗ್ಗೆ 10 ರಿಂದ ಸಂಜೆ 7 ರವರೆಗೆ · WhatsApp: ನಾವು ಪ್ರತಿದಿನ ಓದುತ್ತೇವೆ",
   "needOlder": "ಹಳೆಯದು ಬೇಕೇ?",
-  "needOlderText": "ನನಗೆ ಹಳೆಯದೊಂದು ಬೇಕು: "
+  "needOlderText": "ನನಗೆ ಹಳೆಯದೊಂದು ಬೇಕು: ",
+  "common": "ಸಾಮಾನ್ಯವಾಗಿ ಕೇಳುವ ಪ್ರಶ್ನೆಗಳು"
 }

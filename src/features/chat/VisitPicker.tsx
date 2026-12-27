@@ -49,9 +49,7 @@ function Visits({ onPick }: { onPick: (b: Booking) => void }) {
   const upcoming = useUpcomingBookings({ staleTime: 30_000 })
   const past = usePastBookings()
   const [all, setAll] = useState(false)
-  if (upcoming.isPending || past.isPending) {
-    if (upcoming.fetchStatus !== 'paused' && past.fetchStatus !== 'paused') return <Loading />
-  }
+  if (upcoming.isPending || past.isPending) return <Loading />
   const before = past.data?.pages.flat() ?? []
   const shown = [...(upcoming.data ?? []), ...(all ? before : before.slice(0, FIRST))]
   if (shown.length === 0) {

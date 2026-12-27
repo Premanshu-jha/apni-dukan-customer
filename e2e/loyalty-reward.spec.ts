@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { addDays, istInstant, todayIst } from './mockApi'
+import { addDays, istInstant, SERVICES, todayIst } from './mockApi'
 import { expect, languageKept, signedIn, test } from './helpers'
 import type { Page } from '@playwright/test'
 import type { MockApi } from './mockApi'
@@ -87,7 +87,7 @@ test('at a time where it lowers nothing, Confirm says the reward is kept; with t
   await page.getByRole('button', { name: /^1:00 PM to / }).click()
   await page.getByRole('button', { name: 'Continue with 1:00 PM' }).click()
   await expect(page.getByText("The salon's offer price at this time.")).toBeVisible()
-  await expect(page.getByText("Your loyalty reward (50% off) stays for a later visit: it doesn't lower the price at this time.")).toBeVisible()
+  await expect(page.getByText("Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at the time you picked.")).toBeVisible()
   await page.getByRole('button', { name: 'Book now' }).click()
   await expect(page).toHaveURL(/\/bookings\/b1/)
   expect(api.bookings[0].totalPricePaise).toBe(8000)
@@ -252,6 +252,27 @@ test('the price changed after Confirm showed it (an offer started): nothing book
   expect(new Set(keys).size).toBe(1)
 })
 
+test('a fixed price became “from” meanwhile, the same amount: nothing booked until it is seen and confirmed again', async ({ page, context, api }) => {
+  await signedIn(context, api)
+  await toTimes(page)
+  await page.getByRole('button', { name: /^10:00 AM to / }).click()
+  await continueToConfirm(page, api, '10:00 AM')
+  const haircut = SERVICES[0]
+  try {
+    haircut.priceIsFrom = true
+    await page.getByRole('button', { name: 'Book now' }).click()
+    await expect(page.getByRole('alert')).toContainText('It is now from ₹200.')
+    expect(api.bookings).toHaveLength(0)
+    await expect(page.locator('div').filter({ hasText: /^Total · about/ }).last()).toContainText('from ₹200')
+    await page.getByRole('button', { name: 'Book now' }).click()
+    await expect(page).toHaveURL(/\/bookings\/b1/)
+    const sent = api.calls.filter((c) => c.method === 'POST' && c.path === '/api/v1/bookings').map((c) => (c.body as { expectedPriceIsFrom: boolean }).expectedPriceIsFrom)
+    expect(sent).toEqual([false, true])
+  } finally {
+    haircut.priceIsFrom = false
+  }
+})
+
 test('the reward went meanwhile (used at the counter): Confirm showed ₹100, nothing booked at ₹200 until confirmed again', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.loyaltyReward = 50
@@ -339,11 +360,11 @@ test('Ananya 13: the salon page names an earned reward before any service is pic
   await signedIn(context, api)
   api.loyaltyReward = 50
   await page.goto('/salons/s1')
-  await expect(page.getByText('You have 50% off your next visit here', { exact: true })).toBeVisible()
+  await expect(page.getByText('You have 50% off your next booking here', { exact: true })).toBeVisible()
   api.loyaltyReward = null
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' }).first()).toBeVisible()
-  await expect(page.getByText(/off your next visit here/)).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' }).first()).toBeVisible()
+  await expect(page.getByText(/off your next booking here/)).toHaveCount(0)
 })
 
 test('the count says since when it counts (countedSince); without it, the count alone', async ({ page, context, api }) => {

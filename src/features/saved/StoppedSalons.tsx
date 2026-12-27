@@ -30,7 +30,7 @@ export function StoppedSalons() {
   return (
     <Page back="/profile" title={t('saved.listTitle')}>
       {stopped.isPending ? (
-        stopped.fetchStatus === 'paused' ? <ErrorState message={t('error.NETWORK')} onRetry={() => stopped.refetch()} /> : <Loading />
+        <Loading />
       ) : stopped.isError && !stopped.data ? (
         <ErrorState message={messageOf(stopped.error)} onRetry={() => stopped.refetch()} />
       ) : (

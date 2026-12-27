@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { cardKey, cardsApi, useCard, type CardLink, type ReportReason } from '../../api/cards'
+import { cardKey, cardsApi, useCard, type ReportReason } from '../../api/cards'
 import { messageOf } from '../../api/errors'
 import { inboxKeys } from '../../api/notifications'
 import { useSalonMessages } from '../../api/saved'
@@ -9,28 +9,12 @@ import { LineIcon } from '../../components/LineIcon'
 import { Banner, Button, Loading, Sheet } from '../../components/ui'
 import { useLanguage, useT } from '../../i18n'
 import { Art } from './Picture'
-import { cardInput, cardWords, outside, SITE_NAME } from './model'
+import { cardInput, cardWords } from './model'
 import { DESIGN } from '../../cards'
 import { seen } from './seen'
 import { ShareButton } from './ShareButton'
 
-const half = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-line bg-raised px-2 py-1.5 text-sm font-semibold'
 const small = 'min-h-12 px-2 text-sm text-link'
-
-export function Watch({ link, onTap }: { link: CardLink; onTap: () => void }) {
-  const t = useT()
-  return (
-    <a href={link.url} {...outside()} onClick={onTap} className={half}>
-      <span className="text-link">
-        <LineIcon name={link.page === 'PAGE' ? 'people' : 'play'} size={20} />
-      </span>
-      <span className="text-left leading-tight">
-        <span className="block text-link">{t(link.page === 'VIDEO' ? 'cards.watchVideo' : link.page === 'POST' ? 'cards.seePost' : 'cards.seePage')}</span>
-        <span className="block text-xs font-normal text-muted">{t('cards.opens', { site: SITE_NAME[link.site] ?? new URL(link.url).hostname })}</span>
-      </span>
-    </a>
-  )
-}
 
 /** A letter on a panel: stands in when there is no picture to show. */
 function Panel({ name, children }: { name: string; children: ReactNode }) {
@@ -45,14 +29,13 @@ function Panel({ name, children }: { name: string; children: ReactNode }) {
 }
 
 /**
- * A salon's card, large, over the salon's page. `salon` and `phone` are the page's own, for when the card itself can't
- * be read. `onBook` goes to the salon's page; `onClose` goes back to where they came from.
+ * A salon's card, large, over the salon's page. `salon` is the page's own name, for when the card itself can't be
+ * read. `onBook` goes to the salon's page; `onClose` goes back to where they came from.
  */
-export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, onClose }: {
+export function CardViewer({ id, salonId, salon, stopped, onBook, onSee, onClose }: {
   id: string
   salonId: string
   salon: string
-  phone: string | null
   stopped: boolean
   onBook: () => void
   onSee: () => void
@@ -113,8 +96,6 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
   }, [])
 
   const name = card?.salon.name ?? salon
-  const call = birthday ? null : (card ? card.phone : phone)
-  const link = birthday ? null : (card?.link ?? null)
   const failed = (query.isError && !card) || drawFailed
   const gone = card != null && !card.available
   // His own picture carries no words: they stand under it, whole, and the title says what the card is for
@@ -138,12 +119,10 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
     try {
       await cardsApi.report(id, reason)
       // "Isn't right to show": the card is gone for her at once, here and in her messages
-      const gone = reason === 'NOT_RIGHT' ? { available: false, design: null, line: null, words: null, photoUrl: null, link: null, phone: null } : {}
+      const gone = reason === 'NOT_RIGHT' ? { available: false, design: null, line: null, words: null, photoUrl: null } : {}
       qc.setQueryData(cardKey(id), card ? { ...card, ...gone, reported: true } : card)
       if (reason === 'NOT_RIGHT') {
         void qc.invalidateQueries({ queryKey: inboxKeys.all })
-        // Nor does she get that salon's ads any more
-        void qc.invalidateQueries({ queryKey: ['featured'] })
       }
       setTelling(false)
       setSent(true)
@@ -255,7 +234,7 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
         <div
           // A very tall picture of his own is made smaller, never cut, so the buttons stay on the screen
           className={`overflow-hidden rounded-2xl shadow-[0_18px_50px_rgb(2_8_24/0.9)] ring-1 ring-line/60 ${ownPicture ? '[&_img]:max-h-[calc(100dvh-23rem)] [&_img]:w-full [&_img]:object-contain' : ''}`}
-          style={{ width: `max(150px, min(328px, calc((100dvh - ${birthday ? '17.5rem' : link ? '25rem' : '21rem'}) * .8)))` }}
+          style={{ width: `max(150px, min(328px, calc((100dvh - ${birthday ? '17.5rem' : '21rem'}) * .8)))` }}
         >
           <Art key={attempt} card={input} quiet={false} instead={<DrawFailed onFailed={() => setDrawFailed(true)} />} />
         </div>
@@ -275,17 +254,6 @@ export function CardViewer({ id, salonId, salon, phone, stopped, onBook, onSee, 
         <Button className="mb-2 w-full" onClick={onBook}>
           {t('cards.book')}
         </Button>
-        {(link || call) && (
-          <div className={`mb-1 grid gap-2 ${link && call ? 'grid-cols-2' : ''}`}>
-            {link && <Watch link={link} onTap={() => seen(id, 'LINK')} />}
-            {call && (
-              <a href={`tel:${call}`} onClick={() => seen(id, 'CALL')} className={half}>
-                <LineIcon name="phone" />
-                {t('cards.call')}
-              </a>
-            )}
-          </div>
-        )}
         {quiet}
       </>
     )

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { needsHomeScreen, pushIsOn, pushSupported, turnOffPush, turnOnPush, type PushResult } from '../../api/push'
 import { noTokenError, openNotificationSettings } from '../../api/appPush'
 import { messageOf } from '../../api/errors'
-import { Banner, Button, Card } from '../../components/ui'
+import { Banner, Button, Card, SwitchTrack } from '../../components/ui'
 import { storage } from '../../lib/storage'
 import { t as tr, useT } from '../../i18n'
 import { isApp } from '../../lib/platform'
@@ -114,7 +114,7 @@ export function RemindersLine({ text }: { /** What doesn't ring, when it isn't a
         <Button
           variant="secondary"
           busy={busy}
-          className="min-h-11 shrink-0"
+          className="min-h-12 shrink-0"
           onClick={async () => {
             setBusy(true)
             setError(null)
@@ -155,7 +155,7 @@ export function NotificationsRow() {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <p className="font-medium">{t('profile.bookingNotifications')}</p>
           <p className="text-sm text-muted">{t('profile.bookingNotificationsHint')}</p>
         </div>
@@ -183,9 +183,9 @@ export function NotificationsRow() {
               setBusy(false)
             }
           }}
-          className={`relative h-8 w-14 shrink-0 rounded-full transition ${on ? 'border border-brand bg-brand' : 'border border-edge bg-raised'} disabled:opacity-50`}
+          className="-my-2 flex h-12 w-14 shrink-0 items-center disabled:opacity-50"
         >
-          <span className={`absolute top-1 h-6 w-6 rounded-full transition ${on ? 'left-7 bg-brand-ink' : 'left-1 bg-ink'}`} />
+          <SwitchTrack on={Boolean(on)} />
         </button>
       </div>
       {error && <PushProblem text={error} />}

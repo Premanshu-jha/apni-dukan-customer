@@ -1,3 +1,4 @@
+import { CLOCK_OFFSET_MS, pinClock } from './clock'   // the fixed clock first, before anything reads the time
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
 import { MockApi } from './mockApi'
 
@@ -6,7 +7,14 @@ import { MockApi } from './mockApi'
  * Content-Security-Policy blocked anything (`vite preview` sends the production headers, so the tests run under it).
  */
 export const test = base.extend<{ api: MockApi; cspClean: void; orangePlacement: void }>({
+  // A sheet takes no tap in its first half second (ui.tsx Scrim). A person hasn't found the button by then; Playwright has: it waits
+  page: async ({ page }, use) => {
+    await page.addLocatorHandler(page.locator('[data-opening]'), async () => {})
+    await use(page)
+  },
   api: async ({ context }, use) => {
+    // The page's clock is the test's: 11 am India time on the fixed day (clock.ts)
+    await context.addInitScript(pinClock, CLOCK_OFFSET_MS)
     const api = new MockApi()
     await api.attach(context)
     await use(api)
@@ -102,4 +110,10 @@ export async function languageKept(context: BrowserContext) {
   await context.addInitScript(() => {
     if (!localStorage.getItem('language')) localStorage.setItem('language', 'en')
   })
+}
+
+/** "11:20 AM": so many minutes after this start, in India, worked out here and not taken from an answer. */
+export const minutesAfter = (startsAt: unknown, minutes: number): string => {
+  const ist = new Date(Date.parse(String(startsAt)) + (330 + minutes) * 60_000)
+  return `${ist.getUTCHours() % 12 || 12}:${String(ist.getUTCMinutes()).padStart(2, '0')} ${ist.getUTCHours() < 12 ? 'AM' : 'PM'}`
 }

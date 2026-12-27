@@ -30,5 +30,8 @@
   "olderFailed": "पुराने संदेश लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
   "refreshFailed": "आपके संदेश ताज़ा नहीं हो सके। जो दिख रहा है वह थोड़ा पुराना हो सकता है।",
   "markFailed": "पढ़ा हुआ नहीं किया जा सका। फिर से कोशिश करें।",
-  "typeBOOKING_BIRTHDAY": "जन्मदिन मुबारक!"
+  "typeBOOKING_BIRTHDAY": "जन्मदिन मुबारक!",
+  "typeCANT_FIND_ANSWERED": "सैलून ने जवाब दिया",
+  "typeCANT_FIND_NO_ANSWER": "सैलून ने अभी तक जवाब नहीं दिया।",
+  "typeCANT_FIND_NOT_COUNTED": "छूटी हुई नहीं गिनी गई"
 }

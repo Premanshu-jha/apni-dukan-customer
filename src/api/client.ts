@@ -1,7 +1,7 @@
 import { deviceName } from '../lib/device'
 import { isApp } from '../lib/platform'
 import { savedRefreshToken, useSession } from '../store/session'
-import { ApiError } from './errors'
+import { ApiError, saysOffline } from './errors'
 import type { ErrorBody, Tokens, User } from './types'
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8080'
@@ -193,6 +193,8 @@ async function send<T>(method: string, path: string, opts: Options, fresh = fals
   const key = method === 'GET' ? `${user?.id ?? ''} ${path}` : null
   const last = key && !fresh ? kept.get(key) : undefined
   if (last) headers['If-None-Match'] = last.etag
+  // Offline before and after: the change never left the phone. Lost on the way, nobody knows whether it arrived
+  const unsent = method !== 'GET' && saysOffline()
   let res: Response
   try {
     res = await fetch(API_URL + path, {
@@ -204,7 +206,7 @@ async function send<T>(method: string, path: string, opts: Options, fresh = fals
     })
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e
-    throw ApiError.network()
+    throw ApiError.network(unsent && saysOffline())
   }
   // 304: nothing changed since the kept answer. Not an error, so never retried.
   if (res.status === 304 && last && key && kept.get(key) === last) {

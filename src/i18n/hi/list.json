@@ -1,0 +1,49 @@
+{
+  "tabsLabel": "दाम के हिसाब से सैलून",
+  "tabAll": "सभी",
+  "tabPocket": "₹ किफ़ायती",
+  "tabMid": "₹₹ बीच के दाम",
+  "tabHigher": "₹₹₹ ज़्यादा दाम",
+  "order": "सबसे पास वाले पहले। पैसे देकर कोई सैलून ऊपर नहीं आ सकता।",
+  "notQuality": "यह सैलून के आम दाम दिखाता है, क्वालिटी नहीं।",
+  "brand": {
+    "one": "{brand} · {count} ब्रांच",
+    "other": "{brand} · {count} ब्रांच"
+  },
+  "foundIn": "इसमें मिला: {group}",
+  "filtersOff": "नाम से खोजते समय फ़िल्टर बंद रहते हैं।",
+  "soFar": {
+    "one": "{city} में अब तक Clozest पर {count} सैलून है",
+    "other": "अब तक Clozest पर {city} के सभी {count} सैलून"
+  },
+  "askAdd": "कोई सैलून जोड़ने के लिए हमसे कहें",
+  "noneInCity": "{city} में अभी कोई सैलून नहीं है। सबसे पास वाले:",
+  "cityUnknown": "सबसे पास के सैलून:",
+  "noService": "{city} में अभी किसी भी सैलून में ‘{q}’ नहीं है।",
+  "clearSearch": "खोज मिटाएँ",
+  "end": "{city} में Clozest के सभी सैलून यही हैं।",
+  "moreFailed": "और सैलून लोड नहीं हो पाए।",
+  "offline": "आप ऑफ़लाइन हैं। यह {time} का है, पुराना हो सकता है।",
+  "stale": "यह लिस्ट {time} की है।",
+  "refresh": "ताज़ा करें",
+  "hint": "सैलून पर टैप करें: उसकी फ़ोटो, दाम और खाली समय दिखेंगे।",
+  "noneInTab": "ऐसा कोई सैलून यहाँ नहीं है: {filters}।",
+  "seeInAll": {
+    "one": "‘सभी’ में {count} देखें",
+    "other": "‘सभी’ में {count} देखें"
+  },
+  "clearFilters": "फ़िल्टर हटाएँ",
+  "noneTold": "{city} में किसी भी सैलून ने अभी तक हमें यह नहीं बताया है।",
+  "loading": "सैलून ढूँढ रहे हैं…",
+  "searchHint": "सैलून या सर्विस",
+  "km": "{km} km",
+  "closedOpens": "बंद · {time} पर खुलेगा",
+  "offerToday": "{service} आज {price}, {from} से {to} तक",
+  "offerTodayAll": "{service} आज {price}",
+  "noMatch": "Clozest पर अभी ‘{q}’ से मिलता कोई सैलून नहीं।",
+  "foundInAll": "सभी दामों के सैलून दिखा रहे हैं",
+  "findMe": "मेरी लोकेशन फिर से ढूँढें",
+  "outside": {"one": "और {count} शहर के ज़रा बाहर।", "other": "और {count} शहर के ज़रा बाहर।"},
+  "outsideMore": "और भी कुछ शहर के ज़रा बाहर।",
+  "seeManyInAll": "‘सभी’ में 100+ देखें"
+}

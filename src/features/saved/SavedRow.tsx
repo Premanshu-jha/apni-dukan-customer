@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useSavedSalons } from '../../api/saved'
+import { Photo } from '../../components/look'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
 import { Heart } from './Heart'
@@ -30,11 +31,11 @@ export function SavedRow({ skip }: { skip?: string }) {
       <span className="-mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto pr-4">
         {chips.map((x) => (
           <Link key={x.id} to={`/salons/${x.id}`} className="flex min-h-12 max-w-52 shrink-0 items-center gap-2 rounded-full border border-line bg-surface py-1 pr-3.5 pl-1.5 text-sm font-medium">
-            {x.salon?.photoUrl ? (
-              <img src={x.salon.photoUrl} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-full object-cover" />
-            ) : (
-              <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised font-semibold text-muted">{firstLetter(x.name)}</span>
-            )}
+            <Photo
+              urls={[x.card?.photoSmallUrl, x.card?.photoUrl]}
+              className="h-9 w-9 shrink-0 rounded-full object-cover"
+              instead={<span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-raised font-semibold text-muted">{firstLetter(x.name)}</span>}
+            />
             <span className="truncate">{x.name}</span>
           </Link>
         ))}

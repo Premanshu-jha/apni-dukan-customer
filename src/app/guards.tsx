@@ -5,6 +5,7 @@ import { Loading } from '../components/ui'
 import { isApp } from '../lib/platform'
 import { forgetReturn, isFreshSalonLink, nextAfterSignIn, rememberAfterEmail, rememberReturn } from '../features/auth/flow'
 import { needsEmail, signedInHereBefore, signUpSteps, useSession } from '../store/session'
+import { NumberSeen } from '../features/profile/NumberSeen'
 import { FromSalonOpener } from '../features/salon/FromSalonOpener'
 
 /** Screens for signed-out people only (sign-in); a signed-in person goes on to the app. */
@@ -83,6 +84,7 @@ export function SignedIn() {
       {/* A walk-in's link (clozest.in/?from=<salon code>): that salon, once they reach Home */}
       <FromSalonOpener />
       <Outlet />
+      <NumberSeen />
     </>
   )
 }

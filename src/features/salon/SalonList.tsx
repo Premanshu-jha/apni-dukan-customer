@@ -1,26 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { isApiError, messageOf } from '../../api/errors'
-import { SALONS_RADIUS_KM, isSearchLimited, useNearbySalons, useSalonCount, useSearchCity } from '../../api/salons'
-import { Button, EmptyState, ErrorState, Loading } from '../../components/ui'
-import { offerWhen, openText, ratingText, servicesText } from '../../lib/salonCard'
-import { rupees } from '../../lib/money'
-import { serviceName } from '../../lib/serviceName'
-import { NO_FILTERS, filterParams, filtersOn, kindWords, levelWords, type Filters } from '../../lib/salonFilters'
-import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, foldSearch, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
-import { useSalonSearch } from '../../store/salonSearch'
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
+import { cardsOf, dropLaterPages, isLimited, useCityList, useLoadedCards, waitsForLimit, type CityAsk, type ListedCard } from '../../api/cityList'
+import { serverText } from '../../api/errors'
+import type { PriceGroup, SalonListPage, SearchKind } from '../../api/types'
+import { LineIcon } from '../../components/LineIcon'
+import { ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
-import { Featured } from '../featured/Featured'
-import { chatLink } from '../help/helpLink'
+import { NO_FILTERS, filtersOn } from '../../lib/salonFilters'
+import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
+import { useOld } from '../../lib/useOld'
+import { useOnline } from '../../lib/useOnline'
+import { useSalonSearch } from '../../store/salonSearch'
+import { Hint } from '../guide/Hint'
+import { useNeverBooked } from '../guide/HomeGuide'
+import { useBannerShown } from '../home/BannerStack'
 import { FilterChips, FilterSheet } from './FilterSheet'
+import { AskAdd, FirstFailed, MoreFailed, NoneFound, ReadAtNote, TopLine } from './ListStates'
+import { PriceTabs } from './PriceTabs'
+import { GreyCard, SalonCard } from './SalonCard'
 import { SalonSearchBox } from './SalonSearchBox'
-import { BusyLabel } from './busy'
-
-
-/** A moment as India time "HH:mm", for "Opens at …" on the cards. */
-function hhmmIst(at: number): string {
-  return new Date(at + 5.5 * 3600_000).toISOString().slice(11, 16)
-}
+import { backToCard, rememberCard, startingPoint } from './place'
 
 /** What the list is searching for: q as sent (searchQuery; '' for all salons) and the words as the customer typed them. */
 interface Search {
@@ -29,13 +29,13 @@ interface Search {
 }
 
 /**
- * The salons near the point, with the search box above them. The typed text is kept in useSalonSearch (so it is
- * still there coming back from a salon, or after picking another place); the list follows it after a pause in typing
- * (SEARCH_DEBOUNCE_MS), at once for the keyboard's Search key, a chip, or clearing.
+ * Every salon of the city, nearest first, with the search box above them. The typed text, the filters and the open tab are
+ * kept in useSalonSearch (so they are still there coming back from a salon, or after picking another place); the list follows
+ * the words after a pause in typing (SEARCH_DEBOUNCE_MS), at once for the keyboard's Search key, a chip, or clearing.
  */
-export function SalonList({ lat, lng }: { lat: number; lng: number }) {
+export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** Between the search and the salons; steps aside while searching */ under?: ReactNode }) {
   const t = useT()
-  const { text: typed, chip, filters, setText, clear, setFilters } = useSalonSearch()
+  const { text: typed, chip, filters, tab, setText, clear, reset, setFilters } = useSalonSearch()
   const [filtering, setFiltering] = useState(false)
   const input = useRef<HTMLInputElement | null>(null)
   // A chip tapped shows its label in the language showing now (tapped in Hindi, then switched to English: "Beard")
@@ -51,12 +51,19 @@ export function SalonList({ lat, lng }: { lat: number; lng: number }) {
     const id = window.setTimeout(() => setSearch({ q: wantedQ, shown: wantedShown }), wantedQ === '' ? 0 : SEARCH_DEBOUNCE_MS)
     return () => window.clearTimeout(id)
   }, [wantedQ, wantedShown, search.q])
-  // The same search typed differently ("Facial " and "facial"): only the words in the heading follow, no new request
+  // The same search typed differently ("Facial " and "facial"): only the words follow, no new request
   const current: Search = wantedQ === search.q && wantedQ !== '' ? { q: search.q, shown: wantedShown } : search
   const clearSearch = () => {
     clear()
     setSearch({ q: '', shown: '' })
   }
+  useBackClears(wantedShown !== '' || filtersOn(filters) > 0 || tab !== null, () => {
+    reset()
+    setSearch({ q: '', shown: '' })
+  })
+  // A chip, or words of our service list, is a service; for any other words the backend knows whether a salon is called so
+  const kind: SearchKind | null = current.q && (tappedChip !== null || namesService(current.shown)) ? 'SERVICE' : null
+  const ask: CityAsk = { ...startingPoint({ lat, lng }), q: current.q, kind, group: tab, filters }
 
   return (
     <>
@@ -77,328 +84,313 @@ export function SalonList({ lat, lng }: { lat: number; lng: number }) {
       <FilterSheet
         open={filtering}
         filters={filters}
-        lat={lat}
-        lng={lng}
-        q={current.q}
+        ask={ask}
         onApply={(f) => {
           setFilters(f)
           setFiltering(false)
         }}
         onClose={() => setFiltering(false)}
       />
-      {/* One ad beside the list (never while she searches, or with a chip or filter on) */}
-      <Featured key={filterParams(filters)} lat={lat} lng={lng} filters={filters} searching={wantedShown !== '' || current.q !== '' || filtersOn(filters) > 0} />
-      {/* Keyed on the search: a new one starts afresh (no "You're offline" left from the last one's Show more) */}
-      <SalonResults key={current.q} lat={lat} lng={lng} search={current} service={tappedChip !== null ? 'chip' : namesService(current.shown) ? 'typed' : null} filters={filters} onClearSearch={clearSearch} onClearFilters={() => setFilters(NO_FILTERS)} />
+      {under && <div className={wantedShown !== '' || filtersOn(filters) > 0 ? 'hidden' : 'empty:hidden'}>{under}</div>}
+      {/* Keyed on the search: a new one starts afresh */}
+      <SalonResults
+        key={current.q}
+        ask={ask}
+        shown={current.shown}
+        searching={wantedShown !== '' || filtersOn(filters) > 0}
+        onClearSearch={clearSearch}
+        onClearFilters={() => setFilters(NO_FILTERS)}
+      />
     </>
   )
 }
 
-function SalonResults({
-  lat,
-  lng,
-  search,
-  service,
-  filters,
-  onClearSearch,
-  onClearFilters,
-}: {
-  lat: number
-  lng: number
-  search: Search
-  /** The words are a service's (a chip tapped, or typed), not a salon's name */
-  service: 'chip' | 'typed' | null
-  filters: Filters
+/**
+ * With words, a tab or a filter on, the phone's Back first clears them and the next one leaves (C1). `on` puts one more step in the
+ * history over Home; Back from it is what clears. Cleared by hand, that step is taken off again.
+ */
+function useBackClears(on: boolean, clearAll: () => void) {
+  const { pathname, search, state } = useLocation()
+  const how = useNavigationType()
+  const navigate = useNavigate()
+  const over = (state as { searching?: boolean } | null)?.searching === true
+  const was = useRef(over)
+  const takingOff = useRef(false)
+  // The step is asked for and not yet told of (quick typing: on, off and on again): it isn't put a second time
+  const putting = useRef(false)
+  const clear = useRef(clearAll)
+  useEffect(() => {
+    clear.current = clearAll
+  })
+  useEffect(() => {
+    const before = was.current
+    was.current = over
+    if (over) putting.current = false
+    if (before && !over && how === 'POP') {
+      const byHand = takingOff.current
+      takingOff.current = false
+      if (!byHand) {
+        window.history.scrollRestoration = 'auto'
+        clear.current()
+        return
+      }
+    }
+    if (takingOff.current) return
+    if (on && !over) {
+      if (putting.current) return
+      putting.current = true
+      // Coming back to the step under it must not scroll the page to where it was then: the box stays under the thumb (Home)
+      window.history.scrollRestoration = 'manual'
+      void navigate({ pathname, search }, { state: { ...(state as object | null), searching: true } })
+      return
+    }
+    window.history.scrollRestoration = 'auto'
+    if (!on && over) {
+      takingOff.current = true
+      void navigate(-1)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only these two decide; the address and its state are read as they are
+  }, [on, over])
+}
+
+/** The next salons are read when this many cards are left below. */
+const CARDS_LEFT = 10
+/** The bars over the list when it is scrolled: the top bar and the tabs. */
+const TOP_BARS_PX = 116
+
+/**
+ * Which request is on the screen. A tab tapped on a search's results is asked for as it is (`stay`): by itself a search by name
+ * opens where the salons are.
+ */
+function useShownList(ask: CityAsk) {
+  const searchTab = useSalonSearch((s) => s.searchTab)
+  const first = useCityList(ask)
+  const tapped = ask.q !== '' && searchTab !== undefined && first.data !== undefined
+  const other: CityAsk = { ...ask, group: searchTab ?? null, stay: true }
+  const second = useCityList(other, tapped)
+  return { list: tapped ? second : first, asked: tapped ? other : ask, tapped }
+}
+
+function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: {
+  ask: CityAsk
+  /** The words searched for, as typed */
+  shown: string
+  searching: boolean
   onClearSearch: () => void
   onClearFilters: () => void
 }) {
   const t = useT()
-  const { q, shown } = search
-  const salons = useNearbySalons(lat, lng, q, filters)
-  const city = useSearchCity(lat, lng, q !== '')
-  const noneMatch = filtersOn(filters) > 0 && !salons.isPending && !salons.data?.pages.flat().length
-  // Filters that match nothing: how many others there are (without them), for the words under the title
-  const others = useSalonCount(lat, lng, q, NO_FILTERS, noneMatch)
-  const [offlineTap, setOfflineTap] = useState(false)
-  const listRef = useRef<HTMLUListElement | null>(null)
-  // Index of the first salon the next page brings (set when "Show more salons" is tapped)
-  const focusIndex = useRef<number | null>(null)
-  const loaded = salons.data?.pages.flat().length ?? 0
+  const qc = useQueryClient()
+  const online = useOnline()
+  const { q, filters } = ask
+  const setTab = useSalonSearch((s) => s.setTab)
+  const setSearchTab = useSalonSearch((s) => s.setSearchTab)
+  const { list, asked, tapped } = useShownList(ask)
+  const early = useLoadedCards(asked)
+  const page = list.data?.pages[0]
+  const cards = page ? cardsOf(list.data) : early
+  const tabs = useTabs(ask, page)
+  const group = page ? page.shownGroup : asked.group
+  const readAt = page?.readAt ?? null
+  const old = useOld(readAt)
+  const section = useRef<HTMLElement>(null)
 
-  // After "Show more salons", move focus to the first salon that just appeared (keyboard and screen readers)
+  // The tab kept from before isn't one of this city's: All
+  const noSuchTab = page?.tabs != null && ask.group !== null && !page.tabs.includes(ask.group)
   useEffect(() => {
-    if (focusIndex.current !== null && loaded > focusIndex.current) {
-      listRef.current?.querySelector<HTMLAnchorElement>(`a[data-index="${focusIndex.current}"]`)?.focus()
-      focusIndex.current = null
-    }
-  }, [loaded])
-  // Each page's cards are told from when that page was read, like their openNow (a page read later doesn't move them)
-  const fallbackNow = salons.dataUpdatedAt
+    if (noSuchTab) setTab(null)
+  }, [noSuchTab, setTab])
+  // Back from a salon: the same card, where it was on the screen
+  const hasCards = page !== undefined && cards.length > 0
+  useLayoutEffect(() => {
+    if (hasCards) backToCard()
+  }, [hasCards])
 
-  // A new search while offline waits for the connection (TanStack holds it): say so instead of spinning
-  if (salons.isPending && q && salons.fetchStatus === 'paused') {
-    return <ErrorState message={t('salon.searchOffline')} />
+  const { fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = list
+  const nearEnd = useNearEnd(hasNextPage && !isFetchingNextPage && !isFetchNextPageError && online, () => void fetchNextPage())
+
+  // The list from its first salon, when it was scrolled past that
+  const toTop = () => {
+    const above = section.current ? section.current.getBoundingClientRect().top - TOP_BARS_PX : 0
+    if (above < 0) window.scrollBy(0, above)
   }
-  // Past the backend's limit on searches: it is tried once more by itself after Retry-After, the words stay typed
-  if (salons.isPending && q && isSearchLimited(salons.failureReason)) {
-    return <ErrorState message={t('salon.searchLimitedWaiting')} />
+  const openTab = (g: PriceGroup | null) => {
+    toTop()
+    if (g === group) return
+    if (q) setSearchTab(g)
+    else setTab(g)
   }
-  if (salons.isPending) return <Loading label={q ? t('salon.searching', { q: shown }) : t('salon.lookingForSalons')} />
-  // Only when nothing is on screen yet: a failed "Show more" (or a background refresh) keeps the list and says so
-  if (salons.isError && !salons.data) {
-    // The words themselves refused (an app that let fewer than 2 or more than 60 characters through)
-    if (q && isApiError(salons.error, 'VALIDATION_FAILED') && salons.error.details.q !== undefined) {
-      return <EmptyState title={t('salon.searchTypeMore')} action={<ClearSearch onClear={onClearSearch} />} />
-    }
-    // The backend answers VALIDATION_FAILED on lat/lng for a point outside India
-    if (isApiError(salons.error, 'VALIDATION_FAILED')) {
-      return (
-        <EmptyState
-          title={t('salon.outsideIndiaTitle')}
-          body={t('salon.outsideIndiaBody')}
-          action={<AnotherPlace />}
-        />
-      )
-    }
-    if (q && isSearchLimited(salons.error)) {
-      return <ErrorState message={t('salon.searchLimited')} onRetry={() => salons.refetch()} />
-    }
-    return <ErrorState message={messageOf(salons.error)} onRetry={() => salons.refetch()} />
-  }
-  const list = salons.data.pages.flat()
-  const moreFailed = salons.isFetchNextPageError
-  const refreshFailed = salons.isRefetchError && !salons.isFetchNextPageError
-  if (list.length === 0 && filtersOn(filters) > 0) {
-    const names = [...filters.kinds.map((c) => kindWords(c)), ...filters.levels.map((c) => levelWords(c))].filter((w): w is string => w !== null).map((w) => t(w))
-    return (
-      <EmptyState
-        title={t('look.noneTitle', { filters: names.join(', '), km: SALONS_RADIUS_KM })}
-        body={others.data && others.data.count > 0 ? t('look.noneBody', { count: others.data.count }) : undefined}
-        action={<Button onClick={onClearFilters}>{t('look.showAll')}</Button>}
-      />
-    )
-  }
-  if (list.length === 0 && q && city.data && !service) {
-    return (
-      <EmptyState
-        title={t('city.noneTitle', { q: shown, city: city.data })}
-        body={t('city.noneBody')}
-        action={
-          <div className="flex flex-col items-center gap-3">
-            <Button onClick={onClearSearch}>{t('salon.clearSearchButton')}</Button>
-            <Link
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-line bg-surface px-5 font-semibold text-link"
-              to={chatLink({ text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }), from: 'salons/search' })}
-            >
-              {t('city.tellUs')}
-            </Link>
-          </div>
-        }
-      />
-    )
-  }
-  if (list.length === 0 && q) {
-    return (
-      <EmptyState
-        title={t('salon.searchNoneTitle', { q: shown, km: SALONS_RADIUS_KM })}
-        // A chip: she typed nothing, so there is no spelling to check
-        body={t(service === 'chip' ? 'salon.noSalonsBody' : 'salon.searchNoneBody')}
-        action={
-          <div className="flex flex-col items-center gap-3">
-            <ClearSearch onClear={onClearSearch} />
-            <Link
-              className="text-link underline"
-              to={chatLink({ text: t('salon.searchHelpText', { q: shown, lat: lat.toFixed(4), lng: lng.toFixed(4) }), from: 'salons/search' })}
-            >
-              {t('salon.letUsKnow')}
-            </Link>
-          </div>
-        }
-      />
-    )
-  }
-  if (list.length === 0) {
-    return (
-      <EmptyState
-        title={t('salon.noSalonsTitle')}
-        body={t('salon.noSalonsBody')}
-        action={
-          <div className="flex flex-col items-center gap-3">
-            <AnotherPlace />
-            <Link
-              className="text-link underline"
-              to={chatLink({ text: `${t('salon.addSalonsHelpAbout')}\n${t('salon.addSalonsHelpText', { lat: lat.toFixed(4), lng: lng.toFixed(4) })}`, from: 'salons' })}
-            >
-              {t('salon.letUsKnow')}
-            </Link>
-          </div>
-        }
-      />
-    )
+  const refresh = () => {
+    if (!navigator.onLine) return
+    dropLaterPages(qc, asked)
+    toTop()
+    void list.refetch()
   }
 
-  // A name is looked for in the whole city: those beyond the near ones carry farInCity, after all the near ones
-  const firstFar = list.findIndex((s) => s.farInCity)
-  const cityName = list.find((s) => s.farInCity)?.farInCity ?? city.data ?? null
-  const looksLikeAService = q !== '' && firstFar === -1 && !list.some((s) => foldSearch(s.name).includes(foldSearch(q)))
-  const heading = (() => {
-    if (!q) {
-      return salons.hasNextPage
-        ? t('salon.listHeadingMore', { km: SALONS_RADIUS_KM })
-        : t('salon.listHeadingCount', { count: list.length, km: SALONS_RADIUS_KM })
-    }
-    // Never "within 2 km" over salons from the rest of the city, nor over a list that may go on into it
-    if (firstFar !== -1) {
-      return salons.hasNextPage || !cityName
-        ? t('salon.searchHeadingNeutral', { q: shown })
-        : t('city.foundName', { count: list.length, q: shown, city: cityName })
-    }
-    if (salons.hasNextPage) return cityName ? t('salon.searchHeadingNeutral', { q: shown }) : t('salon.searchHeadingMore', { q: shown, km: SALONS_RADIUS_KM })
-    return t('salon.searchHeadingCount', { count: list.length, q: shown, km: SALONS_RADIUS_KM })
-  })()
-  return (
-    <section aria-label={q ? t('salon.searchResultsLabel', { q: shown }) : t('salon.salonsNearYou')} className="flex flex-col gap-3">
-      <p className="text-sm text-muted">{heading}</p>
-      {firstFar === 0 && <p className="text-base font-semibold">{t('city.onlyFar')}</p>}
-      <p aria-live="polite" className="sr-only">
-        {t('salon.salonsShown', { count: list.length })}
-      </p>
-      <ul ref={listRef} className="flex flex-col gap-3">
-        {list.map((s, i) => {
-          // A badge only for a really cheaper price: that service, what it costs then, and when. Its usual price is
-          // then left off the card (two prices side by side would need the 30-day lowest beside them)
-          const deal = s.offer?.lower ? (s.offer.service ?? null) : null
-          const top = (s.topServices ?? []).filter((x) => x.name !== deal?.name)
-          const count = s.serviceCount - ((s.topServices?.length ?? 0) - top.length)
-          return (
-          <li key={s.id}>
-            {firstFar > 0 && i === 0 && <h2 className="mb-2 text-base font-semibold">{t('city.near')}</h2>}
-            {firstFar > 0 && i === firstFar && s.farInCity && <h2 className="mt-3 mb-2 text-base font-semibold">{t('city.rest', { city: s.farInCity })}</h2>}
-            <Link
-              data-index={i}
-              to={`/salons/${s.id}`}
-              className="flex gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:bg-raised"
-            >
-              <SalonPhoto url={s.photoUrl} name={s.name} />
-              <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="line-clamp-2 break-words font-semibold">{s.name}</p>
-                  <span className={`shrink-0 text-sm ${s.rating && s.rating.average !== null ? 'font-semibold text-accent' : 'text-muted'}`}>
-                    {s.rating ? ratingText(s.rating) : ''}
-                  </span>
-                </div>
-                {/* The area first: a long address is cut at its end */}
-                <p className="truncate text-sm text-muted">
-                  {s.area}
-                  {s.addressLine ? `, ${s.addressLine}` : ''}
-                </p>
-                {s.load && <BusyLabel load={s.load} now={new Date(s.readAt ?? fallbackNow)} />}
-                {deal && (
-                  <p>
-                    <span className="inline-block rounded-lg px-2 text-xs font-semibold text-accent ring-[1.5px] ring-accent/55 ring-inset">
-                      {t('misc.badge', { service: serviceName(deal.name), price: rupees(deal.price.offerPricePaise, deal.price.priceIsFrom), when: offerWhen(s.offer!) })}
-                    </span>
-                  </p>
-                )}
-                {top.length > 0 && <p className="line-clamp-2 text-sm">{servicesText(top, count)}</p>}
-                <LevelAndKind level={s.level} category={s.category} />
-                <p className="text-sm">
-                  <span className="text-link">{t('salon.kmAway', { km: s.distanceKm.toFixed(1) })}</span>
-                  {openText(s, hhmmIst(s.readAt ?? fallbackNow)) && (
-                    <span className={s.openNow ? ' text-good' : ' text-muted'}> · {openText(s, hhmmIst(s.readAt ?? fallbackNow))}</span>
-                  )}
-                </p>
-              </div>
-            </Link>
-          </li>
-          )
-        })}
-      </ul>
-      {looksLikeAService && cityName && !salons.hasNextPage && (
-        <p className="flex items-start gap-2 text-sm text-muted">
-          <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width={20} height={20} className="mt-0.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-          <span>{t('city.serviceNear', { city: cityName })}</span>
-        </p>
-      )}
-      {(moreFailed || offlineTap || refreshFailed) && (
-        <p role="alert" className="text-sm text-bad">
-          {offlineTap
-            ? t('salon.offlineShowMore')
-            : moreFailed
-              ? t('salon.moreFailed')
-              : t('salon.refreshListFailed')}
-        </p>
-      )}
-      {salons.hasNextPage && (
-        // aria-busy, not disabled: a disabled button would drop the keyboard focus while it loads
-        <Button
-          variant="secondary"
-          aria-busy={salons.isFetchingNextPage}
-          onClick={() => {
-            if (salons.isFetchingNextPage) return
-            if (!navigator.onLine) {
-              setOfflineTap(true)
-              return
-            }
-            setOfflineTap(false)
-            focusIndex.current = list.length
-            void salons.fetchNextPage()
-          }}
-        >
-          {salons.isFetchingNextPage ? t('salon.loadingMore') : t('salon.showMore')}
-        </Button>
-      )}
-    </section>
-  )
-}
-
-/** "Premium · Unisex" under a salon's name: its level and kind, each only when it has one (older salons have neither yet). */
-export function LevelAndKind({ level, category, inline = false }: { level?: string | null; category?: string | null; inline?: boolean }) {
-  const t = useT()
-  const l = levelWords(level)
-  const k = kindWords(category, true)
-  if (!l && !k) return null
-  const words = (
+  const withTabs = tabs.length > 0
+  // The first-time line: for somebody who never booked, and not on top of another note
+  const banner = useBannerShown()
+  const firstTime = useNeverBooked()
+  const frame = (content: ReactNode) => (
     <>
-      {l && <span className="font-semibold text-link">{t(l)}</span>}
-      {l && k && <span className="text-muted"> · </span>}
-      {k && <span className="text-muted">{t(k)}</span>}
+      {!searching && hasCards && firstTime && !banner && <Hint name="hint.list">{t('list.hint')}</Hint>}
+      {withTabs && <PriceTabs on={group} tabs={tabs} onTab={openTab} />}
+      <section
+        ref={section}
+        id="salon-list"
+        role={withTabs ? 'tabpanel' : undefined}
+        aria-label={q ? t('salon.searchResultsLabel', { q: shown }) : t('salon.salonsNearYou')}
+        className="flex flex-col gap-3"
+      >
+        {content}
+      </section>
     </>
   )
-  return inline ? <span className="text-sm">{words}</span> : <p className="text-sm">{words}</p>
-}
-
-/** Back to all the salons near the point (from a search that found nothing). */
-function ClearSearch({ onClear }: { onClear: () => void }) {
-  const t = useT()
-  return (
-    <Button variant="secondary" onClick={onClear}>
-      {t('salon.clearSearchButton')}
-    </Button>
+  const card = (c: ListedCard, i: number) => (
+    <li key={c.salon.id} ref={i === Math.max(0, cards.length - CARDS_LEFT) ? nearEnd : undefined}>
+      <SalonCard salon={c.salon} readAt={c.readAt} index={i} byService={page?.matchedBy === 'SERVICE'} onOpen={rememberCard} />
+    </li>
   )
-}
 
-export function SalonPhoto({ url, name, large = false }: { url: string | null; name: string; large?: boolean }) {
-  const size = large ? 'h-48 w-full rounded-2xl' : 'h-20 w-20 rounded-xl'
-  if (!url) {
-    return (
-      <div aria-hidden className={`${size} flex shrink-0 items-center justify-center bg-raised text-3xl text-muted`}>
-        ✂
-      </div>
+  // ---------- not read yet ----------
+  if (!page || noSuchTab) {
+    const refused = list.isError
+    const again = () => void list.refetch()
+    if (cards.length > 0 && !noSuchTab) {
+      // The salons of this tab that All had brought, at once; the rest is on its way, or says why not
+      return frame(
+        <>
+          <p className="text-sm text-muted">{t('list.notQuality')}</p>
+          <ul className="flex flex-col gap-3">
+            {cards.map(card)}
+            {!refused && (
+              <li>
+                <GreyCard />
+              </li>
+            )}
+          </ul>
+          {refused && <MoreFailed error={list.error} onRetry={again} />}
+        </>,
+      )
+    }
+    // Past a limit: tried once more by itself after Retry-After, the words stay typed
+    if (list.isPending && isLimited(list.failureReason) && waitsForLimit(list.failureReason)) {
+      return frame(<ErrorState message={q ? t('salon.searchLimitedWaiting') : serverText(list.failureReason.message)} />)
+    }
+    if (refused) return frame(<FirstFailed error={list.error} searching={q !== ''} onRetry={again} onClearSearch={onClearSearch} />)
+    return frame(
+      <>
+        <p role="status" className="text-sm text-muted">
+          {t('list.loading')}
+        </p>
+        <ul className="flex flex-col gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <li key={i}>
+              <GreyCard />
+            </li>
+          ))}
+        </ul>
+      </>,
     )
   }
-  return <img src={url} alt={large ? `${name}` : ''} loading="lazy" className={`${size} shrink-0 object-cover`} />
+
+  // ---------- read ----------
+  const notes = (
+    <>
+      <ReadAtNote readAt={page.readAt} online={online} old={old && !list.isFetching} onRefresh={refresh} />
+      {list.isRefetchError && !isFetchNextPageError && (
+        <p role="alert" className="text-sm text-bad">
+          {t('salon.refreshListFailed')}
+        </p>
+      )}
+    </>
+  )
+  if (cards.length === 0 && !hasNextPage) {
+    return frame(
+      <>
+        {notes}
+        <NoneFound
+          page={page}
+          ask={asked}
+          shown={shown}
+          onAll={() => openTab(null)}
+          onClearSearch={onClearSearch}
+          onClearFilters={onClearFilters}
+        />
+      </>,
+    )
+  }
+  const plain = !q && filtersOn(filters) === 0
+  // Fewer than ten in the city: those listed from just over its border are said too, so the sentence and the cards agree
+  const outside = page.cityTotal === null ? 0 : hasNextPage ? null : Math.max(0, cards.length - page.cityTotal)
+  return frame(
+    <>
+      <TopLine page={page} group={group} plain={plain} moved={!tapped} ask={ask} outside={outside} />
+      {notes}
+      <p aria-live="polite" className="sr-only">
+        {t('salon.salonsShown', { count: cards.length })}
+      </p>
+      <ul className="flex flex-col gap-3">
+        {cards.map(card)}
+        {isFetchingNextPage && (
+          <li>
+            <GreyCard />
+          </li>
+        )}
+      </ul>
+      {isFetchNextPageError ? (
+        <MoreFailed error={list.error} onRetry={() => void fetchNextPage()} />
+      ) : hasNextPage && !online ? (
+        <MoreFailed error={null} onRetry={() => navigator.onLine && void fetchNextPage()} />
+      ) : null}
+      {!hasNextPage && plain && page.scope === 'CITY' && (
+        <>
+          {group === null && page.cityTotal === null && page.city && (
+            <p className="flex items-center justify-center gap-2 pt-2 text-center text-sm text-muted">
+              <LineIcon name="check" size={18} />
+              {t('list.end', { city: page.city })}
+            </p>
+          )}
+          <AskAdd ask={ask} />
+        </>
+      )}
+    </>,
+  )
 }
 
-/** No salons here (or a point outside India, usually a wrong GPS fix): look near Home, Work or an address instead. */
-function AnotherPlace() {
-  const t = useT()
-  return (
-    <Link to="/places" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-action active:bg-action-deep px-5 font-semibold text-action-ink">
-      {t('salon.lookNearAnotherPlace')}
-    </Link>
-  )
+/** The tabs of the first page; while another list is read near the same point, the ones shown before stay. */
+function useTabs(ask: CityAsk, page: SalonListPage | undefined): PriceGroup[] {
+  const at = `${ask.lat},${ask.lng}`
+  const [kept, setKept] = useState<{ at: string; tabs: PriceGroup[] } | null>(null)
+  const now = page?.tabs ?? null
+  useEffect(() => {
+    if (now) setKept({ at, tabs: now })
+  }, [at, now])
+  const loaded = useLoadedTabs(ask)
+  return now ?? (kept?.at === at ? kept.tabs : loaded)
+}
+
+/** As All has them, when this list has only just been opened (a new search starts afresh). */
+function useLoadedTabs(ask: CityAsk): PriceGroup[] {
+  const plain: CityAsk = { ...ask, q: '', kind: null, group: null, filters: NO_FILTERS }
+  return useCityList(plain, false).data?.pages[0].tabs ?? []
+}
+
+/** Calls `reached` once the card given the ref is on the screen, or above it (a fast scroll can jump past it). */
+function useNearEnd(on: boolean, reached: () => void) {
+  const [card, setCard] = useState<HTMLElement | null>(null)
+  const act = useRef(reached)
+  useEffect(() => {
+    act.current = reached
+  })
+  useEffect(() => {
+    if (!on) return
+    if (!card) return
+    const eye = new IntersectionObserver((seen) => {
+      if (seen.some((e) => e.isIntersecting)) act.current()
+    }, { rootMargin: '1000000px 0px 0px 0px' })
+    eye.observe(card)
+    return () => eye.disconnect()
+  }, [on, card])
+  return setCard
 }

@@ -4,7 +4,6 @@ import { useT } from '../../i18n'
 import { needsEmail, useSession } from '../../store/session'
 import { forgetAfterEmail, rememberAfterEmail } from '../auth/flow'
 import { HOWTOS, searchHowTos, type HowTo } from './howto'
-import { CallUs } from './CallUs'
 import { chatLink } from './helpLink'
 
 /**
@@ -22,7 +21,6 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
   const emailPending = user !== null && needsEmail(user)
 
   function go(h: HowTo) {
-    if (h.to === 'call') return
     if (h.to === 'write') onWrite(chatLink({ topic: h.topic, text: h.textKey && `${t(h.textKey)}: ` }))
     else if (h.to === '/verify-email') {
       // Verifying from an answer comes back to the answers (not an older detour)
@@ -53,7 +51,7 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
       {shown.length === 0 ? (
         <p role="status" className="text-sm text-muted">
           {t('howto.noMatch')}{' '}
-          <button type="button" className="min-h-11 font-semibold text-link underline" onClick={() => onWrite(chatLink({ text: query.trim() }))}>
+          <button type="button" className="min-h-12 font-semibold text-link underline" onClick={() => onWrite(chatLink({ text: query.trim() }))}>
             {t('howto.writeInstead')}
           </button>
         </p>
@@ -79,13 +77,11 @@ export function HowToList({ onWrite }: { onWrite: (chat: string) => void }) {
                 {expanded && (
                   <div id={`${id}-${h.id}`} className="flex flex-col gap-3 border-t border-line px-4 py-3">
                     <p className="text-sm text-muted">{t(`howto.${h.id}A`)}</p>
-                    {h.to === 'call' ? (
-                      <CallUs about={t(`howto.${h.id}Q`)} />
-                    ) : h.to === '/verify-email' && !emailPending ? null : (
+                    {h.to === '/verify-email' && !emailPending ? null : (
                     <button
                       type="button"
                       onClick={() => go(h)}
-                      className="inline-flex min-h-11 items-center self-start rounded-xl bg-raised px-4 text-sm font-semibold text-link hover:bg-line"
+                      className="inline-flex min-h-12 items-center self-start rounded-xl bg-raised px-4 text-sm font-semibold text-link hover:bg-line"
                     >
                       {t(h.buttonKey ?? 'howto.takeMeThere')} →
                     </button>

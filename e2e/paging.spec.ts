@@ -179,7 +179,7 @@ test('a salon page answered 429 says to wait, without retrying', async ({ page, 
   // Once the minute is over, Try again works
   api.readsPerMinute = 60
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
 })
 
 test('messages: 30 a page, at most 300 kept on screen, then a note', async ({ page, context, api }) => {
@@ -206,12 +206,12 @@ test('a salon page refresh answered 429 keeps the page with a note, and is not r
   await signedIn(context, api)
   await page.clock.install()
   await page.goto('/salons/s1')
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   api.readsPerMinute = 2 // the two reads just made use up the minute
   await page.clock.fastForward(61_000) // the page is stale: coming back re-reads it
   await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByText("Couldn't refresh this salon: Too many tries — wait a minute, then try again.")).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Shine Unisex Salon' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Shine Unisex Salon' })).toBeVisible()
   await page.clock.fastForward(10_000)
   expect(api.calls.filter((c) => c.path === '/api/v1/salons/s1').length).toBe(2)
 })

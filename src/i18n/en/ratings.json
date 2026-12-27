@@ -26,5 +26,12 @@
   "keepRating": "Keep my rating",
   "badVisit": "Something went wrong? Your comment goes to the salon only.",
   "badVisitText": "About my booking {no} at {salon}: ",
-  "tellClozest": "Tell Clozest"
+  "tellClozest": "Tell Clozest",
+  "paidMore": "Your booking was {price}. Did you pay more?",
+  "paidNo": "No",
+  "paidYes": "Yes",
+  "paidAdded": "I added a service",
+  "paidWho": "Only Clozest sees this. If several people say so, we ask the salon, without names.",
+  "paidTellMore": "Want to tell us more?",
+  "tapStar": "Tap a star"
 }

@@ -118,6 +118,6 @@ describe('the day that came with the code, through an install', () => {
         </Routes>
       </MemoryRouter>,
     )
-    expect(await screen.findByTestId('arrived')).toHaveTextContent('?day=2026-12-29 {"ownLink":true,"joined":true}')
+    expect(await screen.findByTestId('arrived')).toHaveTextContent('?day=2026-12-29 {"joined":true}')
   })
 })

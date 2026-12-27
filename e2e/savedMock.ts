@@ -1,3 +1,5 @@
+import { listed } from './cityListMock'
+
 /**
  * The fake backend's part B calls (SavedSalonController): save a salon, stop one salon's messages, and both lists,
  * as the contract says. `old`: a backend from before them (no new fields, the calls not found).
@@ -92,7 +94,14 @@ export class SavedMock {
       }
       const answer = page(this.saved, (r) => r.savedAt, url)
       if ('status' in answer) return answer
-      return { status: 200, json: { ...answer, salons: answer.salons.map((s) => ({ ...s, distanceKm: lat !== null && s.salon ? 3.2 : null })) } }
+      // MySalons.saved: `card` is the very card of GET /salons/list (distance 0 without a point; no free times and no offer time
+      // unless it can be booked now); `salon`, the old list's card, is still sent for installed apps
+      const card = (s: SavedRow) => {
+        if (!s.salon || s.state === 'NOT_ON_CLOZEST') return null
+        const open = s.state === 'BOOKABLE'
+        return { ...listed({ ...s.salon, distanceKm: lat !== null ? 3.2 : 0 }, '', () => false), ...(open ? {} : { load: null, offerFreeToday: null }) }
+      }
+      return { status: 200, json: { ...answer, salons: answer.salons.map((s) => ({ ...s, distanceKm: lat !== null && s.salon ? 3.2 : null, card: card(s) })) } }
     }
     if (save) {
       const id = save[1]
