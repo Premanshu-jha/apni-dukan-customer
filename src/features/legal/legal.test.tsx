@@ -268,6 +268,8 @@ describe('public pages', () => {
     expect(text).toContain('While your account is open, unless this page names a shorter time.')
     expect(text).toContain('If a booking starts within the hour or is going on, you can do it after that.')
     expect(text).toContain('We keep that as a code, not as the number, and then delete it.')
+    expect(text).toContain("If a booking hasn't reached the salon shortly before your visit, our team may call you.")
+    expect(text).toContain('If a reward you earned there gets a last day, we tell you.')
     expect(text).toContain('We erase the place once we have told you, at most 12 months after you asked, or when you delete your account.')
     // A pause no longer stops the deletion, here or in the Terms
     expect(text).not.toMatch(/have to wait|or online booking is paused/)
