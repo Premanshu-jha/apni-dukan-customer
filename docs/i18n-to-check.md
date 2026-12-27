@@ -79,12 +79,12 @@ From her fourth read (27 December 2026: every text changed since her third):
 
 ## howto.smsCodeA (no more "call or WhatsApp us")
 
-- en: Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Open Contact: you don't need to sign in.
-- hi: कोड आने में एक मिनट लग सकता है। नंबर और फ़ोन का सिग्नल देखें, फिर 30 सेकंड बाद "नया कोड भेजें" दबाएँ। फिर भी नहीं आया? “संपर्क” खोलें: साइन इन करने की ज़रूरत नहीं।
-- te: కోడ్ రావడానికి ఒక నిమిషం పట్టవచ్చు. నంబర్, ఫోన్ సిగ్నల్ చూసి, 30 సెకన్ల తర్వాత "కొత్త కోడ్ పంపండి" నొక్కండి. ఇంకా రాలేదా? “కాంటాక్ట్” తెరవండి: లాగిన్ అవ్వనక్కర్లేదు.
-- ta: கோட் வர ஒரு நிமிடம் ஆகலாம். நம்பரையும் போன் சிக்னலையும் பாருங்கள், பிறகு 30 வினாடிகள் கழித்து "புதிய கோட் அனுப்புங்கள்" தட்டுங்கள். இன்னும் வரவில்லையா? “தொடர்புக்கு” என்பதைத் திறங்கள்: லாகின் செய்யத் தேவையில்லை.
-- kn: ಕೋಡ್ ಬರಲು ಒಂದು ನಿಮಿಷ ಆಗಬಹುದು. ನಂಬರ್ ಮತ್ತು ಫೋನ್ ಸಿಗ್ನಲ್ ನೋಡಿ, ನಂತರ 30 ಸೆಕೆಂಡ್ ಬಳಿಕ "ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಿ" ಒತ್ತಿ. ಇನ್ನೂ ಬರಲಿಲ್ಲವೇ? “ಸಂಪರ್ಕಿಸಿ” ತೆರೆಯಿರಿ: ಲಾಗಿನ್ ಆಗಬೇಕಾಗಿಲ್ಲ.
-- mr: कोड यायला एक मिनिट लागू शकतो. नंबर आणि फोनचा सिग्नल तपासा, मग 30 सेकंदांनी "नवीन कोड पाठवा" टॅप करा. तरीही नाही? “संपर्क” उघडा: साइन इन करण्याची गरज नाही.
+- en: Codes can take a minute. Check the number and that your phone has signal, then tap Send a new code after 30 seconds. Still nothing? Open Contact.
+- hi: कोड आने में एक मिनट लग सकता है। नंबर और फ़ोन का सिग्नल देखें, फिर 30 सेकंड बाद "नया कोड भेजें" दबाएँ। फिर भी नहीं आया? “संपर्क” खोलें।
+- te: కోడ్ రావడానికి ఒక నిమిషం పట్టవచ్చు. నంబర్, ఫోన్ సిగ్నల్ చూసి, 30 సెకన్ల తర్వాత "కొత్త కోడ్ పంపండి" నొక్కండి. ఇంకా రాలేదా? “కాంటాక్ట్” తెరవండి.
+- ta: கோட் வர ஒரு நிமிடம் ஆகலாம். நம்பரையும் போன் சிக்னலையும் பாருங்கள், பிறகு 30 வினாடிகள் கழித்து "புதிய கோட் அனுப்புங்கள்" தட்டுங்கள். இன்னும் வரவில்லையா? “தொடர்புக்கு” என்பதைத் திறங்கள்.
+- kn: ಕೋಡ್ ಬರಲು ಒಂದು ನಿಮಿಷ ಆಗಬಹುದು. ನಂಬರ್ ಮತ್ತು ಫೋನ್ ಸಿಗ್ನಲ್ ನೋಡಿ, ನಂತರ 30 ಸೆಕೆಂಡ್ ಬಳಿಕ "ಹೊಸ ಕೋಡ್ ಕಳುಹಿಸಿ" ಒತ್ತಿ. ಇನ್ನೂ ಬರಲಿಲ್ಲವೇ? “ಸಂಪರ್ಕಿಸಿ” ತೆರೆಯಿರಿ.
+- mr: कोड यायला एक मिनिट लागू शकतो. नंबर आणि फोनचा सिग्नल तपासा, मग 30 सेकंदांनी "नवीन कोड पाठवा" टॅप करा. तरीही नाही? “संपर्क” उघडा.
 
 ## howto.emailCodeA (no more "call or WhatsApp us")
 
@@ -767,33 +767,33 @@ Written by Kavya (AI).
 - kn: ನಿಮ್ಮ ಸಲೂನ್‌ನ ಪೇಜ್‌ನಲ್ಲಿರುವುದು ನೀವು ಲಾಗಿನ್ ಆಗುವ ನಂಬರ್, ಆದ್ದರಿಂದ ಅದೂ ಬದಲಾಗಿದೆ.
 - mr: तुमच्या सलूनच्या पेजवर तुम्ही साइन इन करता तोच नंबर आहे, त्यामुळे तोही बदलला.
 
-## A loyalty reward is for a booking in the app (27 December 2026): drafts, not read by Lakshmi yet
+## A loyalty reward is for a booking in the app (27 December 2026): read by Lakshmi (AI) in her seventh read; still to be heard by a native speaker
 
 "your next visit here" was not true for everybody: a reward earned in the app sits on the account, and the salon's counter looks only under the
-number it types (backend 6f2e24eb, `Loyalty.online` and `Loyalty.walkIn`). Only the word for the visit changed. `salon.rewardTerms`, the rule itself, is untouched.
+number it types (backend 6f2e24eb, `Loyalty.online` and `Loyalty.walkIn`). `salon.rewardTerms`, the rule itself, is untouched.
 
 ### salon.myReward
 
 - en: You have {percent}% off your next booking here
-- hi: यहाँ आपकी अगली बुकिंग पर आपको {percent}% छूट है
-- te: ఇక్కడ మీ తర్వాతి బుకింగ్‌కు మీకు {percent}% డిస్కౌంట్ ఉంది
-- ta: இங்கே உங்கள் அடுத்த புக்கிங்குக்கு உங்களுக்கு {percent}% தள்ளுபடி உள்ளது
-- kn: ಇಲ್ಲಿ ನಿಮ್ಮ ಮುಂದಿನ ಬುಕಿಂಗ್‌ಗೆ ನಿಮಗೆ {percent}% ಕಡಿಮೆ ಇದೆ
-- mr: इथे तुमच्या पुढच्या बुकिंगला तुम्हाला {percent}% सूट आहे
+- hi: यहाँ आपकी अगली बुकिंग पर {percent}% छूट है
+- te: ఇక్కడ మీ తర్వాతి బుకింగ్‌కు {percent}% డిస్కౌంట్ ఉంది
+- ta: இங்கே உங்கள் அடுத்த புக்கிங்குக்கு {percent}% தள்ளுபடி உள்ளது
+- kn: ಇಲ್ಲಿ ನಿಮ್ಮ ಮುಂದಿನ ಬುಕಿಂಗ್‌ಗೆ {percent}% ಕಡಿಮೆ ಇದೆ
+- mr: इथे तुमच्या पुढच्या बुकिंगला {percent}% सूट आहे
 
 ### salon.rewardKept
 
-- en: Your loyalty reward ({percent}% off) stays for a later booking: it doesn't lower the price at this time.
-- hi: आपका लॉयल्टी इनाम ({percent}% छूट) बाद की किसी बुकिंग के लिए रहेगा: इस समय यह दाम कम नहीं करता।
-- te: మీ లాయల్టీ రివార్డ్ ({percent}% డిస్కౌంట్) తర్వాత ఇంకో బుకింగ్‌కు ఉంటుంది: ఈ టైమ్‌లో అది ధరను తగ్గించదు.
-- ta: உங்கள் லாயல்டி ரிவார்டு ({percent}% தள்ளுபடி) பின்னர் வேறொரு புக்கிங்குக்கு இருக்கும்: இந்த நேரத்தில் அது விலையைக் குறைக்காது.
-- kn: ನಿಮ್ಮ ಲಾಯಲ್ಟಿ ರಿವಾರ್ಡ್ ({percent}% ಕಡಿಮೆ) ನಂತರದ ಯಾವುದಾದರೂ ಬುಕಿಂಗ್‌ಗೆ ಉಳಿಯುತ್ತದೆ: ಈ ಸಮಯದಲ್ಲಿ ಅದು ಬೆಲೆ ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ.
-- mr: तुमचं लॉयल्टी बक्षीस ({percent}% सूट) नंतरच्या एखाद्या बुकिंगसाठी राहील: या वेळेला ते किंमत कमी करत नाही.
+- en: Your loyalty reward ({percent}% off) stays for a later booking: it doesn't lower the price at the time you picked.
+- hi: आपका लॉयल्टी इनाम ({percent}% छूट) बाद की किसी बुकिंग के लिए रहेगा: आपके चुने इस समय पर इससे दाम कम नहीं होता।
+- te: మీ లాయల్టీ రివార్డ్ ({percent}% డిస్కౌంట్) తర్వాత ఇంకో బుకింగ్‌కు ఉంటుంది: మీరు ఎంచుకున్న ఈ టైమ్‌కు అది ధరను తగ్గించదు.
+- ta: உங்கள் லாயல்டி ரிவார்டு ({percent}% தள்ளுபடி) பின்னர் வேறொரு புக்கிங்குக்கு இருக்கும்: நீங்கள் தேர்ந்தெடுத்த இந்த நேரத்துக்கு அது விலையைக் குறைக்காது.
+- kn: ನಿಮ್ಮ ಲಾಯಲ್ಟಿ ರಿವಾರ್ಡ್ ({percent}% ಕಡಿಮೆ) ನಂತರದ ಯಾವುದಾದರೂ ಬುಕಿಂಗ್‌ಗೆ ಉಳಿಯುತ್ತದೆ: ನೀವು ಆರಿಸಿದ ಈ ಸಮಯಕ್ಕೆ ಅದು ಬೆಲೆ ಕಡಿಮೆ ಮಾಡುವುದಿಲ್ಲ.
+- mr: तुमचं लॉयल्टी बक्षीस ({percent}% सूट) नंतरच्या एखाद्या बुकिंगसाठी राहील: तुम्ही निवडलेल्या या वेळेला ते किंमत कमी करत नाही.
 
 ## The policy words (27 December 2026): DRAFT, Premanshu has not said yes; read by Lakshmi (AI), by no native speaker yet
 
 The English is Pooja's (legal; AI), put in by script; the values are in the files, too long to repeat here. Keys (`Terms.tsx` is English only):
-`privacy.collectLocation`, `privacy.collectLost`, `privacy.collectPaidMore`, `privacy.collectPhotoReports`, `privacy.collectDays`, `privacy.collectBookings`, `privacy.collectCards`, `privacy.salonLine`, `privacy.noSell`, `privacy.shareIntro`, `privacy.shareGoogle`, `privacy.shareGoogleMaps`, `privacy.shareAi`, `privacy.keepDelete`, `privacy.rights3`, `auth.agreePoint1`, `auth.agreePoint2`, `places.locationWhy`, `legal.contactGrievanceTitle`, `legal.contactGrievanceTimes`, `howto.smsCodeA`, `report.nudityOrFake`, `way.switchHint`.
+`privacy.collectLocation`, `privacy.collectLost`, `privacy.collectPaidMore`, `privacy.collectPhotoReports`, `privacy.collectDays`, `privacy.collectBookings`, `privacy.collectCards`, `privacy.salonLine`, `privacy.noSell`, `privacy.shareIntro`, `privacy.shareGoogle`, `privacy.shareGoogleMaps`, `privacy.shareAi`, `privacy.keepDelete`, `privacy.rights3`, `auth.agreePoint1`, `auth.agreePoint2`, `places.locationWhy`, `legal.contactGrievanceTitle`, `legal.contactGrievanceTimes`, `howto.smsCodeA`, `report.nudityOrFake`, `way.switchHint`, `auth.agreePoint3`, `auth.agreeChangedIntro`, `privacy.rights1`, `privacy.rights2`, `privacy.keepOpen`.
 
-To hear first (Lakshmi's list): `auth.agreePoint2`; `privacy.keepDelete`, "a nude picture without that person's yes" (te ఒప్పుకోకుండా, ta சம்மதமின்றி, kn ಒಪ್ಪಿಗೆ ಇಲ್ಲದೆ, hi हाँ के बिना,
+To hear first (Lakshmi's list): `privacy.rights1`, the booking pause (hi रोक and mr बंदी must not sound like a punishment); `privacy.keepOpen`, the "unless" clause, in kn and mr most; `salon.rewardKept`, te "ఈ టైమ్‌కు" and kn "ಈ ಸಮಯಕ್ಕೆ" for the picked time; `auth.agreePoint2`; `privacy.keepDelete`, "a nude picture without that person's yes" (te ఒప్పుకోకుండా, ta சம்மதமின்றி, kn ಒಪ್ಪಿಗೆ ಇಲ್ಲದೆ, hi हाँ के बिना,
 mr होकाराशिवाय); `legal.contactGrievanceTitle`, "nodal person"; `report.nudityOrFake`, said to a woman; `privacy.rights3` in te, ta and kn, "it stays off" is "it stays removed".

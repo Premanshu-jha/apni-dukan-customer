@@ -979,9 +979,9 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
-- **The policy words: DRAFT, Premanshu has not approved them** (27 December 2026; commits of their own, titled "DRAFT"). Pooja's final English, C1 to C34,
+- **The policy words: DRAFT, Premanshu has not approved them** (27 December 2026; commits of their own, titled "DRAFT"). Pooja's final English, C1 to C40,
   in `privacy`, `auth`, `places`, `legal`, `howto`, `report`, `way` (six languages) and `Terms.tsx` (English): what Google gets, "I can't find the salon",
-  "Did you pay more?", photo reports, days of use, price groups, how salons are listed. Lines about ads and OpenStreetMap are out (`collectAds`, `adsLine`,
+  "Did you pay more?", photo reports, days of use, price groups, how salons are listed, when an account can't be deleted yet, late cancels. Lines about ads and OpenStreetMap are out (`collectAds`, `adsLine`,
   `shareOsm`, `agreeAds`). Dated 27 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
 - **A loyalty reward is for a booking in the app:** "your next booking here" and "a later booking" (`salon.myReward`, `salon.rewardKept`). The salon's counter
   looks only under the number it types and doesn't find a reward earned in the app.
@@ -1340,7 +1340,7 @@ an unfilled placeholder or a "Before" that isn't the live text).
   is lower shows no reward price. While moving a booking both are null and nothing shows.
 - **Confirm charges what it shows:** with the reward, the time's price struck and `rewardTotalPaise` as the total,
   with the reward's line and "Usual prices above; your reward is in the total."; at a time where it lowers nothing,
-  "Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at this time."
+  "Your loyalty reward (50% off) stays for a later booking: it doesn't lower the price at the time you picked."
 - **Never booked at a price they didn't see:** Book sends the total Confirm shows as `expectedPricePaise` (backend N3,
   feat/grow-pro cb4de1d). If the price changed meanwhile (an offer started or ended, the reward was used elsewhere)
   the answer is 409 `PRICE_CHANGED` and nothing is booked. Confirm says "The price changed just now. It is now ₹150.
