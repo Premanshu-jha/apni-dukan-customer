@@ -68,6 +68,21 @@ describe('public pages', () => {
     expect(document.body.textContent).not.toMatch(/parent or guardian/)
   })
 
+  it('Terms: how salons are listed, price groups, Google Maps with its two links, "I can\'t find the salon"; no ads', () => {
+    at('/terms', <Terms />)
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('How salons are listed. Only distance decides the order: nearest first, from the place you choose.')
+    expect(text).toContain('Price groups. "Pocket-friendly", "Mid-range" and "Higher-priced" come from')
+    expect(text).toContain("When you use the map, Google's terms for Maps and Google's privacy policy apply too, as they stand at the time.")
+    // Beside the app, so the tick on the agree screen isn't lost
+    for (const [name, href] of [["Google's terms for Maps", 'https://maps.google.com/help/terms_maps/'], ["Google's privacy policy", 'https://policies.google.com/privacy']]) {
+      expect(screen.getByRole('link', { name })).toHaveAttribute('href', href)
+      expect(screen.getByRole('link', { name })).toHaveAttribute('target', '_blank')
+    }
+    expect(text).toContain('from 30 minutes before your time until 10 minutes after it')
+    expect(text).not.toMatch(/Featured nearby|\bads?\b/i)
+  })
+
   it('Contact: signed out, how to reach us without an account; signed in, the chat; no email replies, no My requests', () => {
     at('/contact', <Contact />)
     expect(screen.getByText("Can't sign in? Write or call us with your mobile number, and we'll help.")).toBeInTheDocument()
