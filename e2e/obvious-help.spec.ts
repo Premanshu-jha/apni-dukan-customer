@@ -220,12 +220,12 @@ test('moving a booking says it worked, at the top; cancelling brings the note in
   await expect(note).toBeInViewport()
 })
 
-test('no salons near: "Look near another place" is the first thing offered', async ({ page, context, api }) => {
+test('no salon anywhere: "Tell me when one opens" is the first thing offered', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.salons = []
   await page.goto('/')
-  await page.getByRole('link', { name: 'Look near another place' }).click()
-  await expect(page).toHaveURL(/\/places$/)
+  await page.getByRole('link', { name: 'Tell me when one opens' }).click()
+  await expect(page).toHaveURL(/\/help\/chat$/)
 })
 
 test('a bad rating says Clozest can act, with the booking filled in', async ({ page, context, api }) => {
