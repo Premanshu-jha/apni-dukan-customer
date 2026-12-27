@@ -31,6 +31,14 @@ function useBookingHistory() {
 /** Known to have never booked: the list's "Tap a salon" is for them only. */
 export const useNeverBooked = (): boolean => useBookingHistory().neverBooked
 
+/** A tip put away takes the button under the finger with it: the focus goes to the page's title, not back to the top of everything. */
+function focusTitle() {
+  const title = document.querySelector<HTMLElement>('h1')
+  if (!title) return
+  title.tabIndex = -1
+  title.focus({ preventScroll: true })
+}
+
 function StepIcon({ kind }: { kind: 'services' | 'time' | 'code' }) {
   return (
     <svg aria-hidden viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -63,7 +71,14 @@ function StepIcon({ kind }: { kind: 'services' | 'time' | 'code' }) {
 function useHowItWorksShown(): { known: boolean; shown: boolean; dismiss: () => void } {
   const { known, neverBooked } = useBookingHistory()
   const [notDismissed, dismiss] = useOnce('howItWorks')
-  return { known, shown: neverBooked && notDismissed, dismiss }
+  return {
+    known,
+    shown: neverBooked && notDismissed,
+    dismiss: () => {
+      dismiss()
+      focusTitle()
+    },
+  }
 }
 
 /**
@@ -90,7 +105,7 @@ export function HowItWorks() {
             <button
               type="button"
               aria-expanded={open}
-              aria-controls="how-it-works-steps"
+              aria-controls={open ? 'how-it-works-steps' : undefined}
               onClick={() => setOpen(!open)}
               className="flex min-h-12 items-center gap-2 text-left text-link"
             >
@@ -153,7 +168,11 @@ function RulesText() {
  */
 export function VisitTip() {
   const t = useT()
-  const [shown, dismiss] = useOnce('visitTip')
+  const [shown, putAway] = useOnce('visitTip')
+  const dismiss = () => {
+    putAway()
+    focusTitle()
+  }
   const [open, setOpen] = useState(false)
   if (!shown) return null
   return (
@@ -164,7 +183,7 @@ export function VisitTip() {
             <button
               type="button"
               aria-expanded={open}
-              aria-controls="visit-tip-switches"
+              aria-controls={open ? 'visit-tip-switches' : undefined}
               onClick={() => setOpen(!open)}
               className={`flex min-h-12 items-center gap-2 py-1 text-left leading-snug text-link ${open ? '' : 'text-sm'}`}
             >

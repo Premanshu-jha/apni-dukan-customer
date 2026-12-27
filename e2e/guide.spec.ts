@@ -314,12 +314,17 @@ test('after a finished visit, once: come-back reminders and offer messages switc
   expect((await tip.boundingBox())!.height).toBeLessThan(60)
   await expect(tip.getByRole('switch')).toHaveCount(0)
   expect(api.calls.some((c) => c.path.includes('/salon-preferences'))).toBe(false)
+  // What it opens isn't on the page yet, so nothing is named that isn't there
+  await expect(line).not.toHaveAttribute('aria-controls')
   await line.click()
+  await expect(page.locator(`#${await line.getAttribute('aria-controls')}`)).toBeVisible()
   await tip.getByRole('switch', { name: 'Come-back reminders' }).click()
   await expect(tip.getByRole('switch', { name: 'Come-back reminders' })).toHaveAttribute('aria-checked', 'false')
   await page.goto('/bookings/b9')
   await expect(page.getByRole('region', { name: 'Want a reminder for next time?' })).toBeVisible()
-  await page.getByRole('region', { name: 'Want a reminder for next time?' }).getByRole('button', { name: 'Got it' }).click()
+  await page.getByRole('region', { name: 'Want a reminder for next time?' }).getByRole('button', { name: 'Got it' }).press('Enter')
+  // The button is gone: the focus is on the page's title, not at the top of everything
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Want to book again?' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Want a reminder for next time?' })).toBeHidden()

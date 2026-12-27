@@ -140,6 +140,15 @@ export function YourBooking() {
   )
 }
 
+/** "Your booking" has a button of its own to lead with: a booking ahead, or Book now for the last visit (read once, for both). */
+export function useHomeLeads(): boolean {
+  const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
+  const ahead = upcoming.data?.some(isAhead) ?? false
+  const last = useLastVisit({ enabled: upcoming.data !== undefined && !ahead })
+  const salon = useSalon(ahead ? '' : (last.data?.salonId ?? ''))
+  return ahead || (last.data != null && canOpen(salon))
+}
+
 /** "Want to book again?" with Book now: that salon with the same services ticked. Outlined while a booking is ahead. */
 function BookAgain({ booking, ahead = false }: { booking: Booking; ahead?: boolean }) {
   const t = useT()

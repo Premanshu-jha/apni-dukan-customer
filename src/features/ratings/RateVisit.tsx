@@ -27,7 +27,7 @@ const PAID: Array<{ answer: PaidMore; words: string }> = [
 ]
 
 /**
- * Right after a rating, whatever the stars: the salon for a friend, in one tap. Only while the salon can be opened: a link to one that
+ * Right after a good rating (4 or 5 stars; after a bad visit the next thing she wants is help): the salon for a friend, in one tap. Only while the salon can be opened: a link to one that
  * has left Clozest helps nobody.
  */
 function ShareAfterVisit({ salonId }: { salonId: string }) {
@@ -142,7 +142,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
             </Link>
           </p>
         )}
-        {saved && <ShareAfterVisit salonId={booking.salonId} />}
+        {saved && mine.stars >= 4 && <ShareAfterVisit salonId={booking.salonId} />}
 
         {open && (
           <Button variant="secondary" onClick={() => setEditing(true)}>

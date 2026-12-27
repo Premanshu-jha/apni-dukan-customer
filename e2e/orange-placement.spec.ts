@@ -23,7 +23,7 @@ test('Home with no salons anywhere: Tell me when one opens is the one main butto
   await signedIn(context, api)
   api.salons = []
   await page.goto('/')
-  const tell = page.getByRole('link', { name: 'Tell me when one opens' })
+  const tell = page.getByRole('link', { name: 'Tell me when one opens near me' })
   await expect(tell).toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await expectOrangePlacement(page)
 })
@@ -33,7 +33,9 @@ test('Home with no salons anywhere after a visit: still one main-orange fill on 
   api.salons = []
   api.completedVisit('b9')
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Tell me when one opens' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Book now' })).toHaveCSS('background-color', 'rgb(245, 138, 7)')
+  // Outlined whether or not both fit on the screen (they do with a phone's own font)
+  await expect(page.getByRole('link', { name: 'Tell me when one opens near me' })).not.toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await expectOrangePlacement(page)
 })
 
