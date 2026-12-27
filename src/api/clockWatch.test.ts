@@ -208,6 +208,18 @@ describe('the answer to a refresh is lost', () => {
     expect([asked.length, signedIn(), everywhere]).toEqual([1, true, 0])
   })
 
+  it('the request hangs and is lost only after 28 seconds: too late to ask again by itself', async () => {
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      asked.push({ at: serverTime(), token: 'refresh-1' })
+      swapped.set('refresh-1', { at: serverTime(), next: 'refresh-2' })
+      await new Promise((r) => setTimeout(r, 28 * SEC))
+      throw new TypeError('Failed to fetch')
+    })
+    void refreshSession()
+    await wait(5 * MIN)
+    expect([asked.length, signedIn(), everywhere]).toEqual([1, true, 0])
+  })
+
   it('a short sleep: the second try is still in time', async () => {
     next = ['lost']
     void refreshSession()
