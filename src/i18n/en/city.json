@@ -1,5 +1,5 @@
 {
-  "noneTitle": "No salon named ‘{q}’ in {city}",
+  "noneTitle": "No salon named ‘{q}’ in {city} that you can book right now",
   "noneBody": "Check the spelling, or type only the first word.",
   "tellUs": "Ask us to add this salon"
 }
