@@ -18,6 +18,11 @@ export interface User {
   consentNeeded?: boolean
   /** The privacy policy's current version, its date ("2026-12-03"): what POST /auth/me/consent agrees to. */
   policyVersion?: string | null
+  /**
+   * He owns a salon whose page shows customers this number, whatever it is changed to. null: not looked up (a sign-in, a refresh), so
+   * ask GET /auth/me (lib/numberSeen.ts). Missing from older backends.
+   */
+  customersSeePhone?: boolean | null
 }
 
 export interface Tokens {

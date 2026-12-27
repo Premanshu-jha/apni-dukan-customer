@@ -46,6 +46,7 @@ vi.mock('../../api/auth', () => ({
     startRecovery: async () => {
       sms.calls.push('send')
     },
+    me: async () => ({ customersSeePhone: false }),
     sendPhoneChangeCode: async () => {
       sms.calls.push('send')
       // The SMS Retriever can bring the code before the send's answer

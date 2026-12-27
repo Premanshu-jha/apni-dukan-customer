@@ -7,6 +7,7 @@ import { claimSubscription } from '../../api/push'
 import { CodeInput } from '../../components/CodeInput'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { goBack } from '../../lib/nav'
+import { useNumberSeen, useSeenByCustomers } from '../../lib/numberSeen'
 import { formatPhone, normalizePhone } from '../../lib/phone'
 import { flashPhoneChanged, rememberPhoneMove, takePhoneMove } from '../../lib/phoneMoved'
 import { listenForSmsCode, stopListeningForSmsCode, useSmsCode } from '../../lib/smsCode'
@@ -25,6 +26,9 @@ export function ChangePhone() {
   const t = useT()
   const navigate = useNavigate()
   const user = useSession((s) => s.user)!
+  // Said before the codes go out: whoever owns a salon that shows the number he signs in with changes that one too
+  const seen = useSeenByCustomers()
+  const [toldBefore, setToldBefore] = useState(false)
   const [step, setStep] = useState<'number' | 'codes'>('number')
   const [input, setInput] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -68,6 +72,7 @@ export function ChangePhone() {
 
   async function send() {
     if (!newPhone || same) return
+    if (step === 'number') setToldBefore(seen === 'yes')
     setBusy(true)
     setError(null)
     try {
@@ -99,6 +104,7 @@ export function ChangePhone() {
       // The backend forgot this device's notification address with every other: give it again
       void claimSubscription()
       flashPhoneChanged(tokens.user.phone ?? sentTo)
+      if (tokens.user.customersSeePhone && !toldBefore) useNumberSeen.getState().tell(tokens.user.id)
       goBack(navigate, '/profile')
     } catch (e) {
       if (isApiError(e) && (e.status === 0 || e.status >= 500)) {
@@ -176,7 +182,14 @@ export function ChangePhone() {
               <Banner tone="bad">{error}</Banner>
             </div>
           )}
-          <Button busy={busy} disabled={!newPhone || same} onClick={send}>
+          {(seen === 'yes' || seen === 'unknown') && (
+            // It couldn't be read: only what is so for sure, and the change goes on
+            <Banner>
+              <p>{t(seen === 'yes' ? 'profile.newNumberSeen' : 'profile.newNumberMaybe')}</p>
+              <p className="mt-1">{t('profile.numberElsewhere')}</p>
+            </Banner>
+          )}
+          <Button busy={busy || (seen === 'asking' && Boolean(newPhone) && !same)} disabled={!newPhone || same} onClick={send}>
             {t('profile.sendCodes')}
           </Button>
         </div>

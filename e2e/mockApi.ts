@@ -606,6 +606,8 @@ export class MockApi {
   phoneChangeTries = 0
   /** Set: the account isn't settled until then (a sign-in or an email verified under 24 hours ago): PHONE_CHANGE_TOO_SOON */
   phoneChangeTooSoonUntil: string | null = null
+  /** This person owns a salon whose page shows customers the number he signs in with (backend 6f2e24eb, PublicNumberRule.isSignInNumber). */
+  customersSeePhone = false
   /** 409 PHONE_CHANGE_TOO_SOON as AuthService.requireSettled answers it: retryAt, Retry-After, and the India-time words */
   private tooSoon(ok: (status: number, json?: unknown, headers?: Record<string, string>) => Promise<void>) {
     const at = this.phoneChangeTooSoonUntil!
@@ -847,6 +849,14 @@ export class MockApi {
     return { id: 'u1', phone: '9848012345', name: 'Riya Sharma', email: 'riya@example.com', emailVerified: true, admin: false }
   }
 
+  /**
+   * AuthController: GET and PATCH /auth/me, consent, the email steps, the new number and "lost phone" look it up; a sign-in and a refresh
+   * answer null.
+   */
+  private looked() {
+    return { ...this.me(), customersSeePhone: this.customersSeePhone }
+  }
+
   private tokens() {
     this.refreshCount++
     const access = `access-${this.refreshCount}`
@@ -858,9 +868,15 @@ export class MockApi {
       accessExpiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
       refreshToken: refresh,
       refreshExpiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(),
-      user: this.me(),
+      user: { ...this.me(), customersSeePhone: null as boolean | null },
       newUser: this.user.name === null,
     }
+  }
+
+  /** After "Change number" and "lost phone"; the number it had already: nothing changed, nothing to say (false). */
+  private moved(changed: boolean) {
+    const tokens = this.tokens()
+    return { ...tokens, user: { ...tokens.user, customersSeePhone: changed && this.customersSeePhone } }
   }
 
   /** Prepares a saved session for the app to pick up (as if the person signed in earlier). */
@@ -1036,6 +1052,20 @@ export class MockApi {
       return ok(204)
     }
 
+    // "Lost phone" (AuthService.startRecovery, completeRecovery): 202 whether the email is known or not; every earlier token ends
+    if (p === '/auth/recover/start') return normalize(body.newPhone) ? ok(202) : fail(400, 'INVALID_PHONE', 'Enter a 10-digit Indian mobile number')
+    if (p === '/auth/recover/complete') {
+      if (body.emailCode !== '654321' || body.phoneCode !== '123456') return fail(400, 'WRONG_CODE', 'That code is not correct', { attemptsLeft: 4 })
+      if (!this.user.emailVerified || String(body.email).trim().toLowerCase() !== this.user.email) return fail(400, 'RECOVERY_FAILED', "These details don't match an account")
+      const phone = normalize(body.newPhone)!
+      if (this.takenPhones.has(phone)) return fail(409, 'PHONE_IN_USE', 'This phone number already has its own account')
+      const changed = phone !== this.user.phone
+      for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
+      this.accessValid.clear()
+      this.user = { ...this.user, phone }
+      return ok(200, this.moved(changed))
+    }
+
     // ---------- everything else needs a valid access token ----------
     const token = auth?.replace('Bearer ', '') ?? ''
     if (!this.accessValid.has(token)) return fail(401, 'TOKEN_EXPIRED', 'Your session has expired. Refresh it.')
@@ -1100,7 +1130,7 @@ export class MockApi {
       for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
       this.accessValid.clear()
       this.user = { ...this.user, phone }
-      const tokens = this.tokens()
+      const tokens = this.moved(true)
       if (this.loseNextPhoneChange) {
         this.loseNextPhoneChange = false
         return route.abort('connectionreset')
@@ -1117,9 +1147,9 @@ export class MockApi {
         return fail(409, 'POLICY_CHANGED', 'Our privacy policy has changed. Read the new one, then agree.', { version: this.policyVersion })
       }
       this.agreedVersion = this.policyVersion
-      return ok(200, this.me())
+      return ok(200, this.looked())
     }
-    if (p === '/auth/me' && method === 'GET') return ok(200, this.me())
+    if (p === '/auth/me' && method === 'GET') return ok(200, this.looked())
     // AuthController.updateMe: name and language both optional, at least one sent ({} → 400 on `name`). The name's
     // size is checked first (@Valid: a bad name and a bad language report only the name); then a language outside the
     // six is VALIDATION_FAILED on `language`; "language": null clears it. All or nothing: nothing saved on a 400.
@@ -1138,7 +1168,7 @@ export class MockApi {
         ...(nameSent ? { name: String(body.name).trim() } : {}),
         ...(languageSent ? { language: body.language ?? null } : {}),
       }
-      return ok(200, this.me())
+      return ok(200, this.looked())
     }
     // Continue with Google (GoogleEmail.java; api.md section 6): a one-time nonce for this person, then Google's token for it
     if (p === '/auth/email/google/start' && method === 'POST') {
@@ -1166,7 +1196,7 @@ export class MockApi {
       if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
       this.googleNonce = null   // used up
       this.user = { ...this.user, email: claims.email, emailVerified: true }
-      return ok(200, this.me())
+      return ok(200, this.looked())
     }
     // Change email: the SMS code to the phone, before a checked email is replaced (typed or with Google)
     if (p === '/auth/email/change-phone-code') {
@@ -1177,7 +1207,7 @@ export class MockApi {
     if (p === '/auth/email/verify') {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
       this.user = { ...this.user, email: body.email, emailVerified: true }
-      return ok(200, this.me())
+      return ok(200, this.looked())
     }
     // The support chat (api.md section 1)
     if (p.startsWith('/helpdesk/chat')) {

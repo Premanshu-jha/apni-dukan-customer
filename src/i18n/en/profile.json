@@ -88,5 +88,10 @@
   "salonOffersHint": "A message when a salon you've been to has a discount",
   "pushNoToken": "This phone couldn't connect for notifications. Try again later; your bookings and messages still show in the app.",
   "openSettings": "Open settings",
-  "phoneChangeTooSoon": "For your safety, you can change your number after {time}."
+  "phoneChangeTooSoon": "For your safety, you can change your number after {time}.",
+  "newNumberSeen": "Customers will see your new number.",
+  "newNumberMaybe": "For salon owners: if your salon's page shows the number you sign in with, customers will see the new one.",
+  "numberElsewhere": "To show another one: in the Clozest Partner app, Salon → Number to call.",
+  "numberSeenTitle": "Customers see your new number",
+  "numberSeenBody": "The number on your salon's page is the one you sign in with, so it changed too."
 }
