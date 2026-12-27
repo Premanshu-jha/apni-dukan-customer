@@ -104,7 +104,7 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/notifications` | Messages: newest first, unread marked, tap to open the booking, Mark all read, Show older | `GET me/notifications?app=customer`, `POST me/notifications/read` |
 | `/profile` | "Language: <name>" button at the top; name, mobile, email, notifications switch, come-back reminders and offers switches, Language, help email, sign out, sign out everywhere | `PATCH auth/me` (name; `language`), `PUT me/salon-preferences`, `POST auth/logout`, `auth/logout-all` |
 | `/profile/email` | Change email (SMS code first when the old email is verified) | `POST auth/email/change-phone-code`, `auth/email/send-code`, `auth/email/verify` |
-| `/profile/delete` | Delete account with an SMS code | `POST auth/me/delete-code`, `auth/me/delete` |
+| `/profile/delete` | Delete account with an SMS code | `GET auth/me/delete` (is the number paused), `POST auth/me/delete-code`, `auth/me/delete` |
 
 ## Flows
 
@@ -203,7 +203,7 @@ flowchart TD
   guide --> loc
   loc -- outside India --> india[Clozest works only in India]
   loc -- ok --> list[Every salon of the city, nearest first]
-  list -- none --> empty[No salons near you yet → Ask us to add a salon]
+  list -- none --> empty[No salon near you that you can book right now → Tell me when one opens near me]
   list --> salon["/salons/:id: tick services"]
   salon --> time["/salons/:id/book: day chips, free times"]
   time --> confirm["/salons/:id/confirm: Book now + Idempotency-Key"]
@@ -986,10 +986,10 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
-### Unreleased — the next round, 27 December 2026 (loyalty needs `feat/loyalty-switch-2026-12`, which goes live first; the rest needs no new server)
+### Unreleased — the next round, 27 December 2026 (needs the server's `feat/loyalty-switch-2026-12`, which goes live first: an older server refuses `readyWords`)
 
-- **The nearest salon is far** (over 5 km): "The nearest salon in Hyderabad is about 24 km away." above the cards, with **"Tell me when
-  one opens"** right there; a city without a salon says it in its own line; with no bookable salon anywhere it is the one thing to do, and
+- **The nearest salon is far** (over 5 km): "The nearest salon in Hyderabad that you can book right now is about 24 km away." above the cards, with **"Tell
+  me when one opens near me"** right there; a city without a salon says it in its own line; with no bookable salon anywhere it is the one thing to do, and
   "we'll come to you sooner" is gone. The distance is the first card's (`salonCard.ts` `farAway`): only for all salons (no words, filter or
   tab), and not when the phone's point is too rough to say it. The city is named because one just over its border may be nearer and isn't in
   this list. The button opens today's chat with the request and her area (100 m) written; nothing is sent before she taps Send, and what she
@@ -1001,9 +1001,25 @@ applies at once and keeps whatever was typed. The language code is the partner a
   "I can't find the salon" while the salon waited; a slow one called a late cancel free. Every sign-in and refresh brings an access token
   with the second it was made (`iat`); the difference to the phone's clock is added wherever a person is shown or offered something by a
   time. A slow answer is never taken for a wrong clock. Use `serverNow()` for that, `Date.now()` only to measure how long something took.
-  Known from the first call after opening; a clock changed while the app is open is noticed with the next token (15 minutes at most).
-- **"Know somebody who'd like {salon}?"** with Share under the thanks for a rating, whatever the stars, once, and only while the salon is
+  Known from the first call after opening. **A clock changed while the app is open** shows against `performance.now()`, which nobody can set:
+  more than a minute apart, and a new token is asked for at once (`api/clockWatch.ts`; then at most one a minute while that fails, none
+  offline). Until it comes, whether a cancel is late goes by the later of what the time can be (`latestNow()`), so it is never called free
+  when it isn't.
+- **"Know somebody who'd like {salon}?"** with Share under the thanks for 4 or 5 stars, once, and only while the salon is
   on Clozest. The same link and words as on the salon's page (`useShareSalon`).
+- **"Right now", because a paused salon isn't in the list** (Sneha's F1): `GET /salons/list` leaves out a salon that has paused, isn't paid or has
+  no number, and doesn't say so. Every sentence that says how many salons there are, which is nearest, or that there is none, says it of
+  those she can book right now. A new sentence about the list must do the same.
+- **What the request holds and how it ends** (`chat/tellMe.ts`): it is one only while the app's own words stand in the message (`asks`); written
+  over, it goes as an ordinary message. Untouched it says `readyWords: true`, and our team isn't rung. The empty "My area:" is gone. Above
+  the box: "Your message has your location, to about 100 m." whenever a place stands in the words. The server keeps it as a request of its
+  own, never the chat's `request`; "You've asked us" ends when the chat says that request is solved, else after 12 months.
+- **Deleting the account while online booking is paused** (DRAFT words): the server allows it now; the screen says first until which day the pause
+  stays on the number.
+- **Policy words of this round: DRAFT, Premanshu has not approved them** (commits titled "DRAFT"): `privacy.rights1`, `keepDelete`, `walkIn1` (somebody
+  who phoned), `collectLocation` (the place in "Tell me when one opens near me", at most 12 months), Terms C25. They are true only with the
+  round's server. **The date isn't changed yet:** it gets one new day on the release day, with the command in `docs/scenarios.md`, "The date of
+  the policy words".
 - **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
 - **Loyalty ended at a salon** (its owner switched it off, or the plan ended: never said which; server `feat/loyalty-switch-2026-12`, api
   in Arjun's contract). An earned reward then has a last day: "You have 50% off here. Book in the app by 26 Jan." on the salon page, "You
@@ -1548,7 +1564,7 @@ an unfilled placeholder or a "Before" that isn't the live text).
   with peach text; the salon page's offer and unread messages are `bg-surface` with `border-accent/45` and a 4 px solid
   peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
   `text-link` (a prompt, not good news). "Look near another place" is the main button on the "outside India" screen,
-  "Tell me when one opens" where there is no salon anywhere. `src/theme.test.ts` enforces the rules (no orange tints in any form
+  "Tell me when one opens near me" where there is no salon anywhere (outlined when a booking or "Book now" stands above it). `src/theme.test.ts` enforces the rules (no orange tints in any form
   or in CSS, raw orange hex in a utility or an inline style included; action only as a main-button fill; peach never a button, a large fill or behind
   light text); `e2e/helpers.ts` checks the screen every e2e test ends on, and `e2e/orange-placement.spec.ts` checks
   each screen the rules name (one main-orange fill at most, no large peach fill, navy text on peach).
