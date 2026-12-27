@@ -1008,7 +1008,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **A refresh whose answer is lost** (Sneha's R1; `api/client.ts`, `unanswered`). The server may have swapped the token already: it gives another
   pair for the old one within 30 seconds, then signs this device out, and after 60 seconds every device ("a stolen copy"). So the app asks
   again by itself, same token, after 2, 7 and 17 seconds, never later than 25 seconds after the first call left (asleep meanwhile: not at all).
-  After that nothing asks by itself; the next call that needs a token does, as before. Everything that can ask (a 401, the start, the clock's
+  After that nothing asks by itself; the next call that needs a token does, as before (and if that one is lost too, the same series
+  starts again). Everything that can ask (a 401, the start, the clock's
   watch, this) goes through `refreshSession()`: one request at a time, across tabs too. **Never call `/auth/refresh` another way, or on a timer.**
 - **"Know somebody who'd like {salon}?"** with Share under the thanks for 4 or 5 stars, once, and only while the salon is
   on Clozest. The same link and words as on the salon's page (`useShareSalon`).
@@ -1026,6 +1027,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
   about a booking that didn't reach the salon), `salonLine` (a reward's last day), Terms C25. They are true only with the
   round's server. **The date isn't changed yet:** it gets one new day on the release day, with the command in `docs/scenarios.md`, "The date of
   the policy words".
+- **More in the Messages list** (server e703b395; an older one just doesn't send them): `CANT_FIND_*`, `STRIKE_REMOVED` open their booking;
+  `ACCOUNT_MOVED`, `EMAIL_ADDED` come without a page and open You (`places` in `Inbox.tsx`). A kind the app doesn't know is shown as sent, with "•".
 - **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
 - **Loyalty ended at a salon** (its owner switched it off, or the plan ended: never said which; server `feat/loyalty-switch-2026-12`, api
   in Arjun's contract). An earned reward then has a last day: "You have 50% off here. Book in the app by 26 Jan." on the salon page, "You

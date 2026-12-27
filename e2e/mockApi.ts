@@ -199,6 +199,9 @@ export const SALON = {
 }
 
 /** BookingResponses.SalonSummary: what a card shows (s1 open now, s2 new and closed today). */
+/** AuthService.maskDots: "r…@example.com" */
+const dots = (email: string) => email.replace(/^(.)[^@]*/, '$1…')
+
 function card(over: Record<string, unknown>) {
   return {
     addressLine: 'Shop 12, Kondapur Main Road',
@@ -963,7 +966,27 @@ export class MockApi {
   /** Google's map, never the real one */
   map = new FakeMap()
 
+  /**
+   * A message in the list, in the server's words (notices/en.properties at e703b395, SalonNotices, AccountMovedNotices). The booking's open
+   * the booking; the account's have no page (`url` null). "I can't find the salon" answered, a new number and an email added come by
+   * themselves; the server's jobs and our team (no answer, not counted, a strike removed) are played by a test.
+   */
+  tell(type: 'CANT_FIND_NO_ANSWER' | 'CANT_FIND_ANSWERED' | 'CANT_FIND_NOT_COUNTED' | 'STRIKE_REMOVED' | 'ACCOUNT_MOVED' | 'EMAIL_ADDED', about: Record<string, any> | string, answer?: 'COMING_OUT' | 'WILL_CALL') {
+    const b = typeof about === 'string' ? null : about
+    const ist = b ? new Date(b.startsAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toUpperCase() : ''
+    const [title, body] = {
+      CANT_FIND_NO_ANSWER: ["The salon hasn't answered yet", `Open your booking at ${b?.salonName} to see what you can do.`],
+      CANT_FIND_ANSWERED: answer === 'WILL_CALL' ? ['The salon will call you', `${b?.salonName}: keep your phone near.`] : ['The salon is coming out', `${b?.salonName}: stay where you are.`],
+      CANT_FIND_NOT_COUNTED: ["This doesn't count as missed", `Nobody at ${b?.salonName} answered your message, so your booking at ${ist} doesn't count as missed.`],
+      STRIKE_REMOVED: ["It doesn't count any more", `We looked at your booking at ${b?.salonName} on ${b ? new Date(b.startsAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).replace(',', '') : ''}, ${ist}. It doesn't count as missed or cancelled late.`],
+      ACCOUNT_MOVED: ['Your account moved to a new number', `Your Clozest account was moved to a new phone number ending ${about}. If this wasn't you, contact us at once: +91 63016 47629.`],
+      EMAIL_ADDED: ['Email added to your account', `${about} was added to your Clozest account. If this wasn't you, contact us at once: +91 63016 47629.`],
+    }[type]
+    this.inbox.unshift({ id: `n-${type}-${this.inbox.length + 1}`, type, title, body, url: b ? `/bookings/${b.id}` : null, sentAt: new Date().toISOString(), read: false })
+  }
+
   async attach(context: BrowserContext) {
+    this.way.tell = (type, b, answer) => this.tell(type, b, answer)
     await this.map.attach(context)
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
@@ -1088,6 +1111,7 @@ export class MockApi {
       for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
       this.accessValid.clear()
       this.user = { ...this.user, phone }
+      if (changed) this.tell('ACCOUNT_MOVED', phone.slice(-4))
       return ok(200, this.moved(changed))
     }
 
@@ -1155,6 +1179,7 @@ export class MockApi {
       for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
       this.accessValid.clear()
       this.user = { ...this.user, phone }
+      this.tell('ACCOUNT_MOVED', phone.slice(-4))
       const tokens = this.moved(true)
       if (this.loseNextPhoneChange) {
         this.loseNextPhoneChange = false
@@ -1234,6 +1259,7 @@ export class MockApi {
       if (this.user.emailVerified && body.phoneCode !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right.')
       if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
       this.googleNonce = null   // used up
+      this.tell('EMAIL_ADDED', dots(claims.email))
       this.user = { ...this.user, email: claims.email, emailVerified: true }
       return ok(200, this.looked())
     }
@@ -1245,6 +1271,7 @@ export class MockApi {
     if (p === '/auth/email/send-code') return ok(202)
     if (p === '/auth/email/verify') {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
+      if (!this.user.emailVerified || this.user.email !== body.email) this.tell('EMAIL_ADDED', dots(String(body.email)))
       this.user = { ...this.user, email: body.email, emailVerified: true }
       return ok(200, this.looked())
     }

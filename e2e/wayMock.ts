@@ -34,6 +34,8 @@ interface Sent {
 }
 
 export class WayMock {
+  /** What the customer is told of it, in the Messages list */
+  tell: (type: 'CANT_FIND_ANSWERED', b: B, answer: 'COMING_OUT' | 'WILL_CALL') => void = () => {}
   /** When this person said yes to Google; null: never, or taken back */
   yes: string | null = null
   /** What the next questions for a way answer instead: the backend's codes */
@@ -181,6 +183,7 @@ export class WayMock {
   }
   answer(b: B, answer: 'COMING_OUT' | 'WILL_CALL', ago = 0) {
     Object.assign(this.of(b)!, { answer, answeredAt: new Date(Date.now() - ago * MIN).toISOString() })
+    this.tell('CANT_FIND_ANSWERED', b, answer)
   }
   /** As if it had been sent that many minutes ago. */
   sentAgo(b: B, minutes: number, times = 1) {
