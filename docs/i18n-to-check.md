@@ -961,7 +961,7 @@ when the plan or the trial ended. `{day}` is "26 Jan" in the reader's language. 
 - kn: ಸಲೂನ್‌ನಲ್ಲಿ ಈ ರಿವಾರ್ಡ್ ಮುಗಿದರೆ, ಹೊಸ ಭೇಟಿಗಳು ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ. ನಂತರ ಅದು ಮತ್ತೆ ಶುರುವಾದರೂ, ಮಧ್ಯದ ಭೇಟಿಗಳು ಎಣಿಕೆಯಾಗುವುದಿಲ್ಲ. ನೀವು ಗಳಿಸಿದ ರಿವಾರ್ಡ್ ಅನ್ನು, ಸಲೂನ್ ಬುಕಿಂಗ್ ತೆಗೆದುಕೊಳ್ಳುವವರೆಗೆ, ಇನ್ನೂ 30 ದಿನ ಬಳಸಬಹುದು, ನಂತರ ಅದು ಮುಗಿಯುತ್ತದೆ.
 - mr: सलूनमध्ये हे बक्षीस संपलं, तर नवीन भेटी मोजल्या जात नाहीत. नंतर ते पुन्हा सुरू झालं, तरी मधल्या भेटी मोजल्या जात नाहीत. तुम्ही मिळवलेलं बक्षीस, सलून बुकिंग घेत असेल तोपर्यंत, आणखी 30 दिवस वापरता येतं, मग ते संपतं.
 
-## Sneha's and Kabir's corrections (27 December 2026): DRAFTS, for Lakshmi; read by nobody yet
+## Sneha's and Kabir's corrections (27 December 2026): read by Lakshmi (AI); still to be heard by a native speaker
 
 They replace the same keys above. The dated lines above (`salon.myRewardUntil`, `rewardKeptUntil`, `rewardEnded`, `rewardTerms`, `bookings.cancelRewardUntil`,
 `list.tellAsked`, `chat.tellMe`) are Lakshmi's corrected texts now, copied by script: a no-break space after the day, in Tamil a word joiner. Never retype them.
@@ -1071,8 +1071,8 @@ They replace the same keys above. The dated lines above (`salon.myRewardUntil`, 
 - hi: {city} में ‘{q}’ नाम का कोई सैलून नहीं जिसे आप अभी बुक कर सकें
 - te: {city} లో ‘{q}’ పేరుతో మీరు ఇప్పుడు బుక్ చేసుకోగల సెలూన్ లేదు
 - ta: {city}-இல் ‘{q}’ என்ற பெயரில் நீங்கள் இப்போது புக் செய்யக்கூடிய சலூன் இல்லை
-- kn: {city} ನಲ್ಲಿ ‘{q}’ ಹೆಸರಿನ, ನೀವು ಈಗ ಬುಕ್ ಮಾಡಬಹುದಾದ ಸಲೂನ್ ಇಲ್ಲ
-- mr: {city} मध्ये ‘{q}’ नावाचे, तुम्ही आता बुक करू शकता असे सलून नाही
+- kn: {city} ನಲ್ಲಿ ನೀವು ಈಗ ಬುಕ್ ಮಾಡಬಹುದಾದ ‘{q}’ ಹೆಸರಿನ ಸಲೂನ್ ಇಲ್ಲ
+- mr: {city} मध्ये तुम्ही आता बुक करू शकता असे ‘{q}’ नावाचे सलून नाही
 
 ### salon.noSalonsTitle
 

@@ -1002,9 +1002,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
   with the second it was made (`iat`); the difference to the phone's clock is added wherever a person is shown or offered something by a
   time. A slow answer is never taken for a wrong clock. Use `serverNow()` for that, `Date.now()` only to measure how long something took.
   Known from the first call after opening. **A clock changed while the app is open** shows against `performance.now()`, which nobody can set:
-  more than a minute apart, and a new token is asked for at once (`api/clockWatch.ts`; then at most one a minute while that fails, none
-  offline). Until it comes, whether a cancel is late goes by the later of what the time can be (`latestNow()`), so it is never called free
-  when it isn't.
+  more than a minute apart, the time may be wrong, and a new token is asked for within half a minute (`api/clockWatch.ts`). That clock stands
+  still while the phone sleeps, so a phone whose clock was right asks for nothing when it is only ahead. Until the token comes, whether a cancel
+  is late goes by the later of what the time can be (`latestNow()`), so it is never called free when it isn't.
+- **A refresh whose answer is lost** (Sneha's R1; `api/client.ts`, `unanswered`). The server may have swapped the token already: it gives another
+  pair for the old one within 30 seconds, then signs this device out, and after 60 seconds every device ("a stolen copy"). So the app asks
+  again by itself, same token, after 2, 7 and 17 seconds, never later than 25 seconds after the first call left (asleep meanwhile: not at all).
+  After that nothing asks by itself; the next call that needs a token does, as before. Everything that can ask (a 401, the start, the clock's
+  watch, this) goes through `refreshSession()`: one request at a time, across tabs too. **Never call `/auth/refresh` another way, or on a timer.**
 - **"Know somebody who'd like {salon}?"** with Share under the thanks for 4 or 5 stars, once, and only while the salon is
   on Clozest. The same link and words as on the salon's page (`useShareSalon`).
 - **"Right now", because a paused salon isn't in the list** (Sneha's F1): `GET /salons/list` leaves out a salon that has paused, isn't paid or has
@@ -1017,7 +1022,8 @@ applies at once and keeps whatever was typed. The language code is the partner a
 - **Deleting the account while online booking is paused** (DRAFT words): the server allows it now; the screen says first until which day the pause
   stays on the number.
 - **Policy words of this round: DRAFT, Premanshu has not approved them** (commits titled "DRAFT"): `privacy.rights1`, `keepDelete`, `walkIn1` (somebody
-  who phoned), `collectLocation` (the place in "Tell me when one opens near me", at most 12 months), Terms C25. They are true only with the
+  who phoned), `collectLocation` (the place in "Tell me when one opens near me", at most 12 months), `why1` (our team may call
+  about a booking that didn't reach the salon), `salonLine` (a reward's last day), Terms C25. They are true only with the
   round's server. **The date isn't changed yet:** it gets one new day on the release day, with the command in `docs/scenarios.md`, "The date of
   the policy words".
 - **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
