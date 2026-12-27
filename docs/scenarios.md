@@ -1591,7 +1591,7 @@ Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` 
 | QA7 | Move | Two phones: cancelled on one while a new time is chosen on the other | 409 WRONG_STATUS | The server's sentence; the booking is read again | by reading | OK-untested |
 | QA8 | Confirm | The salon's number is taken back while on Confirm | 409 SALON_NOT_BOOKABLE | The server's sentence and "Back to the salon"; nothing is booked | by reading (as 435) | OK-untested |
 | QA9 | List | Left open over midnight in India | — | A card still says "Next free: Tomorrow 10:00 AM" when that is today; "This list is from 11:50 PM" with Refresh comes only on returning to the app | by reading | INCONVENIENCE: open |
-| QA10 | Can't find | The phone's clock is wrong | `sendFrom`, `sendUntil` | The button and "over" follow the phone's clock; the server refuses a wrong moment and the time it can be sent from is said | by reading | INCONVENIENCE: open |
+| QA10 | Can't find | The phone's clock is wrong | the access token's `iat` | The server's time is used: see NR9 to NR13 | see there | OK-tested (fixed in the next round) |
 | QA11 | List | Left open longer than the photo links live (15 to 30 minutes), then scrolled | — | The salon's first letters in place of photos, until Refresh | by reading | INCONVENIENCE: open |
 | QA12 | Salon page | The 201st salon opened today | 429 with a long Retry-After | "You've looked at a lot of salons today. Try again tomorrow.", never "wait a minute"; bookings and Saved go on | CLe "the 201st salon…"; unit pages | OK-tested |
 | QA13 | List | A limit that stays | 429 | Asked once more after the wait, then Try again | CLe "a limit that stays…" | OK-tested |
@@ -1724,3 +1724,26 @@ If they go live on another night, all of these change together, never to a day s
 
 In one go: `grep -rlE '2026-12-27|27 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts`
 names the six files of code and tests; elsewhere the same date means other things (`e2e/barber.spec.ts`, headings of this list).
+
+## The next round — 2026-12-27 (server 96271b0b, nothing new needed)
+
+"Far": the nearest salon over 5 km away. Tests: e2e `next-round.spec.ts` unless said otherwise.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| NR1 | List | Near a salon | `scope` CITY, first card within 5 km | As before: how many in the city, the cards, "Ask us to add a salon" at the end | "said with the city…" (its end) | OK-tested |
+| NR2 | List | Same city, far | CITY, first card's `distanceMetres` over 5,000 | The count, "The nearest salon in {city} is about {km} km away.", "Tell me when one opens", then the cards; not asked a second time at the end | "said with the city…" | OK-tested |
+| NR3 | List | A city without a salon; no city known | `NEAREST_NO_SALON_IN_CITY`, `NEAREST_CITY_UNKNOWN` | "No salon in {city} yet. The nearest one is about {km} km away."; "The nearest salon is about {km} km away." Near all the same: as before | city-list "few salons: how many…" | OK-tested |
+| NR4 | List | No bookable salon anywhere | empty page | "No salons near you yet", "We're adding salons area by area.", "Tell me when one opens" (orange). "Look near another place" is gone here: there is none anywhere | "no bookable salon anywhere…" | OK-tested |
+| NR5 | List | No location given; only roughly known | — ; accuracy over a quarter of the distance | The question for the location, no list; the list without a distance, with "Ask us to add a salon" | "a location known only roughly…", unit tellMe.test "how far…" | OK-tested |
+| NR6 | List | Words, a filter or a tab on | — | No distance: the first card is only the nearest of those | "with a filter or words on…" | OK-tested (words); filter, tab by reading |
+| NR7 | Chat | "Tell me when one opens": opened, not sent; sent; sent without internet; typed something before; another area | POST chat/messages with `about` `salons/tell-me` | Not sent: the button stays. Sent: "You've asked us…". Waiting: "Your message to us hasn't gone yet." and by itself later "You've asked us…". Typed words stay above. Another area (over 5 km): the button again | the first three tests, unit tellMe.test | OK-tested |
+| NR8 | Chat | She asked; a new phone, or signed out | — | The button again: the app remembers on the phone only. Asked twice does no harm | unit tellMe.test "is remembered…" | INCONVENIENCE: accepted |
+| NR9 | Booking | Phone 20 minutes fast, the salon still waits | `iat` | Start code, "I can't find the salon", "kept until" as on a right phone, on the booking and Home | "20 minutes fast…", unit serverClock.test | OK-tested |
+| NR10 | Booking | Phone 15 minutes slow | `iat` | A late cancel is said to be late, before and in the question | "15 minutes slow…" | OK-tested |
+| NR11 | Everywhere | Another time zone; and India's time set by hand in it (10½ hours off) | `iat` | India's times, "Today", the right greeting | "in another time zone" | OK-tested |
+| NR12 | Everywhere | A slow answer, a right clock; the clock set right while the app is open | — | Nothing is corrected; noticed with the next token, 15 minutes at most | unit serverClock.test | OK-tested; the wait INCONVENIENCE: accepted |
+| NR13 | Booking | Wrong clock, and no internet since the app was opened | no token | The phone's own clock, as before (no booking can be read then either) | by reading | N/A-v1 |
+| NR14 | Visit | A rating sent, 1 to 5 stars; opened again; the salon gone; no share menu; the menu fails | GET salons/{id} | "Know somebody who'd like {salon}?" with Share, once; not again later; nothing; "Copied"; "Couldn't share. Try again." | "sharing after a rating" (2, 5 stars, gone, copied); failing by reading | OK-tested |
+| NR15 | Home, visit | After a finished visit | salon-preferences read only when opened | One line; opens the switches; "Got it" on it puts it away, on Home and on the visit | e2e guide "after a finished visit, once" | OK-tested |
+| NR16 | Email step | The Google variable: not set; right; not a client id | — | No button, as before; the button when the server is on too; the build stops | unit googleClientId.test, e2e google | OK-tested; Google itself on a phone not yet |

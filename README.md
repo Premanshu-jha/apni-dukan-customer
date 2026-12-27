@@ -23,7 +23,7 @@ npm run dev                    # http://localhost:5173
 | --- | --- | --- |
 | `VITE_API_URL` | The backend's address, no trailing slash | `http://localhost:8080` or `https://apni-dukan-backend-production.up.railway.app` |
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
-| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
+| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google). For the Android app: the GitHub variable of the same name. A value that isn't a client id stops the build | `123-abc.apps.googleusercontent.com` |
 | `VITE_SUPPORT_EMAIL` | The support address on Contact, sign-in and the policies. Not set or empty: `support@clozest.in`. The build stops on a stand-in (`…@example.com`), a space or half an address; only `--mode e2e` may have one | `support@clozest.in` |
 | `VITE_GOOGLE_MAPS_KEY` | Google's key for the map (Maps JavaScript API; public, limited at Google to our address, this API and a daily quota). Empty: no map anywhere, the CSP opens nothing for it; the way to a salon is its address, distance and direction, and a place is saved without a map | empty |
 
@@ -556,11 +556,20 @@ and "You still sign in with your mobile number." (words `google.*`, Lakshmi's).
   has no words of its own for them, so the SMS step's own line (`profile.changeEmailPhoneFirst`, six languages) is what is
   shown, with no English server line for `PHONE_CODE_REQUIRED`. An email not checked yet has no SMS step: Google goes
   straight through.
-- **What must be created before it works** (nothing is faked): in Google Cloud (one project, OAuth consent screen: app name
-  Clozest, the privacy policy link, scope `email` and `openid` only) a **Web application** OAuth client id, with the
-  website's address under "Authorized JavaScript origins"; an **Android** OAuth client for package `com.clozest.customer`
-  with the SHA-1 of the Play app-signing key and of the upload key (and of a debug key for test builds); then the Web
-  client id goes into `VITE_GOOGLE_CLIENT_ID` (build variable) and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS`.
+- **Switching it on, in this order** (one Google Cloud project; nothing secret is involved, and no client secret or key file is needed):
+  1. **Consent screen:** app name Clozest, support email, the privacy policy link; scopes `openid` and `email` only; then **published**
+     ("In production"): in "Testing" only the listed test users get past Google's window.
+  2. **A Web application client.** Its id is the one the app asks for and the token is made for. The Android app needs no origin on it (a
+     website running this app would: its address under "Authorized JavaScript origins").
+  3. **Android clients in the same project**, one for each key an app is signed with: package `com.clozest.customer` and the key's
+     **SHA-1**. The test APK: CI's step "The test APK's key fingerprints" prints it. Google Play: the **app signing key** in Play Console
+     (App integrity), not the upload key. Their ids are used nowhere; without one, Google's window fails on that build only.
+  4. **The server first:** `GOOGLE_SIGN_IN_CLIENT_IDS` = the Web client's id (Railway). Until then it answers 503 and no button shows.
+  5. **Then the GitHub variable** `VITE_GOOGLE_CLIENT_ID` = the same Web id (Settings › Secrets and variables › Actions › **Variables**).
+     It is built in: the next build has the button, and after a merge to main the screens reach installed apps from native level 6 on.
+     Empty: nothing changes. Anything that isn't a client id stops the build (`google-client-id.ts`); an Android client's id looks the
+     same and can't be told apart: with it, Google's window fails.
+  **Off again:** empty the server's setting (at once, for every app); the variable only from the next build.
 
 ### Chat with Clozest support (round 2026-12)
 
@@ -976,6 +985,28 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language; `docs/i18n-to-check.md` lists the ones not read yet.
 
 ## Changelog
+
+### Unreleased — the next round, 27 December 2026 (needs no new server)
+
+- **The nearest salon is far** (over 5 km): "The nearest salon in Hyderabad is about 24 km away." above the cards, with **"Tell me when
+  one opens"** right there; a city without a salon says it in its own line; with no bookable salon anywhere it is the one thing to do, and
+  "we'll come to you sooner" is gone. The distance is the first card's (`salonCard.ts` `farAway`): only for all salons (no words, filter or
+  tab), and not when the phone's point is too rough to say it. The city is named because one just over its border may be nearer and isn't in
+  this list. The button opens today's chat with the request and her area (100 m) written; nothing is sent before she taps Send, and what she
+  had typed stays above it. Our team knows such a message by its screen key **`salons/tell-me`** (`about`). Once the server has it, the
+  button says so, for places within 5 km, for this account on this phone until sign-out (`chat/tellMe.ts`); while it waits for internet it
+  says that. In the chat: "We'll write to you here when a salon opens near you." **Somebody has to keep that promise by hand.** Nothing is
+  sent automatically.
+- **The time is the server's, not the phone's** (`src/lib/serverClock.ts`, Sneha's QA10): a phone 20 minutes fast hid the start code and
+  "I can't find the salon" while the salon waited; a slow one called a late cancel free. Every sign-in and refresh brings an access token
+  with the second it was made (`iat`); the difference to the phone's clock is added wherever a person is shown or offered something by a
+  time. A slow answer is never taken for a wrong clock. Use `serverNow()` for that, `Date.now()` only to measure how long something took.
+  Known from the first call after opening; a clock changed while the app is open is noticed with the next token (15 minutes at most).
+- **"Know somebody who'd like {salon}?"** with Share under the thanks for a rating, whatever the stars, once, and only while the salon is
+  on Clozest. The same link and words as on the salon's page (`useShareSalon`).
+- **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
+- **Continue with Google:** the Android build takes the GitHub variable `VITE_GOOGLE_CLIENT_ID`; without it nothing changes. See
+  "Switching it on".
 
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 

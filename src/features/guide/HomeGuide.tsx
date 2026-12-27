@@ -158,7 +158,7 @@ export function VisitTip() {
   if (!shown) return null
   return (
     <section aria-labelledby="visit-tip">
-      <Card className={`flex flex-col gap-3 ${open ? '' : 'py-0 pr-1'}`}>
+      <Card className={`flex flex-col gap-3 ${open ? '' : 'py-0 pr-1 pl-3'}`}>
         <div className="flex items-center justify-between gap-2">
           <h2 id="visit-tip" className="min-w-0 font-semibold">
             <button
@@ -166,7 +166,7 @@ export function VisitTip() {
               aria-expanded={open}
               aria-controls="visit-tip-switches"
               onClick={() => setOpen(!open)}
-              className="flex min-h-12 items-center gap-2 text-left text-link"
+              className={`flex min-h-12 items-center gap-2 py-1 text-left leading-snug text-link ${open ? '' : 'text-sm'}`}
             >
               <TipIcon />
               <span>{t('guide.visitTipTitle')}</span>
@@ -176,7 +176,7 @@ export function VisitTip() {
             </button>
           </h2>
           {!open && (
-            <button type="button" onClick={dismiss} className="min-h-12 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+            <button type="button" onClick={dismiss} className="min-h-12 shrink-0 rounded-lg px-2.5 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
               {t('guide.gotIt')}
             </button>
           )}

@@ -797,3 +797,98 @@ The English is Pooja's (legal; AI), put in by script; the values are in the file
 
 To hear first (Lakshmi's list): `privacy.rights1`, the booking pause (hi रोक and mr बंदी must not sound like a punishment); `privacy.keepOpen`, the "unless" clause, in kn and mr most; `salon.rewardKept`, te "ఈ టైమ్‌కు" and kn "ಈ ಸಮಯಕ್ಕೆ" for the picked time; `auth.agreePoint2`; `privacy.keepDelete`, "a nude picture without that person's yes" (te ఒప్పుకోకుండా, ta சம்மதமின்றி, kn ಒಪ್ಪಿಗೆ ಇಲ್ಲದೆ, hi हाँ के बिना,
 mr होकाराशिवाय); `legal.contactGrievanceTitle`, "nodal person"; `report.nudityOrFake`, said to a woman; `privacy.rights3` in te, ta and kn, "it stays off" is "it stays removed".
+
+## The next round (27 December 2026): DRAFTS, for Lakshmi; read by nobody yet
+
+The lines about a far salon and "Tell me when one opens", sharing after a rating. `salon.noSalonsBody` only lost its second sentence
+("we'll come to you sooner"): nothing in it is new.
+
+### list.nearestFar
+
+- en: The nearest salon is about {km} km away.
+- hi: सबसे पास का सैलून क़रीब {km} km दूर है।
+- te: అన్నిటికంటే దగ్గరి సెలూన్ సుమారు {km} km దూరంలో ఉంది.
+- ta: மிக அருகில் உள்ள சலூன் சுமார் {km} km தூரத்தில் உள்ளது.
+- kn: ಅತಿ ಹತ್ತಿರದ ಸಲೂನ್ ಸುಮಾರು {km} km ದೂರದಲ್ಲಿದೆ.
+- mr: सर्वात जवळचे सलून साधारण {km} km दूर आहे.
+
+### list.nearestFarCity
+
+- en: The nearest salon in {city} is about {km} km away.
+- hi: {city} में सबसे पास का सैलून क़रीब {km} km दूर है।
+- te: {city} లో అన్నిటికంటే దగ్గరి సెలూన్ సుమారు {km} km దూరంలో ఉంది.
+- ta: {city}-இல் மிக அருகில் உள்ள சலூன் சுமார் {km} km தூரத்தில் உள்ளது.
+- kn: {city} ನಲ್ಲಿ ಅತಿ ಹತ್ತಿರದ ಸಲೂನ್ ಸುಮಾರು {km} km ದೂರದಲ್ಲಿದೆ.
+- mr: {city} मधले सर्वात जवळचे सलून साधारण {km} km दूर आहे.
+
+### list.noneInCityFar
+
+- en: No salon in {city} yet. The nearest one is about {km} km away.
+- hi: {city} में अभी कोई सैलून नहीं है। सबसे पास वाला क़रीब {km} km दूर है।
+- te: {city} లో ఇంకా సెలూన్ లేదు. అన్నిటికంటే దగ్గరిది సుమారు {km} km దూరంలో ఉంది.
+- ta: {city}-இல் இன்னும் சலூன் இல்லை. மிக அருகில் உள்ளது சுமார் {km} km தூரத்தில் உள்ளது.
+- kn: {city} ನಲ್ಲಿ ಇನ್ನೂ ಸಲೂನ್ ಇಲ್ಲ. ಅತಿ ಹತ್ತಿರದ್ದು ಸುಮಾರು {km} km ದೂರದಲ್ಲಿದೆ.
+- mr: {city} मध्ये अजून सलून नाही. सर्वात जवळचे साधारण {km} km दूर आहे.
+
+### list.tellMe
+
+- en: Tell me when one opens
+- hi: पास में सैलून खुले तो मुझे बताएँ
+- te: దగ్గర్లో సెలూన్ వస్తే నాకు చెప్పండి
+- ta: அருகில் சலூன் வந்தால் சொல்லுங்கள்
+- kn: ಹತ್ತಿರ ಸಲೂನ್ ಬಂದರೆ ನನಗೆ ತಿಳಿಸಿ
+- mr: जवळ सलून सुरू झाले की मला सांगा
+
+### list.tellText
+
+- en: Please tell me when a salon opens near me.
+- hi: मेरे पास कोई सैलून खुले तो कृपया मुझे बताएँ।
+- te: నా దగ్గర్లో సెలూన్ వస్తే దయచేసి నాకు చెప్పండి.
+- ta: என் அருகில் சலூன் வந்தால் எனக்குச் சொல்லுங்கள்.
+- kn: ನನ್ನ ಹತ್ತಿರ ಸಲೂನ್ ಬಂದರೆ ದಯವಿಟ್ಟು ನನಗೆ ತಿಳಿಸಿ.
+- mr: माझ्या जवळ सलून सुरू झाले की कृपया मला सांगा.
+
+### list.tellAsked
+
+- en: You've asked us. We'll write to you in the chat when a salon opens near you.
+- hi: आपने हमसे कहा है। आपके पास सैलून खुलने पर हम आपको चैट में लिखेंगे।
+- te: మీరు మమ్మల్ని అడిగారు. మీ దగ్గర్లో సెలూన్ వస్తే చాట్‌లో మీకు రాస్తాం.
+- ta: எங்களிடம் கேட்டிருக்கிறீர்கள். உங்கள் அருகில் சலூன் வந்ததும் சாட்டில் எழுதுவோம்.
+- kn: ನೀವು ನಮ್ಮನ್ನು ಕೇಳಿದ್ದೀರಿ. ನಿಮ್ಮ ಹತ್ತಿರ ಸಲೂನ್ ಬಂದಾಗ ಚಾಟ್‌ನಲ್ಲಿ ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.
+- mr: तुम्ही आम्हाला सांगितले आहे. तुमच्या जवळ सलून सुरू झाले की आम्ही चॅटमध्ये तुम्हाला लिहू.
+
+### list.tellWaiting
+
+- en: Your message to us hasn't gone yet. Open the chat.
+- hi: हमें लिखा आपका मैसेज अभी नहीं गया। चैट खोलें।
+- te: మాకు రాసిన మీ మెసేజ్ ఇంకా వెళ్లలేదు. చాట్ తెరవండి.
+- ta: எங்களுக்கு எழுதிய மெசேஜ் இன்னும் போகவில்லை. சாட்டைத் திறங்கள்.
+- kn: ನಮಗೆ ಬರೆದ ನಿಮ್ಮ ಮೆಸೇಜ್ ಇನ್ನೂ ಹೋಗಿಲ್ಲ. ಚಾಟ್ ತೆರೆಯಿರಿ.
+- mr: आम्हाला लिहिलेला तुमचा मेसेज अजून गेला नाही. चॅट उघडा.
+
+### chat.tellMe
+
+- en: We'll write to you here when a salon opens near you.
+- hi: आपके पास सैलून खुलने पर हम आपको यहीं लिखेंगे।
+- te: మీ దగ్గర్లో సెలూన్ వస్తే ఇక్కడే మీకు రాస్తాం.
+- ta: உங்கள் அருகில் சலூன் வந்ததும் இங்கேயே எழுதுவோம்.
+- kn: ನಿಮ್ಮ ಹತ್ತಿರ ಸಲೂನ್ ಬಂದಾಗ ಇಲ್ಲೇ ನಿಮಗೆ ಬರೆಯುತ್ತೇವೆ.
+- mr: तुमच्या जवळ सलून सुरू झाले की आम्ही इथेच तुम्हाला लिहू.
+
+### ratings.shareSalon
+
+- en: Know somebody who'd like {salon}?
+- hi: किसी को जानते हैं जिसे {salon} पसंद आए?
+- te: {salon} నచ్చేవాళ్లు ఎవరైనా మీకు తెలుసా?
+- ta: {salon} பிடிக்கும் யாரையாவது தெரியுமா?
+- kn: {salon} ಇಷ್ಟವಾಗುವ ಯಾರಾದರೂ ಗೊತ್ತೇ?
+- mr: {salon} आवडेल असे कोणी ओळखीचे आहे का?
+
+### salon.noSalonsBody
+
+- en: We're adding salons area by area.
+- hi: हम एक-एक इलाक़े में सैलून जोड़ रहे हैं।
+- te: ఏరియా వారీగా సెలూన్‌లు యాడ్ చేస్తున్నాము.
+- ta: ஒவ்வொரு ஏரியாவாக சலூன்களைச் சேர்த்து வருகிறோம்.
+- kn: ನಾವು ಒಂದೊಂದೇ ಏರಿಯಾದಲ್ಲಿ ಸಲೂನ್‌ಗಳನ್ನು ಸೇರಿಸುತ್ತಿದ್ದೇವೆ.
+- mr: आम्ही एकेका एरियामध्ये सलून जोडत आहोत.

@@ -24,11 +24,12 @@ export function TopLine(props: Parameters<typeof WhoseSalons>[0] & { farKm: numb
   const t = useT()
   const { page, ask, farKm } = props
   if (farKm === null) return <WhoseSalons {...props} />
-  const distance = { km: farKm, city: page.city ?? '' }
+  // "24 km" never breaks after its number
+  const say = (key: string) => t(key, { km: farKm, city: page.city ?? '' }).replace(/(\d) km/, '$1\u00a0km')
   if (page.scope !== 'CITY') {
     return (
       <>
-        <h2 className="text-base leading-snug font-semibold">{t(page.scope === 'NEAREST_NO_SALON_IN_CITY' ? 'list.noneInCityFar' : 'list.nearestFar', distance)}</h2>
+        <h2 className="text-base leading-snug font-semibold">{say(page.scope === 'NEAREST_NO_SALON_IN_CITY' ? 'list.noneInCityFar' : 'list.nearestFar')}</h2>
         <TellMe ask={ask} />
       </>
     )
@@ -37,7 +38,7 @@ export function TopLine(props: Parameters<typeof WhoseSalons>[0] & { farKm: numb
     <>
       <WhoseSalons {...props} />
       {/* The city is named: just over its border one may be nearer, and isn't in this list */}
-      <p className="-mt-1.5 leading-snug">{t(page.city ? 'list.nearestFarCity' : 'list.nearestFar', distance)}</p>
+      <p className="-mt-1.5 leading-snug">{say(page.city ? 'list.nearestFarCity' : 'list.nearestFar')}</p>
       <TellMe ask={ask} />
     </>
   )
