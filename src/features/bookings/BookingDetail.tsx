@@ -29,6 +29,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
 import { EarlierTime } from './EarlierTime'
+import { onServerClock, serverNow } from '../../lib/serverClock'
 
 /** A missed mark that is gone (taken back, or she came late as a walk-in): its code, or from an older backend its reason. */
 function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
@@ -221,7 +222,7 @@ export function BookingDetail() {
         </Banner>
       ) : !online ? (
         <Note icon="wifi" tone="warn">
-          {t('list.offline', { time: timeIst(new Date(booking.dataUpdatedAt).toISOString()) })}
+          {t('list.offline', { time: timeIst(new Date(onServerClock(booking.dataUpdatedAt)).toISOString()) })}
         </Note>
       ) : booking.isError && <Banner tone="warn">{t('bookings.refreshOneFailed')}</Banner>}
       {/* At the door, and once the time is over, other things matter */}
@@ -418,7 +419,7 @@ export function BookingDetail() {
           )}
           {/* A reward this booking holds that has already ended (backend's rewardEnds in the past): cancelling doesn't
               give it back, said before they cancel (Deepak). Still valid, or not known (an older backend): nothing */}
-          {rewardLine && b.rewardEnds && Date.parse(b.rewardEnds) <= Date.now() && (
+          {rewardLine && b.rewardEnds && Date.parse(b.rewardEnds) <= serverNow() && (
             <Banner tone="warn">{t('bookings.cancelRewardEnded', { percent: rewardLine.loyaltyPercent ?? '' })}</Banner>
           )}
           {cancel.isError && <Banner tone="bad">{messageOf(cancel.error)}</Banner>}

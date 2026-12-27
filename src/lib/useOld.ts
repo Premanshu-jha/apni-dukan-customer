@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { serverNow } from './serverClock'
 
 /** Coming back to a list of salons after longer than this, "This list is from …" offers Refresh. Nothing moves by itself. */
 const OLD_AFTER_MS = 5 * 60_000
@@ -9,7 +10,7 @@ export function useOld(readAt: number | null): boolean {
   useEffect(() => {
     if (readAt === null) return
     const look = () => {
-      if (document.visibilityState === 'visible') setOld(Date.now() - readAt > OLD_AFTER_MS)
+      if (document.visibilityState === 'visible') setOld(serverNow() - readAt > OLD_AFTER_MS)
     }
     look()
     document.addEventListener('visibilitychange', look)

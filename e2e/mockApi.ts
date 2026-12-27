@@ -175,7 +175,7 @@ export function addDays(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-const SALON = {
+export const SALON = {
   id: 's1',
   name: 'Shine Unisex Salon',
   addressLine: 'Shop 12, Kondapur Main Road',
@@ -857,9 +857,16 @@ export class MockApi {
     return { ...this.me(), customersSeePhone: this.customersSeePhone }
   }
 
+  /** The phone's clock is this many ms ahead of the server's (behind: negative). A test moves the page's clock by the same (phoneClock). */
+  phoneAheadBy = 0
+  private tokenAt = 0
+
   private tokens() {
     this.refreshCount++
-    const access = `access-${this.refreshCount}`
+    // JwtService: a JWT with the second it was made (`iat`), by which the app knows the server's time
+    const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const iat = Math.floor(this.tokenAt / 1000)
+    const access = `${part({ alg: 'HS256' })}.${part({ sub: this.user.id, iat, exp: iat + 900, adm: false, gen: 0, n: this.refreshCount })}.not-signed`
     const refresh = `refresh-${this.refreshCount}`
     this.accessValid.add(access)
     this.refreshTokens.set(refresh, 'live')
@@ -975,6 +982,11 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
+    // The server's time is the page's: a test that sets the page to the evening means the evening, not a phone with a wrong clock
+    if (method === 'POST' && url.pathname.startsWith('/api/v1/auth/')) {
+      const page = await Promise.resolve().then(() => req.frame().evaluate(() => Date.now())).catch(() => Date.now())
+      this.tokenAt = page - this.phoneAheadBy
+    }
     // A test's failing reads (a weak signal): GET answers 503 SERVICE_BUSY while the path matches, `times` times (-1: until
     // removed)
     const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined

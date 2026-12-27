@@ -1,11 +1,12 @@
 import { formatInTimeZone } from 'date-fns-tz'
 import { language, t, wholeTimes } from '../i18n'
+import { serverDate } from './serverClock'
 
 /** Salons work in India time, whatever zone the phone is set to. */
 export const IST = 'Asia/Kolkata'
 
 /** Today's date in India as yyyy-MM-dd. */
-export function todayIst(now: Date = new Date()): string {
+export function todayIst(now: Date = serverDate()): string {
   return formatInTimeZone(now, IST, 'yyyy-MM-dd')
 }
 
@@ -17,13 +18,13 @@ export function addDays(date: string, days: number): string {
 }
 
 /** The next `count` dates starting today, in India. */
-export function nextDates(count: number, now: Date = new Date()): string[] {
+export function nextDates(count: number, now: Date = serverDate()): string[] {
   const start = todayIst(now)
   return Array.from({ length: count }, (_, i) => addDays(start, i))
 }
 
 /** "Today", "Tomorrow" or "Fri 7 Nov" for a yyyy-MM-dd date. */
-export function dayLabel(date: string, now: Date = new Date()): string {
+export function dayLabel(date: string, now: Date = serverDate()): string {
   const today = todayIst(now)
   if (date === today) return t('misc.dayToday')
   if (date === addDays(today, 1)) return t('misc.dayTomorrow')
@@ -100,12 +101,12 @@ export function dateOfIst(instant: string): string {
 }
 
 /** Whether an instant is at least this many minutes away, to the millisecond (no rounding at the edge). */
-export function isAtLeastMinutesAway(instant: string, minutes: number, now: Date = new Date()): boolean {
+export function isAtLeastMinutesAway(instant: string, minutes: number, now: Date = serverDate()): boolean {
   return new Date(instant).getTime() - now.getTime() >= minutes * 60_000
 }
 
 /** Minutes from now until an instant (negative once it has passed). */
-export function minutesUntil(instant: string, now: Date = new Date()): number {
+export function minutesUntil(instant: string, now: Date = serverDate()): number {
   return Math.round((new Date(instant).getTime() - now.getTime()) / 60000)
 }
 
@@ -128,7 +129,7 @@ export function clock12(hhmm: string): string {
 }
 
 /** "Good morning" before noon, "Good afternoon" until 5 PM, else "Good evening": by the clock in India. */
-export function greeting(now: Date = new Date()): string {
+export function greeting(now: Date = serverDate()): string {
   const hour = Number(formatInTimeZone(now, IST, 'H'))
   if (hour >= 5 && hour < 12) return t('misc.greetingMorning')
   if (hour >= 12 && hour < 17) return t('misc.greetingAfternoon')

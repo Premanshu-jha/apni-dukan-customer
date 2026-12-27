@@ -4,6 +4,7 @@ import { api } from './client'
 import { isApiError } from './errors'
 import { salonKeys } from './salons'
 import type { ListedSalon, SalonDetails } from './types'
+import { serverNow } from '../lib/serverClock'
 
 /** Saving a salon, and stopping one salon's messages (backend part B). Older backends have none of these calls. */
 
@@ -70,7 +71,7 @@ function readSaved(point: Point | null, after: SavedSalon | null): Promise<Saved
     after ? `afterAt=${encodeURIComponent(after.savedAt)}&afterId=${encodeURIComponent(after.id)}` : '',
   ].filter(Boolean).join('&')
   return api<Omit<SavedPage, 'readAt'>>('GET', `/api/v1/me/saved-salons${query ? `?${query}` : ''}`)
-    .then((page) => ({ ...page, readAt: Date.now() }))
+    .then((page) => ({ ...page, readAt: serverNow() }))
     // A point outside India (usually a wrong GPS fix) is refused: the list still shows, without distances
     .catch((e) => {
       if (point && isApiError(e, 'VALIDATION_FAILED')) return readSaved(null, after)

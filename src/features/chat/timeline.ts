@@ -1,5 +1,6 @@
 import type { Chat, ChatEvent, ChatMessage } from '../../api/chat'
 import { compareTimes, dateOfIst } from '../../lib/ist'
+import { serverDate } from '../../lib/serverClock'
 
 /** What stands in the conversation, top to bottom. */
 export type Item =
@@ -72,7 +73,7 @@ export function waitsForFirstAnswer(chat: Chat): boolean {
 }
 
 /** Our team answers (and takes calls) from 10 AM to 7 PM, India time. */
-export function teamIsIn(now: Date = new Date()): boolean {
+export function teamIsIn(now: Date = serverDate()): boolean {
   const hour = new Date(now.getTime() + 5.5 * 3_600_000).getUTCHours()
   return hour >= 10 && hour < 19
 }

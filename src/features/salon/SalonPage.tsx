@@ -44,6 +44,7 @@ import { cardInput } from '../cards/model'
 import { DESIGN } from '../../cards'
 import { useShown } from '../cards/seen'
 import { useLanguage } from '../../i18n'
+import { onServerClock } from '../../lib/serverClock'
 
 /** "~~₹200~~ ₹160 on 29 Dec, 10 to 12": the crossed-out lowest stands right before the price, wherever the language puts it. */
 function DatedPrice({ price, when, quiet }: { price: OfferPrice; when: string; quiet: boolean }) {
@@ -384,7 +385,7 @@ export function SalonPage() {
     >
       {!online ? (
         <Note icon="wifi" tone="warn">
-          {t('list.offline', { time: timeIst(new Date(salon.dataUpdatedAt).toISOString()) })}
+          {t('list.offline', { time: timeIst(new Date(onServerClock(salon.dataUpdatedAt)).toISOString()) })}
         </Note>
       ) : (
         (salon.isRefetchError || services.isRefetchError) && (

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { storage } from '../lib/storage'
 import { todayIst } from '../lib/ist'
 import type { OfferPrice, RewardPrice, Slot, Slots } from '../api/types'
+import { serverNow } from '../lib/serverClock'
 
 const KEY = 'ad.draft'
 
@@ -109,7 +110,7 @@ interface DraftState {
 /** A draft saved on an earlier day keeps its services; a day or time already gone is dropped. */
 function dropPast(draft: Draft | null): Draft | null {
   if (!draft) return null
-  const gone = (draft.date !== null && draft.date < todayIst()) || (draft.startAt !== null && Date.parse(draft.startAt) <= Date.now())
+  const gone = (draft.date !== null && draft.date < todayIst()) || (draft.startAt !== null && Date.parse(draft.startAt) <= serverNow())
   return gone ? { ...draft, date: null, startAt: null } : draft
 }
 

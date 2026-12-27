@@ -4,6 +4,7 @@ import { ApiError, retryDelay, retryRead } from './errors'
 import { round3 } from '../lib/addressPin'
 import { filterParams, type Filters } from '../lib/salonFilters'
 import type { ListedSalon, PriceGroup, SalonListPage, SearchKind } from './types'
+import { serverNow } from '../lib/serverClock'
 
 /**
  * Every salon of the customer's city, nearest first (GET /salons/list; the backend decides the city, the tabs, what a search
@@ -62,7 +63,7 @@ export function useCityList(ask: CityAsk, enabled = true) {
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       api<SalonListPage>('GET', `/api/v1/salons/list?${params(ask)}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`, { signal })
-        .then((page): ReadPage => ({ ...page, readAt: Date.now() })),
+        .then((page): ReadPage => ({ ...page, readAt: serverNow() })),
     getNextPageParam: (last: ReadPage) => last.next ?? undefined,
     enabled,
     staleTime: Infinity,

@@ -17,6 +17,7 @@ import { BookingServiceIcons } from './BookingServiceIcons'
 import { StatusPill } from './StatusPill'
 import { serviceName } from '../../lib/serviceName'
 import { NeedOlder } from '../help/NeedOlder'
+import { onServerClock, serverNow } from '../../lib/serverClock'
 
 export function MyBookings() {
   const t = useT()
@@ -42,7 +43,7 @@ function Offline({ readAt }: { readAt: number }) {
   const t = useT()
   return (
     <Note icon="wifi" tone="warn">
-      {t('list.offline', { time: timeIst(new Date(readAt).toISOString()) })}
+      {t('list.offline', { time: timeIst(new Date(onServerClock(readAt)).toISOString()) })}
     </Note>
   )
 }
@@ -181,7 +182,7 @@ function Past() {
 
 function BookingCard({ b, index }: { b: Booking; index: number }) {
   const t = useT()
-  const [now] = useState(Date.now)
+  const [now] = useState(serverNow)
   return (
     <Link
       to={`/bookings/${b.id}`}

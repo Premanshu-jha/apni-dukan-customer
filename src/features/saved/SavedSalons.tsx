@@ -16,6 +16,7 @@ import { SalonCard } from '../salon/SalonCard'
 import { Heart } from './Heart'
 import { useSaveFailure } from './saving'
 import { Toast } from './Toast'
+import { onServerClock } from '../../lib/serverClock'
 
 type Note = { row: SavedSalon; failed?: { text: string; retry: boolean; wanted: boolean } }
 
@@ -47,7 +48,7 @@ export function SavedSalons() {
   const all = uniqueById(saved.data?.pages.map((p) => p.salons) ?? [])
   const shown = all.filter((x) => !x.off)
   const total = saved.data?.pages[0]?.total ?? 0
-  const readAt = saved.data?.pages[0]?.readAt ?? saved.dataUpdatedAt
+  const readAt = saved.data?.pages[0]?.readAt ?? onServerClock(saved.dataUpdatedAt)
   const online = useOnline()
   // As on Home: left open for a while, the list says from when it is
   const old = useOld(saved.data ? readAt : null)

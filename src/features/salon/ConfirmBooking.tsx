@@ -27,6 +27,7 @@ import { useLocation as useLocationStore } from '../../store/location'
 import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
 import { forgetCard } from './place'
+import { serverNow } from '../../lib/serverClock'
 
 /** From this far the distance stands out before they book. */
 const FAR_KM = 5
@@ -86,9 +87,9 @@ export function ConfirmBooking() {
   // Set when leaving this screen, so changing the draft on the way out doesn't bounce it back to the salon.
   const [leaving, setLeaving] = useState(false)
   // The late-cancel warning depends on the clock: look again every 15 seconds while the screen is open
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(() => serverNow())
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000)
+    const timer = setInterval(() => setNow(serverNow()), 15_000)
     return () => clearInterval(timer)
   }, [])
   // The free times of the services actually sent, read again here (from the cache when fresh): the price at the

@@ -3,6 +3,7 @@ import { isApp } from '../lib/platform'
 import { savedRefreshToken, useSession } from '../store/session'
 import { ApiError, saysOffline } from './errors'
 import type { ErrorBody, Tokens, User } from './types'
+import { readServerClock } from '../lib/serverClock'
 
 export const API_URL: string = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8080'
 
@@ -195,6 +196,7 @@ async function send<T>(method: string, path: string, opts: Options, fresh = fals
   if (last) headers['If-None-Match'] = last.etag
   // Offline before and after: the change never left the phone. Lost on the way, nobody knows whether it arrived
   const unsent = method !== 'GET' && saysOffline()
+  const sentAt = Date.now()
   let res: Response
   try {
     res = await fetch(API_URL + path, {
@@ -220,6 +222,8 @@ async function send<T>(method: string, path: string, opts: Options, fresh = fals
     if (res.status === 204 || res.status === 202) return undefined as T
     const text = await res.text()
     const data = (text ? JSON.parse(text) : undefined) as T
+    // Every new pair of tokens says what time it is at the server
+    if (method === 'POST') readServerClock((data as Partial<Tokens> | undefined)?.accessToken, sentAt, Date.now())
     const etag = key ? res.headers.get('ETag') : null
     // Not kept if the person signed out (or someone else signed in) while it was on its way
     const now = useSession.getState()

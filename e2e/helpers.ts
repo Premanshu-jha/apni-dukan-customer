@@ -105,6 +105,12 @@ export async function signedIn(context: BrowserContext, api: MockApi, opts: { lo
   )
 }
 
+/** A phone whose own clock is wrong by so many ms (ahead: positive); the fake server's stays right. Before the page opens. */
+export async function phoneClock(context: BrowserContext, api: MockApi, aheadBy: number) {
+  api.phoneAheadBy = aheadBy
+  await context.addInitScript(pinClock, aheadBy)
+}
+
 /** A language already chosen on this phone (English): what a returning person sees, so sign-in opens straight away. */
 export async function languageKept(context: BrowserContext) {
   await context.addInitScript(() => {

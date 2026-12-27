@@ -7,6 +7,7 @@ import { emailInToken, GoogleClosed, googleFits, loadWebScript, nativeIdToken, r
 import { isApp } from '../../lib/platform'
 import { Spinner } from '../../components/ui'
 import { PHONE_CODE_ERRORS } from './phoneCodeErrors'
+import { serverNow } from '../../lib/serverClock'
 
 /** What went wrong with Google, in the words of google.json (the screen shows them above the two ways). */
 export type GoogleProblem =
@@ -21,12 +22,12 @@ let kept: { nonce: string; until: number } | null = null
 /** The ask on its way: two at once (the screen drawn twice) would each replace the other's number at the server. */
 let asking: Promise<string> | null = null
 function nonce(): Promise<string> {
-  if (kept && kept.until > Date.now()) return Promise.resolve(kept.nonce)
+  if (kept && kept.until > serverNow()) return Promise.resolve(kept.nonce)
   if (asking) return asking
   asking = authApi
     .googleStart()
     .then((fresh) => {
-      kept = { nonce: fresh.nonce, until: Math.min(Date.parse(fresh.expiresAt) || 0, Date.now() + 9 * 60_000) - 30_000 }
+      kept = { nonce: fresh.nonce, until: Math.min(Date.parse(fresh.expiresAt) || 0, serverNow() + 9 * 60_000) - 30_000 }
       return fresh.nonce
     })
     .finally(() => {
