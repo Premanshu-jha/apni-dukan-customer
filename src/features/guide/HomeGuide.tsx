@@ -147,36 +147,54 @@ function RulesText() {
 }
 
 /**
- * After a finished visit, once: the two salon messages most people want (time to come back, a salon's offer), with
- * their switches right here (the same as in Profile). Both are on unless switched off; "Got it" hides the card.
+ * After a finished visit, once: one line, "Want a reminder for next time?", so that "Book now" stays on the first screen. Tapped, it
+ * opens the two salon messages most people want (time to come back, a salon's offer) with their switches (the same as in Profile, read
+ * only then). Both are on unless switched off; "Got it", on the line or opened, puts it away.
  */
 export function VisitTip() {
   const t = useT()
   const [shown, dismiss] = useOnce('visitTip')
+  const [open, setOpen] = useState(false)
   if (!shown) return null
   return (
     <section aria-labelledby="visit-tip">
-      <Card className="flex flex-col gap-3">
-        <div className="flex items-start gap-2">
-          <span className="mt-0.5 text-link">
-            <TipIcon />
-          </span>
-          <div>
-            <h2 id="visit-tip" className="font-semibold">
-              {t('guide.visitTipTitle')}
-            </h2>
+      <Card className={`flex flex-col gap-3 ${open ? '' : 'py-0 pr-1'}`}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="visit-tip" className="min-w-0 font-semibold">
+            <button
+              type="button"
+              aria-expanded={open}
+              aria-controls="visit-tip-switches"
+              onClick={() => setOpen(!open)}
+              className="flex min-h-12 items-center gap-2 text-left text-link"
+            >
+              <TipIcon />
+              <span>{t('guide.visitTipTitle')}</span>
+              <span aria-hidden className={`transition ${open ? 'rotate-90' : ''}`}>
+                ›
+              </span>
+            </button>
+          </h2>
+          {!open && (
+            <button type="button" onClick={dismiss} className="min-h-12 shrink-0 rounded-lg px-3 text-sm font-semibold text-muted hover:bg-raised hover:text-ink">
+              {t('guide.gotIt')}
+            </button>
+          )}
+        </div>
+        {open && (
+          <div id="visit-tip-switches" className="flex flex-col gap-3">
             <p className="text-sm text-muted">{t('guide.visitTipBody')}</p>
+            <SalonMessageSwitches />
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <Link to="/profile#messages" className="inline-flex min-h-12 items-center text-sm text-link underline">
+                {t('guide.visitTipProfile')}
+              </Link>
+              <Button variant="secondary" onClick={dismiss}>
+                {t('guide.gotIt')}
+              </Button>
+            </div>
           </div>
-        </div>
-        <SalonMessageSwitches />
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <Link to="/profile#messages" className="inline-flex min-h-12 items-center text-sm text-link underline">
-            {t('guide.visitTipProfile')}
-          </Link>
-          <Button variant="secondary" onClick={dismiss}>
-            {t('guide.gotIt')}
-          </Button>
-        </div>
+        )}
       </Card>
     </section>
   )

@@ -308,6 +308,13 @@ test('after a finished visit, once: come-back reminders and offer messages switc
   const tip = page.getByRole('region', { name: 'Want a reminder for next time?' })
   await expect(tip).toBeVisible()
   await expect(page.getByRole('region', { name: 'How booking works' })).toBeHidden()
+  // One line, and "Book now" on the first screen; nothing is asked of the server until it is opened
+  const line = tip.getByRole('button', { name: 'Want a reminder for next time?' })
+  await expect(line).toHaveAttribute('aria-expanded', 'false')
+  expect((await tip.boundingBox())!.height).toBeLessThan(60)
+  await expect(tip.getByRole('switch')).toHaveCount(0)
+  expect(api.calls.some((c) => c.path.includes('/salon-preferences'))).toBe(false)
+  await line.click()
   await tip.getByRole('switch', { name: 'Come-back reminders' }).click()
   await expect(tip.getByRole('switch', { name: 'Come-back reminders' })).toHaveAttribute('aria-checked', 'false')
   await page.goto('/bookings/b9')
