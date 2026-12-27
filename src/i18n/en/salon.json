@@ -161,7 +161,7 @@
   "bookRulesSoon": "{strikes} missed or late-cancelled bookings in {days} days pause online booking for {pause} days.",
   "loyaltyGet": "Every {nth} visit: {percent}% off",
   "myRewardUntil": "You have {percent}% off here. Book in the app by {day}.",
-  "rewardKeptUntil": "Your loyalty reward ({percent}% off) doesn't lower the price at this time. You can still use it: book by {day}.",
+  "rewardKeptUntil": "Your loyalty reward ({percent}% off) doesn't lower the price at the time you picked. You can still use it: book by {day}.",
   "loyaltyEnded": "Loyalty at {salon} has ended. Visits don't count any more, also ones already booked.",
   "rewardEnded": "Your {percent}% reward at {salon} ended on {day}."
 }
