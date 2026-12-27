@@ -1539,8 +1539,8 @@ an unfilled placeholder or a "Before" that isn't the live text).
   No orange alpha tints (over navy they mix to a muddy grey): the salon card's offer pill is a 1.5 px `ring-accent/55`
   with peach text; the salon page's offer and unread messages are `bg-surface` with `border-accent/45` and a 4 px solid
   peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
-  `text-link` (a prompt, not good news). "Look near another place" stays the main button: it is the only action on the
-  "no salons nearby" and "outside India" screens. `src/theme.test.ts` enforces the rules (no orange tints in any form
+  `text-link` (a prompt, not good news). "Look near another place" is the main button on the "outside India" screen,
+  "Tell me when one opens" where there is no salon anywhere. `src/theme.test.ts` enforces the rules (no orange tints in any form
   or in CSS, raw orange hex in a utility or an inline style included; action only as a main-button fill; peach never a button, a large fill or behind
   light text); `e2e/helpers.ts` checks the screen every e2e test ends on, and `e2e/orange-placement.spec.ts` checks
   each screen the rules name (one main-orange fill at most, no large peach fill, navy text on peach).
