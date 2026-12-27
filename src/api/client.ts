@@ -70,6 +70,39 @@ async function newerSavedToken(used: string): Promise<string | null> {
   return null
 }
 
+/**
+ * A refresh went out and nothing came back: the server may have swapped the token, and the new pair is lost. It gives another pair for the
+ * old token only within 30 seconds of the swap (AuthService.refresh); from then on it signs this device out, and after 60 seconds, taking
+ * the token for a stolen copy, every device. So it is asked again by itself, with the same token, while that is still safe. Once it
+ * isn't, nothing asks by itself any more: only a call that needs a token, as ever.
+ */
+let unanswered: { token: string; at: number; tick: number; tries: number } | null = null
+/** Counted from before the first call left, so inside the server's 30 seconds whatever the way there takes */
+const ASK_AGAIN_FOR_MS = 25_000
+/** After the first try, or the one before */
+const ASK_AGAIN_AFTER_MS = [2_000, 5_000, 10_000]
+let askingAgain: number | undefined
+
+/** Nobody knows whether the token this phone has still counts (no answer to the last refresh). */
+export const refreshUnanswered = (): boolean => unanswered !== null && unanswered.token === savedRefreshToken()
+
+/** No answer at all, or a proxy's in place of the server's. The server's own refusals and "busy" say that nothing was swapped. */
+const noAnswer = (e: unknown): boolean => !(e instanceof ApiError) || (e.status === 0 ? !e.nothingSent : e.status === 502 || e.status === 504 || e.status >= 520)
+
+/** Asleep meanwhile, a timer comes late: both clocks are asked, as one of them may have stood still or been changed. */
+const tooLate = (): boolean => unanswered === null || Math.max(Date.now() - unanswered.at, performance.now() - unanswered.tick) > ASK_AGAIN_FOR_MS
+
+function askAgainSoon() {
+  window.clearTimeout(askingAgain)
+  if (!unanswered || unanswered.tries >= ASK_AGAIN_AFTER_MS.length) return
+  askingAgain = window.setTimeout(() => {
+    if (tooLate() || !refreshUnanswered() || replacing || refreshing) return
+    if (saysOffline()) return askAgainSoon()
+    unanswered!.tries++
+    void refreshSession()
+  }, ASK_AGAIN_AFTER_MS[unanswered.tries])
+}
+
 /** Swap the refresh token for a new pair. false when the session is over (the person must sign in again). */
 export function refreshSession(): Promise<boolean> {
   if (refreshing) return refreshing
@@ -83,8 +116,19 @@ export function refreshSession(): Promise<boolean> {
     }
     /** The token last sent (the saved one, or a newer pair's from another tab after 409 TRY_AGAIN). */
     let used = refreshToken
-    const swap = (token: string) =>
-      send<Tokens>('POST', '/api/v1/auth/refresh', { body: { refreshToken: token, device: deviceName() }, auth: false })
+    const swap = async (token: string) => {
+      const [at, tick] = [Date.now(), performance.now()]
+      try {
+        const fresh = await send<Tokens>('POST', '/api/v1/auth/refresh', { body: { refreshToken: token, device: deviceName() }, auth: false })
+        unanswered = null
+        return fresh
+      } catch (e) {
+        // The first try counts, as the token may have been swapped then. One made too late for that begins anew: either the server has just
+        // ended the session for it, or nothing was swapped before
+        if (noAnswer(e) && (unanswered?.token !== token || tooLate())) unanswered = { token, at, tick, tries: 0 }
+        throw e
+      }
+    }
     /**
      * A newer pair was saved meanwhile (the phone number changed, here or in another tab): carry on with it. This tab
      * has its access token already when it made the change; another tab swaps the saved token once for its own pair.
@@ -149,6 +193,7 @@ export function refreshSession(): Promise<boolean> {
     }
   }).finally(() => {
     refreshing = null
+    askAgainSoon()
   })
   return refreshing
 }

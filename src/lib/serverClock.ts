@@ -5,8 +5,9 @@
  * again at least every 15 minutes of use. Not yet known (no internet since the app opened): the phone's own clock.
  *
  * The phone's clock can also be changed while the app is open. The browser has a second one that only counts on and can't be set
- * (performance.now()): once the two have moved apart by more than a minute since the last token, what was known no longer holds, and
- * a new token is asked for at once (api/clockWatch.ts). It may stand still while the phone sleeps, so apart can also mean "asleep".
+ * (performance.now()): once the two have moved apart by more than a minute since the last token, what was known may no longer hold. It
+ * may stand still while the phone sleeps, so ahead can also mean "asleep"; back can't. A new token is asked for (api/clockWatch.ts) only
+ * where the time may really be wrong: put back, or ahead on a phone whose clock was wrong. A right phone that slept is still right.
  * Until the token comes (or while it can't): put back, the time is counted on from the last token, as no time runs backwards; and
  * whether a cancel is late goes by the later of what the time can be (latestNow), so it is never called free when it isn't.
  *
@@ -24,8 +25,10 @@ const moved = (): number => {
   const by = apart === null ? 0 : Date.now() - performance.now() - apart
   return Math.abs(by) > MOVED_MS ? by : 0
 }
-/** What was known of this phone's clock no longer holds. */
+/** What was known of this phone's clock may no longer hold. */
 export const clockMoved = (): boolean => moved() !== 0
+/** ...and only the server can say what time it is: not for a right phone that was merely asleep. */
+export const clockUnsure = (): boolean => moved() < 0 || (moved() > 0 && Math.abs(ahead) > MOVED_MS)
 
 /** The server's time now, in milliseconds. */
 export const serverNow = (): number => Date.now() + ahead - Math.min(0, moved())

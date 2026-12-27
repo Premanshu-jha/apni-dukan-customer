@@ -278,6 +278,7 @@ test.describe('a phone whose clock is wrong', () => {
 
   // Sneha, F3: the phone was 20 minutes fast and puts itself right with the booking on the screen
   test('put right while the app is open: a cancel that is late is said to be late at once, and one new token is asked for', async ({ page, context, api }) => {
+    test.setTimeout(90_000)
     const b = await atTheDoor(context, api, 50)
     b.lateCancelFrom = new Date(Date.now() - 10 * MIN).toISOString()
     await phoneClock(context, api, 20 * MIN)
@@ -290,12 +291,17 @@ test.describe('a phone whose clock is wrong', () => {
     await page.evaluate(pinClock, -20 * MIN)
     await page.getByRole('button', { name: 'Cancel booking' }).click()
     await expect(page.getByRole('dialog').getByText(/late cancel/).first()).toBeVisible()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-    await expect.poll(refreshes).toBe(before + 1)
-    await page.waitForTimeout(500)
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    // The answer is lost on the way: asked again with the same token inside the server's 30 seconds, and she stays signed in
+    api.loseAnswers = /auth\/refresh$/
+    await expect.poll(refreshes, { timeout: 35_000 }).toBe(before + 1)
+    api.loseAnswers = null
+    await expect.poll(refreshes, { timeout: 10_000 }).toBe(before + 2)
     await expect(page.getByRole('dialog').getByText(/late cancel/).first()).toBeVisible()
-    expect(refreshes()).toBe(before + 1)
+    const swaps = api.calls.filter((c) => c.path.endsWith('/auth/refresh')).slice(-2).map((c) => (c.body as { refreshToken: string }).refreshToken)
+    expect(swaps[0]).toBe(swaps[1])
+    expect([api.graceUsed, api.reused]).toEqual([1, 0])
+    await page.reload()
+    await expect(page.getByRole('button', { name: 'Cancel booking' })).toBeVisible()
   })
 
   test('45 minutes slow: Confirm warns that a cancel is late after the free minutes', async ({ page, context, api }) => {

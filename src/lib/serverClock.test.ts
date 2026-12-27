@@ -2,7 +2,7 @@ import { formatInTimeZone } from 'date-fns-tz'
 import { lostView } from '../features/bookings/lost'
 import { cancelIsLate } from '../features/bookings/lateCancel'
 import { minutesUntil, todayIst } from './ist'
-import { clockMoved, latestNow, onServerClock, readServerClock, serverNow } from './serverClock'
+import { clockMoved, clockUnsure, latestNow, onServerClock, readServerClock, serverNow } from './serverClock'
 
 const MIN = 60_000
 /** The server's time: Wednesday 23 December 2026, 11:00 in India. */
@@ -46,6 +46,18 @@ describe('the time by the server', () => {
 
   // (Fake timers: advanceTimersByTime moves both of the phone's clocks, setSystemTime only the one that can be set)
   describe('changed while the app is open (Sneha, F3)', () => {
+    it('is the server to be asked: put back, or a wrong phone ahead; never for a right one, which only slept', () => {
+      phone(0)
+      vi.setSystemTime(SERVER + 60 * MIN)
+      expect([clockMoved(), clockUnsure()]).toEqual([true, false])
+      expect(serverNow()).toBe(SERVER + 60 * MIN)
+      vi.setSystemTime(SERVER - 5 * MIN)
+      expect(clockUnsure()).toBe(true)
+      phone(20 * MIN)
+      vi.setSystemTime(SERVER + 60 * MIN)
+      expect(clockUnsure()).toBe(true)
+    })
+
     it('20 minutes fast, then put right: at once the right time, also without internet', () => {
       phone(20 * MIN)
       vi.advanceTimersByTime(2 * MIN)
