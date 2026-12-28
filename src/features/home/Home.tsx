@@ -117,7 +117,7 @@ export function Home() {
                   </Banner>
                 </IntoBannerSlot>
               )}
-              <SalonList lat={place.lat} lng={place.lng} under={<BookAgainWhileBooked />} />
+              <SalonList lat={place.lat} lng={place.lng} accuracy={place.accuracy} under={<BookAgainWhileBooked />} />
             </>
           )}
         </LocationGate>

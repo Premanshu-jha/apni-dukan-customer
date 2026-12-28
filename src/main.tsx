@@ -5,6 +5,7 @@ import { TestBuildMark } from './components/TestBuildMark'
 import { KIRANA_TEST_BUILD } from './lib/config'
 import { BrowserRouter } from 'react-router'
 import { refreshSession, whenSessionEnds } from './api/client'
+import { watchClock } from './api/clockWatch'
 import { retryDelay, retryRead } from './api/errors'
 import { finishUnregister, listenForAppMessages } from './api/appPush'
 import { claimSubscription, closeShownNotifications, dropBrowserSubscription, registerWorker } from './api/push'
@@ -101,6 +102,7 @@ async function start() {
   }
   void registerWorker()
   followConnection()
+  watchClock()
   const me = useSession.getState().user
   if (useSession.getState().status === 'signedIn' && me) openOutbox(queryClient, me.id)
   // A message arrived while the app is open (the website: from the service worker; the Play Store app: from Firebase)

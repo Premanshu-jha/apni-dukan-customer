@@ -7,6 +7,7 @@ import type { PriceGroup, SalonListPage, SearchKind } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
+import { farAway } from '../../lib/salonCard'
 import { NO_FILTERS, filtersOn } from '../../lib/salonFilters'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
 import { useOld } from '../../lib/useOld'
@@ -33,7 +34,7 @@ interface Search {
  * kept in useSalonSearch (so they are still there coming back from a salon, or after picking another place); the list follows
  * the words after a pause in typing (SEARCH_DEBOUNCE_MS), at once for the keyboard's Search key, a chip, or clearing.
  */
-export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** Between the search and the salons; steps aside while searching */ under?: ReactNode }) {
+export function SalonList({ lat, lng, under, accuracy = 0 }: { lat: number; lng: number; /** How many metres off that point may be (a saved place's pin: 0) */ accuracy?: number; /** Between the search and the salons; steps aside while searching */ under?: ReactNode }) {
   const t = useT()
   const { text: typed, chip, filters, tab, setText, clear, reset, setFilters } = useSalonSearch()
   const [filtering, setFiltering] = useState(false)
@@ -97,6 +98,7 @@ export function SalonList({ lat, lng, under }: { lat: number; lng: number; /** B
         key={current.q}
         ask={ask}
         shown={current.shown}
+        accuracy={accuracy}
         searching={wantedShown !== '' || filtersOn(filters) > 0}
         onClearSearch={clearSearch}
         onClearFilters={() => setFilters(NO_FILTERS)}
@@ -171,10 +173,11 @@ function useShownList(ask: CityAsk) {
   return { list: tapped ? second : first, asked: tapped ? other : ask, tapped }
 }
 
-function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: {
+function SalonResults({ ask, shown, accuracy, searching, onClearSearch, onClearFilters }: {
   ask: CityAsk
   /** The words searched for, as typed */
   shown: string
+  accuracy: number
   searching: boolean
   onClearSearch: () => void
   onClearFilters: () => void
@@ -323,9 +326,11 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
   const plain = !q && filtersOn(filters) === 0
   // Fewer than ten in the city: those listed from just over its border are said too, so the sentence and the cards agree
   const outside = page.cityTotal === null ? 0 : hasNextPage ? null : Math.max(0, cards.length - page.cityTotal)
+  // Of all salons only: with words, a filter or a tab the first card is the nearest of those
+  const farKm = plain && group === null ? farAway(cards[0].salon.distanceMetres, accuracy) : null
   return frame(
     <>
-      <TopLine page={page} group={group} plain={plain} moved={!tapped} ask={ask} outside={outside} />
+      <TopLine farKm={farKm} page={page} group={group} plain={plain} moved={!tapped} ask={ask} outside={outside} />
       {notes}
       <p aria-live="polite" className="sr-only">
         {t('salon.salonsShown', { count: cards.length })}
@@ -351,7 +356,7 @@ function SalonResults({ ask, shown, searching, onClearSearch, onClearFilters }: 
               {t('list.end', { city: page.city })}
             </p>
           )}
-          <AskAdd ask={ask} />
+          {farKm === null && <AskAdd ask={ask} />}
         </>
       )}
     </>,

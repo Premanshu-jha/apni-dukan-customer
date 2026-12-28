@@ -1,8 +1,8 @@
-import { draftKey, forgetChatDrafts, useChatDraft } from './draft'
+import { draftKey, forgetChatDrafts, outgoing, useChatDraft, type ChatDraft } from './draft'
 
 beforeEach(() => {
   window.localStorage.clear()
-  useChatDraft.setState({ userId: null, draft: { text: '', topic: null, visit: null, about: null } })
+  useChatDraft.setState({ userId: null, draft: { text: '', topic: null, visit: null, about: null, tellMe: null } })
 })
 
 describe('what was typed in the chat', () => {
@@ -44,5 +44,26 @@ describe('what was typed in the chat', () => {
     forgetChatDrafts()
     expect(Object.keys(window.localStorage)).toEqual(['language'])
     expect(useChatDraft.getState().draft.text).toBe('')
+  })
+})
+
+describe('what goes with a message', () => {
+  const WORDS = 'Please tell me when a salon opens near me.\nLocation: 17.512, 78.533'
+  const asked: ChatDraft = { text: WORDS, topic: null, visit: null, about: 'salons/tell-me', tellMe: { lat: 17.512, lng: 78.533, words: WORDS } }
+  const place = { lat: 17.512, lng: 78.533 }
+
+  it('the request untouched and alone needs no answer; with anything more it does', () => {
+    expect(outgoing(asked, true, 0)).toEqual({ text: WORDS, topic: null, visit: null, about: 'salons/tell-me', tellMe: place, readyWords: true })
+    expect(outgoing(asked, true, 1)).toMatchObject({ about: 'salons/tell-me', tellMe: place, readyWords: false })
+    for (const text of [`${WORDS}\nMy area: Yapral`, `How do I pay?\n\n${WORDS}`]) expect(outgoing({ ...asked, text }, true, 0)).toMatchObject({ text, about: 'salons/tell-me', tellMe: place, readyWords: false })
+  })
+
+  it('written over, it goes as an ordinary message', () => {
+    expect(outgoing({ ...asked, text: 'How do I change my number?' }, true, 0)).toEqual({ text: 'How do I change my number?', topic: null, visit: null, about: null, tellMe: null, readyWords: false })
+  })
+
+  it('a voice message sent before it takes neither the words nor the request’s key', () => {
+    expect(outgoing(asked, false, 1)).toEqual({ text: '', topic: null, visit: null, about: null, tellMe: null, readyWords: false })
+    expect(outgoing({ ...asked, tellMe: null, about: 'bookings' }, false, 1).about).toBe('bookings')
   })
 })

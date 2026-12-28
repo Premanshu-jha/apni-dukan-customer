@@ -7,6 +7,8 @@ import { BusyLegend, DayDot } from './busy'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
 import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
+import { endedLine } from '../../lib/loyaltyDay'
+import { wholeDate } from '../../lib/salonCard'
 import { clock12, dayLabel, endTimeIst, longDay, nextDates, todayIst } from '../../lib/ist'
 import { slotPriceOf, type CancelTerms, type SlotPrice } from '../../store/bookingDraft'
 import { useT } from '../../i18n'
@@ -166,6 +168,7 @@ export function SlotGrid({
   // The customer's earned loyalty reward here (null while moving a booking): each time's total with it comes from the
   // backend, priced as the booking will be; nothing is worked out here
   const rewardPercent = slots.data.reward?.percent ?? null
+  const ended = endedLine(slots.data.loyaltyEnded, todayIst())
   const priceOf = (s: Slot) => slotPriceOf(slots.data, s)
   const starts = shown(slots.data.starts)
   const withReward = (s: Slot): s is Slot & { pricePaise: number; rewardTotalPaise: number } =>
@@ -257,6 +260,12 @@ export function SlotGrid({
       {stale}
       {/* The salon's running loyalty (H2 (a)): the count, and its terms (open the first time) */}
       {slots.data.loyalty && <LoyaltyTerms salonId={salonId} salonName={salonName} loyalty={slots.data.loyalty} />}
+      {/* It has ended: said where the count stood, naming nobody */}
+      {ended && (
+        <p className="text-sm text-muted">
+          {ended.kind === 'visits' ? t('salon.loyaltyEnded', { salon: salonName }) : t('salon.rewardEnded', { percent: ended.percent, salon: salonName, day: wholeDate(ended.day) })}
+        </p>
+      )}
       {/* One short line naming the reward, only when it lowers the price at a time shown */}
       {anyReward && <p className="text-sm font-semibold text-accent">{t('salon.rewardLine', { percent: rewardPercent ?? '' })}</p>}
       {[...offerLines].map((line) => (

@@ -25,6 +25,7 @@ import { useTightScreen } from '../../lib/textSize'
 import type { SalonDetails } from '../../api/types'
 import { useAtBookingLimit } from '../../api/bookings'
 import { TwoAlready } from './TwoAlready'
+import { onServerClock } from '../../lib/serverClock'
 
 const NO_SERVICES: string[] = []
 
@@ -164,7 +165,7 @@ export function BookTime() {
   }, [ready, barber, alone?.id, waits, chose, jumpedFrom, dayLoads, date, onLinkDay, pickDate])
 
   // Why the link's day has nothing to book, if it hasn't
-  const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > slots.dataUpdatedAt ? salon.data.pausedUntil : null
+  const paused = salon.data?.pausedUntil && Date.parse(salon.data.pausedUntil) > onServerClock(slots.dataUpdatedAt) ? salon.data.pausedUntil : null
   const closed = salon.data ? closedOn(salon.data, date) : false
   const blocked: Blocked | null = !link || !salon.data
     ? null

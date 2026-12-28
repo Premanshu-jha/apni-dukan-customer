@@ -7,6 +7,7 @@ import type { Booking } from '../../api/types'
 import { Note, TEXT_LINK } from '../../components/look'
 import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
+import { wholeDate } from '../../lib/salonCard'
 import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../lib/ist'
 import { useNow } from '../../lib/useNow'
 import { useOnline } from '../../lib/useOnline'
@@ -29,6 +30,7 @@ import { LineIcon } from '../../components/LineIcon'
 import { isWalkInVisit } from './walkIn'
 import { WasNow } from '../salon/price'
 import { EarlierTime } from './EarlierTime'
+import { onServerClock, serverNow } from '../../lib/serverClock'
 
 /** A missed mark that is gone (taken back, or she came late as a walk-in): its code, or from an older backend its reason. */
 function missedTakenBack(b: Pick<Booking, 'cancelReason' | 'cancelReasonCode'>): boolean {
@@ -221,7 +223,7 @@ export function BookingDetail() {
         </Banner>
       ) : !online ? (
         <Note icon="wifi" tone="warn">
-          {t('list.offline', { time: timeIst(new Date(booking.dataUpdatedAt).toISOString()) })}
+          {t('list.offline', { time: timeIst(new Date(onServerClock(booking.dataUpdatedAt)).toISOString()) })}
         </Note>
       ) : booking.isError && <Banner tone="warn">{t('bookings.refreshOneFailed')}</Banner>}
       {/* At the door, and once the time is over, other things matter */}
@@ -417,9 +419,13 @@ export function BookingDetail() {
             <p className="text-muted">{t('bookings.cancelInfo')}</p>
           )}
           {/* A reward this booking holds that has already ended (backend's rewardEnds in the past): cancelling doesn't
-              give it back, said before they cancel (Deepak). Still valid, or not known (an older backend): nothing */}
-          {rewardLine && b.rewardEnds && Date.parse(b.rewardEnds) <= Date.now() && (
+              give it back, said before they cancel (Deepak). Not known (an older backend): nothing */}
+          {rewardLine && b.rewardEnds && Date.parse(b.rewardEnds) <= serverNow() && (
             <Banner tone="warn">{t('bookings.cancelRewardEnded', { percent: rewardLine.loyaltyPercent ?? '' })}</Banner>
+          )}
+          {/* Loyalty has ended at the salon and the reward hasn't: it comes back, until its last day */}
+          {rewardLine && b.rewardLastDay && b.rewardEnds && Date.parse(b.rewardEnds) > serverNow() && (
+            <p className="text-muted">{t('bookings.cancelRewardUntil', { percent: rewardLine.loyaltyPercent ?? '', day: wholeDate(b.rewardLastDay) })}</p>
           )}
           {cancel.isError && <Banner tone="bad">{messageOf(cancel.error)}</Banner>}
           <Button

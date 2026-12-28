@@ -11,10 +11,10 @@ import { useT } from '../../i18n'
 import { groupWords, kindWords } from '../../lib/salonFilters'
 import { hoursToday, kmBetween, kmText, nextFreeText, pillOf } from '../../lib/salonCard'
 import { tagText } from '../../lib/ratings'
-import { salonLink, shareText } from '../../lib/shareLink'
 import { useLocation as useLocationStore } from '../../store/location'
 import { Heart } from '../saved/Heart'
 import type { useSalonSave } from '../saved/saving'
+import { useShareSalon } from './useShareSalon'
 
 /**
  * The facts to decide by, right under the photo: rating, price group and kind; what customers say; open or closed, how far, and
@@ -103,12 +103,7 @@ const ACTION = 'flex min-h-12 min-w-0 flex-wrap content-center items-center just
 /** Directions, Share, Save: three of one size under the facts, never on the photo. With an older backend that can't save, two. */
 export function SalonActions({ salon: s, save }: { salon: SalonDetails; save: ReturnType<typeof useSalonSave> }) {
   const t = useT()
-  const [shared, setShared] = useState<'copied' | 'failed' | null>(null)
-  const share = async () => {
-    const came = await shareText(s.name, t('page.shareText', { salon: s.name, link: salonLink(s.id) }))
-    setShared(came === 'done' ? null : came)
-    if (came !== 'done') window.setTimeout(() => setShared(null), 3000)
-  }
+  const { shared, share } = useShareSalon(s)
   return (
     <div className="flex flex-col gap-2">
       <div className={`grid gap-2 ${save.saved === undefined ? 'grid-cols-2' : 'grid-cols-3'}`}>
@@ -118,7 +113,7 @@ export function SalonActions({ salon: s, save }: { salon: SalonDetails; save: Re
           </span>
           {t('page.directions')}
         </Link>
-        <button type="button" onClick={() => void share()} className={ACTION}>
+        <button type="button" onClick={share} className={ACTION}>
           <span className="text-link">
             <LineIcon name={shared === 'copied' ? 'check' : 'share'} size={20} />
           </span>

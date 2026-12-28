@@ -77,7 +77,7 @@ export interface MockUser {
 }
 
 /** The customer privacy policy in force (backend: app.policy.customer-version; the app's BUSINESS.policiesUpdated). */
-export const POLICY_VERSION = '2026-12-27'
+export const POLICY_VERSION = '2026-12-28'
 
 /** The six languages the backend takes (users.language CHECK). */
 const LANGUAGE_CODES = ['en', 'hi', 'te', 'mr', 'ta', 'kn']
@@ -175,7 +175,7 @@ export function addDays(date: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-const SALON = {
+export const SALON = {
   id: 's1',
   name: 'Shine Unisex Salon',
   addressLine: 'Shop 12, Kondapur Main Road',
@@ -199,6 +199,9 @@ const SALON = {
 }
 
 /** BookingResponses.SalonSummary: what a card shows (s1 open now, s2 new and closed today). */
+/** AuthService.maskDots: "r…@example.com" */
+const dots = (email: string) => email.replace(/^(.)[^@]*/, '$1…')
+
 function card(over: Record<string, unknown>) {
   return {
     addressLine: 'Shop 12, Kondapur Main Road',
@@ -513,7 +516,7 @@ export class MockApi {
     card({ id: 's2', name: 'Royal Cuts', addressLine: 'Plot 4, Madhapur Road', area: 'Madhapur', city: 'Hyderabad', distanceKm: 1.9, photoUrl: null, distanceMetres: 1934.7, rating: { count: 2, average: null, tags: [] }, topServices: [{ name: 'Haircut', pricePaise: 15000, priceIsFrom: false }], serviceCount: 1, openNow: false, closedToday: true, registered: false }),
   ]
   /** GET /salons/list and its count: the city, the limits, what fails */
-  city = new CityListMock(() => this.salons, salonMatches, (q) => searchIcons(q).length > 0)
+  city = new CityListMock(() => this.salons.map((s) => (s.id === 's1' ? { ...s, pausedUntil: this.salonPausedUntil, notTakingBookings: this.notTakingBookings } : s)), salonMatches, (q) => searchIcons(q).length > 0)
   /** Continue with Google: on (else 503 GOOGLE_SIGN_IN_OFF), the one-time number kept for the person, tries in the hour */
   googleOn = true
   googleNonce: string | null = null
@@ -544,6 +547,17 @@ export class MockApi {
   loyaltyReward: number | null = null
   /** The salon's running loyalty on GET availability (Arjun's H2 (a), decided): null while it isn't running */
   loyaltyRule: { every: number; percent: number; count: number; countedSince?: string | null } | null = null
+  /** Loyalty has ended at s1: the earned reward's last India day (`lastDay`, left out while there is none) */
+  loyaltyLastDay: string | null = null
+  /** What this customer lost when loyalty ended (`loyaltyEnded`): never while they have a reward, or for a booking being moved */
+  loyaltyEnded: { rewardPercent: number | null; rewardLastDay: string | null } | null = null
+  /** The backend before feat/loyalty-switch-2026-12 (live on 27 Dec): no lastDay, loyaltyEnded or rewardLastDay */
+  beforeLoyaltySwitch = false
+  /** The new server leaves the whole reward out where it can't be used (paused past its last day, no bookings taken); here it comes all
+   *  the same, so that the app's own check is tested too */
+  private rewardShown(percent: number | null) {
+    return percent === null ? null : { percent, ...(this.loyaltyLastDay && !this.beforeLoyaltySwitch ? { lastDay: this.loyaltyLastDay } : {}) }
+  }
   /** An older backend: GET availability without the loyalty field at all */
   loyaltyFieldMissing = false
   /** The customer's own birthday (GET/PUT/DELETE /me/birthday), null when none. */
@@ -620,6 +634,8 @@ export class MockApi {
   reused = 0
   /** Online booking paused for strikes until this instant (POST /bookings: 403 BOOKING_BLOCKED with details.until). */
   blockedUntil: string | null = null
+  /** The account was deleted */
+  deleted = false
   /** The next booking is refused with PROFILE_INCOMPLETE (the saved profile in the app was out of date). */
   profileIncompleteOnce = false
   /** Move targets (ISO) that answer SLOT_TAKEN once. */
@@ -857,9 +873,16 @@ export class MockApi {
     return { ...this.me(), customersSeePhone: this.customersSeePhone }
   }
 
+  /** The phone's clock is this many ms ahead of the server's (behind: negative). A test moves the page's clock by the same (phoneClock). */
+  phoneAheadBy = 0
+  private tokenAt = 0
+
   private tokens() {
     this.refreshCount++
-    const access = `access-${this.refreshCount}`
+    // JwtService: a JWT with the second it was made (`iat`), by which the app knows the server's time
+    const part = (o: object) => Buffer.from(JSON.stringify(o)).toString('base64url')
+    const iat = Math.floor(this.tokenAt / 1000)
+    const access = `${part({ alg: 'HS256' })}.${part({ sub: this.user.id, iat, exp: iat + 900, adm: false, gen: 0, n: this.refreshCount })}.not-signed`
     const refresh = `refresh-${this.refreshCount}`
     this.accessValid.add(access)
     this.refreshTokens.set(refresh, 'live')
@@ -943,7 +966,27 @@ export class MockApi {
   /** Google's map, never the real one */
   map = new FakeMap()
 
+  /**
+   * A message in the list, in the server's words (notices/en.properties at e703b395, SalonNotices, AccountMovedNotices). The booking's open
+   * the booking; the account's have no page (`url` null). "I can't find the salon" answered, a new number and an email added come by
+   * themselves; the server's jobs and our team (no answer, not counted, a strike removed) are played by a test.
+   */
+  tell(type: 'CANT_FIND_NO_ANSWER' | 'CANT_FIND_ANSWERED' | 'CANT_FIND_NOT_COUNTED' | 'STRIKE_REMOVED' | 'ACCOUNT_MOVED' | 'EMAIL_ADDED', about: Record<string, any> | string, answer?: 'COMING_OUT' | 'WILL_CALL') {
+    const b = typeof about === 'string' ? null : about
+    const ist = b ? new Date(b.startsAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }).toUpperCase() : ''
+    const [title, body] = {
+      CANT_FIND_NO_ANSWER: ["The salon hasn't answered yet", `Open your booking at ${b?.salonName} to see what you can do.`],
+      CANT_FIND_ANSWERED: answer === 'WILL_CALL' ? ['The salon will call you', `${b?.salonName}: keep your phone near.`] : ['The salon is coming out', `${b?.salonName}: stay where you are.`],
+      CANT_FIND_NOT_COUNTED: ["This doesn't count as missed", `Nobody at ${b?.salonName} answered your message, so your booking at ${ist} doesn't count as missed.`],
+      STRIKE_REMOVED: ["It doesn't count any more", `We looked at your booking at ${b?.salonName} on ${b ? new Date(b.startsAt).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' }).replace(',', '') : ''}, ${ist}. It doesn't count as missed or cancelled late.`],
+      ACCOUNT_MOVED: ['Your account moved to a new number', `Your Clozest account was moved to a new phone number ending ${about}. If this wasn't you, contact us at once: +91 63016 47629.`],
+      EMAIL_ADDED: ['Email added to your account', `${about} was added to your Clozest account. If this wasn't you, contact us at once: +91 63016 47629.`],
+    }[type]
+    this.inbox.unshift({ id: `n-${type}-${this.inbox.length + 1}`, type, title, body, url: b ? `/bookings/${b.id}` : null, sentAt: new Date().toISOString(), read: false })
+  }
+
   async attach(context: BrowserContext) {
+    this.way.tell = (type, b, answer) => this.tell(type, b, answer)
     await this.map.attach(context)
     // Google's sign-in script is never reached from a test: without a stub (e2e/google.spec.ts adds one) it fails to load,
     // which the email step takes as "Google can't answer here" and shows no button
@@ -975,6 +1018,11 @@ export class MockApi {
     const body = req.postData() ? JSON.parse(req.postData()!) : undefined
     const auth = req.headers()['authorization'] ?? null
     this.calls.push({ method, path: url.pathname + url.search, body, auth, idempotencyKey: req.headers()['idempotency-key'] ?? null, at: Date.now() })
+    // The server's time is the page's: a test that sets the page to the evening means the evening, not a phone with a wrong clock
+    if (method === 'POST' && url.pathname.startsWith('/api/v1/auth/')) {
+      const page = await Promise.resolve().then(() => req.frame().evaluate(() => Date.now())).catch(() => Date.now())
+      this.tokenAt = page - this.phoneAheadBy
+    }
     // A test's failing reads (a weak signal): GET answers 503 SERVICE_BUSY while the path matches, `times` times (-1: until
     // removed)
     const failing = method === 'GET' ? this.failReads.find((f) => f.path.test(url.pathname + url.search) && f.times !== 0) : undefined
@@ -1063,6 +1111,7 @@ export class MockApi {
       for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
       this.accessValid.clear()
       this.user = { ...this.user, phone }
+      if (changed) this.tell('ACCOUNT_MOVED', phone.slice(-4))
       return ok(200, this.moved(changed))
     }
 
@@ -1130,6 +1179,7 @@ export class MockApi {
       for (const t of this.refreshTokens.keys()) this.refreshTokens.set(t, 'revoked')
       this.accessValid.clear()
       this.user = { ...this.user, phone }
+      this.tell('ACCOUNT_MOVED', phone.slice(-4))
       const tokens = this.moved(true)
       if (this.loseNextPhoneChange) {
         this.loseNextPhoneChange = false
@@ -1148,6 +1198,20 @@ export class MockApi {
       }
       this.agreedVersion = this.policyVersion
       return ok(200, this.looked())
+    }
+    // Deleting the account (AuthController): what to know before, the code, the end. A pause for missed bookings stays on the number
+    // (`blockedUntil`, also for the next account with it): it no longer stops the deletion
+    if (p === '/auth/me/delete' && method === 'GET') {
+      const until = this.blockedUntil && Date.parse(this.blockedUntil) > Date.now() ? this.blockedUntil : null
+      return ok(200, { bookingPausedUntil: until, bookingPausedUntilDay: until ? new Date(Date.parse(until) - 1 + 5.5 * 3_600_000).toISOString().slice(0, 10) : null })
+    }
+    if (p === '/auth/me/delete-code' && method === 'POST') return ok(202)
+    if (p === '/auth/me/delete' && method === 'POST') {
+      if (body?.code !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right. 4 tries left.')
+      this.accessValid.clear()
+      this.refreshTokens.clear()
+      this.deleted = true
+      return ok(204)
     }
     if (p === '/auth/me' && method === 'GET') return ok(200, this.looked())
     // AuthController.updateMe: name and language both optional, at least one sent ({} → 400 on `name`). The name's
@@ -1195,6 +1259,7 @@ export class MockApi {
       if (this.user.emailVerified && body.phoneCode !== '123456') return fail(400, 'WRONG_CODE', 'That code is not right.')
       if (this.googleTaken.includes(claims.email)) return fail(409, 'EMAIL_IN_USE', 'This email is already used by another account.')
       this.googleNonce = null   // used up
+      this.tell('EMAIL_ADDED', dots(claims.email))
       this.user = { ...this.user, email: claims.email, emailVerified: true }
       return ok(200, this.looked())
     }
@@ -1206,6 +1271,7 @@ export class MockApi {
     if (p === '/auth/email/send-code') return ok(202)
     if (p === '/auth/email/verify') {
       if (body.code !== '654321') return fail(400, 'WRONG_CODE', 'That code is not right.')
+      if (!this.user.emailVerified || this.user.email !== body.email) this.tell('EMAIL_ADDED', dots(String(body.email)))
       this.user = { ...this.user, email: body.email, emailVerified: true }
       return ok(200, this.looked())
     }
@@ -1389,7 +1455,7 @@ export class MockApi {
     }
     if (p === '/salons/s1') {
       // SalonDetails.myReward (backend 97b396d): the signed-in customer's earned reward here, this page only
-      return ok(200, { ...SALON, ...this.profile(), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth && this.loyaltyReward !== null ? { percent: this.loyaltyReward } : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
+      return ok(200, { ...SALON, ...this.profile(), photoUrl: this.salonPhoto ?? SALON.photoUrl, name: this.salonName, priceGroup: (this.salons.find((x) => x.id === 's1') as { priceGroup?: string | null } | undefined)?.priceGroup ?? null, maxDaysAhead: this.maxDaysAhead, pausedUntil: this.salonPausedUntil, ...(this.registration ? { registration: this.registration } : {}), closedDates: this.closedDates, offers: this.offersLeftOffPage ? [] : this.offers.map((o) => this.offerView(o)), offerMessages: this.visitedS1 ? !this.mutedS1 : null, licensedUntil: this.licensedUntil, category: this.salonCategory, level: this.salonLevel, brand: this.salonBrand, insidePhotoUrls: this.insidePhotos, notTakingBookings: this.notTakingBookings, myReward: auth ? this.rewardShown(this.loyaltyReward) : null, ...this.saving.flags('s1', this.visitedS1 || this.walkInS1) })
     }
     if (p === '/salons/s1/services') {
       // BookingService.salonServices: each service's price in its best offer (running or to come)
@@ -1507,7 +1573,8 @@ export class MockApi {
         return { date: d, level }
       })
       return ok(200, {
-        ...(this.beforePartA ? {} : { offerPrices: this.offerRows(ids, date), rewardPrices: [...rewardPrices.values()] }), date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: reward !== null && starts.length > 0 ? { percent: reward } : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }) })
+        ...(this.beforePartA ? {} : { offerPrices: this.offerRows(ids, date), rewardPrices: [...rewardPrices.values()] }), date, durationMinutes: minutes, freeCancelMinutes: FREE_CANCEL_MINUTES, starts, days, reward: starts.length > 0 ? this.rewardShown(reward) : null, ...(this.loyaltyFieldMissing ? {} : { loyalty: moving ? null : this.loyaltyRule }),
+        ...(this.beforeLoyaltySwitch ? {} : { loyaltyEnded: moving || reward !== null || this.loyaltyRule ? null : this.loyaltyEnded }) })
     }
 
     if (p === '/bookings' && method === 'POST') {
@@ -1997,6 +2064,7 @@ export class MockApi {
     const offerPriced = this.priced(serviceIds, ist.slice(0, 10), ist.slice(11, 16))
     const rewarded = reward === null ? null : withRewardLines(offerPriced, reward)
     const lines = rewarded ? rewarded.lines : offerPriced
+    const heldBy = lines.some((l) => l.pricedAs === 'LOYALTY')
     const start = new Date(startAt).getTime()
     const minutes = lines.reduce((t, l) => t + l.durationMinutes, 0)
     const movable = start - Date.now() >= 3600_000
@@ -2016,7 +2084,9 @@ export class MockApi {
       endsAt: new Date(start + minutes * 60_000).toISOString(),
       heldUntil: new Date(start + 10 * 60_000).toISOString(),
       // BookingView.rewardEnds (backend 97b396d): when the reward this booking holds stops being valid (tests set it)
-      rewardEnds: null as string | null,
+      // Loyalty.heldEnds: with a last day, the India midnight after it, and that day beside it
+      rewardEnds: (heldBy && this.loyaltyLastDay ? istInstant(addDays(this.loyaltyLastDay, 1), '00:00') : null) as string | null,
+      ...((this.beforeLoyaltySwitch ? {} : { rewardLastDay: heldBy ? this.loyaltyLastDay : null }) as { rewardLastDay?: string | null }),
       status: 'CONFIRMED',
       startCode: '4821',
       cancelReason: null,

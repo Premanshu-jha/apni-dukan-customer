@@ -218,7 +218,7 @@ export interface SalonDetails {
    */
   notTakingBookings?: boolean
   /** The signed-in customer's earned reward here (backend 97b396d; this page only); null: none; missing: older backend */
-  myReward?: { percent: number } | null
+  myReward?: SlotsReward | null
   photoUrl: string | null
   /** How many days after today it takes online bookings (1–30, the owner's setting); missing from older backends. */
   maxDaysAhead?: number
@@ -376,6 +376,8 @@ export interface RewardPrice {
 /** A Pro loyalty reward the signed-in customer has earned at this salon. */
 export interface SlotsReward {
   percent: number
+  /** Loyalty has ended here: the last India day it can be booked with (lib/loyaltyDay.ts); left out: none, or an older backend */
+  lastDay?: string | null
 }
 
 export interface Slots {
@@ -396,6 +398,11 @@ export interface Slots {
    * the salon's loyalty isn't running; missing from an older backend (then nothing new shows)
    */
   loyalty?: SlotsLoyalty | null
+  /**
+   * Loyalty has ended here, for 90 days, for a customer who lost something by it: visits counted (both null), or a reward that ended
+   * unused. Null: nothing to say, or a booking is moved; missing from an older backend
+   */
+  loyaltyEnded?: { rewardPercent: number | null; rewardLastDay?: string | null } | null
 }
 
 /** A salon's running loyalty: every {every}th visit {percent}% off; {count} visits counted since the last reward. */
@@ -438,6 +445,8 @@ export interface Booking {
    * doesn't end; missing from an older backend
    */
   rewardEnds?: string | null
+  /** The last India day before rewardEnds: a cancel gives the reward back until then. Null with it; missing from an older backend */
+  rewardLastDay?: string | null
   id: string
   /**
    * The booking's number; null on a walk-in visit the salon added for this phone number, which this account may only

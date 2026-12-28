@@ -23,7 +23,7 @@ npm run dev                    # http://localhost:5173
 | --- | --- | --- |
 | `VITE_API_URL` | The backend's address, no trailing slash | `http://localhost:8080` or `https://apni-dukan-backend-production.up.railway.app` |
 | `VITE_TURNSTILE_SITE_KEY` | Cloudflare Turnstile **site** key (public). Leave empty when the backend has no `TURNSTILE_SECRET_KEY` | `0x4AAAAAAA…` |
-| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google) | `123-abc.apps.googleusercontent.com` |
+| `VITE_GOOGLE_CLIENT_ID` | The Google **web** OAuth client id (public) for Continue with Google. Leave empty until it is created and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS` lists it: empty, the button never shows (and the CSP opens nothing for Google). For the Android app: the GitHub variable of the same name. A value that isn't a client id stops the build | `123-abc.apps.googleusercontent.com` |
 | `VITE_SUPPORT_EMAIL` | The support address on Contact, sign-in and the policies. Not set or empty: `support@clozest.in`. The build stops on a stand-in (`…@example.com`), a space or half an address; only `--mode e2e` may have one | `support@clozest.in` |
 | `VITE_GOOGLE_MAPS_KEY` | Google's key for the map (Maps JavaScript API; public, limited at Google to our address, this API and a daily quota). Empty: no map anywhere, the CSP opens nothing for it; the way to a salon is its address, distance and direction, and a place is saved without a map | empty |
 
@@ -104,7 +104,7 @@ anyone who has signed in on this browser before goes straight to sign-in.
 | `/notifications` | Messages: newest first, unread marked, tap to open the booking, Mark all read, Show older | `GET me/notifications?app=customer`, `POST me/notifications/read` |
 | `/profile` | "Language: <name>" button at the top; name, mobile, email, notifications switch, come-back reminders and offers switches, Language, help email, sign out, sign out everywhere | `PATCH auth/me` (name; `language`), `PUT me/salon-preferences`, `POST auth/logout`, `auth/logout-all` |
 | `/profile/email` | Change email (SMS code first when the old email is verified) | `POST auth/email/change-phone-code`, `auth/email/send-code`, `auth/email/verify` |
-| `/profile/delete` | Delete account with an SMS code | `POST auth/me/delete-code`, `auth/me/delete` |
+| `/profile/delete` | Delete account with an SMS code | `GET auth/me/delete` (is the number paused), `POST auth/me/delete-code`, `auth/me/delete` |
 
 ## Flows
 
@@ -203,7 +203,7 @@ flowchart TD
   guide --> loc
   loc -- outside India --> india[Clozest works only in India]
   loc -- ok --> list[Every salon of the city, nearest first]
-  list -- none --> empty[No salons near you yet → Ask us to add a salon]
+  list -- none --> empty[No salon near you that you can book right now → Tell me when one opens near me]
   list --> salon["/salons/:id: tick services"]
   salon --> time["/salons/:id/book: day chips, free times"]
   time --> confirm["/salons/:id/confirm: Book now + Idempotency-Key"]
@@ -556,11 +556,20 @@ and "You still sign in with your mobile number." (words `google.*`, Lakshmi's).
   has no words of its own for them, so the SMS step's own line (`profile.changeEmailPhoneFirst`, six languages) is what is
   shown, with no English server line for `PHONE_CODE_REQUIRED`. An email not checked yet has no SMS step: Google goes
   straight through.
-- **What must be created before it works** (nothing is faked): in Google Cloud (one project, OAuth consent screen: app name
-  Clozest, the privacy policy link, scope `email` and `openid` only) a **Web application** OAuth client id, with the
-  website's address under "Authorized JavaScript origins"; an **Android** OAuth client for package `com.clozest.customer`
-  with the SHA-1 of the Play app-signing key and of the upload key (and of a debug key for test builds); then the Web
-  client id goes into `VITE_GOOGLE_CLIENT_ID` (build variable) and the backend's `GOOGLE_SIGN_IN_CLIENT_IDS`.
+- **Switching it on, in this order** (one Google Cloud project; nothing secret is involved, and no client secret or key file is needed):
+  1. **Consent screen:** app name Clozest, support email, the privacy policy link; scopes `openid` and `email` only; then **published**
+     ("In production"): in "Testing" only the listed test users get past Google's window.
+  2. **A Web application client.** Its id is the one the app asks for and the token is made for. The Android app needs no origin on it (a
+     website running this app would: its address under "Authorized JavaScript origins").
+  3. **Android clients in the same project**, one for each key an app is signed with: package `com.clozest.customer` and the key's
+     **SHA-1**. The test APK: CI's step "The test APK's key fingerprints" prints it. Google Play: the **app signing key** in Play Console
+     (App integrity), not the upload key. Their ids are used nowhere; without one, Google's window fails on that build only.
+  4. **The server first:** `GOOGLE_SIGN_IN_CLIENT_IDS` = the Web client's id (Railway). Until then it answers 503 and no button shows.
+  5. **Then the GitHub variable** `VITE_GOOGLE_CLIENT_ID` = the same Web id (Settings › Secrets and variables › Actions › **Variables**).
+     It is built in: the next build has the button, and after a merge to main the screens reach installed apps from native level 6 on.
+     Empty: nothing changes. Anything that isn't a client id stops the build (`google-client-id.ts`); an Android client's id looks the
+     same and can't be told apart: with it, Google's window fails.
+  **Off again:** empty the server's setting (at once, for every app); the variable only from the next build.
 
 ### Chat with Clozest support (round 2026-12)
 
@@ -977,12 +986,67 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### Unreleased — the next round, 27 December 2026 (needs the server's `feat/loyalty-switch-2026-12`, which goes live first: an older server refuses `readyWords`)
+
+- **The nearest salon is far** (over 5 km): "The nearest salon in Hyderabad that you can book right now is about 24 km away." above the cards, with **"Tell
+  me when one opens near me"** right there; a city without a salon says it in its own line; with no bookable salon anywhere it is the one thing to do, and
+  "we'll come to you sooner" is gone. The distance is the first card's (`salonCard.ts` `farAway`): only for all salons (no words, filter or
+  tab), and not when the phone's point is too rough to say it. The city is named because one just over its border may be nearer and isn't in
+  this list. The button opens today's chat with the request and her area (100 m) written; nothing is sent before she taps Send, and what she
+  had typed stays above it. Our team knows such a message by its screen key **`salons/tell-me`** (`about`). Once the server has it, the
+  button says so, for places within 5 km, for this account on this phone until sign-out (`chat/tellMe.ts`); while it waits for internet it
+  says that. In the chat: "We'll write to you here when a salon opens near you." **Somebody has to keep that promise by hand.** Nothing is
+  sent automatically.
+- **The time is the server's, not the phone's** (`src/lib/serverClock.ts`, Sneha's QA10): a phone 20 minutes fast hid the start code and
+  "I can't find the salon" while the salon waited; a slow one called a late cancel free. Every sign-in and refresh brings an access token
+  with the second it was made (`iat`); the difference to the phone's clock is added wherever a person is shown or offered something by a
+  time. A slow answer is never taken for a wrong clock. Use `serverNow()` for that, `Date.now()` only to measure how long something took.
+  Known from the first call after opening. **A clock changed while the app is open** shows against `performance.now()`, which nobody can set:
+  more than a minute apart, the time may be wrong, and a new token is asked for within half a minute (`api/clockWatch.ts`). That clock stands
+  still while the phone sleeps, so a phone whose clock was right asks for nothing when it is only ahead. Until the token comes, whether a cancel
+  is late goes by the later of what the time can be (`latestNow()`), so it is never called free when it isn't.
+- **A refresh whose answer is lost** (Sneha's R1; `api/client.ts`, `unanswered`). The server may have swapped the token already: it gives another
+  pair for the old one within 30 seconds, then signs this device out, and after 60 seconds every device ("a stolen copy"). So the app asks
+  again by itself, same token, after 2, 7 and 17 seconds, never later than 25 seconds after the first call left (asleep meanwhile: not at all).
+  After that nothing asks by itself; the next call that needs a token does, as before (and if that one is lost too, the same series
+  starts again). Everything that can ask (a 401, the start, the clock's
+  watch, this) goes through `refreshSession()`: one request at a time, across tabs too. **Never call `/auth/refresh` another way, or on a timer.**
+- **"Know somebody who'd like {salon}?"** with Share under the thanks for 4 or 5 stars, once, and only while the salon is
+  on Clozest. The same link and words as on the salon's page (`useShareSalon`).
+- **"Right now", because a paused salon isn't in the list** (Sneha's F1): `GET /salons/list` leaves out a salon that has paused, isn't paid or has
+  no number, and doesn't say so. Every sentence that says how many salons there are, which is nearest, or that there is none, says it of
+  those she can book right now. A new sentence about the list must do the same.
+- **What the request holds and how it ends** (`chat/tellMe.ts`): it is one only while the app's own words stand in the message (`asks`); written
+  over, it goes as an ordinary message. Untouched it says `readyWords: true`, and our team isn't rung. The empty "My area:" is gone. Above
+  the box: "Your message has your location, to about 100 m." whenever a place stands in the words. The server keeps it as a request of its
+  own, never the chat's `request`; "You've asked us" ends when the chat says that request is solved, else after 12 months.
+- **Deleting the account while online booking is paused** (DRAFT words): the server allows it now; the screen says first until which day the pause
+  stays on the number.
+- **Policy words of this round: DRAFT, Premanshu has not approved them** (commits titled "DRAFT"): `privacy.rights1`, `keepDelete`, `walkIn1` (somebody
+  who phoned), `collectLocation` (the place in "Tell me when one opens near me", at most 12 months), `why1` (our team may call
+  about a booking that didn't reach the salon), `salonLine` (a reward's last day), Terms C25. They are true only with the
+  round's server. **The date isn't changed yet:** it gets one new day on the release day, with the command in `docs/scenarios.md`, "The date of
+  the policy words".
+- **More in the Messages list** (server e703b395; an older one just doesn't send them): `CANT_FIND_*`, `STRIKE_REMOVED` open their booking;
+  `ACCOUNT_MOVED`, `EMAIL_ADDED` come without a page and open You (`places` in `Inbox.tsx`). A kind the app doesn't know is shown as sent, with "•".
+- **"Want a reminder for next time?" is one line** on Home and on a finished visit; tapped, it opens the same switches (read only then).
+- **Loyalty ended at a salon** (its owner switched it off, or the plan ended: never said which; server `feat/loyalty-switch-2026-12`, api
+  in Arjun's contract). An earned reward then has a last day: "You have 50% off here. Book in the app by 26 Jan." on the salon page, "You
+  can still use it: book by {day}" at Confirm where it lowers nothing, "you can use your 50% reward again until {day}" in the cancel
+  question. At the times, for as long as the server says (90 days): "Loyalty at {salon} has ended…", or the reward that ended with its
+  day. The rule says what happens then (Pooja). The day is the server's `lastDay` / `rewardLastDay`, never worked out from `rewardEnds`
+  (the midnight after it); **missing or null, no day is said anywhere** and today's words stay, so the app works with the server of
+  27 December too (`src/lib/loyaltyDay.ts`). Past, or when the salon takes no bookings by then: the salon page doesn't promise it. The
+  message `BOOKING_LOYALTY_ENDS` has a % sign in the list and opens the salon. Nobody is asked to agree again: `policiesUpdated` stays.
+- **Continue with Google:** the Android build takes the GitHub variable `VITE_GOOGLE_CLIENT_ID`; without it nothing changes. See
+  "Switching it on".
+
 ### Unreleased — the city's list, price levels and the new look (needs backend `feat/city-and-profile-2026-12`; the backend goes live first)
 
 - **The policy words: DRAFT, Premanshu has not approved them** (27 December 2026; commits of their own, titled "DRAFT"). Pooja's final English, C1 to C40,
   in `privacy`, `auth`, `places`, `legal`, `howto`, `report`, `way` (six languages) and `Terms.tsx` (English): what Google gets, "I can't find the salon",
   "Did you pay more?", photo reports, days of use, price groups, how salons are listed, when an account can't be deleted yet, late cancels. Lines about ads and OpenStreetMap are out (`collectAds`, `adsLine`,
-  `shareOsm`, `agreeAds`). Dated 27 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
+  `shareOsm`, `agreeAds`). Dated 28 December 2026: everybody agrees again once. Every place that date stands: `docs/scenarios.md`, "The date of the policy words".
 - **A loyalty reward is for a booking in the app:** "your next booking here" and "a later booking" (`salon.myReward`, `salon.rewardKept`). The salon's counter
   looks only under the number it types and doesn't find a reward earned in the app.
 - **The agree screen's title** stands whole under the bar when the bar cuts it.
@@ -1508,8 +1572,8 @@ an unfilled placeholder or a "Before" that isn't the live text).
   No orange alpha tints (over navy they mix to a muddy grey): the salon card's offer pill is a 1.5 px `ring-accent/55`
   with peach text; the salon page's offer and unread messages are `bg-surface` with `border-accent/45` and a 4 px solid
   peach strip on the left. The bell's badge is 18 px, peach with navy text. Audit fixes: "Rate your visit" is now
-  `text-link` (a prompt, not good news). "Look near another place" stays the main button: it is the only action on the
-  "no salons nearby" and "outside India" screens. `src/theme.test.ts` enforces the rules (no orange tints in any form
+  `text-link` (a prompt, not good news). "Look near another place" is the main button on the "outside India" screen,
+  "Tell me when one opens near me" where there is no salon anywhere (outlined when a booking or "Book now" stands above it). `src/theme.test.ts` enforces the rules (no orange tints in any form
   or in CSS, raw orange hex in a utility or an inline style included; action only as a main-button fill; peach never a button, a large fill or behind
   light text); `e2e/helpers.ts` checks the screen every e2e test ends on, and `e2e/orange-placement.spec.ts` checks
   each screen the rules name (one main-orange fill at most, no large peach fill, navy text on peach).

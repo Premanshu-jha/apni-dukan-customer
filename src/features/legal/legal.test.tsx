@@ -81,7 +81,7 @@ describe('public pages', () => {
     }
     expect(text).toContain('from 30 minutes before your time until 10 minutes after it')
     expect(text).toContain('Cancelling is free until 1 hour before the start, and in the first 10 minutes after you book.')
-    expect(text).toContain('If you own a salon on Clozest, close it or hand it over first.')
+    expect(text).toContain('If online booking is paused for you, the pause stays on your number until it ends, also with a new account. If you own a salon on Clozest, close it or hand it over first.')
     expect(text).not.toMatch(/any time|Featured nearby|\bads?\b/i)
   })
 
@@ -158,7 +158,7 @@ describe('public pages', () => {
 
   it('the policies show when they were last changed', () => {
     at('/privacy', <Privacy />)
-    expect(screen.getByText('Last updated: 27 December 2026')).toBeInTheDocument()
+    expect(screen.getByText('Last updated: 28 December 2026')).toBeInTheDocument()
     expect(screen.getByText(/process data outside India/)).toBeInTheDocument()
   })
 
@@ -266,7 +266,13 @@ describe('public pages', () => {
     expect(text).toMatch(/Data Protection Board of India as soon as we can/)
     expect(text).toMatch(/You → Delete my account/)
     expect(text).toContain('While your account is open, unless this page names a shorter time.')
-    expect(text).toContain('Sometimes you have to wait until a booking, or a pause in your online booking, is over.')
+    expect(text).toContain('If a booking starts within the hour or is going on, you can do it after that.')
+    expect(text).toContain('We keep that as a code, not as the number, and then delete it.')
+    expect(text).toContain("If a booking hasn't reached the salon shortly before your visit, our team may call you.")
+    expect(text).toContain('If a reward you earned there gets a last day, we tell you.')
+    expect(text).toContain('We erase the place once we have told you, at most 12 months after you asked, or when you delete your account.')
+    // A pause no longer stops the deletion, here or in the Terms
+    expect(text).not.toMatch(/have to wait|or online booking is paused/)
     expect(text).not.toMatch(/at any time/)
     expect(text).toContain('Clozest Network Private Limited is the data fiduciary')
   })

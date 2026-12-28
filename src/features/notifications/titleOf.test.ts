@@ -30,7 +30,7 @@ describe('words written by the backend, in the reader\'s language', () => {
   it('the messages a walk-in\'s account gets (rate the visit, come back, birthday) have a title in every language', async () => {
     for (const lang of ['hi', 'te', 'ta', 'kn', 'mr'] as const) {
       await setLanguage(lang)
-      for (const type of ['BOOKING_RATE_VISIT', 'BOOKING_COME_BACK', 'BOOKING_BIRTHDAY']) {
+      for (const type of ['BOOKING_RATE_VISIT', 'BOOKING_COME_BACK', 'BOOKING_BIRTHDAY', 'BOOKING_LOYALTY_ENDS']) {
         // An older message written in English only shows its type's title in the reader's language
         expect(titleOf({ type, title: 'Written in English' })).toBe(read(lang, 'notifications')[`type${type}`])
         expect(read(lang, 'notifications')[`type${type}`]).toBeTruthy()

@@ -51,7 +51,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 40 | Location | Outside India (travelling, border) | 400 VALIDATION_FAILED "Some fields are not valid" (`lat`) | SalonList ErrorState shows "Some fields are not valid" with a Retry that never helps | — | e2e:scenarios "outside India…" | **OK-tested** (Fixed: "Apni Dukan works only in India") |
 | 41 | Location | Browser without geolocation | n/a | Banner "Open Apni Dukan in Chrome or Safari" | — | — | OK-untested |
 | 42 | Finding salons | Salons within 2 km | 200 approved, unpaused, nearest first, 30 a page (PostGIS map index) | SalonList "N salons within 2 km, nearest first" | BookIT.aCustomerFindsTheSalonSeesFreeTimesAndBooks | e2e:signup-and-book | REPLACED by CL1 to CL14 (2026-12-26) |
-| 43 | Finding salons | None nearby | 200 `[]` | EmptyState "No salons near you yet" + "Look near another place" (first, row 711) + "Let us know" → Need help with the subject and the location filled in | — | e2e:scenarios "no salons nearby…" | OK-tested |
+| 43 | Finding salons | None nearby | 200 `[]` | "No salon near you that you can book right now" and "Tell me when one opens near me" (NR4) | — | e2e:next-round "no bookable salon anywhere…" | OK-tested |
 | 44 | Finding salons | Salon paused | Left out of the list; its page shows `pausedUntil`; availability/book 409 SALON_NOT_BOOKABLE | SalonPage banner "isn't taking bookings until…", Continue disabled | BookIT.pausingHidesTheSalonAndStopsBookingsUntilResumed | — | OK-tested (backend) |
 | 45 | Finding salons | Salon suspended while viewing | GET salon/services/availability 404 SALON_NOT_FOUND; book 404; upcoming bookings cancelled with "isn't taking online bookings" | ErrorState "No such salon." + Retry; Confirm keeps the key (not FINAL) | BookIT.aSuspendedSalonDisappearsItsUpcomingBookingsAreCancelledAndItCanComeBack | e2e:scenarios "a salon taken off the app…" | OK-tested |
 | 46 | Finding salons | Salon sent back for a re-check (address or photo changed) | Hidden (not APPROVED) → 404; existing bookings stay, `canMove:false`, move 409 SALON_NOT_BOOKABLE | Booking detail hides Move | BookIT.aSalonMovingRewritesPendingRemindersAndHoldsMovesUntilCheckedAgain | — | OK-tested (backend) |
@@ -126,7 +126,7 @@ How to use it: every new feature or fix adds or updates rows here. A row is done
 | 115 | Profile | Sign out everywhere | 204; refresh tokens and push revoked; session number bumped after commit | Sheet → /signin | AuthIT.signingOutEverywhereEndsEverySessionAtOnce; BookIT.signingOutEverywhereStopsMessagesToEveryDevice | e2e:account "if sign out everywhere fails…" | OK-tested |
 | 116 | Profile | Sign out everywhere while offline | Never reached | Error + "Your other devices are still signed in", stays signed in | — | e2e:account "if sign out everywhere fails…" | OK-tested |
 | 117 | Profile | Delete account | delete-code 202 → delete 204; upcoming bookings cancelled with no strike, salon told; data anonymised | → /signin "Your account has been deleted." | BookIT.aCustomerWhoDeletesTheirAccountLosesUpcomingBookingsTheSalonIsToldAndRecordsStay | — | OK-tested (backend) |
-| 118 | Profile | Delete while blocked by strikes | 409 BOOKING_BLOCKED `until` (at send-code and at delete) | Banner with the date from the message | BookIT.lateCancelsAreStrikes… (l.282) | — | OK-tested (backend) |
+| 118 | Profile | Delete while blocked by strikes | GET auth/me/delete; no 409 any more | REPLACED by NR26 (27 Dec 2026) | — | — | REPLACED |
 | 119 | Profile | Delete with a booking within 1 h or in service | 409 BOOKING_SOON `bookingId` | Banner | BookIT.anAccountCantBeDeletedWithABookingStartingWithinTheHour | — | OK-tested (backend) |
 | 120 | Profile | Delete with Redis down after the commit | Caught; 204 anyway | Signed out | — | — | OK-untested |
 | 121 | Session | Access token expired (15 min) | 401 TOKEN_EXPIRED | One shared refresh, then the request again (POST keeps its key) | AuthIT.protectedEndpointsNeedAValidToken | client.test "refreshes once for two requests that both find the token expired…" | OK-tested |
@@ -719,7 +719,7 @@ audit's findings, now fixed. No backend change.
 | 708 | Bookings | Cancelled from far down the page | POST cancel 200 | "Cancelled" note brought into sight and focused | — | e2e:obvious-help same | OK-tested |
 | 709 | Bookings | Running late | — | "Running late? Move it to a later time" while it can still move; from half an hour before, "Your time is kept until {time}." under "I can't find the salon" (an older backend: "Running late? Go as soon as you can…") | — | e2e:obvious-help "moving a booking…", "in the last hour…" | OK-tested |
 | 710 | Ratings | 1–2 stars | — | Once a 1–2 star rating is saved (not before: leaving would lose it): "Something went wrong? … Tell Clozest" with the visit filled in; not for 3+ | — | e2e:obvious-help "a bad rating…" | OK-tested |
-| 711 | Salons | None near, or a point outside India | — | "Look near another place" (to /places) first, then Let us know | — | e2e:obvious-help "no salons near…" (outside India: same button, untested) | OK-tested |
+| 711 | Salons | None anywhere; a point outside India | — | "Tell me when one opens" (NR4); "Look near another place" (to /places) | — | e2e:obvious-help "no salon anywhere…"; orange-placement "outside India…" | OK-tested |
 | 712 | Many at once | Chips tapped quickly / two tabs | — | Each tap is one `switchTo` (local; the salons query keys by point, so React Query keeps one request per point); another tab follows the pick (storage event, as before) | — | e2e:obvious-help "another tab follows a chip…"; e2e:places chips (reload keeps it) | REPLACED by CL26 to CL28 (2026-12-26) |
 | 713 | Many at once | WhatsApp/Call | — | Plain links: no request to our backend | — | — | REPLACED by TW9 and TW10 (2026-12-26) |
 | 714 | Not changed | Salon's phone on a booking (to call when late) | BookingView has no salon phone | Not shown; "Running late? Move it" instead | — | — | N/A-v1 (needs a decision: show salons' numbers to customers?) |
@@ -846,7 +846,7 @@ Checked against backend main `b8fb178` and the round's branch (PR #93, `3b91936`
 | P.15b | Privacy policy | The policy pages and the booking screen at 360 px in en/te/hi, with 130% text | — | Nothing past the edge; screenshots in test-results/policy | — | e2e: policy-pages | OK-tested |
 | P.15c | Privacy policy | The policy date is 17 December 2026 (`policiesUpdated`; backend `app.policy.customer-version` the same day) | `consentNeeded` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-11 | Asked again: "It changed on 17 December 2026" | backend date (Arjun) | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested (app) |
 | P.15c2 | Privacy policy | The policy date changes to 25 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to 2026-12-17 | Asked again once: "It changed on 25 December 2026"; policy pages "Last updated: 25 December 2026" | the backend's default is the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test, client.test | OK-tested |
-| P.15c3 | Privacy policy | **DRAFT until Premanshu's yes.** The policy date changes to 27 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to an older one | Asked again once: "It changed on 27 December 2026"; policy pages "Last updated: 27 December 2026". Every place the date stands: "The date of the policy words", below | the server's variable must be the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested on the fake |
+| P.15c3 | Privacy policy | **DRAFT until Premanshu's yes.** The policy date changes to 28 December 2026 (`policiesUpdated`, backend `app.policy.customer-version`) | `consentNeeded` / 403 `CONSENT_NEEDED` / 409 `POLICY_CHANGED` for everyone who agreed to an older one | Asked again once: "It changed on 28 December 2026"; policy pages "Last updated: 28 December 2026". Every place the date stands: "The date of the policy words", below | the server's variable must be the same date | e2e: consent, signup-and-book; unit: AgreeStep, legal.test | OK-tested on the fake |
 | P.16 | Contact | The address | — | "G-10, A Block, G.K. Habitat Royale, Yapral, Secunderabad, Hyderabad, Telangana 500087, India" | — | unit:legal.test "Contact gives…" | OK-tested |
 | P.17 | Policies | Date | — | "Last updated: 9 December 2026" on Terms and Privacy; the same date the backend asks consent to | — | unit:legal.test "the policies show when…" | OK-tested |
 | P.18 | Many at once | Many people agreeing at the same moment, or one person tapping twice | One row per person, side and version (primary key; ON CONFLICT DO NOTHING), the user's row locked | One request per tap (the button is busy while sending) | PrivacyIntegrationTest (agreeing again) | — | OK-tested (backend) |
@@ -916,7 +916,7 @@ the tab screens and the new support number. No API change: nothing new is asked 
 | R15 | Messages | INCONVENIENCE: the bell is now in the top bar, not beside the greeting | — | Top right on every tab (it was on Home only): easier to find | — | e2e:brand | OK-tested |
 | R16 | Language | INCONVENIENCE: the language button is a small round button with a short name (हि/తె) instead of the full name | — | Its label reads the full name; You has the Language card with every name in full | — | e2e:brand; e2e:language-fixes | OK-tested |
 | R17 | Buttons | One orange (main) button per screen | — | The email banner's Verify now and Save as Home are outlined (`border-edge text-link`); Use current location is secondary beside Save address | — | e2e:brand "the main button is orange…"; screenshots | OK-untested (per screen: screenshots) |
-| R17a | Colours | Where each orange goes: an offer, stars, unread and the main button on one screen (salon card, salon page, booking, Home with salons, Home with no salons nearby, outside India) | — | One main-orange fill per screen (`action` #f58a07; on no salons nearby and outside India, Look near another place is the one main button); offers, stars and unread in peach (`accent` #ffbe7b) as text, a `ring-accent/55` pill, or `bg-surface` cards with a peach strip; the bell's badge 18 px with navy text; Rate your visit in `text-link`; no orange tints | — | unit:theme (no orange tints, action only as a main button, peach never a button/large fill/behind light text); e2e:helpers `orangePlacement` on every test's last screen and `expectOrangePlacement` on each screen named here (e2e:orange-placement); e2e:offers (both colours, the strip) | OK-tested |
+| R17a | Colours | Where each orange goes: an offer, stars, unread and the main button on one screen (salon card, salon page, booking, Home with salons, Home with no salons nearby, outside India) | — | One main-orange fill per screen (`action` #f58a07; with no salons anywhere, Tell me when one opens; outside India, Look near another place is the one main button); offers, stars and unread in peach (`accent` #ffbe7b) as text, a `ring-accent/55` pill, or `bg-surface` cards with a peach strip; the bell's badge 18 px with navy text; Rate your visit in `text-link`; no orange tints | — | unit:theme (no orange tints, action only as a main button, peach never a button/large fill/behind light text); e2e:helpers `orangePlacement` on every test's last screen and `expectOrangePlacement` on each screen named here (e2e:orange-placement); e2e:offers (both colours, the strip) | OK-tested |
 | R18 | Buttons | A main button disabled, or busy | — | Disabled: grey (`bg-raised text-muted border-line`), not a faded orange. Busy: orange with its spinner, `aria-busy`, a tap or Enter ignored (one request); other buttons disabled while busy as before | — | Button.test | OK-tested |
 | R19 | Top bar | Bell and tab icons | — | Outline SVGs (22 px, stroke 1.75, `currentColor`): the bell in `text-link` with the orange unread badge; the bottom bar's tabs in the tab's colour | — | AppHeader.test (labels); screenshots | OK-untested (look) |
 | R20 | Many at once | The bell on every tab | GET unread-count, every 60 s | One query for the app (one Bell, in the top bar); read only while the app is in view (`refetchIntervalInBackground: false`); no new requests | — | — | OK-untested |
@@ -1391,15 +1391,15 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 
 | # | Where | What happens | API | What is seen | App test | Verdict |
 |---|---|---|---|---|---|---|
-| CL1 | List | More than one page | 30 a page, `next` | Nearest first; the next 30 come by themselves when 10 are left; the end says "That's every salon on Clozest in Hyderabad." | CLe "every salon of the city…" | OK-tested |
+| CL1 | List | More than one page | 30 a page, `next` | Nearest first; the next 30 come by themselves when 10 are left; the end says "That's every salon you can book right now in Hyderabad." | CLe "every salon of the city…" | OK-tested |
 | CL2 | List | Exactly 30 salons | `next` null | One read, the end is said | CLe "exactly 30 salons…" | OK-tested |
 | CL3 | Card | When you can come | `load`, `openNow`, `today`, `closedToday` | One line on the photo: "Next free: 5:00 PM", "Filling fast · …", "Full today · Next free: Tomorrow 10:00 AM", "Closed · Opens 6:00 PM", "Closed today"; closed is never green | CLe "the card…"; busy.spec; U | OK-tested |
 | CL4 | Card | Prices, price group, brand, offer | `prices` (2 at most), `priceGroup`, `brand`, `offer`, `offerFreeToday` | The second price whole or not at all; an offer only when really lower, today, with a free time left; its usual price is then left off | CLe "the card…"; U | OK-tested |
 | CL5 | Card | No photo, or it doesn't load | `photoSmallUrl`, `photoUrl` | The small copy, else the whole one, else the salon's first letters | CLe "pictures…" | OK-tested |
 | CL6 | Tabs | A price tab tapped | `group=`; `tabs` on the first page, null later | All's cards of that group at once, then its own list; arrows move; hidden when there are none | CLe "a price tab…" | OK-tested |
 | CL7 | List | Back from a salon, by the arrow or the phone | none | The same tab and card, in the same place | CLe "back from a salon…" | OK-tested |
-| CL8 | List | Few salons in the city | `cityTotal` | "All 7 salons on Clozest in …so far", "1 salon…", "Ask us to add a salon", no tabs | CLe "few salons…" | OK-tested |
-| CL9 | List | No salon in the city; city not known | `scope` NEAREST_NO_SALON_IN_CITY, NEAREST_CITY_UNKNOWN | "No salon in … yet. The nearest ones:"; "The nearest salons:" | CLe "few salons…" | OK-tested |
+| CL8 | List | Few salons in the city | `cityTotal` | "All 7 salons you can book right now in …", "1 salon…", "Ask us to add a salon", no tabs | CLe "few salons…" | OK-tested |
+| CL9 | List | No salon in the city; city not known | `scope` NEAREST_NO_SALON_IN_CITY, NEAREST_CITY_UNKNOWN | "There's no salon in … you can book right now. The nearest ones you can book:"; "The nearest salons you can book right now:" | CLe "few salons…" | OK-tested |
 | CL10 | List | The next page fails | 500, network | The cards stay, "Couldn't load more.", Try again asks for the same page | CLe "the next page fails…" | OK-tested |
 | CL11 | List | Offline with cards on screen | — | "You're offline. This is from 4:48 PM and may be out of date."; the next come once back | CLe "offline…" | OK-tested |
 | CL12 | List | Left open | — | Nothing read again by itself; over 5 minutes "This list is from …" with Refresh: one page, from the top | CLe "a minute away…" | OK-tested |
@@ -1411,11 +1411,11 @@ counts as a salon read (60 a minute); words also as a search. App tests: CLe = `
 | CL18 | Search | Too many searches: a minute, a day | 429 TOO_MANY_REQUESTS | Searches again by itself; the day's limit says so | CLe "limits…" | OK-tested |
 | CL19 | Search | One letter; Hindi words | — | Waits for a second letter; sent as the English word salons use | CLe "one letter…" | OK-tested |
 | CL20 | Filter | Kinds (several) and women staff | `category`, `womenStaff`; `list/count` | "Show 12 salons" (none: "No salons with these choices", no button), the number on the button, taken off one by one, kept after a salon | CLe "the filter…" | OK-tested |
-| CL21 | Filter | None here, or none in the city | `allCount` | "See 3 in All"; "No salon in … has told us this yet." | CLe "the filter…" | OK-tested |
+| CL21 | Filter | None here, or none in the city | `allCount` | "See 3 in All"; "No salon you can book right now in … has told us this." | CLe "the filter…" | OK-tested |
 | CL22 | Filter | Over 100, or the count fails | `more` | "Show 100+ salons"; the button still leads on | CLe "over 100…" | OK-tested |
 | CL23 | List | Long names, big prices, 130% text, Telugu and Hindi, 360 px | — | Nothing runs off; tabs slide; touch areas stay 48 px; no words on other words (UX5) | CLe "long names…"; TS | OK-tested |
 | CL24 | List | Walking about | — | Within 200 m the list stays; past it, it starts again from there | CLe "walking about…" | OK-tested |
-| CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | "All 3 salons on Clozest in … so far, and 1 just outside it.": the sentence agrees with the cards | CLe "few salons and some just outside…" | OK-tested (was INCONVENIENCE) |
+| CL25 | List | A salon just over the city's border, within 2 km | listed, not in `cityTotal` | "All 3 salons you can book right now in …, and 1 just outside it.": the sentence agrees with the cards | CLe "few salons and some just outside…" | OK-tested (was INCONVENIENCE) |
 | CL26 | Place | Changed on the places screen | — | "Showing salons near Work" once, floating; kept after a reload and in other tabs | places.spec; obvious-help.spec "another tab…" | OK-tested |
 | CL27 | Place | A long address | — | One line with "Change" whole; read out in full | CLe "Change place…"; busy.spec; real-walk.spec | OK-tested |
 | CL28 | Place | "Find my location again" | — | First on the places screen; says it looked, also at the same place | real-walk.spec | OK-tested |
@@ -1591,7 +1591,7 @@ Read against the backend at f9cc5f87. Tests: `QP` = `e2e/profile.spec.ts`, `UX` 
 | QA7 | Move | Two phones: cancelled on one while a new time is chosen on the other | 409 WRONG_STATUS | The server's sentence; the booking is read again | by reading | OK-untested |
 | QA8 | Confirm | The salon's number is taken back while on Confirm | 409 SALON_NOT_BOOKABLE | The server's sentence and "Back to the salon"; nothing is booked | by reading (as 435) | OK-untested |
 | QA9 | List | Left open over midnight in India | — | A card still says "Next free: Tomorrow 10:00 AM" when that is today; "This list is from 11:50 PM" with Refresh comes only on returning to the app | by reading | INCONVENIENCE: open |
-| QA10 | Can't find | The phone's clock is wrong | `sendFrom`, `sendUntil` | The button and "over" follow the phone's clock; the server refuses a wrong moment and the time it can be sent from is said | by reading | INCONVENIENCE: open |
+| QA10 | Can't find | The phone's clock is wrong | the access token's `iat` | The server's time is used: see NR9 to NR13 | see there | OK-tested (fixed in the next round) |
 | QA11 | List | Left open longer than the photo links live (15 to 30 minutes), then scrolled | — | The salon's first letters in place of photos, until Refresh | by reading | INCONVENIENCE: open |
 | QA12 | Salon page | The 201st salon opened today | 429 with a long Retry-After | "You've looked at a lot of salons today. Try again tomorrow.", never "wait a minute"; bookings and Saved go on | CLe "the 201st salon…"; unit pages | OK-tested |
 | QA13 | List | A limit that stays | 429 | Asked once more after the wait, then Try again | CLe "a limit that stays…" | OK-tested |
@@ -1703,7 +1703,7 @@ Rows above that quote older policy words (P.14, P.17, R23, R25, TX1) say what wa
 | PW4 | Terms | How salons are listed, price groups, maps, "I can't find the salon", late cancels, deleting the account | — | English only. Google's two links open beside the app: the tick on the agree screen isn't lost | unit legal.test "Terms: how salons are listed" | OK-tested |
 | PW5 | Contact | Complaints | — | "Grievance officer and nodal person"; number and copy within 24 hours, by email the copy later | unit legal.test; e2e public-pages | OK-tested; needs people |
 | PW6 | Both | 360 px, 100% and 130%, en, te, ta | — | Agree, privacy, Terms, Contact, the location question, the report reasons, the switch under You, Help: nothing past the edge | looked at, 27 December | OK, by eye |
-| PW7 | Privacy, Terms, agree | Deleting the account while a booking starts within the hour or is going on, booking is paused for them, or they own a salon | 409 `BOOKING_SOON`, `BOOKING_BLOCKED`; the owner is refused too (`requireNotOwner`) | Nothing says "at any time" any more: `privacy.rights1` says that sometimes they have to wait, Terms name every case | unit legal.test, AgreeStep "says three things" | OK-tested |
+| PW7 | Privacy, Terms, agree | Deleting the account while a booking starts within the hour or is going on, booking is paused for them, or they own a salon | 409 `BOOKING_SOON` (`BOOKING_BLOCKED` no longer: NR26); the owner is refused too (`requireNotOwner`) | Nothing says "at any time" any more: `privacy.rights1` and the Terms name the case where they have to wait | unit legal.test, AgreeStep "says three things" | OK-tested |
 
 ### The date of the policy words
 
@@ -1713,14 +1713,78 @@ If they go live on another night, all of these change together, never to a day s
 |---|---|
 | `src/lib/business.ts` | `policiesUpdated`, and the example in its comment |
 | `e2e/mockApi.ts` | `POLICY_VERSION` |
-| `src/features/legal/legal.test.tsx` | "Last updated: 27 December 2026" |
-| `src/features/auth/AgreeStep.test.tsx` | `2026-12-27`, five times (any later version would do) |
-| `e2e/consent.spec.ts` | "It changed on 27 December 2026" and `2026-12-27`, four times |
-| `e2e/signup-and-book.spec.ts` | `2026-12-27`, once |
+| `src/features/legal/legal.test.tsx` | "Last updated: 28 December 2026" |
+| `src/features/auth/AgreeStep.test.tsx` | `2026-12-28`, five times (any later version would do) |
+| `e2e/consent.spec.ts` | "It changed on 28 December 2026" and `2026-12-28`, four times |
+| `e2e/signup-and-book.spec.ts` | `2026-12-28`, once |
 | `docs/scenarios.md` | P.15c3 and this table |
 | `README.md` | the entry "The policy words" |
 | Server (Railway) | `POLICY_CUSTOMER_VERSION`: exactly this date, or people agree to one date and read another |
 | Salon app, websites | their own `policiesUpdated`; `scripts/policy_date.mjs` |
 
-In one go: `grep -rlE '2026-12-27|27 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts`
-names the six files of code and tests; elsewhere the same date means other things (`e2e/barber.spec.ts`, headings of this list).
+In one go, the six files of code and tests (tried on 27 December with another day, all their tests green, then undone):
+
+```bash
+D=2026-12-31; L="31 December 2026"
+grep -rlE '2026-12-28|28 December 2026' src/lib/business.ts src/features/legal src/features/auth/AgreeStep.test.tsx e2e/mockApi.ts e2e/consent.spec.ts e2e/signup-and-book.spec.ts | xargs sed -i "s/2026-12-28/$D/g; s/28 December 2026/$L/g"
+```
+
+Then this list and the README by hand; elsewhere the same date means other things (`e2e/barber.spec.ts`, headings of this list).
+
+## The next round — 2026-12-27 (needs server `feat/loyalty-switch-2026-12`, c6f27188 or later; goes live first)
+
+"Far": the nearest salon over 5 km away. Tests: e2e `next-round.spec.ts` unless said otherwise.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| NR1 | List | Near a salon | `scope` CITY, first card within 5 km | As before: how many in the city, the cards, "Ask us to add a salon" at the end | "said with the city…" (its end) | OK-tested |
+| NR2 | List | Same city, far | CITY, first card's `distanceMetres` over 5,000 | The count, "The nearest salon in {city} that you can book right now is about {km} km away.", "Tell me when one opens near me", then the cards; not asked a second time at the end | "said with the city…" | OK-tested |
+| NR3 | List | A city without a salon; no city known | `NEAREST_NO_SALON_IN_CITY`, `NEAREST_CITY_UNKNOWN` | "There's no salon in {city} you can book right now. The nearest one you can book is about {km} km away."; "The nearest salon you can book right now is about {km} km away." Near all the same: as before | city-list "few salons: how many…" | OK-tested |
+| NR4 | List | No bookable salon anywhere | empty page | "No salon near you that you can book right now", "We're adding salons area by area.", "Tell me when one opens near me" (orange; outlined for somebody with a booking ahead or "Book now" above it). "Look near another place" is gone here: there is none anywhere | "no bookable salon anywhere…" | OK-tested |
+| NR5 | List | No location given; only roughly known | — ; accuracy over a quarter of the distance | The question for the location, no list; the list without a distance, with "Ask us to add a salon" | "a location known only roughly…", unit tellMe.test "how far…" | OK-tested |
+| NR6 | List | Words, a filter or a tab on | — | No distance: the first card is only the nearest of those | "with a filter or words on…", "with a price tab or a filter on…" | OK-tested |
+| NR7 | Chat | "Tell me when one opens": opened, not sent; sent; sent without internet; typed something before; another area | POST chat/messages with `about` `salons/tell-me` | Not sent: the button stays. Sent: "You've asked us…". Waiting: "Your message to us hasn't gone yet." and by itself later "You've asked us…". Typed words stay above. Another area (over 5 km): the button again | the first three tests, unit tellMe.test | OK-tested |
+| NR8 | Chat | She asked; a new phone, or signed out | — | The list offers the button again (the app remembers on the phone only; asked twice does no harm). In the chat her request is known by its words: the promise stands under it, never "What can we help you with?" | "another phone knows her request…", unit tellMe.test "is remembered…" | OK-tested; the button INCONVENIENCE: accepted |
+| NR9 | Booking | Phone 20 minutes fast, the salon still waits | `iat` | Start code, "I can't find the salon", "kept until" as on a right phone, on the booking and Home | "20 minutes fast…", unit serverClock.test | OK-tested |
+| NR10 | Booking | Phone 15 minutes slow | `iat` | A late cancel is said to be late, before and in the question | "15 minutes slow…" | OK-tested |
+| NR11 | Everywhere | Another time zone; and India's time set by hand in it (10½ hours off) | `iat` | India's times, "Today", the right greeting | "in another time zone" | OK-tested |
+| NR12 | Everywhere | A slow answer, a right clock | — | Nothing is corrected | unit serverClock.test, client.test "a slow answer…" | OK-tested |
+| NR13 | Booking | Wrong clock, and no internet since the app was opened | no token | The phone's own clock, as before (no booking can be read then either) | by reading | N/A-v1 |
+| NR14 | Visit | A rating sent, 4 or 5 stars; 3 or fewer; 5 changed to 2; opened again; the salon gone; no share menu; the menu fails | GET salons/{id} | "Know somebody who'd like {salon}?" with Share, once; not asked; it goes ("Something went wrong?" stands alone); not again later; nothing; "Copied"; "Couldn't share. Try again." | "sharing after a rating" (4, 5, 3, 5 to 2 stars, gone, copied); failing by reading | OK-tested |
+| NR15 | Home, visit | After a finished visit | salon-preferences read only when opened | One line; opens the switches; "Got it" on it puts it away, on Home and on the visit | e2e guide "after a finished visit, once" | OK-tested |
+| NR16 | Email step | The Google variable: not set; right; not a client id | — | No button, as before; the button when the server is on too; the build stops | unit googleClientId.test, e2e google | OK-tested; Google itself on a phone not yet |
+| NR17 | List | The nearest salon has only paused its bookings (or isn't paid, or has no number) | left out of `GET /salons/list`, without a word | Every sentence is about the salons she can book right now: how many, the nearest, none in the city, none with that name, none anywhere. Better later: the server says a nearer one is paused | "a paused salon next door…" | OK-tested (was a GAP) |
+| NR18 | Chat | "Tell me…" opened, then written over with a question; a part of the words kept; typed above | `about` only while the app's own words stand in the message | An ordinary message: no promise, no key, the list still offers the button; a request; a request | "written over with a question…", unit tellMe.test, draft.test | OK-tested (was a GAP) |
+| NR19 | Chat | Sent untouched; with words of hers, a photo or something above it; a voice message sent first | `readyWords: true`; left out; no key at all | The same promise; our team rings only for the second | "said with the city…", "no bookable salon anywhere…", unit draft.test | OK-tested |
+| NR20 | Chat | She only ever asked this: a request of its own | `request` null | The promise under her message, no greeting with three choices. What she writes next is another request, with "We've got your message" | "said with the city…", "another phone…", unit timeline.test | OK-tested (was a GAP) |
+| NR21 | Chat | Her place is below the edge of the box (Tamil, 130%; typed above) | — | "Your message has your location, to about 100 m." above the box, as long as a place stands in the words. Also for "Ask us to add a salon" | "Tamil, text at 130%…" | OK-tested (was a GAP) |
+| NR22 | List, chat | We told her; it ended by itself after 12 months; never read here | event SOLVED for that request; the same; — | Once the chat was read: the button again, no promise. Else 12 months (365 days) after she asked | "another phone…", unit tellMe.test "ends…" | OK-tested |
+| NR23 | Booking, Confirm | The phone's clock is put right (or wrong) while the app is open; a right phone that only slept | one `POST auth/refresh`; none | Known at once, by the browser's clock that can't be set: a late cancel is never called free. A new token within 30 seconds. Put forward on a phone that was right: noticed with the next token (15 minutes of use), meanwhile a cancel may be called late too early | "put right while the app is open…", unit serverClock.test, clockWatch.test | OK-tested (was a GAP); the last INCONVENIENCE: accepted |
+| NR24 | Everywhere | The same without internet; the server is busy (503, 429) | none; at most one a minute | Nobody is signed out, nothing waits. Unsure of the time, a cancel is said to be late rather than free. A session the server has ended (401) ends as always | unit clockWatch.test, serverClock.test | OK-tested (unit) |
+| NR25 | Home, visit | "Got it" by keyboard or screen reader | — | The focus goes to the page's title; the closed line names nothing that isn't there | e2e guide "after a finished visit, once" | OK-tested |
+| NR26 | Profile | **DRAFT words.** Deleting the account while online booking is paused; not paused; that can't be read | `GET auth/me/delete` `bookingPausedUntilDay`; null; failed | "Online booking stays paused for this number until {day}…" before the code and beside it; nothing; asked again before the code goes out (3 seconds at most), and never in the way of deleting | delete-while-paused.spec | OK-tested |
+| NR27 | Everywhere | The answer to a refresh is lost (also a proxy's 502), once or a few times | `AuthService.refresh`: another pair for the same token within 30 s | Asked again by itself after 2, 7 and 17 seconds: she notices nothing, whoever asked first (a 401, the start, the clock) | "put right while the app is open…", unit clockWatch.test "the answer to a refresh is lost" | OK-tested (was a GAP) |
+| NR28 | Everywhere | All of them lost, or the phone sleeps before the second | after 30 s 401 on this device, after 60 s on every device (`REFRESH_TOKEN_REUSED`) | Nothing asks by itself any more; what still works goes on. The next call that needs a token asks, and may be refused: signed out, as in today's app. Only the server could tell this from a stolen copy | unit clockWatch.test "every one lost…", "the phone sleeps…", "the request hangs…" | INCONVENIENCE: as before, rarer |
+| NR29 | Everywhere | Two tabs, or a 401 and the asking again at the same moment | one request (lock `ad-refresh`) | One pair, shared. A tab whose token another one has replaced leaves the old one alone | unit clockWatch.test, client.test; e2e account "a second tab…" | OK-tested |
+| NR30 | Messages | "I can't find the salon" (no answer, answered, not counted), a strike removed; a new number, an email added | `url` the booking; `url` null | Each with its sign. A tap opens the booking; You, where the number and the email stand | messages-list.spec | OK-tested |
+| NR31 | Messages | A kind this app doesn't know, with a page or without | any `type` | Title and words as sent, "•". A tap opens its page, or only marks it read | messages-list.spec "a kind this app doesn’t know yet…" | OK-tested |
+
+## Loyalty ended at a salon — 2026-12-27 (server `feat/loyalty-switch-2026-12`, a13e2c4f; goes live first)
+
+Tests: e2e `loyalty-switch.spec.ts`; the days, unit `loyaltyDay.test.ts`.
+
+| # | Journey | Scenario | API | What the screen shows | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| LS1 | Salon page | An earned reward with a last day | `myReward.lastDay` | "You have {percent}% off here. Book in the app by {day}.", all of that day | "the salon page says the reward…" | OK-tested |
+| LS2 | Salon page | The page was open past midnight and the day is over | the same, older | No line | the same | OK-tested |
+| LS3 | Salon page | The salon is paused past the last day, or takes no bookings | `pausedUntil`, `notTakingBookings` | No line: she couldn't book by then | "a salon that takes no bookings…" | OK-tested (paused); off by reading |
+| LS4 | Confirm | The reward lowers nothing at this time | `reward.lastDay`, `rewardTotalPaise` null | "…doesn't lower the price at this time. You can still use it: book by {day}." | "Confirm: where the reward…" | OK-tested |
+| LS5 | Times | Visits counted, no reward | `loyaltyEnded` both null | "Loyalty at {salon} has ended. Visits don't count any more, also ones already booked." No count, no rule | "at the times…" | OK-tested |
+| LS6 | Times | Her reward ended unused | `loyaltyEnded` with percent and day | "Your {percent}% reward at {salon} ended on {day}." | the same | OK-tested |
+| LS7 | Times | A percent without a day, or a day not over yet | `rewardLastDay` null | Nothing | the same; unit | OK-tested |
+| LS8 | Cancel | The booking's reward is still good; over | `rewardLastDay`, `rewardEnds` | "…use your {percent}% reward again until {day}."; "…doesn't come back: it has ended." | "the cancel question…" | OK-tested |
+| LS9 | All | No last day: loyalty is on, or the server doesn't say it | left out, null | Today's words, no day | "no last day…" | OK-tested |
+| LS10 | All | The server of 27 December (none of the new fields) | missing | The same | "today's live server…" | OK-tested |
+| LS11 | Messages | `BOOKING_LOYALTY_ENDS` | url `/salons/{id}` | % sign; opens the salon; an English title gets the app's own in another language | "the message…", unit titleOf.test | OK-tested; as a push by reading |
+| LS12 | Rule | "How it works" | — | New visits don't count after the end, nor those in between; 30 more days while the salon takes bookings | e2e loyalty-reward "the loyalty terms open…" | OK-tested |
+| LS13 | Salon page | She can't book online herself (3 missed) past the last day | — | The line is still there: the salon page doesn't know it | by reading | INCONVENIENCE: open, rare |

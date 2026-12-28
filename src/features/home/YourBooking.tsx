@@ -16,6 +16,7 @@ import { bookAgainLink, bookAgainState } from './bookAgain'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { SavedRow, useSavedChips } from '../saved/SavedRow'
+import { serverNow } from '../../lib/serverClock'
 
 /** Its page was read, and it hasn't gone since. A refresh that failed (no internet) takes nothing away. */
 const canOpen = (salon: ReturnType<typeof useSalon>) => salon.data !== undefined && !isApiError(salon.error, 'SALON_NOT_FOUND')
@@ -53,7 +54,7 @@ const HOME_STALE_MS = 30_000
 export function YourBooking() {
   const t = useT()
   // When Home opened (the reminders line's "an hour still to go" needs no ticking clock)
-  const [openedAt] = useState(() => Date.now())
+  const [openedAt] = useState(() => serverNow())
   const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
   const ahead = upcoming.data ? upcoming.data.filter(isAhead).sort((x, y) => compareTimes(x.startsAt, y.startsAt)) : []
   const listed = ahead[0] ?? null
@@ -137,6 +138,15 @@ export function YourBooking() {
     <SavedRow skip={again.salonId} />
     </>
   )
+}
+
+/** "Your booking" has a button of its own to lead with: a booking ahead, or Book now for the last visit (read once, for both). */
+export function useHomeLeads(): boolean {
+  const upcoming = useUpcomingBookings({ staleTime: HOME_STALE_MS })
+  const ahead = upcoming.data?.some(isAhead) ?? false
+  const last = useLastVisit({ enabled: upcoming.data !== undefined && !ahead })
+  const salon = useSalon(ahead ? '' : (last.data?.salonId ?? ''))
+  return ahead || (last.data != null && canOpen(salon))
 }
 
 /** "Want to book again?" with Book now: that salon with the same services ticked. Outlined while a booking is ahead. */

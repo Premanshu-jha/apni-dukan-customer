@@ -2,6 +2,7 @@ import { ApiError } from '../api/errors'
 import { t } from '../i18n'
 import { timeIst } from './ist'
 import type { AddressIn, Described, Precision } from '../api/places'
+import { serverDate } from './serverClock'
 
 /**
  * Setting a saved place, the same two ways as a salon's address at registration in the partner app: "Use current
@@ -126,7 +127,7 @@ export function resetAddressSearch(): void {
  * When a wait of `seconds` from now ends, in India time: "11:15 PM", or "tomorrow, 9:00 AM" when it ends on another
  * day. The day's address searches run in a 24-hour window from the first one, not until midnight.
  */
-export function waitEndsText(seconds: number, now: Date = new Date()): string {
+export function waitEndsText(seconds: number, now: Date = serverDate()): string {
   const end = new Date(now.getTime() + seconds * 1000)
   const day = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const time = timeIst(end.toISOString())
@@ -143,7 +144,7 @@ export type SearchMessage =
   | { key: 'misc.searchUsedUp'; until: number }
 
 /** A failed search's words, in the app's language now. */
-export function searchMessageText(m: SearchMessage, now: Date = new Date()): string {
+export function searchMessageText(m: SearchMessage, now: Date = serverDate()): string {
   if (m.key === 'misc.searchTooMany') return t(m.key, { count: m.count })
   if (m.key === 'misc.searchUsedUp') {
     return t(m.key, { when: waitEndsText(Math.max(0, Math.round((m.until - now.getTime()) / 1000)), now) })
@@ -152,7 +153,7 @@ export function searchMessageText(m: SearchMessage, now: Date = new Date()): str
 }
 
 /** What a failed search means for the screen: hide the button, or what to say (worded with searchMessageText). */
-export function searchFailure(e: unknown, now: Date = new Date()): { hide: true } | { hide: false; message: SearchMessage } {
+export function searchFailure(e: unknown, now: Date = serverDate()): { hide: true } | { hide: false; message: SearchMessage } {
   const code = e instanceof ApiError ? e.code : 'UNKNOWN'
   if (code === 'GEOCODING_OFF') {
     searchOff = true

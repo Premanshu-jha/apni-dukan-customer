@@ -1,5 +1,6 @@
 import type { Booking } from '../../api/types'
 import type { CancelTerms } from '../../store/bookingDraft'
+import { latestNow, serverNow } from '../../lib/serverClock'
 
 /** A cancel this close to the start counts as late (the backend's LATE_CANCEL), unless soon after booking. */
 export const LATE_CANCEL_MS = 60 * 60_000
@@ -19,7 +20,7 @@ export function termsFor(startAt: string, terms: CancelTerms | null | undefined)
  * True when booking this time now leaves less than the free minutes before a cancel would count as late (it starts
  * within about 1 hour 10 minutes): it can't be moved, and a cancel counts as late once the free minutes are over.
  */
-export function lateCancelSoon(lateCancelFrom: string, freeCancelMinutes: number, now: number = Date.now()): boolean {
+export function lateCancelSoon(lateCancelFrom: string, freeCancelMinutes: number, now: number = latestNow()): boolean {
   return Date.parse(lateCancelFrom) - now < freeCancelMinutes * 60_000
 }
 
@@ -37,11 +38,11 @@ export function movedLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>): bool
  * A cancel whose answer was lost, read from the cancelled booking. `wasLate`: what it said before, since an older server's cancelled booking
  * no longer tells that it had been moved late (now `lateCancelFrom` stays the moment of the move). Let off because nobody answered: `wontCount`.
  */
-export function countedLate(now: Pick<Booking, 'startsAt' | 'lateCancelFrom' | 'cantFind'>, wasLate: boolean, at: number = Date.now()): boolean {
+export function countedLate(now: Pick<Booking, 'startsAt' | 'lateCancelFrom' | 'cantFind'>, wasLate: boolean, at: number = serverNow()): boolean {
   return (wasLate || cancelIsLate(now, at)) && !now.cantFind?.wontCount
 }
 
-/** Cancelling now would count as late: past the moment (at it, it is not). */
-export function cancelIsLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>, now: number = Date.now()): boolean {
+/** Cancelling now would count as late: past the moment (at it, it is not). Unsure of the time, late rather than wrongly free. */
+export function cancelIsLate(b: Pick<Booking, 'startsAt' | 'lateCancelFrom'>, now: number = latestNow()): boolean {
   return now > Date.parse(lateCancelFromOf(b))
 }

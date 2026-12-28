@@ -88,6 +88,9 @@ export function shortDate(date: string): string {
   return t('misc.shortDate', { day: String(d), month: t(MONTHS[m - 1]) })
 }
 
+/** The same inside a sentence: never broken after its number. */
+export const wholeDate = (date: string): string => shortDate(date).replaceAll(' ', '\u00a0')
+
 /** "29 Dec, 10:00 AM to 12:00 PM", "12 Nov – 14 Nov"; the hours only when set. */
 export function offerWhen(o: { startsOn: string; endsOn: string; from?: string | null; until?: string | null }): string {
   const days = o.startsOn === o.endsOn ? shortDate(o.startsOn) : `${shortDate(o.startsOn)} – ${shortDate(o.endsOn)}`
@@ -98,4 +101,16 @@ export function offerWhen(o: { startsOn: string; endsOn: string; from?: string |
 export function licenceDay(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** From this far the nearest salon is said to be far, and she can ask to be told of a nearer one. */
+const FAR_METRES = 5_000
+
+/**
+ * How far the nearest salon is, in whole km, when that is far; null when it isn't, or can't be said: `accuracy` is how many metres off
+ * the point she is looking from may be.
+ */
+export function farAway(nearestMetres: number, accuracy: number): number | null {
+  if (nearestMetres - accuracy <= FAR_METRES || accuracy > nearestMetres / 4) return null
+  return Math.round(nearestMetres / 1000)
 }

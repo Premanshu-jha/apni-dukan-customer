@@ -33,5 +33,6 @@
   "typeBOOKING_BIRTHDAY": "Happy birthday!",
   "typeCANT_FIND_ANSWERED": "The salon answered",
   "typeCANT_FIND_NO_ANSWER": "The salon hasn't answered yet.",
-  "typeCANT_FIND_NOT_COUNTED": "Not counted as missed"
+  "typeCANT_FIND_NOT_COUNTED": "Not counted as missed",
+  "typeBOOKING_LOYALTY_ENDS": "The last day of your reward"
 }

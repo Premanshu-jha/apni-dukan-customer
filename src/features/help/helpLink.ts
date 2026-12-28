@@ -12,13 +12,15 @@ export function isHelpScreen(pathname: string): boolean {
 /**
  * The chat with support, opened ready: what it is about (`topic`, with one of their `booking`s), words to start with
  * (`text`, never over what they already typed) and the screen it came from (a key).
+ * `tell`: the place where they want to be told when a salon opens (features/chat/tellMe.ts); its words are never lost under theirs.
  */
-export function chatLink({ topic, booking, text, from }: { topic?: ChatTopic | string | null; booking?: string | null; text?: string | null; from?: string | null } = {}): string {
+export function chatLink({ topic, booking, text, from, tell }: { topic?: ChatTopic | string | null; booking?: string | null; text?: string | null; from?: string | null; tell?: string | null } = {}): string {
   const params = new URLSearchParams()
   if (topic) params.set('topic', topic)
   if (booking) params.set('booking', booking)
   if (text) params.set('text', plainSpaces(text))
   if (from) params.set('from', from)
+  if (tell) params.set('tell', tell)
   const query = params.toString()
   return query ? `/help/chat?${query}` : '/help/chat'
 }

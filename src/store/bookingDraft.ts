@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { storage } from '../lib/storage'
 import { todayIst } from '../lib/ist'
 import type { OfferPrice, RewardPrice, Slot, Slots } from '../api/types'
+import { serverNow } from '../lib/serverClock'
 
 const KEY = 'ad.draft'
 
@@ -59,6 +60,8 @@ export interface SlotPrice {
   rewardTotalPaise?: number | null
   /** The reward's percent (the free times' `reward`), when the customer has one here. */
   rewardPercent?: number | null
+  /** The reward's last day, when it has one that is known */
+  rewardLastDay?: string
   /** This time's offer lines, when an offer prices it (a draft saved before has none). */
   lines?: OfferPrice[]
   /** The total to cross out here; missing when nothing is really cheaper. */
@@ -81,6 +84,7 @@ export function slotPriceOf(slots: Slots, s: Slot): SlotPrice | null {
     listPricePaise: s.listPricePaise ?? null,
     rewardTotalPaise: rewardPercent === null ? null : (s.rewardTotalPaise ?? null),
     rewardPercent,
+    ...(slots.reward?.lastDay ? { rewardLastDay: slots.reward.lastDay } : {}),
     ...(lines?.length ? { lines } : {}),
     ...(rewarded ? { rewardLines: (slots.rewardPrices ?? []).filter((r) => rewarded.includes(r.serviceId)) } : {}),
     ...(typeof s.lowestTotalPaise === 'number' ? { lowestTotalPaise: s.lowestTotalPaise } : {}),
@@ -109,7 +113,7 @@ interface DraftState {
 /** A draft saved on an earlier day keeps its services; a day or time already gone is dropped. */
 function dropPast(draft: Draft | null): Draft | null {
   if (!draft) return null
-  const gone = (draft.date !== null && draft.date < todayIst()) || (draft.startAt !== null && Date.parse(draft.startAt) <= Date.now())
+  const gone = (draft.date !== null && draft.date < todayIst()) || (draft.startAt !== null && Date.parse(draft.startAt) <= serverNow())
   return gone ? { ...draft, date: null, startAt: null } : draft
 }
 

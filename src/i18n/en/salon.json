@@ -27,8 +27,8 @@
   "seeMyBookings": "See my bookings",
   "outsideIndiaTitle": "Clozest works only in India",
   "outsideIndiaBody": "Your location seems to be outside India. Open the app when you're in India, or tap Update after moving.",
-  "noSalonsTitle": "No salons near you yet",
-  "noSalonsBody": "We're adding salons area by area. Tell us where you are and we'll come to you sooner.",
+  "noSalonsTitle": "No salon near you that you can book right now",
+  "noSalonsBody": "We're adding salons area by area.",
   "addSalonsHelpAbout": "Please add salons near me",
   "addSalonsHelpText": "My area: \nLocation: {lat}, {lng}",
   "salonsNearYou": "Salons near you",
@@ -112,7 +112,7 @@
   "nobodyMoveBody": "So your booking can't be moved now. Keep it as it is, or cancel it.",
   "backToBooking": "Back to your booking",
   "firstFreeDay": "{today} is full: showing {day}, the first day with free times.",
-  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If the salon ends this reward, a reward you've earned stays for 30 days, then ends. If the salon closes on Clozest, its rewards end.",
+  "rewardTerms": "Loyalty at {salon}: every {nth} visit {percent}% off. A visit counts once it is done, one a day. Visits, and a reward you've earned, count for 12 months after your last visit. With an offer, each service gets the lower price, and the reward is used when it lowers any service. If this reward ends at the salon, new visits don't count. If it starts again later, the visits in between still don't count. A reward you've earned can be used for 30 more days, as long as the salon takes bookings, then it ends. If the salon closes on Clozest, its rewards end.",
   "loyaltyProgress": "{count} of {every} visits",
   "loyaltyHow": "How it works",
   "linkNotFound": "We couldn't find that salon.",
@@ -159,5 +159,9 @@
   "closedFirstDay": "Closed today: showing {day}, the first day with free times.",
   "payAtSalonSoon": "Pay at the salon. Arrive on time: if you're more than 10 minutes late, the booking may be marked a no-show.",
   "bookRulesSoon": "{strikes} missed or late-cancelled bookings in {days} days pause online booking for {pause} days.",
-  "loyaltyGet": "Every {nth} visit: {percent}% off"
+  "loyaltyGet": "Every {nth} visit: {percent}% off",
+  "myRewardUntil": "You have {percent}% off here. Book in the app by {day}.",
+  "rewardKeptUntil": "Your loyalty reward ({percent}% off) doesn't lower the price at the time you picked. You can still use it: book by {day}.",
+  "loyaltyEnded": "Loyalty at {salon} has ended. Visits don't count any more, also ones already booked.",
+  "rewardEnded": "Your {percent}% reward at {salon} ended on {day}."
 }

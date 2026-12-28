@@ -41,6 +41,8 @@ export const authApi = {
   verifyEmail: (email: string, code: string) => api<User>('POST', `${A}/email/verify`, { body: { email, code } }),
   /** Sends a code to the person's phone, needed before changing a verified email. */
   sendChangeEmailPhoneCode: () => api<void>('POST', `${A}/email/change-phone-code`),
+  /** Before deleting: until when online booking stays paused for the number (null: it isn't paused), and that day in India. */
+  beforeDelete: (signal?: AbortSignal) => api<{ bookingPausedUntil: string | null; bookingPausedUntilDay: string | null }>('GET', `${A}/me/delete`, { signal }),
   sendDeleteCode: () => api<void>('POST', `${A}/me/delete-code`),
   deleteAccount: (code: string) => api<void>('POST', `${A}/me/delete`, { body: { code } }),
   /** Changing the phone number: a code to the new number, and a second code (the answer says where it went). */

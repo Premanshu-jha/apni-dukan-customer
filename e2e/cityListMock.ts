@@ -47,10 +47,15 @@ export class CityListMock {
   /** The city around the customer; null: not known. */
   name: string | null = 'Hyderabad'
   /**
-   * Every live salon there is. `priceGroup`, `brand`, `womenStaff`, `offerFreeToday`, `photoSmallUrl`; `elsewhere`: in another
+   * Every approved salon there is; `pausedUntil` (its owner's break) and `notTakingBookings` (not paid, no number) are left out of
+   * every answer, as CityListReads.live does, without a word that they are there. `priceGroup`, `brand`, `womenStaff`, `offerFreeToday`, `photoSmallUrl`; `elsewhere`: in another
    * city (listed only within 2 km, or when this one has none). `prices` as the backend picks them; else the card's topServices.
    */
-  constructor(private rows: () => Row[], private matches: (s: Row, q: string) => boolean, private namesAService: (q: string) => boolean) {}
+  constructor(private all: () => Row[], private matches: (s: Row, q: string) => boolean, private namesAService: (q: string) => boolean) {}
+
+  private rows(): Row[] {
+    return this.all().filter((s) => !(s.pausedUntil && Date.parse(s.pausedUntil) > Date.now()) && s.notTakingBookings !== true)
+  }
 
   /** What was asked: the first pages, the later ones, the counts, as "?lat=…". */
   asked: string[] = []

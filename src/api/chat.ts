@@ -56,6 +56,7 @@ export interface ChatEvent {
   beforeSeq: number | null
 }
 
+/** The one the next message goes to (or the last one). Never "Tell me when one opens": that is a request of its own. */
 export interface ChatRequest {
   id: string
   number: string
@@ -98,6 +99,8 @@ export interface SendMessage {
   bookingId: string | null
   /** The screen it was written from, a key ("bookings/:id") */
   about: string | null
+  /** Only with about "salons/tell-me": the app's own words, untouched. Our team has nothing to answer then */
+  readyWords?: boolean
 }
 
 export interface Sent {
@@ -131,6 +134,7 @@ export const chatApi = {
         ...(m.topic ? { topic: m.topic } : {}),
         ...(m.bookingId ? { bookingId: m.bookingId } : {}),
         ...(m.about ? { about: m.about } : {}),
+        ...(m.readyWords ? { readyWords: true } : {}),
       },
     }),
 }

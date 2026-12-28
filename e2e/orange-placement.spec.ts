@@ -19,21 +19,23 @@ test('Home with salons: an offer pill, stars and Book now (book again) make one 
   await expectOrangePlacement(page)
 })
 
-test('Home with no salons nearby: Look near another place is the one main button', async ({ page, context, api }) => {
+test('Home with no salons anywhere: Tell me when one opens is the one main button', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.salons = []
   await page.goto('/')
-  const another = page.getByRole('link', { name: 'Look near another place' })
-  await expect(another).toHaveCSS('background-color', 'rgb(245, 138, 7)')
+  const tell = page.getByRole('link', { name: 'Tell me when one opens near me' })
+  await expect(tell).toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await expectOrangePlacement(page)
 })
 
-test('Home with no salons nearby after a visit: still one main-orange fill on screen', async ({ page, context, api }) => {
+test('Home with no salons anywhere after a visit: still one main-orange fill on screen', async ({ page, context, api }) => {
   await signedIn(context, api)
   api.salons = []
   api.completedVisit('b9')
   await page.goto('/')
-  await expect(page.getByRole('link', { name: 'Look near another place' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Book now' })).toHaveCSS('background-color', 'rgb(245, 138, 7)')
+  // Outlined whether or not both fit on the screen (they do with a phone's own font)
+  await expect(page.getByRole('link', { name: 'Tell me when one opens near me' })).not.toHaveCSS('background-color', 'rgb(245, 138, 7)')
   await expectOrangePlacement(page)
 })
 

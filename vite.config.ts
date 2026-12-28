@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { caddyHeaders, securityHeaders } from './security-headers.ts'
+import { googleClientIdProblem } from './google-client-id.ts'
 import { supportEmailProblem } from './support-email.ts'
 
 /** Writes the security headers into the build, for the Caddyfile (how Railway serves the site). */
@@ -67,6 +68,8 @@ export default defineConfig(({ command, mode }) => {
   // Only the end-to-end tests' build (.env.e2e) may show a stand-in for our email, and never inside the Android app
   const wrongEmail = command === 'build' && (mode !== 'e2e' || process.env.APP_BUILD === 'true') ? supportEmailProblem(env.VITE_SUPPORT_EMAIL) : null
   if (wrongEmail) throw new Error(wrongEmail)
+  const wrongGoogle = command === 'build' && (mode !== 'e2e' || process.env.APP_BUILD === 'true') ? googleClientIdProblem(env.VITE_GOOGLE_CLIENT_ID) : null
+  if (wrongGoogle) throw new Error(wrongGoogle)
   const headers = securityHeaders(env)
   return {
     plugins: [react(), tailwindcss(), securityHeadersFile(headers), assetLinks(env.ANDROID_CERT_SHA256, 'com.clozest.customer'), ...(process.env.APP_BUILD === 'true' ? [appIndexHtml(headers)] : [])],

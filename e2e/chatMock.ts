@@ -4,7 +4,8 @@ import type { ShownFile } from './ticketFiles'
  * The support chat as the backend answers it (SupportChat, docs/round-2026-12/api.md section 1): one conversation per
  * person, a view over their requests. Pages of 30, `after` pages of at most 100 with a few already given coming again,
  * events (the lines between messages), the unread count to 100, the read mark that never moves back, and a message
- * sent with its clientMessageId (the same one again: 200 REPEATED).
+ * sent with its clientMessageId (the same one again: 200 REPEATED). "Tell me when one opens" (about "salons/tell-me") is a request of
+ * its own (feat/loyalty-switch-2026-12, c6f27188): never the one the next message goes to, so `request` is null for who only asked that.
  */
 export interface ChatReply {
   status: number
@@ -45,6 +46,7 @@ interface Req {
   status: 'OPEN' | 'WAITING' | 'RESOLVED'
   createdAt: string
   resolvedAt: string | null
+  tellMe: boolean
 }
 
 interface Ev {
@@ -56,6 +58,9 @@ interface Ev {
 }
 
 const DAY = 86_400_000
+const TELL_ME = 'salons/tell-me'
+/** SupportChat.TELL_ME_OPEN: a fourth open one is added to her newest */
+const TELL_ME_OPEN = 3
 const PAGE = 30
 const AFTER = 100
 const ABOUT = /^[a-z0-9][a-z0-9/:_.-]{0,59}$/
@@ -79,7 +84,7 @@ export class ChatMock {
   /** How many times the chat was read, and the state, and read marks, for "no request storm" checks. */
   reads = { chat: 0, state: 0, mark: 0 }
   /** The sends the server got (clientMessageId, body), also those answered REPEATED. */
-  received: Array<{ clientMessageId: string; message: string | null; fileIds: string[]; topic: string | null; bookingId: string | null; about: string | null }> = []
+  received: Array<{ clientMessageId: string; message: string | null; fileIds: string[]; topic: string | null; bookingId: string | null; about: string | null; readyWords: boolean }> = []
   private sent = new Map<string, ChatLine>()
   private n = 0
   private ev = 0
@@ -90,25 +95,24 @@ export class ChatMock {
   ) {}
 
   private get request(): Req | null {
-    return this.requests.at(-1) ?? null
+    return this.requests.filter((r) => !r.tellMe).at(-1) ?? null
   }
 
-  private requestView() {
-    const r = this.request
+  private requestView(r = this.request) {
     if (!r) return null
     return {
       id: r.id,
       number: r.number,
       status: r.status,
-      dueBy: r.status === 'RESOLVED' ? null : new Date(Date.parse(r.createdAt) + 15 * DAY).toISOString(),
+      dueBy: r.status === 'RESOLVED' || (r.tellMe && r.status === 'WAITING') ? null : new Date(Date.parse(r.createdAt) + 15 * DAY).toISOString(),
       resolvedAt: r.status === 'RESOLVED' ? r.resolvedAt : null,
       writingReopens: r.status === 'RESOLVED' && r.resolvedAt !== null && Date.now() - Date.parse(r.resolvedAt) < 7 * DAY,
     }
   }
 
-  private open(number?: string): Req {
+  private open(number?: string, tellMe = false): Req {
     const n = 1001 + this.requests.length
-    const r: Req = { id: `r${n}`, number: number ?? `CLZ-${n}`, status: 'OPEN', createdAt: new Date().toISOString(), resolvedAt: null }
+    const r: Req = { id: `r${n}`, number: number ?? `CLZ-${n}`, status: 'OPEN', createdAt: new Date().toISOString(), resolvedAt: null, tellMe }
     this.requests.push(r)
     return r
   }
@@ -152,6 +156,21 @@ export class ChatMock {
     req.status = 'RESOLVED'
     req.resolvedAt = at
     this.events.push({ id: ++this.ev, type: 'SOLVED', number: req.number, at, beforeSeq: null })
+  }
+
+  /** Her "Tell me when one opens" requests, as our team sees them. */
+  tellMe(): Array<{ number: string; status: string }> {
+    return this.requests.filter((r) => r.tellMe).map(({ number, status }) => ({ number, status }))
+  }
+
+  /** The first of them ends: we told her (`words`, "Send & resolve"), or it is 12 months old (no word). The place in it is erased. */
+  endTellMe(words: string | null) {
+    const req = this.requests.find((r) => r.tellMe && r.status !== 'RESOLVED')!
+    const l = words ? this.push({ fromSupport: true, supportName: 'Neha', body: words, files: [], topic: null, visit: null }, req) : null
+    req.status = 'RESOLVED'
+    req.resolvedAt = l?.at ?? new Date().toISOString()
+    for (const m of this.lines) if (m.requestNumber === req.number && !m.fromSupport) m.body = m.body.split('\n')[0]
+    this.events.push({ id: ++this.ev, type: 'SOLVED', number: req.number, at: req.resolvedAt, beforeSeq: null })
   }
 
   /** Support opened the request: everything the person wrote so far is Seen. */
@@ -239,6 +258,7 @@ export class ChatMock {
       topic: typeof body.topic === 'string' ? body.topic : null,
       bookingId: typeof body.bookingId === 'string' ? body.bookingId : null,
       about: typeof body.about === 'string' ? body.about : null,
+      readyWords: body.readyWords === true,
     })
     if (this.failNext) {
       const f = this.failNext
@@ -247,7 +267,7 @@ export class ChatMock {
     }
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', { clientMessageId: 'a UUID' })
     const again = this.sent.get(id)
-    if (again) return { status: 200, json: { outcome: 'REPEATED', request: this.requestView(), message: shown(again) } }
+    if (again) return { status: 200, json: { outcome: 'REPEATED', request: this.requestView(this.requests.find((r) => r.number === again.requestNumber)), message: shown(again) } }
     const text = typeof body.message === 'string' ? body.message.trim() : ''
     const invalid = (details: Record<string, string>) => fail(400, 'VALIDATION_FAILED', 'Some fields are not valid', details)
     if (body.app !== 'CUSTOMER' && body.app !== 'PARTNER') return invalid({ app: 'CUSTOMER or PARTNER' })
@@ -258,6 +278,7 @@ export class ChatMock {
     if (body.topic != null && !topics.includes(String(body.topic))) return invalid({ topic: 'not a choice of this app' })
     if (body.bookingId != null && (body.app !== 'CUSTOMER' || (body.topic !== 'BOOKING' && body.topic !== 'SALON_PROBLEM'))) return invalid({ bookingId: 'only with My booking or Problem with a salon' })
     if (body.about != null && String(body.about).trim() !== '' && !ABOUT.test(String(body.about).trim())) return invalid({ about: 'a screen key' })
+    if (body.readyWords != null && typeof body.readyWords !== 'boolean') return fail(400, 'MALFORMED_JSON', 'The request is not valid')
     let visit: Visit | null = null
     if (typeof body.bookingId === 'string') {
       visit = this.visitOf(body.bookingId)
@@ -266,8 +287,10 @@ export class ChatMock {
     if (this.sentThisHour >= this.perHour) return fail(429, 'TOO_MANY_MESSAGES', "You've written a lot in the last hour. We'll read those first.", {}, { 'Retry-After': '600' })
     const taken = take(fileIds, this.userId())
     if (!Array.isArray(taken)) return fail(taken.status, taken.code, taken.message)
-    // Which request: the newest open one; else the newest resolved within 7 days, opened again; else a new one
-    const cur = this.request
+    const tellMe = body.app === 'CUSTOMER' && body.about === TELL_ME
+    const asked = this.requests.filter((r) => r.tellMe && r.status !== 'RESOLVED')
+    // Which request: "Tell me" has its own; else the newest open one; else the newest resolved within 7 days, opened again; else a new one
+    const cur = tellMe ? (asked.length < TELL_ME_OPEN ? null : asked.at(-1)!) : this.request
     let outcome: 'STARTED' | 'ADDED' | 'REOPENED'
     let req: Req
     if (cur && cur.status !== 'RESOLVED') {
@@ -280,7 +303,9 @@ export class ChatMock {
       cur.resolvedAt = null
     } else {
       outcome = 'STARTED'
-      req = this.open()
+      req = this.open(undefined, tellMe)
+      // The app's own words, nothing added: nothing to answer
+      if (tellMe && body.readyWords === true && taken.length === 0) req.status = 'WAITING'
     }
     this.sentThisHour++
     const l = this.push({ fromSupport: false, supportName: null, body: text, files: taken, topic: typeof body.topic === 'string' ? body.topic : null, visit }, req)
@@ -292,7 +317,7 @@ export class ChatMock {
       this.loseNextAnswer = false
       return { status: -1 }
     }
-    return { status: 201, json: { outcome, request: this.requestView(), message: shown(l) } }
+    return { status: 201, json: { outcome, request: this.requestView(req), message: shown(l) } }
   }
 }
 

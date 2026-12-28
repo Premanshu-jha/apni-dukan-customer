@@ -43,20 +43,6 @@ test('a salon taken off the app while the customer looks at it', async ({ page, 
   await expect(page.getByText('This salon is not on Apni Dukan right now.')).toBeVisible()
 })
 
-test('no salons nearby: the empty state with a way to tell us', async ({ page, context, api }) => {
-  await signedIn(context, api)
-  api.salons = []
-  await page.goto('/')
-  await expect(page.getByText('No salons near you yet')).toBeVisible()
-  await page.getByRole('link', { name: 'Ask us to add a salon' }).click()
-  const words = page.getByRole('textbox', { name: 'Type a message' })
-  await expect(words).toHaveValue(/^Please add salons near me\nMy area: \nLocation: 28\.\d{3}, 77\.\d{3}$/)
-  await words.fill('Please add salons near me\nMy area: Sector 62, Noida\nLocation: 28.627, 77.372')
-  await page.getByRole('button', { name: 'Send', exact: true }).click()
-  await expect(page.getByText(/· Sent$/)).toBeVisible()
-  expect(api.chat.received.map(({ message, topic }) => ({ message, topic }))).toEqual([{ message: 'Please add salons near me\nMy area: Sector 62, Noida\nLocation: 28.627, 77.372', topic: null }])
-})
-
 test('outside India: a clear message instead of "fields not valid"', async ({ page, context, api }) => {
   await signedIn(context, api, { location: false })
   await context.setGeolocation({ latitude: 51.5, longitude: -0.12, accuracy: 20 })

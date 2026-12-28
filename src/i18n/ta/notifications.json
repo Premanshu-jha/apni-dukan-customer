@@ -33,5 +33,6 @@
   "typeBOOKING_BIRTHDAY": "பிறந்தநாள் வாழ்த்துகள்!",
   "typeCANT_FIND_ANSWERED": "சலூன் பதில் சொன்னது",
   "typeCANT_FIND_NO_ANSWER": "சலூன் இன்னும் பதில் சொல்லவில்லை.",
-  "typeCANT_FIND_NOT_COUNTED": "தவறியதாகக் கணக்கிடவில்லை"
+  "typeCANT_FIND_NOT_COUNTED": "தவறியதாகக் கணக்கிடவில்லை",
+  "typeBOOKING_LOYALTY_ENDS": "உங்கள் ரிவார்டுக்குக் கடைசி நாள்"
 }

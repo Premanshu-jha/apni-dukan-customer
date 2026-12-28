@@ -5,7 +5,7 @@ import { useBook } from '../../api/bookings'
 import { isApiError, messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api/salons'
 import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
-import { dateTimeIst, isAtLeastMinutesAway, timeIst } from '../../lib/ist'
+import { dateTimeIst, isAtLeastMinutesAway, timeIst, todayIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { backWith, useOpensAtTop } from '../../lib/nav'
 import { slotPriceOf, useDraft } from '../../store/bookingDraft'
@@ -22,11 +22,13 @@ import { BOOKING_RULES } from '../guide/rules'
 import { chatLink } from '../help/helpLink'
 import { LineIcon } from '../../components/LineIcon'
 import { phoneText, TEXT_LINK } from '../../components/look'
-import { kmBetween, kmText } from '../../lib/salonCard'
+import { goodOn } from '../../lib/loyaltyDay'
+import { kmBetween, kmText, wholeDate } from '../../lib/salonCard'
 import { useLocation as useLocationStore } from '../../store/location'
 import { personOf, samePerson } from '../../lib/askedFor'
 import { useSalonSearch } from '../../store/salonSearch'
 import { forgetCard } from './place'
+import { useNow } from '../../lib/useNow'
 
 /** From this far the distance stands out before they book. */
 const FAR_KM = 5
@@ -86,11 +88,7 @@ export function ConfirmBooking() {
   // Set when leaving this screen, so changing the draft on the way out doesn't bounce it back to the salon.
   const [leaving, setLeaving] = useState(false)
   // The late-cancel warning depends on the clock: look again every 15 seconds while the screen is open
-  const [now, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 15_000)
-    return () => clearInterval(timer)
-  }, [])
+  const now = useNow()
   // The free times of the services actually sent, read again here (from the cache when fresh): the price at the
   // picked time as it is now, so an offer ended or published meanwhile, or a service gone, shows its real price
   const liveIds = (services.data ?? []).filter((s) => draft?.serviceIds.includes(s.id)).map((s) => s.id)
@@ -178,7 +176,9 @@ export function ConfirmBooking() {
   const rewardTotal = rewardPercent !== null ? (slotPrice?.rewardTotalPaise ?? null) : null
   const reward = rewardTotal !== null
   // Earned, but it lowers nothing at this time: it stays for a later booking (said, so it isn't thought lost)
-  const rewardKept = rewardPercent !== null && !reward
+  // Loyalty has ended at the salon: it stays only until its last day
+  const rewardDay = slotPrice?.rewardLastDay
+  const rewardKept = rewardPercent !== null && !reward && goodOn(rewardDay, todayIst(new Date(now)))
   const paise = reward ? rewardTotal : offer ? slotPrice.pricePaise : listPaise
   // Crossed out: only the backend's 30-day total, never the list price; with a reward and no offer at this time, the
   // time's price (with an offer that price is the offer's own, which nobody was asked to pay)
@@ -194,7 +194,7 @@ export function ConfirmBooking() {
   const pricesUnknown = offer && !reward && offerLines.length === 0
   const terms = termsFor(draft.startAt, draft.terms)
   // Within the hour the general rules (move it, free until 1 hour before) aren't true for this booking: only its own are said
-  const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes, now)
+  const soon = lateCancelSoon(terms.lateCancelFrom, terms.freeCancelMinutes)
   // A booking within the hour can't be moved, so no earlier time could be offered (the backend leaves it off too)
   const canAlert = isAtLeastMinutesAway(draft.startAt, LATE_CANCEL_MIN)
   const earlierAlert = canAlert && Boolean(draft.earlierAlert)
@@ -511,7 +511,7 @@ export function ConfirmBooking() {
               </p>
             ))
           ))}
-        {rewardKept && <p className="text-sm text-muted">{t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
+        {rewardKept && <p className="text-sm text-muted">{rewardDay ? t('salon.rewardKeptUntil', { percent: rewardPercent ?? '', day: wholeDate(rewardDay) }) : t('salon.rewardKept', { percent: rewardPercent ?? '' })}</p>}
       </Card>
       {soon &&
         (Date.parse(terms.lateCancelFrom) <= now ? (

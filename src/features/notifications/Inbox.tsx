@@ -25,8 +25,18 @@ const icons: Record<string, string> = {
   BOOKING_CANCELLED_BY_SALON: '!',
   BOOKING_NO_SHOW: '!',
   BOOKING_YOUR_BARBER_CHANGED: '!',
+  BOOKING_LOYALTY_ENDS: '%',
   CUSTOMERHELP_REPLIED: '✉',
+  CANT_FIND_NO_ANSWER: '!',
+  CANT_FIND_ANSWERED: '✓',
+  CANT_FIND_NOT_COUNTED: '✓',
+  STRIKE_REMOVED: '✓',
+  ACCOUNT_MOVED: '!',
+  EMAIL_ADDED: '✉',
 }
+
+/** Messages the server sends without a page of their own: where the number and the email stand. */
+const places: Record<string, string> = { ACCOUNT_MOVED: '/profile', EMAIL_ADDED: '/profile' }
 
 /** Only this app's own pages are opened from a message. */
 function safePath(url: string | null): string | null {
@@ -43,7 +53,7 @@ export function Inbox() {
 
   function open(item: InboxItem) {
     if (!item.read) markRead.mutate([item.id])
-    const path = safePath(item.url)
+    const path = safePath(item.url) ?? places[item.type]
     // Told that it came from here: a wish opens large at once, and its Close comes back to the messages
     if (path) navigate(path, item.card ? { state: { fromMessage: true } } : undefined)
   }
