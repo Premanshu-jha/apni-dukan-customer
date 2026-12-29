@@ -11,7 +11,7 @@ this one.
 
 ## Run it on your laptop
 
-You need Node 22.12 or later and the backend running (on your laptop at `http://localhost:8080`, or on Railway).
+You need Node 22.12 or later and the backend running (on your laptop at `http://localhost:8080`, or on Railway). The unit tests (`npm test`) need Node 22.22.2 or later (jsdom 31).
 
 ```bash
 npm install
