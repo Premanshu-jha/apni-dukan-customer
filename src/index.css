@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './components/motion/motion.css';
 
 /* Dark theme only, taken from the Clozest logo: its navy behind everything, its blue for selection, focus, switches
    and progress, and its orange for the one main action on a screen and for small highlights (offers, ratings, unread).
