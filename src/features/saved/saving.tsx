@@ -29,6 +29,7 @@ export function useSalonSave(id: string, saved: boolean | undefined) {
   const failure = useSaveFailure()
   const [note, setNote] = useState<{ done: true } | { text: string; retry: boolean; wanted: boolean } | null>(null)
   const heart = useRef<HTMLButtonElement>(null)
+  const sending = useRef(false)
   const tight = useTightScreen()
   // One salon's note never shows on another's page
   useEffect(() => setNote(null), [id])
@@ -39,14 +40,18 @@ export function useSalonSave(id: string, saved: boolean | undefined) {
     return () => window.clearTimeout(gone)
   }, [note, tight])
   const set = (wanted: boolean) => {
-    // A second tap while the first is on its way changes nothing
-    if (save.isPending) return
+    // A second tap while the first is on its way changes nothing, also one that comes before this is drawn as saving
+    if (sending.current || save.isPending) return
+    sending.current = true
     setNote(null)
     save.mutate(
       { id, saved: wanted },
       {
         onSuccess: () => setNote(wanted ? { done: true } : null),
         onError: (e) => setNote({ ...failure(e, wanted), wanted }),
+        onSettled: () => {
+          sending.current = false
+        },
       },
     )
   }
