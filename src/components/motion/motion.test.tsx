@@ -468,7 +468,8 @@ describe('HoldButton', () => {
     fireEvent.pointerUp(window, finger())
     fireEvent.click(behind, { detail: 1 })
     expect(tapped).not.toHaveBeenCalled()
-    await pass(100)
+    // A new finger is a new tap, however soon
+    fireEvent.pointerDown(behind, finger({ pointerId: 8 }))
     fireEvent.click(behind, { detail: 1 })
     expect(tapped).toHaveBeenCalledTimes(1)
     expect(counts()).toEqual([1, 0, 0])
