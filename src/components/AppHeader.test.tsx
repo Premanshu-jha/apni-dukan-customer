@@ -101,7 +101,11 @@ describe('AppHeader, the top bar of the tab screens', () => {
     at('/bookings')
     const active = screen.getByRole('link', { name: 'Bookings' })
     expect(active).toHaveClass('font-semibold', 'text-link')
-    expect(active.querySelector('.bg-link')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Home' }).querySelector('.bg-link')).toBeNull()
+    // One line for the whole bar, at the active tab's place
+    const lines = document.querySelectorAll('nav .bg-link')
+    expect(lines).toHaveLength(1)
+    expect(lines[0]).toHaveAttribute('data-marker', active.querySelector('[data-mark]')!.getAttribute('data-mark'))
+    expect(lines[0]).not.toHaveAttribute('data-marker', screen.getByRole('link', { name: 'Home' }).querySelector('[data-mark]')!.getAttribute('data-mark'))
+    expect(lines[0]).toBeVisible()
   })
 })
