@@ -7,6 +7,9 @@ import { messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonServices, useSetOfferMessages } from '../../api/salons'
 import { LineIcon } from '../../components/LineIcon'
 import { CopyBoth, Note, PhoneText } from '../../components/look'
+import { RollingAmount } from '../../components/motion/RollingAmount'
+import { atFullSize } from '../../components/motion/stepBack'
+import { ROLL_MS } from '../../components/movements'
 import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
 import { clock12, dateTimeIst, dayLabel, timeIst, weekdayName } from '../../lib/ist'
 import { goodOn } from '../../lib/loyaltyDay'
@@ -16,6 +19,7 @@ import { useOnline } from '../../lib/useOnline'
 import { duration, rupees } from '../../lib/money'
 import { MAX_SERVICES, useDraft } from '../../store/bookingDraft'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
+import { useGrowingPhoto } from './growing'
 import { OurWork } from './OurWork'
 import { SalonActions, SalonFacts } from './SalonFacts'
 import { MessageCardTop, PhotoBlock, photosOf } from './PhotoBlock'
@@ -80,7 +84,8 @@ const FIRST_SERVICES = 6
 function toServicesNow() {
   const title = document.getElementById('services-title')
   title?.focus({ preventScroll: true })
-  title?.scrollIntoView?.({ block: 'start' })
+  // Asked in a sheet that is just closing ("Book with Ravi")
+  atFullSize(() => title?.scrollIntoView?.({ block: 'start' }))
 }
 
 /** Whether the first prices are on the screen, above the footer. Looked at again when a part above comes later, or the text grows. */
@@ -117,6 +122,12 @@ export function SalonPage() {
   const salon = useSalon(id)
   const services = useSalonServices(id)
   const { draft, open, toggleService, pickBarber } = useDraft()
+  // The total's digits roll only for a tick or untick made here, never when a price was read again
+  const [turn, setTurn] = useState(0)
+  const toggleHere = (service: string) => {
+    toggleService(service)
+    setTurn((n) => n + 1)
+  }
   // Open or closed, the pause and today's offers follow the clock while the page is open
   const now = useNow()
   const [params, setParams] = useSearchParams()
@@ -255,20 +266,17 @@ export function SalonPage() {
   const online = useOnline()
   const atLimit = useAtBookingLimit()
   const save = useSalonSave(id, salon.data?.saved)
+  const waiting = salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)
+  const unread = (salon.isError && !salon.data) || (services.isError && !services.data)
+  const { tooSoon } = useGrowingPhoto(id, { ready: !waiting && !unread, failed: !waiting && unread })
   const openPhoto = (i: number) =>
-    setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
+    !tooSoon() && setParams((p) => { p.set('photo', String(i + 1)); return p }, { state: { ...(location.state as object | null), photoOpened: true } })
   const closePhoto = () => {
     if ((location.state as { photoOpened?: boolean } | null)?.photoOpened) navigate(-1)
     else setParams((p) => { p.delete('photo'); return p }, { replace: true })
   }
 
-  if (salon.isPending || services.isPending || (toTimes && !salon.isError && !services.isError)) {
-    return (
-      <Page back="/" title={t('home.categorySalon')} tight>
-        <GreySalon />
-      </Page>
-    )
-  }
+  if (salon.isPending || services.isPending || waiting) return <Page back="/" title={t('home.categorySalon')} tight shapes={<GreySalon />}>{null}</Page>
   // Only when there is nothing to show: a failed refresh (a 429 on coming back to the app) keeps the page
   if ((salon.isError && !salon.data) || (services.isError && !services.data)) {
     const failed = (
@@ -365,7 +373,7 @@ export function SalonPage() {
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="min-w-0 flex-[999_1_8rem]">
                   <p className="font-semibold">
-                    {t('salon.servicesCount', { count: chosen.length })} · {rupees(paise, isFrom)}
+                    {t('salon.servicesCount', { count: chosen.length })} · <RollingAmount value={rupees(paise, isFrom)} turn={turn} ms={ROLL_MS} />
                   </p>
                   <p className="text-sm text-muted">{t('salon.aboutDurationStart', { duration: duration(minutes) })}</p>
                 </div>
@@ -395,7 +403,7 @@ export function SalonPage() {
           <Banner tone="warn">{t('salon.refreshSalonFailed', { message: salonReadMessage(salon.error ?? services.error) })}</Banner>
         )
       )}
-      <div className="-mx-4 first:-mt-3">
+      <div data-photo-place className="-mx-4 first:-mt-3">
         {drawn ? (
           <MessageCardTop slide={<span ref={slide} className="block"><Art card={drawn} /></span>} onOpen={openCard} own={drawn.design === DESIGN.own && drawn.photo ? { ai: Boolean(drawn.ai) } : undefined} />
         ) : (
@@ -475,7 +483,7 @@ export function SalonPage() {
                       type="checkbox"
                       checked={on}
                       disabled={full}
-                      onChange={() => toggleService(x.id)}
+                      onChange={() => toggleHere(x.id)}
                       className="tick"
                     />
                     <ServiceCircle service={x} quiet={full} />
@@ -537,7 +545,7 @@ export function SalonPage() {
       <SalonSays
         salon={s}
         onKnownFor={(service) => {
-          if (!picked.includes(service) && picked.length < MAX_SERVICES) toggleService(service)
+          if (!picked.includes(service) && picked.length < MAX_SERVICES) toggleHere(service)
           toServicesNow()
         }}
       />
@@ -640,7 +648,7 @@ function GreySalon() {
         {t('common.loading')}
       </span>
       <div aria-hidden className="flex flex-col gap-4">
-        <span className="-mx-4 -mt-3 block h-[240px] animate-pulse bg-raised motion-reduce:animate-none" />
+        <span data-photo-place className="-mx-4 -mt-3 block h-[240px] animate-pulse bg-raised motion-reduce:animate-none" />
         <span className={`${grey} h-7 w-3/4`} />
         <span className={`${grey} h-4 w-2/3`} />
         <span className={`${grey} h-4 w-5/6`} />
