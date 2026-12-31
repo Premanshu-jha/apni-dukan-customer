@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useBooking, useCancelBooking, useEarlierAlert } from '../../api/bookings'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
 import { useSalon } from '../../api/salons'
 import type { Booking } from '../../api/types'
 import { Note, TEXT_LINK } from '../../components/look'
-import { Banner, Button, Card, ErrorState, Loading, Page, Sheet, Switch } from '../../components/ui'
+import { DrawnTick } from '../../components/motion/ButtonFace'
+import { HoldButton } from '../../components/motion/HoldButton'
+import { useStill } from '../../components/motion/move'
+import { atFullSize } from '../../components/motion/stepBack'
+import { HOLD, LOADER, STEP_BACK } from '../../components/movements'
+import { BookingShapes } from '../../components/Shapes'
+import { Banner, Button, buttonLook, Card, ErrorState, Page, SaysLoading, Sheet, Switch } from '../../components/ui'
 import { useT } from '../../i18n'
 import { wholeDate } from '../../lib/salonCard'
 import { dateOfIst, dateTimeIst, minutesUntil, timeIst, todayIst } from '../../lib/ist'
@@ -44,6 +51,12 @@ const AT_THE_DOOR_MIN = 30
 /** A visit booked for so soon that its last half hour has begun: "You're booked!" is said all the same, for this long. */
 const BOOKED_FOR_MS = 2 * 60_000
 
+/** Let go sooner than this, it was a tap and not a hold that she thought better of. */
+const SHORT_TAP_MS = 300
+
+/** Failed cancels that a booking's page has shown: not said again when she comes back to it. */
+const told = new WeakSet<Error>()
+
 /** Handed over by Move: the time the booking has now, and whether the move changed nothing. */
 interface Moved {
   movedTo?: string
@@ -72,7 +85,7 @@ export function BookingDetail() {
   // Its number and what is near its door, when the answer of a booking just made doesn't have them yet
   const ahead = booking.data?.status === 'CONFIRMED' || booking.data?.status === 'IN_SERVICE'
   const salon = useSalon(ahead ? booking.data!.salonId : '')
-  const cancel = useCancelBooking()
+  const cancel = useCancelBooking(id)
   const earlierSwitch = useEarlierAlert()
   const lost = useLost(booking.data, now)
   const [asking, setAsking] = useState(false)
@@ -100,34 +113,79 @@ export function BookingDetail() {
   const focusNote = useRef(movedTo !== undefined)
   // The answer of a cancel was lost, and the booking says now that it is cancelled: the question goes, and it is said
   const cancelledAfterAll = isApiError(cancel.error, 'NO_ANSWER') && booking.data?.status === 'CANCELLED_BY_CUSTOMER'
-  const [wasLate, setWasLate] = useState(false)
-  const afterAllLate = cancelledAfterAll && countedLate(booking.data!, wasLate)
-  const resetCancel = cancel.reset
+  const afterAllLate = cancelledAfterAll && countedLate(booking.data!, cancel.late)
+  const { forget: forgetCancel, answer: cancelled } = cancel
   useEffect(() => {
     if (!cancelledAfterAll) return
-    resetCancel()
+    forgetCancel()
     setAsking(false)
     focusNote.current = true
     setNote(t(afterAllLate ? 'bookings.cancelledLate' : 'bookings.cancelled'))
-  }, [cancelledAfterAll, afterAllLate, resetCancel, t])
+  }, [cancelledAfterAll, afterAllLate, forgetCancel, t])
+  // Sent from here: its panel says it. Else she had left this page meanwhile, and it is said now
+  const sentHere = useRef(false)
+  useEffect(() => {
+    if (!cancelled) return
+    forgetCancel()
+    if (!sentHere.current) {
+      focusNote.current = true
+      setNote(t(cancelled.countedAsLate ? 'bookings.cancelledLate' : 'bookings.cancelled'))
+    }
+    sentHere.current = false
+  }, [cancelled, forgetCancel, t])
   useEffect(() => {
     if (note && focusNote.current && noteRef.current) {
       focusNote.current = false
-      noteRef.current.focus()
-      noteRef.current.scrollIntoView?.({ block: 'center' })
+      const said = noteRef.current
+      // After a cancel its panel is just closing
+      atFullSize(() => {
+        said.focus()
+        said.scrollIntoView?.({ block: 'center' })
+      })
     }
   })
 
-  // Asked afresh: what a try before said is over
+  // Asked afresh: what a try before said is over. One still on its way isn't: a second question could send it twice
   const askCancel = () => {
-    cancel.reset()
+    if (cancel.onItsWay()) return
+    forgetCancel()
     setAsking(true)
   }
+  // A failure read in the panel is over with it. One that comes after the panel was left is said by the page
+  const closeCancel = () => {
+    forgetCancel()
+    setAsking(false)
+  }
+  const [toldBefore] = useState(() => (cancel.error && told.has(cancel.error) ? cancel.error : null))
+  const hasBooking = booking.data !== undefined
+  useEffect(() => {
+    if (cancel.error && hasBooking) told.add(cancel.error)
+  }, [cancel.error, hasBooking])
+  const failedRef = useRef<HTMLDivElement>(null)
+  // Over once the booking is (the page says how it ended)
+  const cancelFailed = cancel.error && cancel.error !== toldBefore && !asking && ahead && (
+    <div ref={failedRef} tabIndex={-1} role="alert" className="outline-none">
+      <Banner tone="bad" live={false}>{messageOf(cancel.error)}</Banner>
+    </div>
+  )
+  // Wherever she has scrolled to meanwhile, as for "Cancelled.": unseen, she would take the booking for cancelled. Again when it has to
+  // stand in another place
+  const broughtTo = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const said = failedRef.current
+    if (said === broughtTo.current) return
+    broughtTo.current = said
+    if (!said) return
+    atFullSize(() => {
+      said.focus()
+      said.scrollIntoView?.({ block: 'center' })
+    })
+  })
 
   if (booking.isPending) {
     return (
-      <Page back="/bookings" title={t('bookings.bookingTitle')}>
-        <Loading />
+      <Page back="/bookings" title={t('bookings.bookingTitle')} tight shapes={<BookingShapes />}>
+        {null}
       </Page>
     )
   }
@@ -174,6 +232,8 @@ export function BookingDetail() {
   // Who they chose (or kept), to know him at the salon; a booking with Anyone doesn't name who the salon picks
   const who = ahead && !changed && b.requestedBarber && b.barber ? b.barber : null
   const atTheDoor = b.status === 'CONFIRMED' && !heldOver && minutesUntil(b.startsAt, new Date(now)) <= AT_THE_DOOR_MIN
+  // Her own ways to change it stand low on the page, and not always
+  const ways = !walkIn && !changed && (b.canMove || b.canChange)
   const offer = earlier !== null && b.status === 'CONFIRMED' && isEarlier(earlier, b.startsAt)
   // The way there is the one orange button, unless something else is the next thing to do
   const lostHere = gone ? null : lost.view
@@ -189,17 +249,21 @@ export function BookingDetail() {
 
   // The salon's change waits for an answer: first on the page, and at the door right under the block for somebody who is lost
   const whoNow = changed && (
+    <>
+    {cancelFailed}
     <BarberChanged
       booking={b}
       now={b.barber!}
       asked={b.requestedBarber!}
       withinHour={withinHour}
+      cancelling={cancel.isPending && !asking}
       onCancel={askCancel}
       onKept={(name) => {
         focusNote.current = true
         setNote(t('barber.kept', { name }))
       }}
     />
+    </>
   )
 
   return (
@@ -230,9 +294,10 @@ export function BookingDetail() {
       {justBooked && b.status === 'CONFIRMED' && !heldOver && (!atTheDoor || now - Date.parse(b.createdAt) < BOOKED_FOR_MS) && <Booked when={dateTimeIst(b.startsAt)} />}
       {note && (
         <div ref={noteRef} tabIndex={-1} role="status" className="outline-none">
-          <Banner tone="info">{note}</Banner>
+          <Banner tone="info" live={false}>{note}</Banner>
         </div>
       )}
+      {!changed && !ways && cancelFailed}
 
       {offer && (
         <EarlierTime
@@ -353,7 +418,7 @@ export function BookingDetail() {
       {/* After a finished visit, once: come-back reminders and offer messages, switched right here */}
       {b.status === 'COMPLETED' && <VisitTip />}
 
-      {justBooked && <NotificationsPrompt />}
+      {justBooked && ahead && <NotificationsPrompt />}
 
       {b.status === 'CONFIRMED' && b.canMove && (
         <Card className="flex flex-col gap-2">
@@ -369,7 +434,7 @@ export function BookingDetail() {
       )}
 
       {/* While the salon's change waits for an answer, its card above has keep, move and cancel: not twice */}
-      {!walkIn && !changed && (b.canMove || b.canChange) && (
+      {ways && (
         <div className="flex flex-col gap-2">
           {b.canMove ? (
             <Button variant="secondary" onClick={() => navigate(`/bookings/${b.id}/move`)}>
@@ -391,8 +456,10 @@ export function BookingDetail() {
                 : t('bookings.freeToCancel', { when: dateTimeIst(lateCancelFromOf(b)) })}
             </p>
           )}
+          {cancelFailed}
           {b.canChange && (
-            <Button variant="danger" onClick={askCancel}>
+            // Its panel can be left while the cancel is on its way: this says so until the answer. Not while the panel says it
+            <Button variant="danger" stays progress={LOADER} busy={cancel.isPending && !asking} onClick={askCancel}>
               {t('bookings.cancelBooking')}
             </Button>
           )}
@@ -407,7 +474,7 @@ export function BookingDetail() {
         </p>
       )}
 
-      <Sheet open={asking} title={t('bookings.cancelTitle')} onClose={() => setAsking(false)}>
+      <Sheet stepBack={STEP_BACK} open={asking} title={t('bookings.cancelTitle')} onClose={closeCancel}>
         <div className="flex flex-col gap-4">
           {late ? (
             <Banner tone="warn">
@@ -428,26 +495,25 @@ export function BookingDetail() {
             <p className="text-muted">{t('bookings.cancelRewardUntil', { percent: rewardLine.loyaltyPercent ?? '', day: wholeDate(b.rewardLastDay) })}</p>
           )}
           {cancel.isError && <Banner tone="bad">{messageOf(cancel.error)}</Banner>}
-          <Button
-            variant="danger"
+          <CancelButtons
+            // What was read: when it changes during a hold, the hold stops
+            words={[b.status, late, movedLate(b), lateCancelFromOf(b), b.cantFind?.wontCount, b.salonSaysYes, changed, b.rewardEnds, b.rewardLastDay, b.startsAt].join()}
             busy={cancel.isPending}
-            onClick={() => {
-              setWasLate(late)
-              cancel.mutate(b.id, {
+            onKeep={closeCancel}
+            onCancel={(done, over) => {
+              sentHere.current = true
+              cancel.mutate({ id, late }, {
                 onSuccess: (r) => {
+                  done()
                   setAsking(false)
                   // The cancel button was far down the page: the answer is brought into sight
                   focusNote.current = true
                   setNote(r.countedAsLate ? t('bookings.cancelledLate') : t('bookings.cancelled'))
                 },
+                onSettled: over,
               })
             }}
-          >
-            {t('bookings.yesCancel')}
-          </Button>
-          <Button variant="secondary" onClick={() => setAsking(false)}>
-            {t('bookings.keepIt')}
-          </Button>
+          />
         </div>
       </Sheet>
       {/* The chat with this visit already picked (the salon never sees it) */}
@@ -478,15 +544,122 @@ export function BookingDetail() {
   )
 }
 
+/**
+ * The ways out of the question. "Yes, cancel it" comes first, one tap, as it always was; holding is an extra way for those who like it.
+ * That one and its line aren't there with "Remove animations", nor when the text is so large that the panel would have to scroll for
+ * them. A short tap on it lights the other one up, and nothing moves. Let go later, she has most likely changed her mind: nothing points
+ * her at cancelling.
+ * @param onCancel sends it; calls `done` once the server said yes, before the panel goes, and `over` when it can be tried again
+ */
+function CancelButtons({ words, busy, onCancel, onKeep }: { words: string; busy: boolean; onCancel: (done: () => void, over: () => void) => void; onKeep: () => void }) {
+  const t = useT()
+  const still = useStill()
+  const [by, setBy] = useState<'hold' | 'tap'>('tap')
+  const [done, setDone] = useState(false)
+  const [lit, setLit] = useState(false)
+  const downAt = useRef(0)
+  const how = useId()
+  const box = useRef<HTMLDivElement>(null)
+  // From the tap itself, not from when it is drawn as busy: a second tap can come before that
+  const sending = useRef(false)
+  const fits = useFits(box, sending)
+  const send = (way: 'hold' | 'tap') => {
+    if (sending.current || busy || done) return
+    sending.current = true
+    setBy(way)
+    // The tick is on the button before the panel leaves with it; nothing waits for it
+    onCancel(
+      () => flushSync(() => setDone(true)),
+      () => {
+        sending.current = false
+      },
+    )
+  }
+  useEffect(() => {
+    if (!lit) return
+    const timer = setTimeout(() => setLit(false), 700)
+    return () => clearTimeout(timer)
+  }, [lit])
+  // Only the one that isn't used gets pale: the loader and the tick are to be seen on the other
+  const pale = (way: 'hold' | 'tap') => (by === way ? 'disabled:opacity-100!' : 'disabled:opacity-50!')
+  return (
+    <div ref={box} className="flex flex-col gap-4">
+      <Button
+        variant="danger"
+        progress={{ ...LOADER, done: done && by === 'tap' }}
+        busy={busy && by === 'tap'}
+        disabled={busy && by === 'hold'}
+        onClick={() => send('tap')}
+        // The outline has its colour before it is seen, or it would come in the words' red
+        className={`outline-brand! ${pale('tap')} ${lit ? 'outline-3 outline-offset-2' : ''}`}
+      >
+        {t('bookings.yesCancel')}
+      </Button>
+      {!still && fits && (
+        <div className="flex flex-col gap-2">
+          <HoldButton
+            {...HOLD}
+            // Not in the panel's first half second, as every tap in it (ui.tsx FirstHalfSecond)
+            ready={(el) => {
+              // Asked as the finger comes down
+              downAt.current = performance.now()
+              return el.closest('[data-opening]') === null
+            }}
+            words={words}
+            busy={busy && by === 'hold'}
+            done={done && by === 'hold'}
+            off={busy && by === 'tap'}
+            saying={<SaysLoading />}
+            about={how}
+            onHeld={() => send('hold')}
+            onKey={() => send('hold')}
+            onShort={() => performance.now() - downAt.current < SHORT_TAP_MS && setLit(true)}
+            className={buttonLook('danger', `w-full border-bad/60! bg-transparent! ${pale('hold')}`)}
+          >
+            {t('bookings.holdCancel')}
+          </HoldButton>
+          <p id={how} className="text-center text-sm [overflow-wrap:anywhere] text-balance text-muted">
+            {/* The button's name stays on one line where it fits */}
+            {t('bookings.holdHint', { yes: t('bookings.yesCancel').replaceAll(' ', '\u00a0') })}
+          </p>
+        </div>
+      )}
+      {/* It is on its way: closing now wouldn't keep the booking */}
+      <Button variant="secondary" disabled={busy || done} onClick={onKeep}>
+        {t('bookings.keepIt')}
+      </Button>
+    </div>
+  )
+}
+
+/**
+ * Whether the panel shows all of it without scrolling. Asked when it opens and when the window changes (a turned phone, another text
+ * size), never because of an error that has come in it: nothing may go from under a finger that tries again.
+ */
+function useFits(box: RefObject<HTMLElement | null>, sending: RefObject<boolean>): boolean {
+  const [look, setLook] = useState({ turn: 0, fits: true })
+  useLayoutEffect(() => {
+    const panel = box.current?.closest('[role="dialog"]')
+    // Before it is drawn
+    if (panel && panel.scrollHeight > panel.clientHeight) setLook((l) => ({ ...l, fits: false }))
+  }, [look.turn, box])
+  useEffect(() => {
+    const again = () => {
+      if (!sending.current) setLook((l) => ({ turn: l.turn + 1, fits: true }))
+    }
+    window.addEventListener('resize', again)
+    return () => window.removeEventListener('resize', again)
+  }, [sending])
+  return look.fits
+}
+
 /** "You're booked!" once, with the day and the time, and read out. */
 function Booked({ when }: { when: string }) {
   const t = useT()
   return (
     <div role="status" className="flex flex-col items-center gap-1 pt-2 pb-1 text-center">
-      <span aria-hidden className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-good text-brand-ink">
-        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m5 12.5 4.5 4.5L19 7.5" />
-        </svg>
+      <span aria-hidden className="m-pop mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-good text-brand-ink">
+        <DrawnTick size={30} ms={240} wait={110} />
       </span>
       <p className="font-display text-[1.375rem] leading-snug font-bold">{t('booking.bookedTitle')}</p>
       <p className="text-muted">{t('booking.seeYou', { when })}</p>

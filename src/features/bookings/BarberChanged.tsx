@@ -6,6 +6,7 @@ import { useSalonBarbers } from '../../api/salons'
 import type { BarberShown, Booking } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { TEXT_LINK } from '../../components/look'
+import { LOADER } from '../../components/movements'
 import { Banner, Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { canStillAsk, personOf, samePerson } from '../../lib/askedFor'
@@ -19,12 +20,14 @@ import { changedAgain, seenAs } from './barberSeen'
  * The salon gave the booking to someone else than the one they chose: who it was and who it is now, and their three ways
  * on. Nothing is chosen for them, and no answer keeps the time. Always about the latest change.
  */
-export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKept }: {
+export function BarberChanged({ booking, asked, now, withinHour, cancelling, onCancel, onKept }: {
   booking: Booking
   asked: BarberShown
   now: BarberShown
   /** Less than an hour to go: it can't be moved any more (today's rule); cancelling stays free here */
   withinHour: boolean
+  /** A cancel is on its way */
+  cancelling: boolean
   /** Opens the same "Cancel this booking?" as the button lower down */
   onCancel: () => void
   onKept: (name: string) => void
@@ -70,7 +73,7 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
         <Button
           variant="secondary"
           className="w-full border-brand"
-          busy={keep.isPending}
+          progress={LOADER} busy={keep.isPending}
           onClick={() => {
             setTried(now.name)
             keep.mutate({ id: booking.id, barberId: now.id, ...personOf(now) }, { onSuccess: () => onKept(now.name) })
@@ -84,7 +87,7 @@ export function BarberChanged({ booking, asked, now, withinHour, onCancel, onKep
           </Button>
         )}
         {booking.canChange && (
-          <Button variant="secondary" className="w-full" onClick={onCancel}>
+          <Button variant="secondary" className="w-full" stays progress={LOADER} busy={cancelling} onClick={onCancel}>
             {t('barber.cancelFree')}
           </Button>
         )}
