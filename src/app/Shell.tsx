@@ -5,7 +5,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary'
 import { LineIcon, type LineIconName } from '../components/LineIcon'
 import { InTabShell } from '../components/tabShell'
 import { useT } from '../i18n'
-import { noteScreen } from '../lib/nav'
+import { noteScreen, useOpensAtTopUnlessBack } from '../lib/nav'
 
 /** Each tab's label is the key of its words (translated when drawn, so it follows the language). */
 const tabs: { to: string; label: string; icon: LineIconName; end: boolean }[] = [
@@ -20,6 +20,7 @@ export function Shell() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-lg flex-col">
       <AppHeader />
+      <AtTop />
       <div className="flex flex-1 flex-col">
         <InTabShell value={true}>
           <Screen />
@@ -52,6 +53,12 @@ export function Shell() {
       </nav>
     </div>
   )
+}
+
+/** Another tab opens at its top. Before the screen, so that what the screen scrolls to itself (Home's opened card, "#language") comes after. */
+function AtTop() {
+  useOpensAtTopUnlessBack()
+  return null
 }
 
 /** Sign-in and full-screen steps: no bottom bar. */
