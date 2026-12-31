@@ -133,7 +133,13 @@ export function ConfirmBooking() {
   }
   if (salon.isPending || services.isPending) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')} shapes={<ConfirmShapes />} footer={<ConfirmButtonShape />}>
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')} shapes={<ConfirmShapes />} footer={
+        <>
+          <ConfirmButtonShape />
+          {/* The room of the rules under it, so that the button stands where it will */}
+          <p aria-hidden className="invisible mt-2 text-xs">{t('salon.bookRules', BOOKING_RULES)}</p>
+        </>
+      }>
         {null}
       </Page>
     )

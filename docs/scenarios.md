@@ -1796,3 +1796,59 @@ Tests: e2e `loyalty-switch.spec.ts`; the days, unit `loyaltyDay.test.ts`.
 | PM1 | Tick (app) | A screen asks for the light tick | — | One, by Android's touch feedback; the phone's touch vibration setting decides | unit tick "one per call" | OK-tested on the fake; on a phone not |
 | PM2 | Tick | The website; an older app without the plugin; "Remove animations" on, also switched while the app is open | — | Nothing, no error | unit tick | OK-tested |
 | PM3 | Tick (app) | The plugin fails | — | The screen notices nothing | unit tick "the plugin rejects", "throws" | OK-tested |
+
+The ten movements. Tests: e2e `movements.spec.ts` (each test's name starts with its row), unit `components/motion/motion.test.tsx` (M) and
+`stepBack.test.tsx` (S). At 360 x 640. "Smooth", a real cheap phone, the Android web view and TalkBack are tested nowhere here.
+
+| # | Journey | Scenario | API | What happens | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| PM10 | Any first read | Slow, then there | 200 | Shapes as long as it takes, then both cross in 200 ms; the content takes taps from its first frame | PM10; M ShapesSwap | OK-tested on Home; the other screens by looking at each |
+| PM11 | The same | Kept data, coming back to it, and a refresh on coming back to the app | 200 | Nothing plays | PM11; M | OK-tested |
+| PM12 | A booking | The first read fails, then Try again | 500, 200 | The error and Try again in the shapes' place, never both; then the booking | PM12 | OK-tested |
+| PM13 | Bottom bar | Home, Bookings, You quickly; larger text; a turned phone | — | The line ends under the last one, exactly; measured again without sliding | PM13; brand.spec; M TabMarker | OK-tested |
+| PM14 | Price tabs | Three tabs quickly | list | Line and row end at the last one, which is in sight | PM14 | OK-tested |
+| PM15 | Save | Double tap while the first is on its way; two taps in one moment | one PUT | Saved once, fills once | PM15 twice; M HeartFill | OK-tested |
+| PM16 | Save | No internet | — | Fills, empties, words with Try again | PM16 | OK-tested |
+| PM17 | A card | Back, or a link, while its photo grows | — | Gone at once; after Back the list where it was | PM17 twice | OK-tested |
+| PM18 | A card | Double tap, the second half on the page's photo | — | One page; no photo opens by itself; the page is at its top | PM18 twice | OK-tested |
+| PM19 | A salon | A tap on a photo after 0.3 s | — | Opens large | PM19 | OK-tested |
+| PM20 | A card | No photo, or not loaded yet | — | The page opens without growing | PM20 (not loaded) | OK-tested; no photo by reading |
+| PM21 | Large photo | A slow pull, then changed their mind; past the first or last | — | Goes back flat; at most 48 px | PM21; M SwipePhotos | OK-tested |
+| PM22 | Large photo | Swipes and arrows, both ways, then a tap on an arrow right after a quick swipe | — | Follows the finger, the next one comes; no other photo ever lies over it; the tap counts; at rest one photo, nothing on it | PM22 twice; M; salon-photos.spec | OK-tested; how the lean looks: by eye |
+| PM23 | Large photo | A second finger, or the phone takes the touch | — | Back in its place at once, and what the two fingers do moves nothing | M "a second finger…", "a system swipe…" | OK-tested |
+| PM24 | Total | Five quick ticks; a price read again | services | Right at rest; a price read again never rolls | PM24; M RollingAmount | OK-tested |
+| PM25 | Total | ₹1,000 with "from", Telugu, 130% text | — | On one line, nothing over it, nothing cut | PM25 | OK-tested |
+| PM26 | Times | 1:00, then 3:45; the same one again | — | The last one is picked; one light tick for another time, none for the same | PM26; unit SlotGrid | OK-tested; on a phone not |
+| PM27 | A sheet | A tap beside it while it comes | — | Held back for the first half second, with the blue edge | PM27; sheet-opening.spec | OK-tested |
+| PM28 | A sheet | Back twice | — | The first closes it, the second leaves the screen | PM28; S; unit NativeBridge | OK-tested with the bridge's own rule; in the Android app not |
+| PM29 | A sheet | Opened and closed far down, and at the very bottom | — | The scroll place never moves; nothing is left on the page | PM29 twice; S | OK-tested |
+| PM30 | Cancel | "Hold to cancel" let go: before 0.3 s; later (a changed mind) | — | "Yes, cancel it" lights up in blue, nothing moves. Later: the fill goes back and nothing lights up. How to hold stands under the button from the start | PM30 four times (80, 500 and 800 ms) | OK-tested |
+| PM31 | Cancel | Let go at 0.85 s; slid off; held to the end | one POST | Kept; kept; cancelled once, and the lift does nothing | PM31; M HoldButton (0.9 s) | OK-tested |
+| PM32 | Cancel | It becomes late during the hold | booking | The hold stops, the late words show first | PM32; M | OK-tested |
+| PM33 | Cancel | Held without internet | — | Today's words, the booking kept, all three buttons work again | PM33 | OK-tested |
+| PM34 | Cancel | A finger put on "Hold to cancel" in the first half second, and left there | — | Nothing is cancelled, however long it stays | PM34; M | OK-tested |
+| PM35 | Book now | Twice on a slow network | one POST | One booking; the button keeps its size; the words come back beside the loader | PM35; M ButtonFace | OK-tested |
+| PM36 | Booked | A reload | — | "You're booked!" and its tick aren't said or drawn again | PM36 | OK-tested |
+| PM37 | All | "Remove animations", switched on while the app is open | — | All of it works, nothing moves, no hold, no tick | PM37; M; S | OK-tested |
+| PM38 | Save, pick, book, cancel | TalkBack | — | Each state is said once | by reading | OK-untested |
+| PM39 | Cancel | A late cancel, 130% text, 360 x 640, six languages | — | The late words and every button are seen without scrolling. Where the phone's letters leave no room for the hold (Tamil), it and its line aren't there | PM39 six times | OK-tested |
+| PM40 | A card | A tall, dark or poor real photo | — | Never stretched; it never leaves its own window and is never missing, also on a slow phone and for a large file opened first | M PhotoGrow (sizes, one clock, both sources) | OK-untested on real photos |
+| PM41 | Filter | A long list becomes short while the panel closes | list | The page behind is seen in every frame | PM41; S | OK-tested |
+| PM42 | A sheet | The browser's Back with the Language panel open | — | The shorter page behind it is seen | PM42; S | OK-tested |
+| PM43 | A salon | "Book with Ravi": his panel closes and the page scrolls | — | "Services" stands right under the bar, as with nothing moving | PM43; S | OK-tested. The same for the note after a cancel, Home's search box and a sent chat message: by reading |
+| PM44 | A sheet | Closed, the button that opened it out of sight | — | The focus goes back to it, the page doesn't scroll | PM44 | OK-tested |
+| PM45 | Cancel | The panel left (Back, the dark part) while the cancel is on its way | one POST | "Keep it" is off meanwhile; the page's own button shows the loader and can't ask again; then "Cancelled." | PM45 | OK-tested |
+| PM46 | Cancel | The same, also left in the moment of the tap, and it fails | 503 | The page says so above the button, and it can be asked again (out of sight: PM49) | PM46 | OK-tested |
+| PM47 | Cancel | A booking just made, cancelled | — | "Cancelled." is one live region; no "Get reminders for this booking?" any more | PM47 | OK-tested; TalkBack itself not |
+| PM48 | Cancel | The largest text (200%), then smaller again | — | No hold: "Yes, cancel it" is whole on the screen, as before; the hold comes back with room for it | PM48 | OK-tested |
+| PM49 | Cancel | The panel left, the page scrolled to the top, and it fails | 503 | The words come into view under the bar, with the focus, in one live region; a refresh doesn't pull her back to them | PM49 | OK-tested; TalkBack itself not |
+| PM50 | Cancel | The same, and by then the booking can't be changed any more | 503, booking | No "Cancel booking" to stand above: the words come at the top of the page, in view | PM50 | OK-tested. Where the barber was changed they stand above that card: looked at |
+| PM51 | Cancel | The booking's page left while the cancel is on its way, and opened again | one POST | The button still shows the loader and can't ask again; then "Cancelled.", in view, in focus | PM51 | OK-tested |
+| PM52 | Cancel | It fails while she is on another page | 503 | Nothing there. The booking says it when she opens it, in view, once; it can be asked again. Forgotten when the app is closed: the booking then shows as confirmed | PM52; unit bookings.test | OK-tested; closing the app by reading |
+| PM53 | Cancel | It is cancelled while she is on another page | one POST | "Cancelled." (or that it counted as late) when she opens the booking, once | PM53 | OK-tested; the late words by reading |
+| PM54 | Cancel | A cancel is on its way, by tap or by hold | — | "Loading" is said in one place: the panel; the page's button once the panel is left | PM54 twice | OK-tested; TalkBack itself not |
+| PM55 | Messages | Some are unread | list | The shapes don't move while they fade. From the bell each message comes where its shape was; from a link, before the count is known, 64 px under it | PM55 twice | OK-tested |
+| PM56 | A card | A very narrow, tall photo (200 x 4000) that has to be drawn again | — | Drawn with at most 4096 dots a side, its shape kept | M PhotoGrow "its canvas is never larger…" | OK-tested; a phone's own limit not |
+| PM57 | Cancel | Sent, then signed out, another person signs in on the same phone, and then it fails or succeeds | 503, 200 | The next person sees nothing of it, and the booking isn't kept for them | unit bookings.test "a cancel still on its way when its sender signs out" | OK-tested |
+| PM58 | Bottom bar | Another tab from far down, on a low phone (360 x 560), on the first visit and later; the phone's Back; the tab that is open already; Home after a salon's page | the tab's first read, or kept | The tab opens at its top, from its grey shapes on. Back: where it was left. The open tab and a refresh: nothing scrolls. Home's opened card stands where it was | PM58 | OK-tested |
+| PM59 | Saved, Messages, "Past", "Move to another time" | Opened from a scrolled screen on a low phone (360 x 560) | the first read | At the top, from the grey shapes on. Back to Saved from a salon: where it was left | PM59 | OK-tested |
