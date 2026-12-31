@@ -1788,3 +1788,11 @@ Tests: e2e `loyalty-switch.spec.ts`; the days, unit `loyaltyDay.test.ts`.
 | LS11 | Messages | `BOOKING_LOYALTY_ENDS` | url `/salons/{id}` | % sign; opens the salon; an English title gets the app's own in another language | "the message…", unit titleOf.test | OK-tested; as a push by reading |
 | LS12 | Rule | "How it works" | — | New visits don't count after the end, nor those in between; 30 more days while the salon takes bookings | e2e loyalty-reward "the loyalty terms open…" | OK-tested |
 | LS13 | Salon page | She can't book online herself (3 missed) past the last day | — | The line is still there: the salon page doesn't know it | by reading | INCONVENIENCE: open, rare |
+
+## Premium movements — 2026-12-31 (in progress; native level 9)
+
+| # | Journey | Scenario | API | What happens | Tests | Verdict |
+|---|---|---|---|---|---|---|
+| PM1 | Tick (app) | A screen asks for the light tick | — | One, by Android's touch feedback; the phone's touch vibration setting decides | unit tick "one per call" | OK-tested on the fake; on a phone not |
+| PM2 | Tick | The website; an older app without the plugin; "Remove animations" on, also switched while the app is open | — | Nothing, no error | unit tick | OK-tested |
+| PM3 | Tick (app) | The plugin fails | — | The screen notices nothing | unit tick "the plugin rejects", "throws" | OK-tested |

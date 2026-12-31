@@ -760,7 +760,7 @@ app once the static website serves `/.well-known/assetlinks.json` with this app'
 key's, and Google Play's app signing key once on the Play Store). Permissions, each asked
 when first needed: location (salons near you), notifications and the microphone (a voice message to support: `RECORD_AUDIO`
 and `MODIFY_AUDIO_SETTINGS`, asked on the first tap on the microphone; a photo uses the phone's own camera app, so there
-is no camera permission); `allowBackup="false"`. Icons and start screens:
+is no camera permission); no `VIBRATE`: the light tick (`TickPlugin`) is Android's own touch feedback and needs none; `allowBackup="false"`. Icons and start screens:
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
 (in the app: You › Delete my account, and on the web), and the data safety form (Pooja's list, 21 Dec 2026):
 
@@ -985,6 +985,14 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language; `docs/i18n-to-check.md` lists the ones not read yet.
 
 ## Changelog
+
+### Unreleased — premium movements (in progress, 31 December 2026; needs a new app build)
+
+- **Native change:** `android/native-level` 8 → 9, once for the round: `TickPlugin`, one light tick by Android's own touch feedback
+  (`performHapticFeedback`, `CONTEXT_CLICK`). The phone's touch vibration setting decides; no permission is added. An older app keeps
+  its screens until it gets the new app.
+- **`tick()`** (`src/lib/tick.ts`): the one way for a screen to ask for it. Nothing on the website, in an app without the plugin or with
+  "Remove animations" on (read at every tick); it never fails and is never waited for. No screen uses it yet.
 
 ### Unreleased — the next round, 27 December 2026 (needs the server's `feat/loyalty-switch-2026-12`, which goes live first: an older server refuses `readyWords`)
 
