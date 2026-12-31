@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { LineIcon } from '../../components/LineIcon'
+import { SwipePhotos } from '../../components/motion/SwipePhotos'
+import { SWIPE } from '../../components/movements'
 import { Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import type { Picture } from './PhotoBlock'
 
-/** A finger moved this far sideways goes one photo on. */
-const SWIPE_PX = 40
 /** The round buttons: X, previous, next. One look, seen on a light photo as on a dark one. */
 const ROUND = 'flex shrink-0 items-center justify-center rounded-full border-[1.5px] border-edge bg-raised text-ink active:bg-line'
 
 /**
  * One photo, large and whole, over the page. X, the phone's Back (or the browser's) and Escape close it, not the salon: the page
  * keeps it in its address, so the caller closes it by going back. The two arrows under it, a swipe or the arrow keys move along the
- * photos; at the first and the last there is no arrow further. The small copy shows at once, the big one over it when it comes.
+ * photos, which follow the finger and lean a little with it; at the first and the last there is no arrow further. The small copy shows at once, the big one over it when it comes.
  * @param photos  null: one that can't be seen any more
  * @param name    under the photo
  * @param below   what can be done with this photo
@@ -34,11 +34,9 @@ export function PhotoViewer({ photos, name, index, onIndex, onClose, onRetry, be
   const title = useRef<HTMLHeadingElement>(null)
   const back = useRef<HTMLButtonElement>(null)
   const next = useRef<HTMLButtonElement>(null)
-  const touch = useRef<number | null>(null)
   const [tries, setTries] = useState(0)
   const total = photos.length
   const i = Math.min(total - 1, Math.max(0, index))
-  const photo = photos[i]
   // The latest handlers, so the key listener is set up once
   const latest = useRef({ onClose, onIndex, i, total, under })
   useEffect(() => {
@@ -94,31 +92,28 @@ export function PhotoViewer({ photos, name, index, onIndex, onClose, onRetry, be
       <p role="status" className="sr-only">
         {t('look.photoOf', { at: i + 1, total })}
       </p>
-      <div
+      <SwipePhotos
+        {...SWIPE}
+        count={total}
+        index={i}
+        onIndex={(n) => step(n > i ? 1 : -1)}
         className="relative min-h-0 flex-1"
-        onTouchStart={(e) => {
-          touch.current = e.touches.length === 1 ? e.touches[0].clientX : null
+        render={(at, near) => {
+          const photo = photos[at]
+          return photo && (
+            <Large
+              key={`${photo.url} ${tries}`}
+              photo={photo}
+              alt={name}
+              near={near}
+              onRetry={() => {
+                setTries((n) => n + 1)
+                onRetry()
+              }}
+            />
+          )
         }}
-        onTouchEnd={(e) => {
-          const from = touch.current
-          touch.current = null
-          const to = e.changedTouches[0]?.clientX
-          if (from === null || to === undefined || Math.abs(to - from) < SWIPE_PX) return
-          step(to < from ? 1 : -1)
-        }}
-      >
-        {photo && (
-          <Large
-            key={`${photo.url} ${tries}`}
-            photo={photo}
-            alt={name}
-            onRetry={() => {
-              setTries((n) => n + 1)
-              onRetry()
-            }}
-          />
-        )}
-      </div>
+      />
       {below}
       <div className="flex min-h-14 items-center justify-between gap-2 px-4 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         {total > 1 && (i > 0 ? (
@@ -141,8 +136,8 @@ export function PhotoViewer({ photos, name, index, onIndex, onClose, onRetry, be
   )
 }
 
-/** The small copy at once and the big one over it; neither came: said, with Try again. */
-function Large({ photo: p, alt, onRetry }: { photo: Picture; alt: string; onRetry: () => void }) {
+/** The small copy at once and the big one over it; neither came: said, with Try again. `near`: beside the one shown, its small copy or grey, nothing big is read. */
+function Large({ photo: p, alt, near, onRetry }: { photo: Picture; alt: string; near: boolean; onRetry: () => void }) {
   const t = useT()
   const hasSmall = p.small !== null && p.small !== p.url
   const [small, setSmall] = useState<'wait' | 'ok' | 'failed'>(hasSmall ? 'wait' : 'failed')
@@ -164,7 +159,9 @@ function Large({ photo: p, alt, onRetry }: { photo: Picture; alt: string; onRetr
   return (
     <>
       {hasSmall && small !== 'failed' && big !== 'ok' && <img src={p.small!} alt={big === 'failed' ? alt : ''} onLoad={() => setSmall('ok')} onError={() => setSmall('failed')} className={look} />}
-      {big !== 'failed' && <img src={p.url} alt={alt} onLoad={() => setBig('ok')} onError={() => setBig('failed')} className={`${look} ${big === 'ok' ? '' : 'opacity-0'}`} />}
+      {near && small !== 'ok' && big === 'wait' && <span className="absolute inset-x-0 top-1/2 aspect-[4/3] -translate-y-1/2 bg-raised" />}
+      {/* Without a small copy the page itself shows the big one: it is on the phone already */}
+      {big !== 'failed' && (!near || !hasSmall || big === 'ok') && <img src={p.url} alt={alt} onLoad={() => setBig('ok')} onError={() => setBig('failed')} className={`${look} ${big === 'ok' ? '' : 'opacity-0'}`} />}
     </>
   )
 }
