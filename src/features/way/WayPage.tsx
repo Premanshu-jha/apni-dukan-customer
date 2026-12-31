@@ -7,6 +7,7 @@ import type { SalonDetails } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { CopyBoth, Note, PhoneText, QUIET } from '../../components/look'
 import { RouteMap } from '../../components/RouteMap'
+import { DIM_ONLY, LOADER } from '../../components/movements'
 import { Banner, Button, ErrorState, Loading, Page, Sheet, Spinner } from '../../components/ui'
 import { useT } from '../../i18n'
 import { screensBehind, useOpensAtTop } from '../../lib/nav'
@@ -232,12 +233,12 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
         <CopyBoth address={`${name}, ${address}`} phone={phone} />
       </div>
 
-      <Sheet open={w.consent.open} title={t('way.consentTitle')} onClose={w.consent.no}>
+      <Sheet stepBack={DIM_ONLY} open={w.consent.open} title={t('way.consentTitle')} onClose={w.consent.no}>
         <div className="flex flex-col gap-4">
           <p>{t('way.consent')}</p>
           {w.consent.error !== null && w.consent.error !== undefined && <Banner tone="bad">{messageOf(w.consent.error)}</Banner>}
           <div className="flex flex-col gap-2">
-            <Button busy={w.consent.busy} onClick={w.consent.yes}>
+            <Button progress={LOADER} busy={w.consent.busy} onClick={w.consent.yes}>
               <LineIcon name="pin" size={20} />
               {t('way.show')}
             </Button>
@@ -247,7 +248,7 @@ function TheWay({ salonId, salon, reading = false, name, address, landmark, phon
           </div>
         </div>
       </Sheet>
-      <Sheet open={guide} title={t('places.locationOff')} onClose={() => setGuide(false)}>
+      <Sheet stepBack={DIM_ONLY} open={guide} title={t('places.locationOff')} onClose={() => setGuide(false)}>
         <LocationGuide
           short
           onRetry={() => {

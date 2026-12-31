@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { CardInput } from '../../cards'
 import { LineIcon } from '../../components/LineIcon'
+import { LOADER } from '../../components/movements'
 import { Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { sharePngInApp } from '../../lib/appShare'
@@ -67,7 +68,7 @@ export function ShareButton({ card, title: given, text, quiet = false, className
           {t('cards.share')}
         </button>
       ) : (
-        <Button variant="secondary" className="w-full" busy={picture === null} onClick={() => void share()}>
+        <Button variant="secondary" className="w-full" progress={LOADER} busy={picture === null} onClick={() => void share()}>
           <LineIcon name="share" />
           {t('cards.share')}
         </Button>

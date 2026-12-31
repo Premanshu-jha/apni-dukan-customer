@@ -7,6 +7,7 @@ import { Turnstile } from '../../components/Turnstile'
 import { TURNSTILE_SITE_KEY } from '../../lib/config'
 import { useT } from '../../i18n'
 import { ContactUs } from '../help/ContactUs'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Page } from '../../components/ui'
 import { formatPhone } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
@@ -97,7 +98,7 @@ export function CodeStep() {
       />
       {error && <Banner tone="bad">{error}</Banner>}
       {notice && <Banner tone="good">{notice}</Banner>}
-      <Button busy={busy} disabled={code.length !== 6} onClick={() => verify(code)}>
+      <Button progress={LOADER} busy={busy} disabled={code.length !== 6} onClick={() => verify(code)}>
         {t('auth.verify')}
       </Button>
       <div className="flex flex-col items-center gap-3">
@@ -106,7 +107,7 @@ export function CodeStep() {
         ) : (
           <>
             <Turnstile onToken={setCaptcha} resetKey={resetKey} />
-            <Button variant="ghost" onClick={resend} busy={sending} disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}>
+            <Button variant="ghost" onClick={resend} progress={LOADER} busy={sending} disabled={busy || (Boolean(TURNSTILE_SITE_KEY) && !captcha)}>
               {t('auth.codeSendNew')}
             </Button>
           </>

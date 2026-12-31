@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useCityCount, type CityAsk } from '../../api/cityList'
 import { LineIcon } from '../../components/LineIcon'
 import { TEXT_LINK } from '../../components/look'
+import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { KINDS, NO_FILTERS, filtersOn, toggle, type Filters } from '../../lib/salonFilters'
@@ -67,7 +68,7 @@ export function FilterSheet({
   const apply = useRef<HTMLButtonElement>(null)
 
   return (
-    <Sheet open={open} title={t('look.filterTitle')} onClose={onClose}>
+    <Sheet stepBack={STEP_BACK} open={open} title={t('look.filterTitle')} onClose={onClose}>
       <div className="flex flex-col gap-5">
         <section>
           <p className="mb-2 text-sm font-medium text-muted">{t('look.kind')}</p>

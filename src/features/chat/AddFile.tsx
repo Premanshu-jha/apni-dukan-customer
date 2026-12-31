@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FILE_MAX_BYTES, isJpegOrPng, kindOf, VIDEO_MAX_BYTES } from '../../api/ticketFiles'
 import { LineIcon, type LineIconName } from '../../components/LineIcon'
+import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet, Spinner } from '../../components/ui'
 import { t as tr, useT } from '../../i18n'
 import { shrinkPhoto } from '../../lib/image'
@@ -75,7 +76,7 @@ export function AddSheet({ open, onClose, onPicked }: { open: boolean; onClose: 
           }}
         />
       ))}
-      <Sheet open={open} title={t('chat.add')} onClose={onClose}>
+      <Sheet stepBack={STEP_BACK} open={open} title={t('chat.add')} onClose={onClose}>
         <div className="flex flex-col gap-2">
           {WAYS.map((w) => (
             <button

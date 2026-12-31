@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { LineIcon } from '../../components/LineIcon'
 import { CopyBoth, PhoneText, QUIET } from '../../components/look'
+import { STEP_BACK } from '../../components/movements'
 import { Button, Card, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 
@@ -56,7 +57,7 @@ export function WayThere({ name, address, landmark, to, phone, quiet = false }: 
       <DirectionsButton to={to} quiet={quiet} />
       {phone && <div className="border-t border-line pt-3">{number('text-lg')}</div>}
       {copies}
-      <Sheet open={large} title={name} onClose={() => setLarge(false)}>
+      <Sheet stepBack={STEP_BACK} open={large} title={name} onClose={() => setLarge(false)}>
         <div className="flex flex-col gap-5">
           <p className="font-display text-[1.75rem] leading-snug font-semibold break-words">{address}</p>
           {landmark && <p className="text-xl leading-snug break-words">{landmark}</p>}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { LineIcon } from '../../components/LineIcon'
 import { VOICE_MAX_SECONDS } from '../../api/ticketFiles'
@@ -324,7 +325,7 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
           }}
         />
       )}
-      <Sheet open={refused !== null} title={refused?.title ?? ''} onClose={() => setRefused(null)}>
+      <Sheet stepBack={STEP_BACK} open={refused !== null} title={refused?.title ?? ''} onClose={() => setRefused(null)}>
         {refused?.body && <p className="mb-4 text-muted">{refused.body}</p>}
         <div className="flex flex-col gap-2">
           <Button
@@ -340,7 +341,7 @@ export function Composer({ userId, box, onChangeVisit, onSent }: {
           </Button>
         </div>
       </Sheet>
-      <Sheet open={mic !== null} title={t(mic === 'busy' ? 'chat.micBusyTitle' : 'chat.micTitle')} onClose={() => setMic(null)}>
+      <Sheet stepBack={STEP_BACK} open={mic !== null} title={t(mic === 'busy' ? 'chat.micBusyTitle' : 'chat.micTitle')} onClose={() => setMic(null)}>
         {mic === 'denied' && isApp() ? (
           <>
             <p className="mb-4 text-muted">{t('chat.micBody')}</p>

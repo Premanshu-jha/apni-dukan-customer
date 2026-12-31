@@ -5,6 +5,7 @@ import { refreshSession, replacingSession } from '../../api/client'
 import { isApiError, messageOf } from '../../api/errors'
 import { claimSubscription } from '../../api/push'
 import { CodeInput } from '../../components/CodeInput'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { goBack } from '../../lib/nav'
 import { useNumberSeen, useSeenByCustomers } from '../../lib/numberSeen'
@@ -189,7 +190,7 @@ export function ChangePhone() {
               <p className="mt-1">{t('profile.numberElsewhere')}</p>
             </Banner>
           )}
-          <Button busy={busy || (seen === 'asking' && Boolean(newPhone) && !same)} disabled={!newPhone || same} onClick={send}>
+          <Button progress={LOADER} busy={busy || (seen === 'asking' && Boolean(newPhone) && !same)} disabled={!newPhone || same} onClick={send}>
             {t('profile.sendCodes')}
           </Button>
         </div>
@@ -206,7 +207,7 @@ export function ChangePhone() {
               <Banner tone="bad">{error}</Banner>
             </div>
           )}
-          <Button busy={busy} disabled={phoneCode.length !== 6 || secondCode.length !== 6} onClick={change}>
+          <Button progress={LOADER} busy={busy} disabled={phoneCode.length !== 6 || secondCode.length !== 6} onClick={change}>
             {t('profile.changeNumber')}
           </Button>
           <Button variant="ghost" disabled={busy} onClick={send}>

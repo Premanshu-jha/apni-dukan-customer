@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { isApiError, messageOf } from '../../api/errors'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { Turnstile } from '../../components/Turnstile'
 import { keepShownLanguage, useT } from '../../i18n'
@@ -99,7 +100,7 @@ export function PhoneStep() {
         />
         <Turnstile onToken={setCaptcha} resetKey={resetKey} />
         {error && <Banner tone="bad">{error}</Banner>}
-        <Button type="submit" busy={busy} disabled={normalized !== null && needsCaptcha && !captcha}>
+        <Button type="submit" progress={LOADER} busy={busy} disabled={normalized !== null && needsCaptcha && !captcha}>
           {t('auth.sendCode')}
         </Button>
       </form>

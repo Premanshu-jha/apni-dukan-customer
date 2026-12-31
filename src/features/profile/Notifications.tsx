@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { needsHomeScreen, pushIsOn, pushSupported, turnOffPush, turnOnPush, type PushResult } from '../../api/push'
 import { noTokenError, openNotificationSettings } from '../../api/appPush'
 import { messageOf } from '../../api/errors'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Card, SwitchTrack } from '../../components/ui'
 import { storage } from '../../lib/storage'
 import { t as tr, useT } from '../../i18n'
@@ -65,7 +66,7 @@ export function NotificationsPrompt() {
         {/* Secondary: next to a booking, Get directions is the screen's one orange button */}
         <Button
           variant="secondary"
-          busy={busy}
+          progress={LOADER} busy={busy}
           className="flex-1"
           onClick={async () => {
             setBusy(true)
@@ -113,7 +114,7 @@ export function RemindersLine({ text }: { /** What doesn't ring, when it isn't a
         <p className="text-sm">{text ?? t('home.remindersOff')}</p>
         <Button
           variant="secondary"
-          busy={busy}
+          progress={LOADER} busy={busy}
           className="min-h-12 shrink-0"
           onClick={async () => {
             setBusy(true)

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { BarberCard } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
+import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { BarberPhoto, BestAtLine, SEE_ALL_FROM, WomanLine } from './BarberPicker'
@@ -52,7 +53,7 @@ export function WhoWorks({ people, chosen, onBook }: { people: BarberCard[]; cho
           <PersonCard key={p.id} p={p} on={p.id === chosen} onOpen={() => setOpen(p)} />
         ))}
       </div>
-      <Sheet open={open === 'all'} title={t('page.whoWorks')} onClose={() => setOpen(null)}>
+      <Sheet stepBack={STEP_BACK} open={open === 'all'} title={t('page.whoWorks')} onClose={() => setOpen(null)}>
         <div className="flex flex-col gap-4">
           <div className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">
             {people.map((p) => (
@@ -64,7 +65,7 @@ export function WhoWorks({ people, chosen, onBook }: { people: BarberCard[]; cho
           </Button>
         </div>
       </Sheet>
-      <Sheet open={one !== null} title={one?.name ?? ''} onClose={() => setOpen(null)}>
+      <Sheet stepBack={STEP_BACK} open={one !== null} title={one?.name ?? ''} onClose={() => setOpen(null)}>
         {one && (
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-4">
