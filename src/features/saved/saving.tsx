@@ -50,7 +50,9 @@ export function useSalonSave(id: string, saved: boolean | undefined) {
       },
     )
   }
-  return { saved, set, note, busy: save.isPending, heart }
+  // Changed by a tap here (or put back after it failed), not by a refresh: only then the heart fills
+  const own = save.isPending || save.isError || (note !== null && 'done' in note)
+  return { saved, set, note, busy: save.isPending, own, heart }
 }
 
 type Save = ReturnType<typeof useSalonSave>
