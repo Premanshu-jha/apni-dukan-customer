@@ -3,14 +3,12 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { movedThere, useBooking, useMoveBooking } from '../../api/bookings'
 import { useSalon, useSalonBarbers, useSlots } from '../../api/salons'
 import { ApiError, isApiError, messageOf } from '../../api/errors'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
-import { TimeShapes } from '../../components/Shapes'
 import { useT } from '../../i18n'
 import { canStillAsk, personOf, samePerson } from '../../lib/askedFor'
 import { dateOfIst, dateTimeIst, timeIst } from '../../lib/ist'
 import { rupees } from '../../lib/money'
-import { backWith, useOpensAtTopUnlessBack } from '../../lib/nav'
+import { backWith } from '../../lib/nav'
 import { serviceName } from '../../lib/serviceName'
 import { useTightScreen } from '../../lib/textSize'
 import { isCut, LowestLine, WasNow } from '../salon/price'
@@ -24,7 +22,6 @@ import { useDayLoads } from '../salon/useDayLoads'
 
 export function MoveBooking() {
   const t = useT()
-  useOpensAtTopUnlessBack()
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const booking = useBooking(id)
@@ -191,7 +188,7 @@ export function MoveBooking() {
         ) : (
         <Button
           className="w-full"
-          progress={LOADER} busy={move.isPending || rereading}
+          busy={move.isPending || rereading}
           onClick={() =>
             !rereading &&
             move.mutate(
@@ -301,7 +298,7 @@ export function MoveBooking() {
       ) : undecided ? (
         <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
       ) : finding ? (
-        <TimeShapes />
+        <Loading label={t('salon.checkingTimes')} />
       ) : (
       <SlotGrid
         salonId={b.salonId}

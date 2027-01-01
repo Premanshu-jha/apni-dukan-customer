@@ -22,11 +22,6 @@ From her third read:
 - Hindi: `barber.notRead` "देख नहीं पाए" (पता नहीं कर पाए is the other choice); "इसका समय एक बार बदल सकते हैं" under the title "बाद के समय पर ले जाएँ".
 - Marathi: हलवणे for moving a booking (the app's word).
 
-From the hold-to-cancel words (31 December 2026, `bookings.holdCancel` and `bookings.holdHint`, all five languages):
-
-- Tamil: `bookings.holdHint` பிடித்திருங்கள் for "keep holding" (is it stiff?).
-- Hindi: hold (दबाकर रखें) and tap (दबाएँ) share one verb: is the difference caught at a glance?
-
 From her fourth read (27 December 2026: every text changed since her third):
 
 - Hindi: `barber.earlierChooseFirst` उसके लिए; `howto.freeA` सैलून पर (सैलून में is the other choice).

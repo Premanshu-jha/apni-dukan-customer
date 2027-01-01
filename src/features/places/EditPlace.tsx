@@ -17,7 +17,6 @@ import {
 } from '../../api/places'
 import { LineIcon } from '../../components/LineIcon'
 import { PinMap } from '../../components/PinMap'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Card, Chip, EmptyState, ErrorState, Field, FirstHalfSecond, Loading, Page } from '../../components/ui'
 import {
   ADDRESS_FIELDS,
@@ -498,7 +497,7 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
         {!searchHidden && (
           <Button
             variant="secondary"
-            progress={LOADER} busy={searching}
+            busy={searching}
             disabled={locating}
             aria-disabled={!canSearchAddress(form) || undefined}
             className={canSearchAddress(form) ? '' : 'opacity-50'}
@@ -577,7 +576,7 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
           </>
         ) : (
           // Secondary: "Save address" is the one main button here
-          <Button id="use-current-location" variant="secondary" progress={LOADER} busy={locating} disabled={searching} onClick={locate}>
+          <Button id="use-current-location" variant="secondary" busy={locating} disabled={searching} onClick={locate}>
             {pin?.gps ? t('places.takeLocationAgain') : t('places.useCurrentLocation')}
           </Button>
         )}
@@ -594,7 +593,7 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
       ) : (
         generalError && <Banner tone="bad">{generalError}</Banner>
       )}
-      <Button progress={LOADER} busy={busy} disabled={askDelete} onClick={() => save()}>
+      <Button busy={busy} disabled={askDelete} onClick={() => save()}>
         {existing ? t('places.saveChanges') : t('places.saveAddress')}
       </Button>
       {existing &&
@@ -603,7 +602,7 @@ function PlaceForm({ existing, all }: { existing: SavedPlace | null; all: SavedP
             <Card className="flex flex-col gap-2 group-data-[too-soon]/scrim:outline-3 group-data-[too-soon]/scrim:-outline-offset-3 group-data-[too-soon]/scrim:outline-brand">
               <p className="text-sm">{t('places.deleteConfirm', { place: placeLabel(existing) })}</p>
               <div className="grid grid-cols-2 gap-2">
-                <Button variant="danger" progress={LOADER} busy={busy} onClick={remove}>
+                <Button variant="danger" busy={busy} onClick={remove}>
                   {t('places.yesDelete')}
                 </Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setAskDelete(false)}>

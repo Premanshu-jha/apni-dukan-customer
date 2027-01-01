@@ -4,7 +4,6 @@ import { useMoveBooking } from '../../api/bookings'
 import { isApiError, messageOf } from '../../api/errors'
 import { useSalonBarbers, useSlots } from '../../api/salons'
 import type { Booking } from '../../api/types'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Card, Loading } from '../../components/ui'
 import { useT } from '../../i18n'
 import { personOf, samePerson } from '../../lib/askedFor'
@@ -85,7 +84,7 @@ export function EarlierTime({ booking: b, earlier, withId, person, changed, ref,
             <p className="text-sm text-muted">{t('bookings.earlierFirstWins', { time: current })}</p>
             {move.isError && <Banner tone="bad">{messageOf(move.error)}</Banner>}
             <Button
-              progress={LOADER} busy={move.isPending}
+              busy={move.isPending}
               onClick={() =>
                 move.mutate(
                   known

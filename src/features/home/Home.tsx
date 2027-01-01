@@ -5,7 +5,6 @@ import { chosenOf, useAddressNear, usePlaces } from '../../api/places'
 import { useLocation as useLocationStore, ROUGH_METRES, type ChosenPlace } from '../../store/location'
 import { LineIcon } from '../../components/LineIcon'
 import { GoogleMapsName } from '../../components/look'
-import { atFullSize } from '../../components/motion/stepBack'
 import { Banner, Page } from '../../components/ui'
 import { useSession } from '../../store/session'
 import { LocationGate } from '../location/LocationGate'
@@ -128,9 +127,6 @@ export function Home() {
   )
 }
 
-/** Where the search box is on the screen; asked from the filter's sheet too, while Home stands back. */
-const boxTop = () => atFullSize(() => document.getElementById('salon-search')?.getBoundingClientRect().top)
-
 /**
  * Whether the salon list is being searched or filtered (its search box is on the screen). The box is brought to the
  * top when that starts; when it ends, and the rest of Home comes back above it, the box stays where it was under the
@@ -146,7 +142,7 @@ function useSearching(nearPlace: boolean): boolean {
   useEffect(
     () =>
       useSalonSearch.subscribe(() => {
-        top.current = boxTop() ?? null
+        top.current = document.getElementById('salon-search')?.getBoundingClientRect().top ?? null
       }),
     [],
   )
@@ -155,7 +151,7 @@ function useSearching(nearPlace: boolean): boolean {
     before.current = searching
     if (searching) window.scrollTo(0, 0)
     else if (top.current !== null) {
-      const now = boxTop()
+      const now = document.getElementById('salon-search')?.getBoundingClientRect().top
       if (now !== undefined) window.scrollBy(0, now - top.current)
     }
   }, [searching])

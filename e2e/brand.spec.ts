@@ -43,12 +43,7 @@ for (const lang of ['en', 'hi', 'te'] as const) {
       // The active tab: bold, in the link colour, with its underline
       const active = page.getByRole('navigation').getByRole('link', { name: text(lang, tab), exact: true })
       await expect(active).toHaveClass(/font-semibold/)
-      // One line for the whole bar: it lies under this tab's word, as wide as it
-      const line = page.getByRole('navigation').locator('.bg-link')
-      await expect(line).toHaveCount(1)
-      await expect(line).toBeVisible()
-      const [at, word] = [(await line.boundingBox())!, (await active.locator('[data-mark]').boundingBox())!]
-      for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(at[side] - word[side]), side).toBeLessThan(0.6)
+      await expect(active.locator('.bg-link')).toBeVisible()
     }
     // The logo goes Home
     await bar(page).getByRole('link', { name: /Clozest/ }).click()

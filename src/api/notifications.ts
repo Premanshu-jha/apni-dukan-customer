@@ -63,11 +63,6 @@ export function useUnreadCount() {
   })
 }
 
-/** What the bell said last, without asking; 0 when it hasn't yet (the app opened right on the messages). */
-export function useUnreadByBell(): number {
-  return useQueryClient().getQueryData<{ unread: number }>(inboxKeys.unread)?.unread ?? 0
-}
-
 /** Marks these read, or everything when ids is empty. */
 export function useMarkRead() {
   const qc = useQueryClient()

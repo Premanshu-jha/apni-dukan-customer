@@ -986,6 +986,15 @@ applies at once and keeps whatever was typed. The language code is the partner a
 
 ## Changelog
 
+### 0.28.1 — the way back from 0.28.0: screens only (not released; used only if Premanshu says "pull it back")
+
+- **Screens:** `src/`, `e2e/` and `docs/` are exactly as they were before 0.28.0 (main at `5a9da6f`, version 0.27.0). The movements, their
+  words, tests and scenarios (PM10 to PM59) are in git history at 0.28.0.
+- **Kept on purpose:** `android/` with native level 9 and `TickPlugin`. The level may only go up (`scripts/check-native-level.mjs`), and CI
+  sends nothing when it goes down. No screen asks for the tick any more, so it does nothing.
+- **Also kept:** `tar` 8.2.3 and `ws` 8.23.4 (without them the audit stops CI).
+- It reaches apps with native level 9 as a normal screen update. Apps with level 8 still have the old screens.
+
 ### 0.28.0 — premium movements (not released yet, January 2027; needs a new app build)
 
 - **Native change:** `android/native-level` 8 → 9, once for the round: `TickPlugin`, one light tick by Android's own touch feedback

@@ -1,8 +1,7 @@
 import { personOf, samePerson } from '../lib/askedFor'
-import { useCallback, useRef, useSyncExternalStore } from 'react'
-import { notifyManager, useInfiniteQuery, useMutation, useQuery, useQueryClient, type MutationState, type QueryClient } from '@tanstack/react-query'
+import { useRef } from 'react'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { api } from './client'
-import { useSession } from '../store/session'
 import { cancelIsLate, countedLate } from '../features/bookings/lateCancel'
 import { ApiError, isApiError } from './errors'
 import { cursorQuery, nextAfterLast, type AfterCursor } from './pages'
@@ -295,27 +294,11 @@ export function useSendCantFind() {
   })
 }
 
-/** `late`: what the question said of it when it was sent. */
-interface CancelAsked {
-  id: string
-  late: boolean
-}
-
-/**
- * A booking's cancel, one at a time. It belongs to the booking and not to the page that sent it: whoever leaves that page and comes back
- * finds it still on its way, or what became of it, until `forget`. Only the person who sent it finds it: it is kept under their id, and
- * the sign-out empties it (`qc.clear()`), also of an answer that comes later.
- */
-export function useCancelBooking(id: string) {
+export function useCancelBooking() {
   const refresh = useRefreshAfterChange()
   const qc = useQueryClient()
-  const person = useSession((s) => s.user?.id ?? '')
-  const sent = useCallback(() => qc.getMutationCache().findAll({ mutationKey: ['cancel-booking', person, id], exact: true }), [qc, person, id])
-  const { mutate, reset } = useMutation({
-    mutationKey: ['cancel-booking', person, id],
-    // Kept until it has been said, however long she stays away
-    gcTime: Infinity,
-    mutationFn: ({ id }: CancelAsked) => {
+  return useMutation({
+    mutationFn: (id: string) => {
       const before = qc.getQueryData<Booking>(bookingKeys.one(id))
       const wasLate = before !== undefined && cancelIsLate(before)
       return orFindOut(
@@ -324,35 +307,11 @@ export function useCancelBooking(id: string) {
         (now): CancelResult | null => (now.status === 'CANCELLED_BY_CUSTOMER' ? { booking: now, countedAsLate: countedLate(now, wasLate) } : null),
       )
     },
-    onSuccess: (r) => {
-      // Signed out meanwhile: nothing of theirs is put back for whoever is here now
-      if ((useSession.getState().user?.id ?? '') === person) refresh(r.booking)
-    },
-    onError: (e, { id }) => {
+    onSuccess: (r) => refresh(r.booking),
+    onError: (e, id) => {
       if (mayHaveChanged(e)) void qc.invalidateQueries({ queryKey: bookingKeys.one(id) })
     },
   })
-  const last = useSyncExternalStore(
-    useCallback((changed) => qc.getMutationCache().subscribe(notifyManager.batchCalls(changed)), [qc]),
-    () => sent().at(-1)?.state as MutationState<CancelResult, Error, CancelAsked> | undefined,
-  )
-  return {
-    mutate,
-    isPending: last?.status === 'pending',
-    isError: last?.status === 'error',
-    error: last?.error ?? null,
-    /** The server's yes */
-    answer: last?.data,
-    late: last?.variables?.late ?? false,
-    /** Right now, also before the page is drawn as busy */
-    onItsWay: useCallback(() => sent().some((m) => m.state.status === 'pending'), [sent]),
-    /** What came of it has been said. One still on its way stays */
-    forget: useCallback(() => {
-      if (sent().some((m) => m.state.status === 'pending')) return
-      reset()
-      for (const m of sent()) qc.getMutationCache().remove(m)
-    }, [sent, reset, qc]),
-  }
 }
 
 /** "Tell me if an earlier slot opens" on or off for one of my bookings. */

@@ -4,7 +4,6 @@ import { authApi } from '../../api/auth'
 import { messageOf } from '../../api/errors'
 import { LineIcon } from '../../components/LineIcon'
 import { CodeInput } from '../../components/CodeInput'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { looksLikeEmail } from '../../lib/phone'
 import { useT } from '../../i18n'
@@ -134,7 +133,7 @@ export function EmailStep() {
             onChange={(e) => setEmail(e.target.value)}
           />
           {error && <Banner tone="bad">{error}</Banner>}
-          <Button type="submit" progress={LOADER} busy={busy} disabled={!looksLikeEmail(email)}>
+          <Button type="submit" busy={busy} disabled={!looksLikeEmail(email)}>
             {t('auth.sendCode')}
           </Button>
         </form>
@@ -155,7 +154,7 @@ export function EmailStep() {
             }}
           />
           {error && <Banner tone="bad">{error}</Banner>}
-          <Button progress={LOADER} busy={busy} disabled={code.length !== 6} onClick={() => verify(code)}>
+          <Button busy={busy} disabled={code.length !== 6} onClick={() => verify(code)}>
             {t('auth.verify')}
           </Button>
           <div className="flex justify-between">

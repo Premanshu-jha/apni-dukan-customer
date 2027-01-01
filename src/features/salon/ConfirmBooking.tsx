@@ -4,8 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useBook } from '../../api/bookings'
 import { isApiError, messageOf, salonReadMessage } from '../../api/errors'
 import { useSalon, useSalonBarbers, useSalonServices, useSlots } from '../../api/salons'
-import { LOADER } from '../../components/movements'
-import { Banner, Button, Card, ErrorState, Page, Switch } from '../../components/ui'
+import { Banner, Button, Card, ErrorState, Loading, Page, Switch } from '../../components/ui'
 import { dateTimeIst, isAtLeastMinutesAway, timeIst, todayIst } from '../../lib/ist'
 import { duration, rupees } from '../../lib/money'
 import { backWith, useOpensAtTop } from '../../lib/nav'
@@ -17,7 +16,6 @@ import { rememberAfterEmail, rememberReturn } from '../auth/flow'
 import { ServiceCircle, ServicePrice, ServiceText } from '../../components/ServiceRow'
 import { BarberPhoto, BestAtLine, WomanLine } from './BarberPicker'
 import { lateCancelSoon, termsFor } from '../bookings/lateCancel'
-import { ConfirmButtonShape, ConfirmShapes } from '../../components/Shapes'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
 import { BOOKING_RULES } from '../guide/rules'
@@ -133,14 +131,8 @@ export function ConfirmBooking() {
   }
   if (salon.isPending || services.isPending) {
     return (
-      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')} shapes={<ConfirmShapes />} footer={
-        <>
-          <ConfirmButtonShape />
-          {/* The room of the rules under it, so that the button stands where it will */}
-          <p aria-hidden className="invisible mt-2 text-xs">{t('salon.bookRules', BOOKING_RULES)}</p>
-        </>
-      }>
-        {null}
+      <Page back={`/salons/${id}/book`} title={t('book.confirmTitle')}>
+        <Loading />
       </Page>
     )
   }
@@ -402,7 +394,7 @@ export function ConfirmBooking() {
           )}
           {/* While the prices are read again after PRICE_CHANGED: busy (aria-disabled, still focusable, so the focus
               and a screen reader stay on it), never disabled */}
-          <Button className="w-full" progress={LOADER} busy={book.isPending || rereading} disabled={sendIds.length === 0} onClick={submit}>
+          <Button className="w-full" busy={book.isPending || rereading} disabled={sendIds.length === 0} onClick={submit}>
             {t('salon.bookNow')}
           </Button>
           {/* The rules, for everyone: someone who came from a salon's link never saw Home's How booking works */}

@@ -1,14 +1,10 @@
 import { useNavigate } from 'react-router'
-import { INBOX_MAX_PAGES, useInbox, useMarkRead, useUnreadByBell, type InboxItem } from '../../api/notifications'
+import { INBOX_MAX_PAGES, useInbox, useMarkRead, type InboxItem } from '../../api/notifications'
 import { messageOf } from '../../api/errors'
-import { LOADER } from '../../components/movements'
-import { Button, EmptyState, ErrorState, Page } from '../../components/ui'
-import { ShapesSwap } from '../../components/motion/ShapesSwap'
-import { CardShapes, LineShape } from '../../components/Shapes'
+import { Button, EmptyState, ErrorState, Loading, Page } from '../../components/ui'
 import { t, useT, wholeTimes } from '../../i18n'
 import { titleOf } from './titleOf'
 import { dateTimeIst, minutesUntil } from '../../lib/ist'
-import { useOpensAtTopUnlessBack } from '../../lib/nav'
 import { NeedOlder } from '../help/NeedOlder'
 import { SmallCard } from '../cards/Picture'
 
@@ -49,10 +45,8 @@ function safePath(url: string | null): string | null {
 
 export function Inbox() {
   const t = useT()
-  useOpensAtTopUnlessBack()
   const navigate = useNavigate()
   const inbox = useInbox()
-  const unreadByBell = useUnreadByBell()
   const markRead = useMarkRead()
   const items = inbox.data?.pages.flatMap((p) => p.items) ?? []
   const unread = inbox.data?.pages[0]?.unread ?? 0
@@ -66,17 +60,6 @@ export function Inbox() {
 
   return (
     <Page back="/" title={t('notifications.messages')}>
-      <ShapesSwap
-        loading={inbox.isPending}
-        className="flex flex-col gap-4"
-        shapes={
-          <>
-            {/* The bell has said already that some are unread: the place of the line that says so */}
-            {unreadByBell > 0 && <LineShape />}
-            <CardShapes count={4} height="7.4rem" gap="gap-2" round />
-          </>
-        }
-      >
       {unread > 0 && (
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted">{t('notifications.unreadCount', { n: unread > 99 ? '99+' : unread })}</p>
@@ -91,7 +74,9 @@ export function Inbox() {
           </button>
         </div>
       )}
-      {inbox.isPending ? null : inbox.isError && !inbox.data ? (
+      {inbox.isPending ? (
+        <Loading />
+      ) : inbox.isError && !inbox.data ? (
         // Only when nothing is on screen yet: a failed "Show older" or refresh keeps the messages and says so below
         <ErrorState message={messageOf(inbox.error)} onRetry={() => inbox.refetch()} />
       ) : items.length === 0 ? (
@@ -129,7 +114,6 @@ export function Inbox() {
           ))}
         </ul>
       )}
-      </ShapesSwap>
       {inbox.data && (inbox.isError || markRead.isError) && (
         <p role="alert" className="text-sm text-bad">
           {markRead.isError
@@ -138,7 +122,7 @@ export function Inbox() {
         </p>
       )}
       {inbox.hasNextPage && (
-        <Button variant="secondary" progress={LOADER} busy={inbox.isFetchingNextPage} onClick={() => inbox.fetchNextPage()}>
+        <Button variant="secondary" busy={inbox.isFetchingNextPage} onClick={() => inbox.fetchNextPage()}>
           {t('notifications.showOlder')}
         </Button>
       )}

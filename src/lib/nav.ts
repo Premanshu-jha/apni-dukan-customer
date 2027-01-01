@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigate, useNavigationType, type NavigateFunction } from 'react-router'
+import { useNavigate, type NavigateFunction } from 'react-router'
 
 /** How many app screens are behind this one in the tab's history (react-router keeps the index). */
 export function screensBehind(): number {
@@ -65,17 +65,4 @@ export function useOpensAtTop(): void {
     // Not returned: newer browsers answer a promise, which React would take for the clean-up
     void window.scrollTo(0, 0)
   }, [])
-}
-
-/**
- * As above, for a screen that is come back to: the phone's Back keeps its place, and so does a change of its address after it came. Its
- * grey shapes may be as tall as the screen before, which then no longer pulls the page up.
- */
-export function useOpensAtTopUnlessBack(): void {
-  const { pathname } = useLocation()
-  const how = useNavigationType()
-  useLayoutEffect(() => {
-    if (how !== 'POP') void window.scrollTo(0, 0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only another screen counts
-  }, [pathname])
 }

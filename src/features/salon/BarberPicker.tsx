@@ -3,7 +3,6 @@ import { isApiError, salonReadMessage } from '../../api/errors'
 import type { useSalonBarbers } from '../../api/salons'
 import type { BarberCard as Barber, BarberChoice, BestAt } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
-import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { serviceName } from '../../lib/serviceName'
@@ -307,7 +306,7 @@ export function BarberPicker({ list, serviceIds, chosen, onChoose, women = false
         {everyone(false)}
       </div>
       {undecided && list.isError && notRead(true)}
-      <Sheet stepBack={STEP_BACK} open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
+      <Sheet open={seeAll} title={t('barber.title')} onClose={() => setSeeAll(false)}>
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('barber.title')} className="-mx-1 grid max-h-[65dvh] grid-cols-2 gap-3 overflow-y-auto p-1">
             {everyone(true)}

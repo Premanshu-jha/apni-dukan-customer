@@ -3,7 +3,6 @@ import { messageOf } from '../../api/errors'
 import { usePastBookings, useUpcomingBookings } from '../../api/bookings'
 import type { Booking } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
-import { LOADER, STEP_BACK } from '../../components/movements'
 import { Button, ErrorState, Loading, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst } from '../../lib/ist'
@@ -30,7 +29,7 @@ export function VisitPicker({ open, onPick, onNone, onClose }: {
 }) {
   const t = useT()
   return (
-    <Sheet stepBack={STEP_BACK} open={open} title={t('chat.whichVisit')} onClose={onClose}>
+    <Sheet open={open} title={t('chat.whichVisit')} onClose={onClose}>
       <p className="-mt-2 mb-3 text-muted">{t('chat.whichVisitHint')}</p>
       <Visits onPick={onPick} />
       <div className="mt-3 flex flex-col gap-2">
@@ -89,7 +88,7 @@ function Visits({ onPick }: { onPick: (b: Booking) => void }) {
         <Button
           variant="secondary"
           className="shrink-0"
-          progress={LOADER} busy={past.isFetchingNextPage}
+          busy={past.isFetchingNextPage}
           onClick={() => {
             if (all) void past.fetchNextPage()
             else setAll(true)

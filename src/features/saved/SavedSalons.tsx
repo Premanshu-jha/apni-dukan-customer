@@ -3,20 +3,16 @@ import { messageOf } from '../../api/errors'
 import { startingPoint } from '../salon/place'
 import { useSaveSalon, useSavedSalons, type SavedSalon } from '../../api/saved'
 import { EmptyScreen } from '../../components/EmptyScreen'
-import { LOADER } from '../../components/movements'
-import { Button, ErrorState, Page } from '../../components/ui'
-import { ShapesSwap } from '../../components/motion/ShapesSwap'
-import { LoadingSaid } from '../../components/Shapes'
+import { Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
 import { dateTimeIst } from '../../lib/ist'
-import { useOpensAtTopUnlessBack } from '../../lib/nav'
 import { useOld } from '../../lib/useOld'
 import { useOnline } from '../../lib/useOnline'
 import { uniqueById } from '../../api/pages'
 import { useLocation as useLocationStore } from '../../store/location'
 import { ReadAtNote } from '../salon/ListStates'
-import { GreyCard, SalonCard } from '../salon/SalonCard'
+import { SalonCard } from '../salon/SalonCard'
 import { Heart } from './Heart'
 import { useSaveFailure } from './saving'
 import { Toast } from './Toast'
@@ -27,7 +23,6 @@ type Note = { row: SavedSalon; failed?: { text: string; retry: boolean; wanted: 
 /** "Saved salons": the last saved first. The heart takes one off; Undo puts it back in its place. */
 export function SavedSalons() {
   const t = useT()
-  useOpensAtTopUnlessBack()
   const chosen = useLocationStore((s) => s.chosen)
   const here = useLocationStore((s) => s.place)
   // From the same point as the city's list: the same distances, and a few steps don't read it again
@@ -80,8 +75,9 @@ export function SavedSalons() {
 
   return (
     <Page back="/" title={t('saved.title')}>
-      <ShapesSwap grow loading={saved.isPending} shapes={<SavedShapes />} className="flex flex-1 flex-col gap-4">
-      {saved.isPending ? null : saved.isError && !saved.data ? (
+      {saved.isPending ? (
+        <Loading />
+      ) : saved.isError && !saved.data ? (
         <ErrorState message={messageOf(saved.error)} onRetry={() => saved.refetch()} />
       ) : shown.length === 0 && total === 0 ? (
         <EmptyScreen picture={<Heart size={46} />} title={t('saved.emptyTitle')} body={t('saved.emptyBody')} to="/" action={t('saved.seeNearby')} />
@@ -98,29 +94,15 @@ export function SavedSalons() {
           </ul>
           {saved.isFetchNextPageError && <p role="alert" className="text-sm text-bad">{messageOf(saved.error)}</p>}
           {saved.hasNextPage && (
-            <Button variant="secondary" progress={LOADER} busy={saved.isFetchingNextPage} onClick={() => void saved.fetchNextPage()}>
+            <Button variant="secondary" busy={saved.isFetchingNextPage} onClick={() => void saved.fetchNextPage()}>
               {t('saved.showMore')}
             </Button>
           )}
           <p className="text-sm text-muted">{t('saved.privacyNote')}</p>
         </>
       )}
-      </ShapesSwap>
       {footer}
     </Page>
-  )
-}
-
-function SavedShapes() {
-  return (
-    <>
-      <LoadingSaid />
-      <div className="flex flex-col gap-3">
-        {[0, 1, 2].map((i) => (
-          <GreyCard key={i} />
-        ))}
-      </div>
-    </>
   )
 }
 

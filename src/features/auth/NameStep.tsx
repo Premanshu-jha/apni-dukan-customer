@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { fieldError, messageOf } from '../../api/errors'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { useSession } from '../../store/session'
@@ -50,7 +49,7 @@ export function NameStep() {
           hint={t('auth.nameHint')}
         />
         {error && <Banner tone="bad">{error}</Banner>}
-        <Button type="submit" progress={LOADER} busy={busy} disabled={!valid}>
+        <Button type="submit" busy={busy} disabled={!valid}>
           {t('common.done')}
         </Button>
       </form>

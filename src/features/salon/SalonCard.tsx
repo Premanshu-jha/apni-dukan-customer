@@ -8,7 +8,6 @@ import { rupees } from '../../lib/money'
 import { groupWords, kindWords } from '../../lib/salonFilters'
 import { kmText, offerToday, pillOf } from '../../lib/salonCard'
 import { serviceName } from '../../lib/serviceName'
-import { aboutToGrow, growFrom } from './growing'
 
 const DOT = { good: 'bg-good', warn: 'bg-warn', full: 'border-2 border-bad' } as const
 
@@ -50,7 +49,7 @@ export const SalonCard = memo(function SalonCard({ salon: s, readAt, index, bySe
   const prices = s.prices.filter((p) => p.name !== deal?.service)
   const say = (p: PriceLine) => `${serviceName(p.name)} ${rupees(p.pricePaise, p.priceIsFrom)}`
   const card = (
-    <Link to={`/salons/${s.id}`} state={byService && s.prices[0] ? { searched: s.prices[0].name } : undefined} data-index={index} data-salon={s.id} onPointerDown={aboutToGrow} onClick={(e) => { growFrom(e, s.id); onOpen?.(s.id) }} className="block overflow-hidden rounded-2xl border border-edge/60 bg-surface transition-colors active:bg-raised">
+    <Link to={`/salons/${s.id}`} state={byService && s.prices[0] ? { searched: s.prices[0].name } : undefined} data-index={index} data-salon={s.id} onClick={onOpen && (() => onOpen(s.id))} className="block overflow-hidden rounded-2xl border border-edge/60 bg-surface transition-colors active:bg-raised">
       <span className="relative block">
         <Photo
           urls={[s.photoSmallUrl, s.photoUrl]}

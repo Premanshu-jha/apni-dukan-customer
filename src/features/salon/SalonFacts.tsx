@@ -6,14 +6,12 @@ import type { SalonDetails } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { Facts } from '../../components/look'
 import { Rating } from '../../components/Rating'
-import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { groupWords, kindWords } from '../../lib/salonFilters'
 import { hoursToday, kmBetween, kmText, nextFreeText, pillOf } from '../../lib/salonCard'
 import { tagText } from '../../lib/ratings'
 import { useLocation as useLocationStore } from '../../store/location'
-import { HeartFill, useShift } from '../../components/motion/HeartFill'
 import { Heart } from '../saved/Heart'
 import type { useSalonSave } from '../saved/saving'
 import { useShareSalon } from './useShareSalon'
@@ -82,7 +80,7 @@ export function SalonFacts({ salon: s, now, bookable }: { salon: SalonDetails; n
         </Facts>
       )}
       {group && (
-        <Sheet stepBack={STEP_BACK} open={telling} title={t(group)} onClose={() => setTelling(false)}>
+        <Sheet open={telling} title={t(group)} onClose={() => setTelling(false)}>
           <div className="flex flex-col gap-4">
             <p>{t('page.priceGroupMeans')}</p>
             <Button variant="secondary" onClick={() => setTelling(false)}>
@@ -106,8 +104,6 @@ const ACTION = 'flex min-h-12 min-w-0 flex-wrap content-center items-center just
 export function SalonActions({ salon: s, save }: { salon: SalonDetails; save: ReturnType<typeof useSalonSave> }) {
   const t = useT()
   const { shared, share } = useShareSalon(s)
-  // "Saved" is wider than "Save": the heart and the word move to their new places
-  useShift(save.heart, save.saved)
   return (
     <div className="flex flex-col gap-2">
       <div className={`grid gap-2 ${save.saved === undefined ? 'grid-cols-2' : 'grid-cols-3'}`}>
@@ -134,9 +130,9 @@ export function SalonActions({ salon: s, save }: { salon: SalonDetails; save: Re
             className={ACTION}
           >
             <span className="text-link">
-              <HeartFill on={save.saved} own={save.own} outline={<Heart size={20} />} full={<Heart on size={20} />} />
+              <Heart on={save.saved} size={20} />
             </span>
-            <span>{t(save.saved ? 'saved.saved' : 'saved.save')}</span>
+            {t(save.saved ? 'saved.saved' : 'saved.save')}
           </button>
         )}
       </div>

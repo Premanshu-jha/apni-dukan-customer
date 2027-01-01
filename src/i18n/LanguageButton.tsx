@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { STEP_BACK } from '../components/movements'
 import { Sheet } from '../components/ui'
 import { LANGUAGES, useLanguage, useT } from './index'
 import { GlobeIcon, LanguagePicker } from './LanguagePicker'
@@ -37,7 +36,7 @@ export function LanguageButton({ compact = false }: { compact?: boolean }) {
       </button>
       {open &&
         createPortal(
-          <Sheet stepBack={STEP_BACK} open title={t('language.title')} onClose={() => setOpen(false)}>
+          <Sheet open title={t('language.title')} onClose={() => setOpen(false)}>
             <LanguagePicker onChosen={() => setOpen(false)} />
           </Sheet>,
           document.body,
