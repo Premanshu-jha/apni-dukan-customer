@@ -4,7 +4,9 @@ import { PAST_MAX_PAGES, PAST_PAGE, useMorePastAfterCap, usePastBookings, useUpc
 import { isApiError, messageOf } from '../../api/errors'
 import { uniqueById } from '../../api/pages'
 import type { Booking } from '../../api/types'
-import { Banner, Button, Chip, ErrorState, Loading, Page } from '../../components/ui'
+import { Banner, Button, Chip, ErrorState, Page } from '../../components/ui'
+import { ShapesSwap } from '../../components/motion/ShapesSwap'
+import { CardShapes } from '../../components/Shapes'
 import { EmptyScreen } from '../../components/EmptyScreen'
 import { LineIcon } from '../../components/LineIcon'
 import { useT } from '../../i18n'
@@ -22,14 +24,19 @@ import { onServerClock, serverNow } from '../../lib/serverClock'
 export function MyBookings() {
   const t = useT()
   const [when, setWhen] = useState<'upcoming' | 'past'>('upcoming')
+  const show = (next: 'upcoming' | 'past') => {
+    // The other list from its top: its grey shapes may be as tall as this one
+    if (next !== when) window.scrollTo(0, 0)
+    setWhen(next)
+  }
 
   return (
     <Page title={t('bookings.myBookingsTitle')}>
       <div role="group" aria-label={t('bookings.whichBookings')} className="flex gap-2">
-        <Chip selected={when === 'upcoming'} onClick={() => setWhen('upcoming')}>
+        <Chip selected={when === 'upcoming'} onClick={() => show('upcoming')}>
           {t('bookings.upcoming')}
         </Chip>
-        <Chip selected={when === 'past'} onClick={() => setWhen('past')}>
+        <Chip selected={when === 'past'} onClick={() => show('past')}>
           {t('bookings.past')}
         </Chip>
       </div>
@@ -52,7 +59,8 @@ function Upcoming() {
   const t = useT()
   const list = useUpcomingBookings()
   const online = useOnline()
-  if (list.isPending) return <Loading />
+  const bookings = () => {
+  if (list.isPending) return null
   // Only when nothing is on screen yet: a failed refresh keeps the bookings (and their start codes) and says so
   if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
   const stale = !online ? <Offline readAt={list.dataUpdatedAt} /> : list.isError && <Banner tone="warn">{t('bookings.refreshFailed')}</Banner>
@@ -75,6 +83,12 @@ function Upcoming() {
         ))}
       </ul>
     </>
+  )
+  }
+  return (
+    <ShapesSwap grow loading={list.isPending} shapes={<CardShapes count={3} height="7.375rem" />} className="flex flex-1 flex-col gap-3">
+      {bookings()}
+    </ShapesSwap>
   )
 }
 
@@ -111,7 +125,8 @@ function Past() {
     focusIndex.current = null
   }, [loaded, fetchingMore])
 
-  if (list.isPending) return <Loading />
+  const bookings = () => {
+  if (list.isPending) return null
   // Only when nothing is on screen yet: a failed "Show more" (or refresh) keeps the list and says so
   if (list.isError && !list.data) return <ErrorState message={messageOf(list.error)} onRetry={() => list.refetch()} />
   if (loaded === 0) {
@@ -177,6 +192,12 @@ function Past() {
         </Button>
       )}
     </section>
+  )
+  }
+  return (
+    <ShapesSwap grow loading={list.isPending} shapes={<CardShapes count={3} height="7.375rem" />} className="flex flex-1 flex-col gap-3">
+      {bookings()}
+    </ShapesSwap>
   )
 }
 

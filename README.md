@@ -760,7 +760,7 @@ app once the static website serves `/.well-known/assetlinks.json` with this app'
 key's, and Google Play's app signing key once on the Play Store). Permissions, each asked
 when first needed: location (salons near you), notifications and the microphone (a voice message to support: `RECORD_AUDIO`
 and `MODIFY_AUDIO_SETTINGS`, asked on the first tap on the microphone; a photo uses the phone's own camera app, so there
-is no camera permission); `allowBackup="false"`. Icons and start screens:
+is no camera permission); no `VIBRATE`: the light tick (`TickPlugin`) is Android's own touch feedback and needs none; `allowBackup="false"`. Icons and start screens:
 `npm run android-icons`. For the store listing: the privacy policy (`https://clozest.in/privacy`), account deletion
 (in the app: You › Delete my account, and on the web), and the data safety form (Pooja's list, 21 Dec 2026):
 
@@ -985,6 +985,45 @@ applies at once and keeps whatever was typed. The language code is the partner a
   should be read once by a native speaker of each language; `docs/i18n-to-check.md` lists the ones not read yet.
 
 ## Changelog
+
+### 0.28.0 — premium movements (not released yet, January 2027; needs a new app build)
+
+- **Native change:** `android/native-level` 8 → 9, once for the round: `TickPlugin`, one light tick by Android's own touch feedback
+  (`performHapticFeedback`, `CONTEXT_CLICK`). The phone's touch vibration setting decides; no permission is added. An older app keeps
+  its screens until it gets the new app.
+- **`tick()`** (`src/lib/tick.ts`): the one way for a screen to ask for it. Nothing on the website, in an app without the plugin or with
+  "Remove animations" on (read at every tick); it never fails and is never waited for. It is asked for when another time is picked.
+- **The ten movements** (`docs/scenarios.md`, PM10 to PM59). The shared parts are in `src/components/motion/`, the same files for both
+  apps: every number comes in from outside (`src/components/movements.ts` has this app's), and a Sheet, Button or Page without them is
+  as it was. All of it goes through `move()`: the final state first, then the movement over it, from where it is now; with "Remove
+  animations" (read at each call) nothing moves. No library was added.
+  1. **Shapes:** every first read has grey shapes that cross into the content in 200 ms (Home with the price tabs' row, a salon, times,
+     Confirm, My bookings, a booking, Saved, Messages). Never on a refresh, a poll, "Show more" or kept data. `ad.tabs` on the phone
+     remembers whether the city's list had price tabs, so that no empty row stands there. Shapes can be as tall as the screen before, which
+     would keep its scroll place: a tab, Saved, Messages, "Past" and "Move to another time" open at their top (`useOpensAtTopUnlessBack()`
+     in `lib/nav.ts`). The phone's Back keeps its place.
+  2. **One line** slides along the bottom bar and the price tabs; the tabs' row glides with it.
+  3. **The heart** fills from its foot, with one bounce, for the person's own tap only.
+  4. **A card's photo grows** into the salon's page and settles into its first photo; Back takes it away at once. The photo and the
+     window it is seen through only ever move (`transform`), so they stay together while the page under them is still being built. The
+     photo is there from its first frame: where the browser hasn't kept it, it is drawn from the card's own picture. A tap on a card now also
+     opens the page at its top: from a scrolled list it opened up to 116 px down, with the photo's top behind the bar.
+  5. **Large photos follow the finger** and lean up to 6 degrees; at rest only one is drawn. A sideways move is
+     taken from the browser (`preventDefault`), or it swallows the next tap after a quick swipe. The next one's big file is still not read ahead.
+  6. **A light tick** when another time is picked.
+  7. **The total's changed digits roll** on the salon's page after an own tick or untick. A price read again, and Confirm's total, never do.
+  8. **The screen steps back** (0.92) behind every sheet; over a photo, a card or a live map it only gets dark. A sheet is drawn outside
+     the page now. Closed, it is gone at once (for Android's Back, taps and screen readers) and only a drawing of it leaves.
+     Whatever scrolls or measures the page while a panel closes goes through `atFullSize()`.
+  9. **"Hold to cancel"** (1 second), an extra way under "Yes, cancel it", which stays first, filled and one tap. How to hold stands under it
+     from the start. Not there with "Remove animations", nor when the text is so large that the panel would have to scroll for it. While a
+     cancel is on its way "Keep it" is off; the panel can still be left, and then the page's own "Cancel booking" shows the loader and can't
+     ask a second time (it could, before this round). If it failed the page says so, in view wherever it was scrolled to. A cancel belongs
+     to the booking, not to the page (`useCancelBooking`): left and opened again, the page shows that it is still on its way, or what
+     became of it, once; only for the person who sent it, and never after a sign-out. No rule or word of a late cancel changed.
+  10. **A working button** shows its loader in the place of its words and keeps its size; the words come back beside it after 2.5 s. A tick
+     only on the two cancel buttons; "You're booked!" draws its own, once.
+- **Build tools:** `tar` 8.2.3 and `ws` 8.23.4, for new high warnings (neither is in the app).
 
 ### Unreleased — the next round, 27 December 2026 (needs the server's `feat/loyalty-switch-2026-12`, which goes live first: an older server refuses `readyWords`)
 

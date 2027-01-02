@@ -5,11 +5,13 @@ import { cardsOf, dropLaterPages, isLimited, useCityList, useLoadedCards, waitsF
 import { serverText } from '../../api/errors'
 import type { PriceGroup, SalonListPage, SearchKind } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
+import { ShapesSwap } from '../../components/motion/ShapesSwap'
 import { ErrorState } from '../../components/ui'
 import { useT } from '../../i18n'
 import { farAway } from '../../lib/salonCard'
 import { NO_FILTERS, filtersOn } from '../../lib/salonFilters'
 import { SEARCH_CHIPS, SEARCH_DEBOUNCE_MS, namesService, searchQuery, tidySearch } from '../../lib/salonSearch'
+import { storage } from '../../lib/storage'
 import { useOld } from '../../lib/useOld'
 import { useOnline } from '../../lib/useOnline'
 import { useSalonSearch } from '../../store/salonSearch'
@@ -155,6 +157,9 @@ function useBackClears(on: boolean, clearAll: () => void) {
   }, [on, over])
 }
 
+/** Kept on the phone: whether the city's list had price tabs when it was last read. */
+const TABS_SEEN = 'ad.tabs'
+
 /** The next salons are read when this many cards are left below. */
 const CARDS_LEFT = 10
 /** The bars over the list when it is scrolled: the top bar and the tabs. */
@@ -231,21 +236,29 @@ function SalonResults({ ask, shown, accuracy, searching, onClearSearch, onClearF
   }
 
   const withTabs = tabs.length > 0
+  // Grey words in the tabs' place, unless the list last read had none: then nothing would come there, and the cards would jump up
+  const [tabsExpected] = useState(() => storage.get(TABS_SEEN) !== 'no')
+  const answered = page?.tabs != null && !q
+  useEffect(() => {
+    if (answered) storage.set(TABS_SEEN, withTabs ? 'yes' : 'no')
+  }, [answered, withTabs])
   // The first-time line: for somebody who never booked, and not on top of another note
   const banner = useBannerShown()
   const firstTime = useNeverBooked()
-  const frame = (content: ReactNode) => (
+  // `shapes`: the salons are read for the first time, and grey cards stand in their place
+  const frame = (content: ReactNode, shapes?: ReactNode) => (
     <>
       {!searching && hasCards && firstTime && !banner && <Hint name="hint.list">{t('list.hint')}</Hint>}
-      {withTabs && <PriceTabs on={group} tabs={tabs} onTab={openTab} />}
+      {(withTabs || (shapes && tabsExpected)) && <PriceTabs loading={!withTabs} on={group} tabs={tabs} onTab={openTab} />}
       <section
         ref={section}
         id="salon-list"
         role={withTabs ? 'tabpanel' : undefined}
         aria-label={q ? t('salon.searchResultsLabel', { q: shown }) : t('salon.salonsNearYou')}
-        className="flex flex-col gap-3"
       >
-        {content}
+        <ShapesSwap loading={shapes !== undefined} shapes={shapes} className="flex flex-col gap-3">
+          {content}
+        </ShapesSwap>
       </section>
     </>
   )
@@ -282,8 +295,9 @@ function SalonResults({ ask, shown, accuracy, searching, onClearSearch, onClearF
     }
     if (refused) return frame(<FirstFailed error={list.error} searching={q !== ''} onRetry={again} onClearSearch={onClearSearch} />)
     return frame(
+      null,
       <>
-        <p role="status" className="text-sm text-muted">
+        <p role="status" data-words className="text-sm text-muted">
           {t('list.loading')}
         </p>
         <ul className="flex flex-col gap-3">

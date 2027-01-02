@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isApiError, messageOf } from '../../api/errors'
 import { useSalonMessages } from '../../api/saved'
+import { LOADER } from '../../components/movements'
 import { Banner, Button } from '../../components/ui'
 import { useT } from '../../i18n'
 
@@ -47,7 +48,7 @@ export function StopMessages({ id, stopped, can, told }: { id: string; stopped: 
             <p className="text-sm text-muted">{t('saved.stoppedHint')}</p>
           </div>
           {failed}
-          <Button variant="secondary" busy={messages.isPending} onClick={() => set(true)}>
+          <Button variant="secondary" progress={LOADER} busy={messages.isPending} onClick={() => set(true)}>
             {t('saved.startAgain')}
           </Button>
         </>

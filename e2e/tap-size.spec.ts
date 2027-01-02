@@ -9,6 +9,8 @@ async function tooSmall(page: Page): Promise<string[]> {
     for (const el of document.querySelectorAll<HTMLElement>('button, a[href], [role="radio"], [role="switch"], select, input:not([type="checkbox"]), label:has(input[type="checkbox"])')) {
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden' || el.closest('.sr-only,[aria-hidden="true"]')) continue
+      // The screen behind an open panel stands back (0.92) and takes no taps; it is measured by itself, at its own size
+      if (el.closest('[data-behind]')) continue
       // In a sentence: other words stand beside it in the same paragraph
       const around = el.parentElement
       const inSentence = getComputedStyle(el).display.startsWith('inline') && around !== null && /^(P|SPAN|LI|DIV)$/.test(around.tagName)

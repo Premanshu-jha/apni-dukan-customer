@@ -5,6 +5,8 @@ import { chatApi, chatKeys, loadOlder, refreshLinks, useChat, useChatState, type
 import { isApiError, messageOf } from '../../api/errors'
 import { useBooking } from '../../api/bookings'
 import { LineIcon, type LineIconName } from '../../components/LineIcon'
+import { atFullSize } from '../../components/motion/stepBack'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, ErrorState, Loading } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateOfIst, dayLabel, fullDate } from '../../lib/ist'
@@ -32,7 +34,8 @@ const isTopic = (v: string | null): v is ChatTopic => CHOICES.some((c) => c.topi
 /** This close to the bottom counts as reading the latest: a new message is then scrolled to. */
 const NEAR_BOTTOM = 140
 const atBottom = () => document.documentElement.scrollHeight - window.innerHeight - window.scrollY < NEAR_BOTTOM
-const toBottom = () => window.scrollTo(0, document.documentElement.scrollHeight)
+// A photo picked in a sheet is sent while that is still closing
+const toBottom = () => atFullSize(() => window.scrollTo(0, document.documentElement.scrollHeight))
 
 /**
  * /help/chat: the one conversation with Clozest support. Links open it ready: `topic` and `booking` pick what it is
@@ -226,7 +229,7 @@ export function ChatScreen() {
       <main className="flex flex-1 flex-col justify-end gap-3 px-3 py-4 [overflow-anchor:none]">
         {chat.data?.hasOlder && (
           <div className="flex flex-col items-center gap-1">
-            <Button variant="ghost" className="text-sm text-link" busy={older === 'loading'} onClick={() => void showOlder()}>
+            <Button variant="ghost" className="text-sm text-link" progress={LOADER} busy={older === 'loading'} onClick={() => void showOlder()}>
               {t('chat.older')}
             </Button>
             {older === 'failed' && (

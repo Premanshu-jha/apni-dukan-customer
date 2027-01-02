@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { fieldError, messageOf } from '../../api/errors'
+import { LOADER, STEP_BACK } from '../../components/movements'
 import { Banner, Button, Card, Field, Page, Sheet } from '../../components/ui'
 import { LinkRow, LinkRows } from '../../components/LinkRow'
 import { useT } from '../../i18n'
@@ -107,7 +108,7 @@ export function Profile() {
             <Field id="profile-name" label={t('profile.name')} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
             {error && <Banner tone="bad">{error}</Banner>}
             <div className="flex gap-2">
-              <Button busy={busy} disabled={name.trim().length < 2} onClick={saveName} className="flex-1">
+              <Button progress={LOADER} busy={busy} disabled={name.trim().length < 2} onClick={saveName} className="flex-1">
                 {t('common.save')}
               </Button>
               <Button
@@ -176,7 +177,7 @@ export function Profile() {
       </Card>
 
       <div className="flex flex-col gap-2">
-        <Button variant="secondary" busy={busy} onClick={() => out(false)}>
+        <Button variant="secondary" progress={LOADER} busy={busy} onClick={() => out(false)}>
           {t('profile.signOut')}
         </Button>
         <Button variant="ghost" onClick={() => setConfirmAll(true)}>
@@ -189,11 +190,11 @@ export function Profile() {
 
       <LegalLinks />
 
-      <Sheet open={confirmAll} title={t('profile.signOutEverywhereTitle')} onClose={() => setConfirmAll(false)}>
+      <Sheet stepBack={STEP_BACK} open={confirmAll} title={t('profile.signOutEverywhereTitle')} onClose={() => setConfirmAll(false)}>
         <div className="flex flex-col gap-3">
           <p className="text-muted">{t('profile.signOutEverywhereBody')}</p>
           {outError && <Banner tone="bad">{outError}</Banner>}
-          <Button busy={busy} onClick={() => out(true)}>
+          <Button progress={LOADER} busy={busy} onClick={() => out(true)}>
             {t('profile.signOutEverywhere')}
           </Button>
           <Button variant="secondary" onClick={() => setConfirmAll(false)}>

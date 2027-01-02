@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { isApiError, messageOf } from '../../api/errors'
 import { uniqueById } from '../../api/pages'
 import { useSalonMessages, useStoppedSalons } from '../../api/saved'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, ErrorState, Loading, Page } from '../../components/ui'
 import { useT } from '../../i18n'
 import { firstLetter } from '../../lib/firstLetter'
@@ -66,7 +67,7 @@ export function StoppedSalons() {
                   ) : (
                     <div className="flex items-center gap-3">{words}</div>
                   )}
-                  <Button variant="secondary" aria-label={t('saved.startNamed', { name: x.name })} busy={going.includes(x.id)} onClick={() => start(x.id, x.name)}>
+                  <Button variant="secondary" aria-label={t('saved.startNamed', { name: x.name })} progress={LOADER} busy={going.includes(x.id)} onClick={() => start(x.id, x.name)}>
                     {t('saved.startAgain')}
                   </Button>
                 </li>
@@ -75,7 +76,7 @@ export function StoppedSalons() {
           </ul>
           {stopped.isFetchNextPageError && <p role="alert" className="text-sm text-bad">{messageOf(stopped.error)}</p>}
           {stopped.hasNextPage && (
-            <Button variant="secondary" busy={stopped.isFetchingNextPage} onClick={() => void stopped.fetchNextPage()}>
+            <Button variant="secondary" progress={LOADER} busy={stopped.isFetchingNextPage} onClick={() => void stopped.fetchNextPage()}>
               {t('saved.showMore')}
             </Button>
           )}

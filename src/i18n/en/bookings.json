@@ -79,6 +79,8 @@
   "cancelledLate": "Cancelled. This was counted as a late cancel.",
   "cancelled": "Cancelled.",
   "yesCancel": "Yes, cancel it",
+  "holdCancel": "Hold to cancel",
+  "holdHint": "Keep holding for 1 second, or tap \"{yes}\".",
   "keepIt": "Keep it",
   "helpAbout": "Booking {no}",
   "runningLate": "Running late? Move it to a later time",

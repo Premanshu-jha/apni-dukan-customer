@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { isApiError, messageOf } from '../../api/errors'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Page } from '../../components/ui'
 import { useLanguage, useT } from '../../i18n'
 import { useSession } from '../../store/session'
@@ -133,10 +134,10 @@ export function AgreeStep() {
         </span>
       </label>
       {error && <Banner tone="bad">{error}</Banner>}
-      <Button busy={busy} disabled={!ticked || !version || leaving} onClick={agree}>
+      <Button progress={LOADER} busy={busy} disabled={!ticked || !version || leaving} onClick={agree}>
         {t('auth.agreeButton')}
       </Button>
-      <Button variant="ghost" busy={leaving} disabled={busy} onClick={notNow}>
+      <Button variant="ghost" progress={LOADER} busy={leaving} disabled={busy} onClick={notNow}>
         {t('auth.agreeNotNow')}
       </Button>
     </Page>

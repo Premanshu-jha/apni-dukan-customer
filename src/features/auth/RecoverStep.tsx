@@ -5,6 +5,7 @@ import { isApiError, messageOf } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
 import { Turnstile } from '../../components/Turnstile'
 import { TURNSTILE_SITE_KEY } from '../../lib/config'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { formatPhone, looksLikeEmail, normalizePhone } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
@@ -102,7 +103,7 @@ export function RecoverStep() {
           />
           <Turnstile onToken={setCaptcha} resetKey={resetKey} />
           {error && <Banner tone="bad">{error}</Banner>}
-          <Button type="submit" busy={busy} disabled={!canStart}>
+          <Button type="submit" progress={LOADER} busy={busy} disabled={!canStart}>
             {t('auth.recoverSendCodes')}
           </Button>
         </form>
@@ -118,7 +119,7 @@ export function RecoverStep() {
           <CodeInput id="recover-email-code" label={t('auth.recoverEmailCode')} value={emailCode} onChange={setEmailCode} />
           <CodeInput id="recover-phone-code" label={t('auth.recoverSmsCode')} value={phoneCode} onChange={setPhoneCode} autoFocus={false} />
           {error && <Banner tone="bad">{error}</Banner>}
-          <Button busy={busy} disabled={emailCode.length !== 6 || phoneCode.length !== 6} onClick={complete}>
+          <Button progress={LOADER} busy={busy} disabled={emailCode.length !== 6 || phoneCode.length !== 6} onClick={complete}>
             {t('auth.recoverSubmit')}
           </Button>
           <Button variant="ghost" onClick={() => setStarted(null)}>

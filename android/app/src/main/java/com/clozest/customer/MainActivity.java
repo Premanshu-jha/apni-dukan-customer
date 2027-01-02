@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SmsCodePlugin.class);
         registerPlugin(InstallReferrerPlugin.class);
         registerPlugin(GoogleSignInPlugin.class);
+        // One light tick under the finger
+        registerPlugin(TickPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

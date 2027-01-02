@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { messageOf } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
+import { LOADER } from '../../components/movements'
 import { Banner, Button, Page } from '../../components/ui'
 import { formatPhone } from '../../lib/phone'
 import { wholeDate } from '../../lib/salonCard'
@@ -72,13 +73,13 @@ export function DeleteAccount() {
       </Banner>
       {pausedUntil && <Banner tone="warn">{t('profile.deletePauseStays', { day: wholeDate(pausedUntil) })}</Banner>}
       {!sent ? (
-        <Button variant="danger" busy={busy} onClick={send}>
+        <Button variant="danger" progress={LOADER} busy={busy} onClick={send}>
           {t('profile.sendDeleteCode', { phone: formatPhone(phone) })}
         </Button>
       ) : (
         <div className="flex flex-col gap-4">
           <CodeInput id="delete-code" label={t('profile.smsCode')} value={code} onChange={setCode} />
-          <Button variant="danger" busy={busy} disabled={code.length !== 6} onClick={remove}>
+          <Button variant="danger" progress={LOADER} busy={busy} disabled={code.length !== 6} onClick={remove}>
             {t('profile.deleteAccount')}
           </Button>
         </div>
