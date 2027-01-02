@@ -1,5 +1,4 @@
 import { LineIcon } from '../../components/LineIcon'
-import { STEP_BACK } from '../../components/movements'
 import { Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { useNumberSeen, useStillSeen } from '../../lib/numberSeen'
@@ -21,7 +20,7 @@ function Told({ phone }: { phone: string | null }) {
   const done = useNumberSeen((s) => s.done)
   if (!useStillSeen()) return null
   return (
-    <Sheet stepBack={STEP_BACK} open title={t('profile.numberSeenTitle')} onClose={() => {}}>
+    <Sheet open title={t('profile.numberSeenTitle')} onClose={() => {}}>
       <div className="flex flex-col gap-3">
         <p className="flex items-center gap-2 font-display text-xl font-semibold">
           <LineIcon name="phone" />

@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import type { Booking } from '../../api/types'
 import { LineIcon, type LineIconName } from '../../components/LineIcon'
 import { CopyBoth, CopyButton, PhoneText, phoneText, TEXT_LINK } from '../../components/look'
-import { LOADER } from '../../components/movements'
 import { Button } from '../../components/ui'
 import { useT } from '../../i18n'
 import { dateTimeIst, timeIst } from '../../lib/ist'
@@ -95,7 +94,7 @@ export function LostCard({ booking: b, lost, now, landmark, phone }: { booking: 
           </span>
           {lost.problem}
         </p>
-        <Button className="w-full" progress={LOADER} busy={busy} onClick={send}>
+        <Button className="w-full" busy={busy} onClick={send}>
           {t('lost.sendAgain')}
         </Button>
         {number}

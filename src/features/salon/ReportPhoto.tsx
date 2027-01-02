@@ -5,7 +5,6 @@ import { useReportPhoto } from '../../api/salons'
 import type { PhotoReport, WorkPhoto } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { Photo, TEXT_LINK } from '../../components/look'
-import { LOADER, STEP_BACK } from '../../components/movements'
 import { Banner, Button, Sheet } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
@@ -37,7 +36,7 @@ export function ReportPhoto({ salonId, salon, photo, onClose }: { salonId: strin
 
   if (done) {
     return (
-      <Sheet stepBack={STEP_BACK} key="done" open title={t('page.photoWrong')} onClose={onClose}>
+      <Sheet key="done" open title={t('page.photoWrong')} onClose={onClose}>
         <div className="flex flex-col gap-5">
           <div className="flex items-center gap-4">
             {off ? (
@@ -61,7 +60,7 @@ export function ReportPhoto({ salonId, salon, photo, onClose }: { salonId: strin
   // Past ten photos a day: said once, with the chat for the rest (trying again wouldn't help)
   const tooMany = isApiError(send.error, 'TOO_MANY_REQUESTS')
   return (
-    <Sheet stepBack={STEP_BACK} key="ask" open title={t('report.title')} onClose={onClose}>
+    <Sheet key="ask" open title={t('report.title')} onClose={onClose}>
       <div className="flex flex-col gap-4">
         <Thumb photo={photo} className={small} />
         <div role="radiogroup" aria-label={t('report.title')} className="flex flex-col gap-2">
@@ -111,7 +110,7 @@ export function ReportPhoto({ salonId, salon, photo, onClose }: { salonId: strin
         {/* Always in sight: on a low screen with large text the choices filled it, and nothing showed that Send is below */}
         {!tooMany && (
           <div className="sticky -bottom-5 -mx-5 -mb-5 bg-surface px-5 pt-2 pb-5 shadow-bar-up">
-            <Button className="w-full" progress={LOADER} busy={send.isPending} disabled={reason === null} onClick={() => reason && send.mutate({ photoId: photo.id, reason })}>
+            <Button className="w-full" busy={send.isPending} disabled={reason === null} onClick={() => reason && send.mutate({ photoId: photo.id, reason })}>
               {t('report.send')}
             </Button>
           </div>

@@ -6,7 +6,6 @@ import { messageOf } from '../../api/errors'
 import { inboxKeys } from '../../api/notifications'
 import { useSalonMessages } from '../../api/saved'
 import { LineIcon } from '../../components/LineIcon'
-import { LOADER, STEP_BACK } from '../../components/movements'
 import { Banner, Button, Loading, Sheet } from '../../components/ui'
 import { useLanguage, useT } from '../../i18n'
 import { Art } from './Picture'
@@ -224,7 +223,7 @@ export function CardViewer({ id, salonId, salon, stopped, onBook, onSee, onClose
         <Panel name={name}>
           <p className="text-lg font-semibold">{name}</p>
           <p role="status" className="text-sm text-muted">{t('cards.notLoaded')}</p>
-          <Button variant="secondary" progress={LOADER} busy={query.isFetching} onClick={again}>
+          <Button variant="secondary" busy={query.isFetching} onClick={again}>
             {t('common.retry')}
           </Button>
         </Panel>
@@ -283,7 +282,7 @@ export function CardViewer({ id, salonId, salon, stopped, onBook, onSee, onClose
         {under && !sent && !failed && <p className="max-w-full text-center font-display text-lg font-semibold break-words">{under}</p>}
       </div>
       <div className="px-4 pb-[max(0.5rem,env(safe-area-inset-bottom))]">{foot}</div>
-      <Sheet stepBack={STEP_BACK} open={telling} title={t('cards.whatWrong')} onClose={() => setTelling(false)}>
+      <Sheet open={telling} title={t('cards.whatWrong')} onClose={() => setTelling(false)}>
         <div className="flex flex-col gap-2">
           {birthday && (
             <Reason text={t('cards.notBirthday')} hint={t('cards.notBirthdayHint')} onClick={() => navigate('/profile#birthday')} />

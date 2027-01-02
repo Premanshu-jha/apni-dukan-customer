@@ -18,7 +18,7 @@ export function AppHeader() {
   // The first character as people see it (Array.from keeps an emoji or a surrogate pair whole)
   const initial = Array.from(name?.trim() ?? '')[0]?.toLocaleUpperCase()
   return (
-    <header data-bar="top" className="@container sticky top-0 z-20 flex h-[56px] items-center justify-between gap-[8px] bg-surface px-[12px] shadow-bar min-[390px]:h-[60px] min-[390px]:px-[16px]">
+    <header className="@container sticky top-0 z-20 flex h-[56px] items-center justify-between gap-[8px] bg-surface px-[12px] shadow-bar min-[390px]:h-[60px] min-[390px]:px-[16px]">
       <Link to="/" className="flex min-h-[48px] min-w-0 shrink-0 flex-col items-start justify-center">
         <Logo name="Clozest" className="h-[28px] min-[390px]:h-[32px]" />
         <span lang="en" className="mt-[2px] font-display text-[10px] leading-none font-medium tracking-wide text-muted min-[390px]:text-[11px]">

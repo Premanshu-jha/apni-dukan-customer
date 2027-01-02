@@ -1,15 +1,10 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type RefObject } from 'react'
-import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router'
 import { HelpButton } from '../features/help/HelpButton'
 import { isHelpScreen, useHelpLink } from '../features/help/helpLink'
 import { useT } from '../i18n'
 import { goBack } from '../lib/nav'
 import { LineIcon } from './LineIcon'
-import { ButtonFace, type Progress } from './motion/ButtonFace'
-import { fade } from './motion/move'
-import { ShapesSwap } from './motion/ShapesSwap'
-import { panelIn, type StepBack } from './motion/stepBack'
 import { InTabShell } from './tabShell'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
@@ -23,49 +18,28 @@ const variants: Record<Variant, string> = {
   ghost: 'text-ink hover:bg-raised',
 }
 
-/** A button's look, for the one that is held (motion/HoldButton.tsx). */
-export const buttonLook = (variant: Variant, className = '') =>
-  `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-base transition disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-progress ${variants[variant]} ${className}`
-
-/**
- * `progress`: its words turn into a loader while busy, and into a tick when done; without it, a small spinner beside the words.
- * `stays`: while busy it is only blocked, as the main button is, so that the focus can come back to it.
- */
 export function Button({
   variant = 'primary',
   busy = false,
-  progress,
-  stays = variant === 'primary',
   className = '',
   children,
   disabled,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean; progress?: Progress; stays?: boolean; ref?: Ref<HTMLButtonElement> }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button
       type="button"
       {...rest}
       // The main button stays orange while busy (with the spinner): the tap, and Enter in a form (it clicks the default
       // button), are only blocked. Other buttons are disabled while busy, as before.
-      disabled={disabled || (busy && !stays)}
+      disabled={disabled || (busy && variant !== 'primary')}
       aria-busy={busy || rest['aria-busy'] || undefined}
-      aria-disabled={(busy && stays) || rest['aria-disabled'] || undefined}
-      onClick={busy && stays ? (e) => e.preventDefault() : rest.onClick}
-      className={buttonLook(variant, className)}
+      aria-disabled={(busy && variant === 'primary') || rest['aria-disabled'] || undefined}
+      onClick={busy && variant === 'primary' ? (e) => e.preventDefault() : rest.onClick}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 py-1.5 text-base transition disabled:cursor-not-allowed disabled:opacity-60 aria-disabled:cursor-progress ${variants[variant]} ${className}`}
     >
-      {progress ? (
-        <>
-          {busy && <SaysLoading />}
-          <ButtonFace busy={busy} {...progress}>
-            {children}
-          </ButtonFace>
-        </>
-      ) : (
-        <>
-          {busy && <Spinner small />}
-          {children}
-        </>
-      )}
+      {busy && <Spinner small />}
+      {children}
     </button>
   )
 }
@@ -104,16 +78,6 @@ export function Field({
 
 export function Card({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
   return <div id={id} className={`rounded-2xl border border-line bg-surface p-4 ${className}`}>{children}</div>
-}
-
-/** What the small spinner says, for a loader that is only drawn (motion/HoldButton.tsx takes it as `saying`). */
-export function SaysLoading() {
-  const t = useT()
-  return (
-    <span role="status" className="sr-only">
-      {t('ui.spinnerLoading')}
-    </span>
-  )
 }
 
 export function Spinner({ small = false, label }: { small?: boolean; label?: string }) {
@@ -267,10 +231,7 @@ export function Page({
   children,
   footer,
   tight = false,
-  shapes,
 }: {
-  /** The screen is read for the first time: grey shapes in the place of `children`, which then cross into them (motion/ShapesSwap.tsx) */
-  shapes?: ReactNode
   /** Less room between the parts, for a screen that must show a lot; 'small': large text on a low phone, the bar and the button closer too */
   tight?: boolean | 'small'
   title?: string
@@ -297,16 +258,6 @@ export function Page({
   const root = useRef<HTMLDivElement>(null)
   useArrival(root, title)
   const cut = useTitleCut(bar, titleBelow ? title : undefined)
-  // Read: what is in the bar at the foot comes as the content does; the bar itself stands there from the first frame
-  const foot = useRef<HTMLDivElement>(null)
-  const reading = shapes !== undefined
-  const wasReading = useRef(reading)
-  useLayoutEffect(() => {
-    const read = wasReading.current && !reading
-    wasReading.current = reading
-    if (!read) return
-    for (const el of Array.from(foot.current?.children ?? []) as HTMLElement[]) void fade(el, 1, 200, 0).then((there) => there && (el.style.opacity = ''))
-  }, [reading])
   if (inTabShell && !back)
     return (
       <div ref={root} className="flex flex-1 flex-col">
@@ -325,7 +276,7 @@ export function Page({
   return (
     <div ref={root} className="flex flex-1 flex-col">
       {(title || back) && (
-        <header data-bar="top" className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 shadow-bar">
+        <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-surface px-2 shadow-bar">
           {back && (
             <button
               type="button"
@@ -351,13 +302,13 @@ export function Page({
           )}
         </header>
       )}
-      <ShapesSwap as="main" grow loading={reading} shapes={shapes} className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>
+      <main className={`flex flex-1 flex-col px-4 ${tight ? 'gap-3 py-3' : 'gap-4 py-4'}`}>
         {/* The bar's title has all of it for a screen reader */}
         {cut && <p aria-hidden className="leading-snug font-semibold break-words">{title}</p>}
         {children}
-      </ShapesSwap>
+      </main>
       {footer && (
-        <div ref={foot} data-bar="bottom" className={`sticky bottom-0 z-[9] border-t border-line bg-bg/95 px-4 backdrop-blur ${tight === 'small' ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
+        <div className={`sticky bottom-0 border-t border-line bg-bg/95 px-4 backdrop-blur ${tight === 'small' ? 'pt-2 pb-[max(8px,env(safe-area-inset-bottom))]' : 'pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}>
           {footer}
         </div>
       )}
@@ -417,27 +368,6 @@ export function FirstHalfSecond({ className = '', onClick, children }: { classNa
   )
 }
 
-/**
- * A sheet that comes up while the screen behind steps back (motion/stepBack.ts). It is drawn outside the screen, which would else take
- * it along; closed, it is gone at once, and only a drawing of it leaves.
- */
-function Stepped({ how, onClose, panel, children }: { how: StepBack; onClose: () => void; panel: RefObject<HTMLDivElement | null>; children: ReactNode }) {
-  const dim = useRef<HTMLSpanElement>(null)
-  const first = useRef(how)
-  useLayoutEffect(() => {
-    const box = dim.current?.parentElement
-    if (!box || !panel.current || !dim.current) return
-    return panelIn(box, panel.current, dim.current, first.current)
-  }, [panel])
-  return createPortal(
-    <FirstHalfSecond className="fixed inset-0 z-30 flex items-end justify-center" onClick={onClose}>
-      <span ref={dim} aria-hidden className="absolute inset-0 bg-scrim" />
-      {children}
-    </FirstHalfSecond>,
-    document.body,
-  )
-}
-
 /** The dark part around a sheet, with the sheet in it. */
 function Scrim({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   return (
@@ -455,14 +385,11 @@ export function Sheet({
   open,
   title,
   onClose,
-  stepBack,
   children,
 }: {
   open: boolean
   title: string
   onClose: () => void
-  /** It slides in and the screen behind steps back (movements.ts); left out: both are there at once */
-  stepBack?: StepBack
   children: ReactNode
 }) {
   const panel = useRef<HTMLDivElement>(null)
@@ -472,8 +399,6 @@ export function Sheet({
   useEffect(() => {
     close.current = onClose
   }, [onClose])
-  // Coming from below the screen, or going back to a button that isn't in sight: the page must not scroll for it
-  const quiet = stepBack !== undefined
   useEffect(() => {
     if (!open) return
     const before = document.activeElement as HTMLElement | null
@@ -481,7 +406,7 @@ export function Sheet({
       Array.from(panel.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input, select, textarea, [tabindex="0"]') ?? [])
         // Tab passes over the choices of a group that aren't its one stop: they are no first or last stop either
         .filter((el) => el.tabIndex >= 0)
-    head.current?.focus({ preventScroll: quiet })
+    head.current?.focus()
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close.current()
       if (e.key !== 'Tab') return
@@ -500,25 +425,26 @@ export function Sheet({
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('keydown', onKey)
-      before?.focus({ preventScroll: quiet })
+      before?.focus()
     }
-  }, [open, quiet])
+  }, [open])
   if (!open) return null
-  const sheet = (
+  return (
+    <Scrim onClose={onClose}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className="relative max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] group-data-[too-soon]/scrim:outline-3 group-data-[too-soon]/scrim:-outline-offset-3 group-data-[too-soon]/scrim:outline-brand"
+        className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-3xl border-t border-line bg-surface px-5 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] group-data-[too-soon]/scrim:outline-3 group-data-[too-soon]/scrim:-outline-offset-3 group-data-[too-soon]/scrim:outline-brand"
       >
         <span aria-hidden className="mx-auto mb-3 block h-1 w-10 rounded-full bg-edge" />
         <h2 ref={head} tabIndex={-1} className="mb-3 font-display text-lg font-semibold outline-none!">{title}</h2>
         {children}
       </div>
+    </Scrim>
   )
-  return stepBack ? <Stepped how={stepBack} onClose={onClose} panel={panel}>{sheet}</Stepped> : <Scrim onClose={onClose}>{sheet}</Scrim>
 }
 
 /** The switch as it is drawn, 32 px high, inside a button of 48. */

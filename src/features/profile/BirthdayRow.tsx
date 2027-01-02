@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { messageOf } from '../../api/errors'
 import { useBirthday, useRemoveBirthday, useSetBirthday, type Birthday } from '../../api/birthday'
-import { LOADER } from '../../components/movements'
 import { Banner, Button } from '../../components/ui'
 import { useT } from '../../i18n'
 
@@ -187,7 +186,7 @@ function BirthdayInner() {
         {line}
         {error && <Banner tone="bad">{error}</Banner>}
         <div className="flex flex-wrap gap-2">
-          <Button progress={LOADER} busy={save.isPending} disabled={!day || !month || remove.isPending} onClick={submit} className="flex-1">
+          <Button busy={save.isPending} disabled={!day || !month || remove.isPending} onClick={submit} className="flex-1">
             {t('common.save')}
           </Button>
           <Button variant="ghost" disabled={save.isPending} onClick={() => close(null)}>

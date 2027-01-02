@@ -6,7 +6,6 @@ import { fieldError, isApiError, messageOf } from '../../api/errors'
 import type { Booking, PaidMore, RatingTag } from '../../api/types'
 import { LineIcon } from '../../components/LineIcon'
 import { TEXT_LINK } from '../../components/look'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Card, Chip } from '../../components/ui'
 import { useT } from '../../i18n'
 import { chatLink } from '../help/helpLink'
@@ -269,7 +268,7 @@ export function RateVisit({ booking, focus }: { booking: Booking; focus: boolean
         </span>
       </label>
       {rate.isError && !commentError && <Banner tone="bad">{messageOf(rate.error)}</Banner>}
-      <Button progress={LOADER} busy={rate.isPending} onClick={save}>
+      <Button busy={rate.isPending} onClick={save}>
         {mine ? t('ratings.saveRating') : t('ratings.sendRating')}
       </Button>
       </>

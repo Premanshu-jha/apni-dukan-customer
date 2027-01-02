@@ -1,13 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { api } from '../../api/client'
 import type { Offer, Slot, Slots } from '../../api/types'
-import { tick } from '../../lib/tick'
 import { SlotGrid } from './SlotGrid'
 
 vi.mock('../../api/client', () => ({ api: vi.fn() }))
-vi.mock('../../lib/tick', () => ({ tick: vi.fn() }))
 const mocked = vi.mocked(api)
 // jsdom joins the time and its end without the space a browser reads between them: names are matched with \s*
 
@@ -122,16 +120,4 @@ describe("the free times in an offer's hours", () => {
     expect(within(await screen.findByRole('button', { name: /^2:00\sPM/ })).getByText('₹150')).toBeInTheDocument()
     expect(document.querySelector('s')).toBeNull()
   })
-})
-
-it('the light tick: for another time than the one picked, after it is picked; not for the same one, nor when the screen opens', async () => {
-  answer({ starts: [slot('10:00', 20000, null), slot('11:00', 20000, null)] })
-  const onPick = show({ selected: '2030-01-10T10:00:00+05:30' })
-  const ten = await screen.findByRole('button', { name: /^10:00/ })
-  expect(tick).not.toHaveBeenCalled()
-  fireEvent.click(ten)
-  expect(tick).not.toHaveBeenCalled()
-  fireEvent.click(screen.getByRole('button', { name: /^11:00/ }))
-  expect(tick).toHaveBeenCalledTimes(1)
-  expect(onPick.mock.invocationCallOrder.at(-1)).toBeLessThan(vi.mocked(tick).mock.invocationCallOrder[0])
 })

@@ -6,7 +6,7 @@ import type { DayLoad, Offer, Slot } from '../../api/types'
 import { BusyLegend, DayDot } from './busy'
 import { dayWords } from '../../lib/busy'
 import { clashesWithMine } from './clash'
-import { Banner, Button, Chip, EmptyState, ErrorState } from '../../components/ui'
+import { Banner, Button, Chip, EmptyState, ErrorState, Loading } from '../../components/ui'
 import { endedLine } from '../../lib/loyaltyDay'
 import { wholeDate } from '../../lib/salonCard'
 import { clock12, dayLabel, endTimeIst, longDay, nextDates, todayIst } from '../../lib/ist'
@@ -15,9 +15,6 @@ import { useT } from '../../i18n'
 import { LoyaltyTerms } from './LoyaltyTerms'
 import { rupees } from '../../lib/money'
 import { useTightScreen } from '../../lib/textSize'
-import { tick } from '../../lib/tick'
-import { ShapesSwap } from '../../components/motion/ShapesSwap'
-import { TimeShapes } from '../../components/Shapes'
 import { NobodyDoes } from './NobodyDoes'
 
 export function DateChips({
@@ -156,9 +153,7 @@ export function SlotGrid({
   }, [selectedGone, onSelectedGone])
 
   // He can't be booked here any more: the screen chooses Anyone and says so, and their times come next
-  const waiting = slots.isPending || (barber !== null && isApiError(slots.error, 'BARBER_NOT_AVAILABLE'))
-  const times = () => {
-  if (slots.isPending || waiting) return null
+  if (slots.isPending || (barber && isApiError(slots.error, 'BARBER_NOT_AVAILABLE'))) return <Loading label={t('salon.checkingTimes')} />
   // A refresh that failed keeps the times already shown (with a note); only a first read that failed has nothing to show
   if (slots.isError && !slots.data) {
     if (isApiError(slots.error, 'OUTSIDE_WINDOW')) {
@@ -288,11 +283,7 @@ export function SlotGrid({
                 key={s.startAt}
                 type="button"
                 aria-pressed={s.startAt === selected}
-                onClick={() => {
-                  onPick(s.startAt, termsOf(s), priceOf(s))
-                  // Another time than before, by their own tap
-                  if (s.startAt !== selected) tick()
-                }}
+                onClick={() => onPick(s.startAt, termsOf(s), priceOf(s))}
                 className={`flex min-h-[3.25rem] flex-col items-center justify-center rounded-xl border px-1 py-1 text-center transition-colors ${s.startAt === selected ? 'border-brand bg-brand-deep text-brand-deep-ink' : 'border-edge bg-surface'}`}
               >
                 {/* The start, large, and under it when the visit ends (start + the picked services' time) */}
@@ -333,11 +324,5 @@ export function SlotGrid({
         </section>
       ))}
     </div>
-  )
-  }
-  return (
-    <ShapesSwap loading={waiting} shapes={<TimeShapes />} className="flex flex-col gap-4">
-      {times()}
-    </ShapesSwap>
   )
 }

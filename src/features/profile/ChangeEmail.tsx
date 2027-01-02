@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router'
 import { authApi } from '../../api/auth'
 import { isApiError, messageOf } from '../../api/errors'
 import { CodeInput } from '../../components/CodeInput'
-import { LOADER } from '../../components/movements'
 import { Banner, Button, Field, Page } from '../../components/ui'
 import { formatPhone, looksLikeEmail } from '../../lib/phone'
 import { listenForSmsCode, useSmsCode } from '../../lib/smsCode'
@@ -67,7 +66,7 @@ export function ChangeEmail() {
           {phoneSent && <CodeInput id="change-phone-code" label={t('profile.smsCode')} value={phoneCode} onChange={setPhoneCode} />}
           {error && <Banner tone="bad">{error}</Banner>}
           {!phoneSent ? (
-            <Button progress={LOADER} busy={busy} onClick={() => run(async () => { await listenForSmsCode(); await authApi.sendChangeEmailPhoneCode(); setPhoneSent(true) })}>
+            <Button busy={busy} onClick={() => run(async () => { await listenForSmsCode(); await authApi.sendChangeEmailPhoneCode(); setPhoneSent(true) })}>
               {t('profile.sendSmsCode')}
             </Button>
           ) : (
@@ -115,7 +114,7 @@ export function ChangeEmail() {
           />
           {error && <Banner tone="bad">{error}</Banner>}
           <Button
-            progress={LOADER} busy={busy}
+            busy={busy}
             disabled={!looksLikeEmail(email)}
             onClick={() =>
               run(async () => {
@@ -142,7 +141,7 @@ export function ChangeEmail() {
           <CodeInput id="new-email-code" label={t('profile.emailCode')} value={code} onChange={setCode} />
           {error && <Banner tone="bad">{error}</Banner>}
           <Button
-            progress={LOADER} busy={busy}
+            busy={busy}
             disabled={code.length !== 6}
             onClick={() =>
               run(async () => {

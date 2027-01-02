@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { daysShown, useSalon, useSalonServices, useSlots } from '../../api/salons'
 import { TEXT_LINK } from '../../components/look'
-import { Banner, Button, Page } from '../../components/ui'
+import { Banner, Button, Loading, Page } from '../../components/ui'
 import { addDays, dayLabel, longDay, todayIst, timeIst } from '../../lib/ist'
 import type { LinkDayState } from '../../lib/linkDay'
 import { BlockedDay, LinkSalonCard, SeeFree, useFirstFree, type Blocked } from './LinkDay'
@@ -18,7 +18,6 @@ import { BarberPicker, canChoose, onlyWoman, type Chosen } from './BarberPicker'
 import { PersonGone, type PersonChanged } from './PersonGone'
 import { useBarberChoice } from './useBarberChoice'
 import { NobodyDoes } from './NobodyDoes'
-import { TimeShapes } from '../../components/Shapes'
 import { useT } from '../../i18n'
 import { Hint } from '../guide/Hint'
 import { serviceName } from '../../lib/serviceName'
@@ -351,7 +350,7 @@ export function BookTime() {
       ) : waits && !finding ? (
         <p className="rounded-xl border border-dashed border-edge/60 px-4 py-6 text-center leading-snug text-muted">{t('barber.chooseWho')}</p>
       ) : finding ? (
-        <TimeShapes />
+        <Loading label={t('salon.checkingTimes')} />
       ) : (
         <SlotGrid
           salonId={id}
